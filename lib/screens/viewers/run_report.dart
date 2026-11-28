@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/buttons.dart';
@@ -13,6 +14,11 @@ import 'package:segui/services/viewers/run_report.dart';
 import 'package:segui/src/rust/api/report.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+
+/// Rows shown in a manifest card before "Show all".
+const int _previewRows = 20;
+
+final NumberFormat _countFormat = NumberFormat('#,##0');
 
 /// App bar action button that opens [RunReportView] for unified v2 reports.
 class RunReportActionButton extends StatelessWidget {
@@ -398,12 +404,17 @@ class _RunReportContent extends StatelessWidget {
               children: [
                 if (summary.baseDir.isNotEmpty)
                   _RunReportKvRow(label: 'Base folder', value: summary.baseDir),
-                for (final item in summary.primaryInputs)
-                  _ManifestEntryRow(
-                    path: item.path,
-                    sizeBytes: item.sizeBytes,
-                    sha256: item.sha256,
-                  ),
+                _ManifestPreview(
+                  title: 'Inputs',
+                  items: [
+                    for (final item in summary.primaryInputs)
+                      _ManifestItem(
+                        path: item.path,
+                        sizeBytes: item.sizeBytes,
+                        sha256: item.sha256,
+                      ),
+                  ],
+                ),
               ],
             ),
             if (summary.auxiliaryInputs.isNotEmpty) ...[
@@ -412,12 +423,17 @@ class _RunReportContent extends StatelessWidget {
                 title: 'Auxiliary inputs (${summary.auxiliaryInputs.length})',
                 icon: Icons.attachment_outlined,
                 children: [
-                  for (final item in summary.auxiliaryInputs)
-                    _ManifestEntryRow(
-                      path: '${item.role}: ${item.path}',
-                      sizeBytes: item.sizeBytes,
-                      sha256: item.sha256,
-                    ),
+                  _ManifestPreview(
+                    title: 'Auxiliary inputs',
+                    items: [
+                      for (final item in summary.auxiliaryInputs)
+                        _ManifestItem(
+                          path: '${item.role}: ${item.path}',
+                          sizeBytes: item.sizeBytes,
+                          sha256: item.sha256,
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ],
@@ -429,12 +445,17 @@ class _RunReportContent extends StatelessWidget {
                 if (summary.outputDir.isNotEmpty)
                   _RunReportKvRow(
                       label: 'Output folder', value: summary.outputDir),
-                for (final item in summary.outputs)
-                  _ManifestEntryRow(
-                    path: '${item.role}: ${item.path}',
-                    sizeBytes: item.sizeBytes,
-                    sha256: item.sha256,
-                  ),
+                _ManifestPreview(
+                  title: 'Outputs',
+                  items: [
+                    for (final item in summary.outputs)
+                      _ManifestItem(
+                        path: '${item.role}: ${item.path}',
+                        sizeBytes: item.sizeBytes,
+                        sha256: item.sha256,
+                      ),
+                  ],
+                ),
               ],
             ),
             if (summary.parentReports.isNotEmpty) ...[
@@ -553,36 +574,180 @@ class _RunReportKvRow extends StatelessWidget {
   }
 }
 
-class _ManifestEntryRow extends StatelessWidget {
-  const _ManifestEntryRow({
+/// One file listed in a report manifest or verification result.
+class _ManifestItem {
+  const _ManifestItem({
     required this.path,
     required this.sizeBytes,
     this.sha256,
+    this.status,
+    this.detail,
   });
 
   final String path;
   final BigInt sizeBytes;
   final String? sha256;
 
+  /// Verification status, or null for a plain manifest entry.
+  final String? status;
+  final String? detail;
+}
+
+/// First rows of [items], with a button that opens the full list.
+///
+/// Large runs record thousands of files, so only a preview is built here.
+class _ManifestPreview extends StatelessWidget {
+  const _ManifestPreview({required this.title, required this.items});
+
+  final String title;
+  final List<_ManifestItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final int shown = items.length < _previewRows ? items.length : _previewRows;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (int i = 0; i < shown; i++) _ManifestEntryRow(item: items[i]),
+        if (items.length > shown)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        _ManifestListPage(title: title, items: items),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.list_alt_outlined),
+              label: Text('Show all ${_countFormat.format(items.length)}'),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Searchable full list of manifest [items].
+class _ManifestListPage extends StatefulWidget {
+  const _ManifestListPage({required this.title, required this.items});
+
+  final String title;
+  final List<_ManifestItem> items;
+
+  @override
+  State<_ManifestListPage> createState() => _ManifestListPageState();
+}
+
+class _ManifestListPageState extends State<_ManifestListPage> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isPhone = isPhoneScreen(context);
+    final String needle = _query.trim().toLowerCase();
+    final List<_ManifestItem> matches = needle.isEmpty
+        ? widget.items
+        : [
+            for (final item in widget.items)
+              if (item.path.toLowerCase().contains(needle)) item,
+          ];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          '${widget.title} (${_countFormat.format(widget.items.length)})',
+        ),
+        backgroundColor: getSEGULBackgroundColor(context),
+      ),
+      backgroundColor: getSEGULBackgroundColor(context),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: SeguiContentWidth.wide),
+            child: Padding(
+              padding: EdgeInsets.all(
+                isPhone ? SeguiPageMargin.compact : SeguiPageMargin.regular,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search_rounded),
+                      hintText: 'Search files',
+                      isDense: true,
+                    ),
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                  const SizedBox(height: SeguiSpacing.md),
+                  Expanded(
+                    child: matches.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No files match.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: matches.length,
+                            itemBuilder: (context, index) =>
+                                _ManifestEntryRow(item: matches[index]),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ManifestEntryRow extends StatelessWidget {
+  const _ManifestEntryRow({required this.item});
+
+  final _ManifestItem item;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final String sizeText = '${sizeBytes.toInt()} B';
+    final String sizeText = '${item.sizeBytes.toInt()} B';
+    final String? sha256 = item.sha256;
+    final String? status = item.status;
+    final String? detail = item.detail;
+    final String label = status == null
+        ? item.path
+        : detail == null || detail.isEmpty
+            ? '${item.path} ($status)'
+            : '${item.path} ($status: $detail)';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: SeguiSpacing.xs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (status != null) ...[
+            Icon(
+              _statusIcon(status),
+              size: SeguiControlSize.iconSmall,
+              color: _statusColor(theme.colorScheme, status),
+            ),
+            const SizedBox(width: SeguiSpacing.sm),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SelectableText(path, style: theme.textTheme.bodySmall),
-                if (sha256 != null && sha256!.isNotEmpty)
+                SelectableText(label, style: theme.textTheme.bodySmall),
+                if (sha256 != null && sha256.isNotEmpty)
                   Tooltip(
-                    message: sha256!,
+                    message: sha256,
                     child: Text(
-                      'sha256: ${_shortDigest(sha256!)}',
+                      'sha256: ${_shortDigest(sha256)}',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -605,6 +770,28 @@ class _ManifestEntryRow extends StatelessWidget {
 
   String _shortDigest(String digest) {
     return digest.length > 16 ? '${digest.substring(0, 16)}...' : digest;
+  }
+
+  IconData _statusIcon(String status) {
+    switch (status) {
+      case 'ok':
+        return Icons.check_circle_outline;
+      case 'unchecked':
+        return Icons.remove_circle_outline;
+      default:
+        return Icons.cancel_outlined;
+    }
+  }
+
+  Color _statusColor(ColorScheme colors, String status) {
+    switch (status) {
+      case 'ok':
+        return colors.primary;
+      case 'unchecked':
+        return colors.onSurfaceVariant;
+      default:
+        return colors.error;
+    }
   }
 }
 
@@ -630,6 +817,13 @@ class _VerificationPanel extends StatelessWidget {
       ...report.outputs,
       ...report.parents,
     ];
+    // Problems first, so they show in the preview.
+    final List<_ManifestItem> items = [
+      for (final entry in entries)
+        if (_isProblem(entry.status)) _toItem(entry),
+      for (final entry in entries)
+        if (!_isProblem(entry.status)) _toItem(entry),
+    ];
     return _RunReportCard(
       title: report.passed ? 'Verification passed' : 'Verification failed',
       icon: report.passed
@@ -641,53 +835,20 @@ class _VerificationPanel extends StatelessWidget {
           value: '${report.ok} ok, ${report.mismatched} mismatched, '
               '${report.missing} missing, ${report.unchecked} unchecked',
         ),
-        for (final entry in entries)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: SeguiSpacing.xxs),
-            child: Row(
-              children: [
-                Icon(
-                  _statusIcon(entry.status),
-                  size: SeguiControlSize.iconSmall,
-                  color: _statusColor(context, entry.status),
-                ),
-                const SizedBox(width: SeguiSpacing.sm),
-                Expanded(
-                  child: Text(
-                    entry.detail == null || entry.detail!.isEmpty
-                        ? '${entry.path} (${entry.status})'
-                        : '${entry.path} (${entry.status}: ${entry.detail})',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        _ManifestPreview(title: 'Verification', items: items),
       ],
     );
   }
 
-  IconData _statusIcon(String status) {
-    switch (status) {
-      case 'ok':
-        return Icons.check_circle_outline;
-      case 'unchecked':
-        return Icons.remove_circle_outline;
-      default:
-        return Icons.cancel_outlined;
-    }
-  }
+  bool _isProblem(String status) => status != 'ok' && status != 'unchecked';
 
-  Color _statusColor(BuildContext context, String status) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    switch (status) {
-      case 'ok':
-        return colors.primary;
-      case 'unchecked':
-        return colors.onSurfaceVariant;
-      default:
-        return colors.error;
-    }
+  _ManifestItem _toItem(VerifyFileDto entry) {
+    return _ManifestItem(
+      path: entry.path,
+      sizeBytes: entry.actualSizeBytes ?? entry.expectedSizeBytes,
+      status: entry.status,
+      detail: entry.detail,
+    );
   }
 }
 
@@ -711,7 +872,12 @@ class _ParentReportTile extends StatelessWidget {
       title: Text('${parent.kind}: ${parent.path}'),
       subtitle: parent.matchedFiles.isEmpty
           ? null
-          : Text(parent.matchedFiles.join(', ')),
+          : Text(
+              '${_countFormat.format(parent.matchedFiles.length)} files: '
+              '${parent.matchedFiles.take(_previewRows).join(', ')}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
       trailing: exists ? const Icon(Icons.chevron_right) : null,
       onTap: exists
           ? () {

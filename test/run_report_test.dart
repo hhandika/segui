@@ -164,6 +164,37 @@ void main() {
       expect(await contentKindOf(plainJson), FileContentKind.text);
       expect(isRunReportFile(plainJson), isFalse);
     });
+
+    test('re-reads the header after the report changes', () async {
+      final File report = File(p.join(tempDir.path, 'report.json'));
+      final Map<String, dynamic> body = {
+        'schema_version': 2,
+        'kind': 'tree.infer',
+        'run': {'checksum_mode': 'none'},
+        'inputs': {
+          'primary': [
+            {'path': 'a.fas', 'size_bytes': 1},
+          ],
+        },
+        'outputs': {'files': <dynamic>[]},
+      };
+      await report.writeAsString(jsonEncode(body));
+      expect(readRunReportHeader(report)?.inputCount, 1);
+      expect(readRunReportHeader(report)?.inputCount, 1);
+
+      await report.writeAsString(jsonEncode({'hello': 'world'}));
+      expect(readRunReportHeader(report), isNull);
+
+      (body['inputs'] as Map<String, dynamic>)['primary'] = [
+        {'path': 'a.fas', 'size_bytes': 1},
+        {'path': 'b.fas', 'size_bytes': 2},
+      ];
+      await report.writeAsString(jsonEncode(body));
+      expect(readRunReportHeader(report)?.inputCount, 2);
+
+      await report.delete();
+      expect(readRunReportHeader(report), isNull);
+    });
   });
 
   group('WorkbenchRunHistory', () {

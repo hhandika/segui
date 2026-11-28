@@ -201,8 +201,11 @@ class _TreeExplorerState extends State<TreeExplorer> {
         ],
       ),
     );
-    final Widget canvasPanel = Container(
-      decoration: getContainerDecoration(context),
+    // A Material, not a decorated box, so sidebar tiles can paint their
+    // selection and ink.
+    final Widget canvasPanel = Material(
+      color: Theme.of(context).colorScheme.surface,
+      shape: getContainerShape(context),
       clipBehavior: Clip.antiAlias,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,

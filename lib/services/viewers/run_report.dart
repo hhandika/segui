@@ -39,12 +39,44 @@ class RunReportHeader {
   final Map<String, dynamic>? statistics;
 }
 
+/// Most headers kept by [readRunReportHeader].
+const int _headerCacheSize = 16;
+
+/// Parsed headers by path, with the file size and modified time they match.
+final Map<String, ({int size, DateTime modified, RunReportHeader? header})>
+    _headerCache = {};
+
 /// Inspect [file] synchronously and return its [RunReportHeader] if it is a
 /// valid Schema v2 `report.json`, or null otherwise.
+///
+/// Results are cached until the file changes, since widgets call this on
+/// every build and large runs write multi-megabyte reports.
 RunReportHeader? readRunReportHeader(File file) {
   if (!file.path.toLowerCase().endsWith('.json')) {
     return null;
   }
+  final FileStat stat = file.statSync();
+  if (stat.type == FileSystemEntityType.notFound) {
+    _headerCache.remove(file.path);
+    return null;
+  }
+  final cached = _headerCache[file.path];
+  if (cached != null &&
+      cached.size == stat.size &&
+      cached.modified == stat.modified) {
+    return cached.header;
+  }
+  final RunReportHeader? header = _parseRunReportHeader(file);
+  _headerCache.remove(file.path);
+  if (_headerCache.length >= _headerCacheSize) {
+    _headerCache.remove(_headerCache.keys.first);
+  }
+  _headerCache[file.path] =
+      (size: stat.size, modified: stat.modified, header: header);
+  return header;
+}
+
+RunReportHeader? _parseRunReportHeader(File file) {
   try {
     final Object? decoded = jsonDecode(file.readAsStringSync());
     if (decoded is! Map<String, dynamic>) {

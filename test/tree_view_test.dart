@@ -190,6 +190,14 @@ void main() {
       expect(find.text('Taxon_A · Lengths 0.12'), findsOneWidget);
     });
 
+    testWidgets('Tree list tiles paint on a Material', (tester) async {
+      await pumpExplorer(tester);
+      await tester.tap(find.byTooltip('Show tree list'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Tree 1'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Keys move the cursor and fold clades', (tester) async {
       await pumpExplorer(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
