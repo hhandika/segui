@@ -200,9 +200,8 @@ abstract final class SeguiTreeLayout {
   /// Room left of the root and after the longest branch.
   static const double inset = 12;
 
-  /// Room for tip names right of the branches.
-  static const double nameColumn = 200;
-  static const double nameColumnCompact = 120;
+  /// Largest share of the view the tip names take; longer names are cut.
+  static const double nameShareMax = 0.5;
   static const double ruler = 24;
   static const double overview = 40;
   static const double overviewCompact = 24;

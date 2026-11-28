@@ -255,6 +255,13 @@ export const tools: {
       icon: treeInfer,
       docs: "/docs/gui-usage/tree-infer/",
     },
+    {
+      category: "tree",
+      title: "Summarize trees",
+      description: "Build a consensus or MCC tree from many trees.",
+      icon: trees,
+      docs: "/docs/gui-usage/tree-summary/",
+    },
   ];
 
 export const pillars = [

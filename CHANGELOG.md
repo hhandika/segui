@@ -9,6 +9,7 @@
 - Read summary reports compare all samples in one run.
 - New Trees group with tree format conversion between Newick, extended Newick, NEXUS, PhyloXML, and NeXML. It sits after Sequences in the navigation rail and drawer, and opens from More on phones.
 - Tree inference in the Trees group builds one tree per DNA or amino acid alignment with Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony, with optional bootstrap support, midpoint or outgroup rooting, and progress with cancel.
+- Tree summary in the Trees group builds one tree from bootstrap, posterior, or gene trees: the maximum clade credibility or MAP tree, a majority-rule, extended majority-rule, or strict consensus, or a target tree you choose labeled with support. It drops burn-in trees, summarizes branch lengths, node heights, and annotations, and writes tables of clades and topologies.
 
 ### Improvements
 
@@ -18,6 +19,12 @@
 - Read reports show only the adapters found in the data.
 - Report table columns can be resized.
 - Workflows note that some steps may need tools outside SEGUI.
+- The tree viewer zooms with Ctrl or Cmd and the mouse wheel, or by pinching, around the pointer. It shows the zoom level, has a Fit to window button, and draws the length scale below the tree as well as above it.
+- The tree viewer's Root menu roots on the selected branch or at the midpoint, and restores the root from the file. Support values stay with their branches.
+- The tree viewer centers each clade's node between its first and last child, and the overview's view box stays inside the strip.
+- The tree viewer sizes the name column to the longest tip name, up to half the view, and cuts longer names with an ellipsis before the edge.
+- The tree viewer has a Heights scale that places nodes by age for BEAST and other time trees, which open on it with an age axis. Intervals such as 95% HPDs show as node bars, picked under Node bars, and tip labels leave out values that are the same on every tip.
+- Tree summary takes branch lengths of rooted trees from node heights, so BEAST summaries are ultrametric, and leaves height values off tips that are always at height 0.
 
 ### Bug Fixes
 

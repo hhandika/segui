@@ -1,9 +1,12 @@
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
+import 'package:segui/services/io/input_cache.dart';
 import 'package:segui/services/io/io.dart';
+import 'package:segui/services/io/mobile_io.dart';
 import 'package:segui/src/rust/api/progress.dart';
 import 'package:segui/src/rust/api/tree.dart';
 
@@ -163,6 +166,152 @@ class TreeInferenceRunner {
       gzip: isGzipped,
     ).infer(monitor: monitor ?? RunMonitor());
   }
+}
+
+class TreeSummaryRunner {
+  const TreeSummaryRunner({
+    required this.inputFiles,
+    required this.outputDir,
+    required this.inputFormat,
+    required this.method,
+    required this.outputFormat,
+    this.prefix = '',
+    this.targetTree,
+    this.burnin = '0',
+    this.minCladeProb,
+    this.rootedMode = 'auto',
+    this.mccScoring = 'log-product',
+    this.branchLengths = 'mean',
+    this.supportFormat = 'proportion',
+    this.supportPlacement = 'auto',
+    this.hpdLevel = 0.95,
+    this.isAnnotationSummarized = true,
+    this.isPartialTaxaAllowed = false,
+    this.rooting = 'none',
+    this.outgroup = '',
+    this.isTranslateSkipped = false,
+    this.isAnnotationStripped = false,
+    this.isGzipped = false,
+    this.monitor,
+  });
+
+  final List<SegulInputFile> inputFiles;
+  final Directory outputDir;
+
+  /// A key of [treeInputFormat].
+  final String inputFormat;
+
+  /// A key of [treeSummaryMethods].
+  final String method;
+
+  /// A key of [treeOutputFormat].
+  final String outputFormat;
+  final String prefix;
+
+  /// Tree file to annotate when [method] is `target`.
+  final String? targetTree;
+
+  /// Trees to drop from the start of each file: a count, a percentage such
+  /// as `10%`, or a fraction.
+  final String burnin;
+
+  /// Minimum clade frequency for consensus methods. Null uses the default.
+  final double? minCladeProb;
+
+  /// Keys of [treeRootedModes], [treeMccScorings],
+  /// [treeSummaryBranchLengths], [treeSupportFormats], and
+  /// [treeSupportPlacements].
+  final String rootedMode;
+  final String mccScoring;
+  final String branchLengths;
+  final String supportFormat;
+  final String supportPlacement;
+
+  /// HPD interval level from 0 to below 1. Zero skips HPD intervals.
+  final double hpdLevel;
+  final bool isAnnotationSummarized;
+  final bool isPartialTaxaAllowed;
+
+  /// A key of [treeRootings].
+  final String rooting;
+
+  /// Comma-separated outgroup taxa, used when [rooting] is `outgroup`.
+  final String outgroup;
+
+  /// Write NEXUS trees without a TRANSLATE block.
+  final bool isTranslateSkipped;
+  final bool isAnnotationStripped;
+  final bool isGzipped;
+
+  /// Reports file progress and cancels the run. Null runs untracked.
+  final RunMonitor? monitor;
+
+  Future<void> run() async {
+    await TreeSummaryServices(
+      inputFiles: treePaths(inputFiles),
+      inputFmt: inputFormat,
+      outputDir: outputDir.path,
+      prefix: prefix.isEmpty ? null : prefix,
+      method: method,
+      targetTree: method == 'target' ? targetTree : null,
+      burnin: burnin.trim().isEmpty ? '0' : burnin.trim(),
+      minCladeProb: minCladeProb,
+      rootedMode: rootedMode,
+      mccScoring: mccScoring,
+      branchLengths: branchLengths,
+      supportFormat: supportFormat,
+      supportPlacement: supportPlacement,
+      hpdLevel: hpdLevel,
+      summarizeAnnotations: isAnnotationSummarized,
+      allowPartialTaxa: isPartialTaxaAllowed,
+      rooting: rooting,
+      outgroup: outgroupTaxa(outgroup),
+      outputFmt: outputFormat,
+      noTranslate: isTranslateSkipped,
+      stripAnnotations: isAnnotationStripped,
+      gzip: isGzipped,
+    ).summarize(monitor: monitor ?? RunMonitor());
+  }
+}
+
+/// Whether [text] is a burn-in SEGUL reads: a whole count, a percentage
+/// such as `10%`, or a fraction below 1.
+bool isValidBurnin(String text) {
+  final String value = text.trim();
+  if (value.isEmpty) {
+    return true;
+  }
+  if (value.endsWith('%')) {
+    final double? percent =
+        double.tryParse(value.substring(0, value.length - 1).trim());
+    return percent != null && percent >= 0 && percent < 100;
+  }
+  if (int.tryParse(value) case final int count) {
+    return count >= 0;
+  }
+  final double? fraction = double.tryParse(value);
+  return fraction != null && fraction >= 0 && fraction < 1;
+}
+
+/// Lets the user pick one tree file, such as a target tree. Returns its
+/// path, or null when nothing was picked. Mobile pickers copy the file into
+/// the app first.
+Future<String?> pickTreeFile() async {
+  if (!MobileIoChannel.isSupported) {
+    final XFile? file = await openFile(acceptedTypeGroups: [treeTypeGroup]);
+    return file?.path;
+  }
+  final InputCacheServices cache = await InputCacheServices.create();
+  final picked = await cache.withSessionDir('target', (destination) {
+    return MobileIoChannel.instance.pickFiles(
+      multiple: false,
+      extensions: treeTypeGroup.extensions ?? const [],
+      typeIdentifiers: treeTypeGroup.uniformTypeIdentifiers ?? const [],
+      destination: destination,
+    );
+  });
+  final List<String> trees = picked.paths.where(isTreePath).toList();
+  return trees.isEmpty ? null : trees.first;
 }
 
 /// Taxon names from a comma-separated [text], trimmed, without blanks.

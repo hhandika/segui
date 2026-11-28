@@ -182,6 +182,8 @@ HomeTool? toolForTaskKind(String taskKind) {
       return treeConversionTool;
     case 'tree.infer':
       return treeInferenceTool;
+    case 'tree.summary':
+      return treeSummaryTool;
     default:
       return null;
   }
@@ -199,6 +201,7 @@ XTypeGroup _primaryTypeGroupFor(String taskKind) {
     case 'partition.convert':
       return partitionTypeGroup;
     case 'tree.convert':
+    case 'tree.summary':
       return treeTypeGroup;
     default:
       return sequenceTypeGroup;

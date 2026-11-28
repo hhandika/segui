@@ -126,6 +126,7 @@ class _TreeExplorerState extends State<TreeExplorer> {
   int? _matchCount;
   bool _showSidebar = false;
   int _revealed = 0;
+  late double _shownZoom = _controller.zoom;
 
   @override
   void initState() {
@@ -143,6 +144,7 @@ class _TreeExplorerState extends State<TreeExplorer> {
         ..addListener(_onChanged);
       _matches = const {};
       _matchCount = null;
+      _shownZoom = _controller.zoom;
     }
   }
 
@@ -161,10 +163,8 @@ class _TreeExplorerState extends State<TreeExplorer> {
   @override
   Widget build(BuildContext context) {
     final bool isCompact = isPhoneScreen(context);
-    final double nameWidth = isCompact
-        ? SeguiTreeLayout.nameColumnCompact
-        : SeguiTreeLayout.nameColumn;
     final TreeViewController controller = _controller;
+    final double nameWidth = treeNameWidth(context, controller.summary);
     final Widget header = Container(
       decoration: getContainerDecoration(context),
       padding: EdgeInsets.all(isCompact ? SeguiSpacing.md : SeguiSpacing.lg),
@@ -183,6 +183,7 @@ class _TreeExplorerState extends State<TreeExplorer> {
             onFind: _onFind,
             onFindNext: () => controller.findNext(_find.text),
             onCopy: _copySubtree,
+            onRoot: _root,
             showSidebar: isCompact ? null : _showSidebar,
             onToggleSidebar: isCompact
                 ? null
@@ -246,6 +247,16 @@ class _TreeExplorerState extends State<TreeExplorer> {
                           matches: _matches,
                         ),
                       ),
+                      // Cladograms have no lengths to measure.
+                      if (!controller.cladogram) ...[
+                        const Divider(height: SeguiStroke.thin),
+                        TreeRuler(
+                          controller: controller,
+                          horizontal: _horizontal,
+                          nameWidth: nameWidth,
+                          edge: TreeRulerEdge.bottom,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -295,6 +306,25 @@ class _TreeExplorerState extends State<TreeExplorer> {
       const SingleActivator(LogicalKeyboardKey.enter): c.toggleFold,
       const SingleActivator(LogicalKeyboardKey.equal): () => c.zoomBy(1),
       const SingleActivator(LogicalKeyboardKey.minus): () => c.zoomBy(-1),
+      const SingleActivator(LogicalKeyboardKey.digit0): c.fit,
+      const SingleActivator(LogicalKeyboardKey.equal, control: true): () =>
+          c.zoomBy(1),
+      const SingleActivator(LogicalKeyboardKey.equal, meta: true): () =>
+          c.zoomBy(1),
+      const SingleActivator(LogicalKeyboardKey.minus, control: true): () =>
+          c.zoomBy(-1),
+      const SingleActivator(LogicalKeyboardKey.minus, meta: true): () =>
+          c.zoomBy(-1),
+      const SingleActivator(LogicalKeyboardKey.digit0, control: true): c.fit,
+      const SingleActivator(LogicalKeyboardKey.digit0, meta: true): c.fit,
+      const SingleActivator(LogicalKeyboardKey.keyR): () =>
+          _root(TreeRootAction.branch),
+      const SingleActivator(LogicalKeyboardKey.keyR, shift: true): () =>
+          _root(TreeRootAction.midpoint),
+      const SingleActivator(LogicalKeyboardKey.keyR, control: true): () =>
+          _root(TreeRootAction.original),
+      const SingleActivator(LogicalKeyboardKey.keyR, meta: true): () =>
+          _root(TreeRootAction.original),
       const SingleActivator(LogicalKeyboardKey.bracketLeft): () =>
           _openTree(widget.data.index - 1),
       const SingleActivator(LogicalKeyboardKey.bracketRight): () =>
@@ -315,6 +345,16 @@ class _TreeExplorerState extends State<TreeExplorer> {
 
   void _onChanged() {
     setState(() {});
+    if (_controller.zoom != _shownZoom) {
+      final double from = _shownZoom;
+      final double? anchorX = _controller.zoomAnchorX;
+      // Read now: zooming out clamps the offset during the next layout.
+      final double pixels = _horizontal.hasClients ? _horizontal.offset : 0;
+      _shownZoom = _controller.zoom;
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => _holdZoomAnchor(from, pixels, anchorX),
+      );
+    }
     if (_controller.revealVersion != _revealed) {
       _revealed = _controller.revealVersion;
       // After the next layout, when the canvas knows its new size.
@@ -338,6 +378,25 @@ class _TreeExplorerState extends State<TreeExplorer> {
     if (target != null) {
       _vertical.jumpTo(target.clamp(0, position.maxScrollExtent));
     }
+  }
+
+  // Scrolls sideways so the tree at viewport x [anchorX], or the middle of
+  // the view, stays put after zooming from [from] at offset [pixels].
+  void _holdZoomAnchor(double from, double pixels, double? anchorX) {
+    if (!mounted || !_horizontal.hasClients) return;
+    final ScrollPosition position = _horizontal.position;
+    final double x = anchorX ?? position.viewportDimension / 2;
+    const double inset = SeguiTreeLayout.inset;
+    final double content = pixels + x;
+    final double moved = inset + (content - inset) * _controller.zoom / from;
+    _horizontal.jumpTo((moved - x).clamp(0, position.maxScrollExtent));
+  }
+
+  void _root(TreeRootAction action) {
+    final String? error = _controller.root(action);
+    if (error == null) return;
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(error)));
   }
 
   void _openTree(int index) {

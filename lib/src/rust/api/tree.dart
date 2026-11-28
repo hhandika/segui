@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'progress.dart';
 
-// These functions are ignored because they are not marked as `pub`: `options`, `parse`
+// These functions are ignored because they are not marked as `pub`: `options`, `options`, `parse`, `rooting_method`
 
 class TreeConversionServices {
   final List<String> inputFiles;
@@ -166,5 +166,120 @@ class TreeInferenceServices {
           outputFmt == other.outputFmt &&
           singleFile == other.singleFile &&
           noTranslate == other.noTranslate &&
+          gzip == other.gzip;
+}
+
+class TreeSummaryServices {
+  final List<String> inputFiles;
+  final String inputFmt;
+  final String outputDir;
+  final String? prefix;
+  final String method;
+  final String? targetTree;
+  final String burnin;
+  final double? minCladeProb;
+  final String rootedMode;
+  final String mccScoring;
+  final String branchLengths;
+  final String supportFormat;
+  final String supportPlacement;
+  final double hpdLevel;
+  final bool summarizeAnnotations;
+  final bool allowPartialTaxa;
+  final String rooting;
+  final List<String> outgroup;
+  final String outputFmt;
+  final bool noTranslate;
+  final bool stripAnnotations;
+  final bool gzip;
+
+  const TreeSummaryServices({
+    required this.inputFiles,
+    required this.inputFmt,
+    required this.outputDir,
+    this.prefix,
+    required this.method,
+    this.targetTree,
+    required this.burnin,
+    this.minCladeProb,
+    required this.rootedMode,
+    required this.mccScoring,
+    required this.branchLengths,
+    required this.supportFormat,
+    required this.supportPlacement,
+    required this.hpdLevel,
+    required this.summarizeAnnotations,
+    required this.allowPartialTaxa,
+    required this.rooting,
+    required this.outgroup,
+    required this.outputFmt,
+    required this.noTranslate,
+    required this.stripAnnotations,
+    required this.gzip,
+  });
+
+  static Future<TreeSummaryServices> default_() =>
+      RustLib.instance.api.crateApiTreeTreeSummaryServicesDefault();
+
+  // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
+  static Future<TreeSummaryServices> newInstance() =>
+      RustLib.instance.api.crateApiTreeTreeSummaryServicesNew();
+
+  /// Summarize tree files into one summary tree with clade and topology
+  /// tables. `monitor` reports progress and can cancel the run.
+  Future<void> summarize({required RunMonitor monitor}) => RustLib.instance.api
+      .crateApiTreeTreeSummaryServicesSummarize(that: this, monitor: monitor);
+
+  @override
+  int get hashCode =>
+      inputFiles.hashCode ^
+      inputFmt.hashCode ^
+      outputDir.hashCode ^
+      prefix.hashCode ^
+      method.hashCode ^
+      targetTree.hashCode ^
+      burnin.hashCode ^
+      minCladeProb.hashCode ^
+      rootedMode.hashCode ^
+      mccScoring.hashCode ^
+      branchLengths.hashCode ^
+      supportFormat.hashCode ^
+      supportPlacement.hashCode ^
+      hpdLevel.hashCode ^
+      summarizeAnnotations.hashCode ^
+      allowPartialTaxa.hashCode ^
+      rooting.hashCode ^
+      outgroup.hashCode ^
+      outputFmt.hashCode ^
+      noTranslate.hashCode ^
+      stripAnnotations.hashCode ^
+      gzip.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeSummaryServices &&
+          runtimeType == other.runtimeType &&
+          inputFiles == other.inputFiles &&
+          inputFmt == other.inputFmt &&
+          outputDir == other.outputDir &&
+          prefix == other.prefix &&
+          method == other.method &&
+          targetTree == other.targetTree &&
+          burnin == other.burnin &&
+          minCladeProb == other.minCladeProb &&
+          rootedMode == other.rootedMode &&
+          mccScoring == other.mccScoring &&
+          branchLengths == other.branchLengths &&
+          supportFormat == other.supportFormat &&
+          supportPlacement == other.supportPlacement &&
+          hpdLevel == other.hpdLevel &&
+          summarizeAnnotations == other.summarizeAnnotations &&
+          allowPartialTaxa == other.allowPartialTaxa &&
+          rooting == other.rooting &&
+          outgroup == other.outgroup &&
+          outputFmt == other.outputFmt &&
+          noTranslate == other.noTranslate &&
+          stripAnnotations == other.stripAnnotations &&
           gzip == other.gzip;
 }

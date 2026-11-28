@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,6 +26,51 @@ MemoryTreeSource _simple() => MemoryTreeSource(const [
 
 String? _label(TreeViewController c) => c.cursorInfo?.label;
 
+/// A time tree: node heights and a 95% HPD layer, as from BEAST.
+class _TimeTreeSource extends MemoryTreeSource {
+  _TimeTreeSource() : super(_simple().nodes);
+
+  @override
+  TreeSummary get summary {
+    final TreeSummary base = super.summary;
+    return TreeSummary(
+      tips: base.tips,
+      rows: base.rows,
+      hasLengths: true,
+      rootedness: 'rooted',
+      isNetwork: false,
+      layers: const ['Support', 'Lengths', 'height', 'height_95%_HPD'],
+      lengthMin: base.lengthMin,
+      lengthMax: base.lengthMax,
+      cladogramMax: base.cladogramMax,
+      isRerooted: false,
+      longestTip: base.longestTip,
+      hasHeights: true,
+      heightTop: 0.9,
+      barLayers: Uint32List.fromList([3]),
+    );
+  }
+}
+
+/// Rooting that only records the call, standing in for the Rust tree.
+class _RootingSource extends MemoryTreeSource {
+  _RootingSource() : super(_simple().nodes);
+
+  final List<String> calls = [];
+
+  @override
+  int rootOn(int node) {
+    calls.add('branch $node');
+    return node;
+  }
+
+  @override
+  int rootAtMidpoint() {
+    calls.add('midpoint');
+    return 0;
+  }
+}
+
 void main() {
   group('MemoryTreeSource', () {
     test('Lays out tips in rows with clades between them', () async {
@@ -33,7 +81,7 @@ void main() {
       final TreeRowPage page = await source.rows(
         0,
         5,
-        cladogram: false,
+        scale: TreeLayoutScale.lengths,
         layers: const [0],
       );
       expect(page.items.map((i) => i.label), [
@@ -46,6 +94,19 @@ void main() {
       expect(page.branches, hasLength(8));
       expect(page.connectors, hasLength(3));
       expect(page.marks.map((m) => m.text), containsAll(['98', '85']));
+    });
+
+    test('Centers clades between their first and last child', () async {
+      final MemoryTreeSource source = _simple();
+      expect(source.nodeInfo(1)!.y, 0.5);
+      expect(source.nodeInfo(4)!.y, 3);
+      // The root sits midway between its clades at 0.5 and 3.
+      expect(source.nodeInfo(0)!.y, 1.75);
+      expect(source.nodeInfo(0)!.row, 2);
+      final TreeRowPage page = await source
+          .rows(0, 5, scale: TreeLayoutScale.lengths, layers: const []);
+      final TreeConnector root = page.connectors.firstWhere((c) => c.node == 0);
+      expect((root.topY, root.bottomY), (0.5, 3.0));
     });
 
     test('Folds clades into one row', () async {
@@ -106,13 +167,22 @@ void main() {
 
     test('Changes scale, zoom, layers, and branch colors', () async {
       final TreeViewController c = TreeViewController(_simple());
-      expect(c.cladogram, isFalse);
-      c.setCladogram(true);
+      expect(c.scale, TreeLayoutScale.lengths);
+      // Memory trees have no node heights.
+      c.setScale(TreeLayoutScale.heights);
+      expect(c.scale, TreeLayoutScale.lengths);
+      c.setScale(TreeLayoutScale.cladogram);
+      expect(c.cladogram, isTrue);
       expect(c.xRange, (0.0, 2.0));
       c.zoomBy(1);
       expect(c.zoom, 2);
       c.zoomBy(-5);
       expect(c.zoom, 1);
+      c.setZoom(1000, anchorX: 40);
+      expect(c.zoom, treeZoomMax);
+      expect(c.zoomAnchorX, 40);
+      c.fit();
+      expect(c.zoom, treeZoomMin);
       c.toggleLayer(1);
       expect(c.visibleLayers, {0, 1});
       await c.setColorLayer(0);
@@ -123,20 +193,90 @@ void main() {
     });
   });
 
+  group('Scales and node bars', () {
+    test('Time trees open on node heights with age bars', () {
+      final TreeViewController c = TreeViewController(_TimeTreeSource());
+      expect(c.scale, TreeLayoutScale.heights);
+      expect(c.xRange, (0.0, 0.9));
+      expect(c.ageAt(0.9), 0);
+      expect(c.barLayer, 3);
+      final int layout = c.layoutVersion;
+      c.setBarLayer(null);
+      expect(c.barLayer, isNull);
+      expect(c.layoutVersion, layout);
+      c.setScale(TreeLayoutScale.lengths);
+      expect(c.scale, TreeLayoutScale.lengths);
+      c.dispose();
+    });
+
+    test('Other trees open on lengths, or a cladogram without them', () {
+      final TreeSummary simple = _simple().summary;
+      expect(defaultTreeScale(simple), TreeLayoutScale.lengths);
+      expect(defaultBarLayer(simple), isNull);
+      expect(canUseScale(simple, TreeLayoutScale.heights), isFalse);
+      final TreeSummary noLengths = MemoryTreeSource(const [
+        MemoryTreeNode(),
+        MemoryTreeNode(parent: 0, label: 'A'),
+        MemoryTreeNode(parent: 0, label: 'B'),
+      ]).summary;
+      expect(defaultTreeScale(noLengths), TreeLayoutScale.cladogram);
+    });
+  });
+
+  group('Rooting', () {
+    test('Moves to the rooted node and reloads rows', () {
+      final _RootingSource source = _RootingSource();
+      final TreeViewController c = TreeViewController(source);
+      c.moveRow(2);
+      final int layout = c.layoutVersion;
+      expect(c.root(TreeRootAction.branch), isNull);
+      expect(source.calls, ['branch 5']);
+      expect(c.cursor, 5);
+      expect(c.rootVersion, 1);
+      expect(c.layoutVersion, greaterThan(layout));
+      expect(c.root(TreeRootAction.midpoint), isNull);
+      expect(c.cursor, 0);
+      c.dispose();
+    });
+
+    test('Returns the reason rooting failed', () {
+      final TreeViewController c = TreeViewController(_simple());
+      expect(c.root(TreeRootAction.branch), 'Rooting needs the Rust tree');
+      expect(c.rootVersion, 0);
+      c.dispose();
+    });
+  });
+
   group('TreeRowCache', () {
     test('Loads pages on request and drops them on reset', () async {
       final TreeRowCache cache = TreeRowCache(_simple());
       int notified = 0;
       cache.addListener(() => notified++);
-      cache.reset(cladogram: false, layers: const []);
+      cache.reset(scale: TreeLayoutScale.lengths, layers: const []);
       expect(cache.pageAt(0), isNull);
       await Future<void>.delayed(Duration.zero);
       expect(cache.pageAt(0)!.items, hasLength(5));
-      cache.reset(cladogram: true, layers: const []);
+      cache.reset(scale: TreeLayoutScale.cladogram, layers: const []);
       expect(cache.pageAt(0), isNull);
       expect(notified, greaterThanOrEqualTo(3));
       cache.dispose();
     });
+  });
+
+  test('Name column fits the longest name, up to half the view', () {
+    final TreeViewController c = TreeViewController(_simple());
+    expect(c.summary.longestTip, 'Taxon_A');
+    TreeGeometry geometry(double nameWidth) => TreeGeometry(
+          controller: c,
+          viewportWidth: 1000,
+          nameWidth: nameWidth,
+        );
+    expect(geometry(80).namesWidth, 80);
+    expect(geometry(80).treeWidth, 1000 - 80 - 24);
+    expect(geometry(900).namesWidth, 500);
+    c.zoomBy(1);
+    expect(geometry(80).treeWidth, (1000 - 80 - 24) * 2);
+    c.dispose();
   });
 
   test('Scale maps and ruler steps', () {
@@ -159,11 +299,14 @@ void main() {
   });
 
   group('TreeExplorer', () {
-    Future<TreeViewData> pumpExplorer(WidgetTester tester) async {
+    Future<TreeViewData> pumpExplorer(
+      WidgetTester tester, {
+      TreeSource? source,
+    }) async {
       tester.view.physicalSize = const Size(1600, 1200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final TreeViewData data = TreeViewData(_simple());
+      final TreeViewData data = TreeViewData(source ?? _simple());
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
@@ -215,8 +358,10 @@ void main() {
         (tester) async {
       await pumpExplorer(tester);
       final Offset origin = tester.getTopLeft(find.byType(TreeCanvas));
+      final double nameWidth =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).nameWidth;
       final double treeWidth =
-          tester.getSize(find.byType(TreeCanvas)).width - 200 - 24;
+          tester.getSize(find.byType(TreeCanvas)).width - nameWidth - 24;
       // Row 3 holds Taxon_D; its name sits far right of its branch.
       await tester.tapAt(origin + const Offset(1100, 3 * 20 + 10));
       await tester.pump();
@@ -243,6 +388,83 @@ void main() {
       await tester.pump();
       expect(find.text('Taxon_E · Lengths 0.3'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
+    });
+
+    testWidgets('Rulers sit above and below the tree', (tester) async {
+      await pumpExplorer(tester);
+      expect(find.byType(TreeRuler), findsNWidgets(2));
+      expect(find.byTooltip('Fit to window'), findsOneWidget);
+      expect(find.text('1×'), findsOneWidget);
+    });
+
+    testWidgets('Root menu lists the rooting actions', (tester) async {
+      await pumpExplorer(tester);
+      await tester.tap(find.byTooltip('Root'));
+      await tester.pumpAndSettle();
+      expect(find.text('Root on selected branch'), findsOneWidget);
+      expect(find.text('Midpoint root'), findsOneWidget);
+      final MenuItemButton restore = tester.widget(
+        find.widgetWithText(MenuItemButton, 'Restore original root'),
+      );
+      expect(restore.onPressed, isNull);
+      // The memory tree cannot be rooted, so the reason shows.
+      await tester.tap(find.text('Root on selected branch'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rooting needs the Rust tree'), findsOneWidget);
+    });
+
+    testWidgets('Ctrl with the wheel zooms and Fit resets', (tester) async {
+      await pumpExplorer(tester);
+      // Below the last row, where the canvas is empty.
+      final Offset center = tester.getCenter(find.byType(TreeCanvas));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: center,
+          scrollDelta: const Offset(0, -200),
+        ),
+      );
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      expect(find.text('2.7×'), findsOneWidget);
+      await tester.tap(find.byTooltip('Fit to window'));
+      await tester.pump();
+      expect(find.text('1×'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+      await tester.pump();
+      expect(find.text('2×'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit0);
+      await tester.pump();
+      expect(find.text('1×'), findsOneWidget);
+    });
+
+    testWidgets('Heights is off for trees without node heights',
+        (tester) async {
+      await pumpExplorer(tester);
+      final SegmentedButton<TreeLayoutScale> scales =
+          tester.widget(find.byType(SegmentedButton<TreeLayoutScale>));
+      final ButtonSegment<TreeLayoutScale> heights = scales.segments
+          .firstWhere((segment) => segment.value == TreeLayoutScale.heights);
+      expect(heights.enabled, isFalse);
+      // No interval layers, so no node bar picker.
+      expect(find.text('Node bars'), findsNothing);
+    });
+
+    testWidgets('Time trees show heights, age rulers, and node bars',
+        (tester) async {
+      await pumpExplorer(tester, source: _TimeTreeSource());
+      final SegmentedButton<TreeLayoutScale> scales =
+          tester.widget(find.byType(SegmentedButton<TreeLayoutScale>));
+      expect(scales.selected, {TreeLayoutScale.heights});
+      expect(find.byType(TreeRuler), findsNWidgets(2));
+      expect(find.text('Node bars'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('tree-node-bars')),
+          matching: find.text('height_95%_HPD'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Cladogram turns off the length ruler', (tester) async {

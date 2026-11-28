@@ -138,6 +138,11 @@ ToolDataFlow dataFlowFor(HomeTool tool) {
           produces: ToolData.tree,
           inputGroup: sequenceTypeGroup,
         ),
+      TreeOperationType.summary => const ToolDataFlow(
+          accepts: {ToolData.tree},
+          produces: ToolData.tree,
+          inputGroup: treeTypeGroup,
+        ),
     };
   }
   return switch (operation as SequenceOperationType) {

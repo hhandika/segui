@@ -329,6 +329,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeNodeInfo dco_decode_box_autoadd_tree_node_info(dynamic raw);
 
   @protected
+  TreeSummaryServices dco_decode_box_autoadd_tree_summary_services(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -809,6 +812,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeLayerValue dco_decode_tree_layer_value(dynamic raw);
 
   @protected
+  TreeLayoutScale dco_decode_tree_layout_scale(dynamic raw);
+
+  @protected
   TreeNodeInfo dco_decode_tree_node_info(dynamic raw);
 
   @protected
@@ -822,6 +828,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeSummary dco_decode_tree_summary(dynamic raw);
+
+  @protected
+  TreeSummaryServices dco_decode_tree_summary_services(dynamic raw);
 
   @protected
   TrimmingParams dco_decode_trimming_params(dynamic raw);
@@ -1159,6 +1168,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeNodeInfo sse_decode_box_autoadd_tree_node_info(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeSummaryServices sse_decode_box_autoadd_tree_summary_services(
       SseDeserializer deserializer);
 
   @protected
@@ -1723,6 +1736,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeLayerValue sse_decode_tree_layer_value(SseDeserializer deserializer);
 
   @protected
+  TreeLayoutScale sse_decode_tree_layout_scale(SseDeserializer deserializer);
+
+  @protected
   TreeNodeInfo sse_decode_tree_node_info(SseDeserializer deserializer);
 
   @protected
@@ -1736,6 +1752,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeSummary sse_decode_tree_summary(SseDeserializer deserializer);
+
+  @protected
+  TreeSummaryServices sse_decode_tree_summary_services(
+      SseDeserializer deserializer);
 
   @protected
   TrimmingParams sse_decode_trimming_params(SseDeserializer deserializer);
@@ -2079,6 +2099,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_tree_node_info(
       TreeNodeInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_summary_services(
+      TreeSummaryServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
@@ -2678,6 +2702,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeLayerValue self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_layout_scale(
+      TreeLayoutScale self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_node_info(TreeNodeInfo self, SseSerializer serializer);
 
   @protected
@@ -2691,6 +2719,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tree_summary(TreeSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_summary_services(
+      TreeSummaryServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_trimming_params(

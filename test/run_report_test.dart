@@ -53,7 +53,7 @@ void main() {
   });
 
   group('toolForTaskKind & PendingReplayNotifier', () {
-    test('maps all 23 TaskKind values and rejects unknown kinds', () {
+    test('maps all 24 TaskKind values and rejects unknown kinds', () {
       const List<String> allKinds = [
         'align.summary',
         'align.distance',
@@ -78,6 +78,7 @@ void main() {
         'sequence.transpose',
         'tree.convert',
         'tree.infer',
+        'tree.summary',
       ];
       for (final kind in allKinds) {
         expect(toolForTaskKind(kind), isNotNull, reason: 'Missing $kind');

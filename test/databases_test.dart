@@ -113,6 +113,7 @@ void main() {
       SupportedTask.genomicMafSummary: null,
       SupportedTask.treeConversion: null,
       SupportedTask.treeInference: null,
+      SupportedTask.treeSummary: null,
     };
 
     XTypeGroup mainGroup(SupportedTask task) => switch (task) {
@@ -122,7 +123,9 @@ void main() {
           SupportedTask.genomicMafSummary =>
             mafTypeGroup,
           SupportedTask.partitionConversion => partitionTypeGroup,
-          SupportedTask.treeConversion => treeTypeGroup,
+          SupportedTask.treeConversion ||
+          SupportedTask.treeSummary =>
+            treeTypeGroup,
           _ => sequenceTypeGroup,
         };
 

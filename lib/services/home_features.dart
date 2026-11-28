@@ -469,6 +469,23 @@ const HomeTool treeInferenceTool = HomeTool(
   isBeta: true,
 );
 
+const HomeTool treeSummaryTool = HomeTool(
+  category: ToolCategory.tree,
+  operation: TreeOperationType.summary,
+  guide: 'tree-summary',
+  title: 'Summarize trees',
+  description: 'Build a consensus or MCC tree from many trees.',
+  about: 'Summarize bootstrap, posterior, or gene trees into one tree with '
+      'MCC, majority-rule, strict, or MAP methods, or annotate a target '
+      'tree, with clade support and branch length summaries.',
+  icon: SeguiIcons.treesOutlined,
+  filledIcon: SeguiIcons.treesFilled,
+  svgAsset: 'assets/icons/trees_outlined.svg',
+  scene: 'tree_summary',
+  diagrams: ['tree-summary'],
+  isBeta: true,
+);
+
 /// Every tool available in SEGUI, grouped by category.
 const List<HomeTool> homeTools = [
   readSummaryTool,
@@ -494,6 +511,7 @@ const List<HomeTool> homeTools = [
   transpositionTool,
   treeConversionTool,
   treeInferenceTool,
+  treeSummaryTool,
 ];
 
 const List<HomeWorkflow> homeWorkflows = [

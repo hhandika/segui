@@ -562,6 +562,14 @@ def tree_infer():
     )
 
 
+def tree_summarize():
+    """Three small trees merged into one."""
+    trees = "".join(cladogram(PX - 14 + i * 8, GROUND - 56 + i * 8) for i in range(3))
+    return trees + arrow(PX + 42, GROUND - 26, PX + 52, GROUND - 26) + cladogram(
+        PX + 56, GROUND - 44
+    )
+
+
 # Tool key: (group, gull pose, prop). Keys match `HomeTool.scene` in
 # `lib/services/home_features.dart`.
 SCENES = {
@@ -588,6 +596,7 @@ SCENES = {
     "transposition": ("sequence", "stand", transpose),
     "tree_conversion": ("tree", "post", tree_convert),
     "tree_inference": ("tree", "stand", tree_infer),
+    "tree_summary": ("tree", "post", tree_summarize),
 }
 
 GROUP_ORNAMENTS = {

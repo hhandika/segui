@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `mark`, `node`, `to_scale`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `mark`, `node`, `refresh_tip_varies`, `to_scale`, `to_u32`
 
 /// Trees in a file, counted without building them.
 Future<int> countTreeFile({required String path}) =>
@@ -32,10 +32,22 @@ abstract class TreeHandle implements RustOpaqueInterface {
           .crateApiTreeViewTreeHandleOpen(path: path, index: index);
 
   /// Mean tip distance from the root for `bins` runs of rows, from 0 to 1.
-  Future<Float64List> overview({required int bins, required bool cladogram});
+  Future<Float64List> overview(
+      {required int bins, required TreeLayoutScale scale});
+
+  /// Goes back to the root from the file. Returns the root.
+  int restoreRoot();
 
   /// Unfolds the clades hiding `node` and returns its row.
   int? reveal({required int node});
+
+  /// Roots at the middle of the longest path between two tips. Returns
+  /// the new root.
+  int rootAtMidpoint();
+
+  /// Roots on the middle of the branch above `node`, unfolding every
+  /// clade. Returns the new number of `node`.
+  int rootOn({required int node});
 
   /// Rows in the current layout.
   int rowCount();
@@ -44,13 +56,15 @@ abstract class TreeHandle implements RustOpaqueInterface {
   int? rowNode({required int row});
 
   /// Branches, connectors, tips, and layer marks crossing rows
-  /// `first..first + count`. `layers` lists the shown layers in order.
+  /// `first..first + count`. `layers` lists the shown layers in order;
+  /// `bar_layer` draws its intervals as node bars.
   Future<TreeRowPage> rows(
       {required int first,
       required int count,
-      required bool cladogram,
+      required TreeLayoutScale scale,
       required List<int> layers,
-      TreeColorBy? color});
+      TreeColorBy? color,
+      int? barLayer});
 
   /// The subtree of `node` in Newick format.
   Future<String?> subtreeNewick({required int node});
@@ -67,6 +81,10 @@ abstract class TreeHandle implements RustOpaqueInterface {
 class TreeBranch {
   final int node;
   final int row;
+
+  /// Exact height in rows: internal nodes sit midway between their first
+  /// and last child, so they may fall between rows.
+  final double y;
   final double from;
   final double to;
   final bool isRoot;
@@ -74,6 +92,7 @@ class TreeBranch {
   const TreeBranch({
     required this.node,
     required this.row,
+    required this.y,
     required this.from,
     required this.to,
     required this.isRoot,
@@ -83,6 +102,7 @@ class TreeBranch {
   int get hashCode =>
       node.hashCode ^
       row.hashCode ^
+      y.hashCode ^
       from.hashCode ^
       to.hashCode ^
       isRoot.hashCode;
@@ -94,6 +114,7 @@ class TreeBranch {
           runtimeType == other.runtimeType &&
           node == other.node &&
           row == other.row &&
+          y == other.y &&
           from == other.from &&
           to == other.to &&
           isRoot == other.isRoot;
@@ -157,16 +178,27 @@ class TreeConnector {
   final int top;
   final int bottom;
 
+  /// Exact heights of the first and last child, in rows.
+  final double topY;
+  final double bottomY;
+
   const TreeConnector({
     required this.node,
     required this.x,
     required this.top,
     required this.bottom,
+    required this.topY,
+    required this.bottomY,
   });
 
   @override
   int get hashCode =>
-      node.hashCode ^ x.hashCode ^ top.hashCode ^ bottom.hashCode;
+      node.hashCode ^
+      x.hashCode ^
+      top.hashCode ^
+      bottom.hashCode ^
+      topY.hashCode ^
+      bottomY.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -176,7 +208,9 @@ class TreeConnector {
           node == other.node &&
           x == other.x &&
           top == other.top &&
-          bottom == other.bottom;
+          bottom == other.bottom &&
+          topY == other.topY &&
+          bottomY == other.bottomY;
 }
 
 /// A layer value of a node.
@@ -201,6 +235,19 @@ class TreeLayerValue {
           value == other.value;
 }
 
+/// How the viewer places nodes across.
+enum TreeLayoutScale {
+  /// Distance from the root along branch lengths.
+  lengths,
+
+  /// Node ages from `height` annotations, such as BEAST time trees.
+  heights,
+
+  /// Equal steps per node, with tips aligned on the right.
+  cladogram,
+  ;
+}
+
 /// Details of one node, for the status bar and navigation.
 class TreeNodeInfo {
   final int node;
@@ -212,6 +259,9 @@ class TreeNodeInfo {
 
   /// Row of the node, or none inside a folded clade.
   final int? row;
+
+  /// Exact height of the node in rows, or none inside a folded clade.
+  final double? y;
   final int? parent;
   final int? firstChild;
 
@@ -227,6 +277,7 @@ class TreeNodeInfo {
     required this.isFolded,
     required this.tips,
     this.row,
+    this.y,
     this.parent,
     this.firstChild,
     this.hybrid,
@@ -242,6 +293,7 @@ class TreeNodeInfo {
       isFolded.hashCode ^
       tips.hashCode ^
       row.hashCode ^
+      y.hashCode ^
       parent.hashCode ^
       firstChild.hashCode ^
       hybrid.hashCode ^
@@ -259,6 +311,7 @@ class TreeNodeInfo {
           isFolded == other.isFolded &&
           tips == other.tips &&
           row == other.row &&
+          y == other.y &&
           parent == other.parent &&
           firstChild == other.firstChild &&
           hybrid == other.hybrid &&
@@ -275,14 +328,25 @@ class TreeNodeMark {
   /// Branch color position from 0 to 1.
   final double? color;
 
+  /// Node bar span across, in scale units, such as a 95% HPD.
+  final double? barFrom;
+  final double? barTo;
+
   const TreeNodeMark({
     required this.node,
     this.text,
     this.color,
+    this.barFrom,
+    this.barTo,
   });
 
   @override
-  int get hashCode => node.hashCode ^ text.hashCode ^ color.hashCode;
+  int get hashCode =>
+      node.hashCode ^
+      text.hashCode ^
+      color.hashCode ^
+      barFrom.hashCode ^
+      barTo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -291,7 +355,9 @@ class TreeNodeMark {
           runtimeType == other.runtimeType &&
           node == other.node &&
           text == other.text &&
-          color == other.color;
+          color == other.color &&
+          barFrom == other.barFrom &&
+          barTo == other.barTo;
 }
 
 /// A tip or folded clade and its row.
@@ -403,6 +469,21 @@ class TreeSummary {
   /// Deepest node level, the width of the cladogram.
   final double cladogramMax;
 
+  /// Whether the viewer rooted the tree somewhere other than the file.
+  final bool isRerooted;
+
+  /// Tip name with the most characters, for sizing the name column.
+  final String longestTip;
+
+  /// Whether every internal node has a `height`, for the Heights scale.
+  final bool hasHeights;
+
+  /// Root age in the Heights scale, for reading ages off the axis.
+  final double heightTop;
+
+  /// Layers with intervals, such as 95% HPDs, that can draw node bars.
+  final Uint32List barLayers;
+
   const TreeSummary({
     required this.tips,
     required this.rows,
@@ -414,6 +495,11 @@ class TreeSummary {
     required this.lengthMin,
     required this.lengthMax,
     required this.cladogramMax,
+    required this.isRerooted,
+    required this.longestTip,
+    required this.hasHeights,
+    required this.heightTop,
+    required this.barLayers,
   });
 
   @override
@@ -427,7 +513,12 @@ class TreeSummary {
       layers.hashCode ^
       lengthMin.hashCode ^
       lengthMax.hashCode ^
-      cladogramMax.hashCode;
+      cladogramMax.hashCode ^
+      isRerooted.hashCode ^
+      longestTip.hashCode ^
+      hasHeights.hashCode ^
+      heightTop.hashCode ^
+      barLayers.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -443,5 +534,10 @@ class TreeSummary {
           layers == other.layers &&
           lengthMin == other.lengthMin &&
           lengthMax == other.lengthMax &&
-          cladogramMax == other.cladogramMax;
+          cladogramMax == other.cladogramMax &&
+          isRerooted == other.isRerooted &&
+          longestTip == other.longestTip &&
+          hasHeights == other.hasHeights &&
+          heightTop == other.heightTop &&
+          barLayers == other.barLayers;
 }

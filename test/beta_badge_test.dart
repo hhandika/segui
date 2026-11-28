@@ -15,6 +15,7 @@ void main() {
         distanceTool,
         treeConversionTool,
         treeInferenceTool,
+        treeSummaryTool,
       },
     );
   });

@@ -6,6 +6,10 @@ use segul_core::core::tree::estimate::{
     BranchSwap, GapMode, ParsimonyBranchLengths, ParsimonyOptions, ParsimonySearch, RootingMethod,
     TreeEstimateOptions, TreeEstimation, TreeMethod,
 };
+use segul_core::core::tree::summary::{
+    BranchLengthStrategy, BurninSpec, MccScoring, RootedMode, SummaryMethod, SupportFormat,
+    SupportPlacement, TreeSummarization, TreeSummaryOptions,
+};
 use segul_core::helper::logger::AlignSeqLogger;
 use segul_core::helper::types::{DataType, InputFmt};
 use segul_core::helper::utils;
@@ -189,23 +193,7 @@ impl TreeInferenceServices {
 
     fn options(&self) -> anyhow::Result<TreeEstimateOptions> {
         let seed = self.seed;
-        let rooting = match self.rooting.as_str() {
-            "none" => RootingMethod::None,
-            "midpoint" => RootingMethod::Midpoint,
-            "outgroup" => {
-                let taxa: Vec<String> = self
-                    .outgroup
-                    .iter()
-                    .map(|taxon| taxon.trim().to_string())
-                    .filter(|taxon| !taxon.is_empty())
-                    .collect();
-                if taxa.is_empty() {
-                    anyhow::bail!("No outgroup taxa");
-                }
-                RootingMethod::Outgroup(taxa)
-            }
-            other => anyhow::bail!("{} is not a valid rooting method", other),
-        };
+        let rooting = rooting_method(&self.rooting, &self.outgroup)?;
         let write_opts = TreeWriteOptions {
             use_translate: !self.no_translate,
             gzip: self.gzip,
@@ -229,6 +217,165 @@ impl TreeInferenceServices {
             single_file: self.single_file,
             write_opts,
         })
+    }
+}
+
+pub struct TreeSummaryServices {
+    pub input_files: Vec<String>,
+    // auto, newick, enewick, nexus, phyloxml, or nexml
+    pub input_fmt: String,
+    pub output_dir: String,
+    // Output file prefix. Defaults to tree_summary.
+    pub prefix: Option<String>,
+    // mcc, mrc, mre, strict, map, or target
+    pub method: String,
+    // Tree to annotate when method is target.
+    pub target_tree: Option<String>,
+    // Trees to discard per file: a count, a percentage like 10%, or a fraction.
+    pub burnin: String,
+    // Minimum clade frequency for consensus methods. None uses the method default.
+    pub min_clade_prob: Option<f64>,
+    // auto, rooted, or unrooted
+    pub rooted_mode: String,
+    // log-product or sum
+    pub mcc_scoring: String,
+    // mean, median, ca, keep, or none
+    pub branch_lengths: String,
+    // proportion or percent
+    pub support_format: String,
+    // auto, annotation, label, or both
+    pub support_placement: String,
+    // HPD interval level in [0, 1). Zero skips HPD intervals.
+    pub hpd_level: f64,
+    // Summarize BEAST, FigTree, and NHX annotations.
+    pub summarize_annotations: bool,
+    // Allow trees with different taxa.
+    pub allow_partial_taxa: bool,
+    // none, midpoint, or outgroup
+    pub rooting: String,
+    // Outgroup taxa when rooting is outgroup.
+    pub outgroup: Vec<String>,
+    // newick, enewick, nexus, phyloxml, or nexml
+    pub output_fmt: String,
+    // Write NEXUS trees without a TRANSLATE block.
+    pub no_translate: bool,
+    // Drop bracket annotations and comments from the output tree.
+    pub strip_annotations: bool,
+    pub gzip: bool,
+}
+
+impl Default for TreeSummaryServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TreeSummaryServices {
+    pub fn new() -> TreeSummaryServices {
+        let options = TreeSummaryOptions::default();
+        TreeSummaryServices {
+            input_files: Vec::new(),
+            input_fmt: String::from("auto"),
+            output_dir: String::new(),
+            prefix: None,
+            method: options.method.to_string(),
+            target_tree: None,
+            burnin: options.burnin.to_string(),
+            min_clade_prob: None,
+            rooted_mode: options.rooted_mode.to_string(),
+            mcc_scoring: options.mcc_scoring.to_string(),
+            branch_lengths: options.branch_lengths.to_string(),
+            support_format: options.support_format.to_string(),
+            support_placement: options.support_placement.to_string(),
+            hpd_level: options.hpd_level,
+            summarize_annotations: options.summarize_annotations,
+            allow_partial_taxa: options.allow_partial_taxa,
+            rooting: String::from("none"),
+            outgroup: Vec::new(),
+            output_fmt: String::from("newick"),
+            no_translate: false,
+            strip_annotations: false,
+            gzip: false,
+        }
+    }
+
+    /// Summarize tree files into one summary tree with clade and topology
+    /// tables. `monitor` reports progress and can cancel the run.
+    pub fn summarize(&self, monitor: &RunMonitor) -> anyhow::Result<()> {
+        let time = Instant::now();
+        let input_files: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
+        if input_files.is_empty() {
+            anyhow::bail!("No input files");
+        }
+        let input_fmt = parse::<TreeFmt>(&self.input_fmt)?;
+        let options = self.options()?;
+        log::info!(
+            "{:18}: {}",
+            "File counts",
+            utils::fmt_num(&input_files.len())
+        );
+        log::info!("{:18}: {}", "Input format", input_fmt);
+        log::info!("{:18}: {}", "Summary method", options.method);
+        log::info!("{:18}: {}\n", "Task", "Phylogenetic tree summary");
+        let output_path = Path::new(&self.output_dir);
+        std::fs::create_dir_all(output_path)?;
+        TreeSummarization::new(&input_fmt, options)
+            .with_progress(monitor)
+            .with_report_context(current_report_context())
+            .summarize_with_report(&input_files, output_path, self.prefix.as_deref())?;
+        utils::print_execution_time(time.elapsed());
+        Ok(())
+    }
+
+    fn options(&self) -> anyhow::Result<TreeSummaryOptions> {
+        let target_tree = self
+            .target_tree
+            .as_deref()
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .map(PathBuf::from);
+        Ok(TreeSummaryOptions {
+            method: parse::<SummaryMethod>(&self.method)?,
+            target_tree,
+            burnin: parse::<BurninSpec>(&self.burnin)?,
+            min_clade_prob: self.min_clade_prob,
+            rooted_mode: parse::<RootedMode>(&self.rooted_mode)?,
+            mcc_scoring: parse::<MccScoring>(&self.mcc_scoring)?,
+            branch_lengths: parse::<BranchLengthStrategy>(&self.branch_lengths)?,
+            support_format: parse::<SupportFormat>(&self.support_format)?,
+            support_placement: parse::<SupportPlacement>(&self.support_placement)?,
+            hpd_level: self.hpd_level,
+            summarize_annotations: self.summarize_annotations,
+            allow_partial_taxa: self.allow_partial_taxa,
+            rooting: rooting_method(&self.rooting, &self.outgroup)?,
+            output_fmt: parse::<TreeOutputFmt>(&self.output_fmt)?,
+            write_opts: TreeWriteOptions {
+                use_translate: !self.no_translate,
+                write_annotations: !self.strip_annotations,
+                gzip: self.gzip,
+                ..Default::default()
+            },
+        })
+    }
+}
+
+// Rooting from its SEGUL name, with the outgroup taxa when it is `outgroup`.
+fn rooting_method(rooting: &str, outgroup: &[String]) -> anyhow::Result<RootingMethod> {
+    match rooting {
+        "none" => Ok(RootingMethod::None),
+        "midpoint" => Ok(RootingMethod::Midpoint),
+        "outgroup" => {
+            let taxa: Vec<String> = outgroup
+                .iter()
+                .map(|taxon| taxon.trim().to_string())
+                .filter(|taxon| !taxon.is_empty())
+                .collect();
+            if taxa.is_empty() {
+                anyhow::bail!("No outgroup taxa");
+            }
+            Ok(RootingMethod::Outgroup(taxa))
+        }
+        other => anyhow::bail!("{} is not a valid rooting method", other),
     }
 }
 
@@ -351,6 +498,67 @@ mod test {
         services.rooting = String::from("none");
         services.method = String::from("ml");
         assert!(services.infer(&RunMonitor::new()).is_err());
+        let _ = fs::remove_dir_all(&output);
+    }
+
+    fn summary(input: &str, output: &Path) -> TreeSummaryServices {
+        let mut services = TreeSummaryServices::new();
+        services.input_files = vec![fixture(input)];
+        services.output_dir = output.to_string_lossy().into_owned();
+        services
+    }
+
+    #[test]
+    fn test_summarize_bootstrap_majority_rule() {
+        let output = output_dir("tree-summary-mrc");
+        let mut services = summary("bootstrap_unrooted.nwk", &output);
+        services.method = String::from("mrc");
+        services.summarize(&RunMonitor::new()).unwrap();
+        let tree = fs::read_to_string(output.join("tree_summary.nwk")).unwrap();
+        assert!(tree.trim_end().ends_with(';'));
+        assert!(output.join("tree_summary_clades.csv").is_file());
+        assert!(output.join("report.json").is_file());
+        fs::remove_dir_all(&output).unwrap();
+    }
+
+    #[test]
+    fn test_summarize_posterior_mcc_with_burnin() {
+        let output = output_dir("tree-summary-mcc");
+        let mut services = summary("posterior_beast.trees", &output);
+        services.burnin = String::from("10%");
+        services.branch_lengths = String::from("ca");
+        services.output_fmt = String::from("nexus");
+        services.prefix = Some(String::from("mcc"));
+        services.summarize(&RunMonitor::new()).unwrap();
+        assert!(output.join("mcc.nex").is_file());
+        assert!(output.join("mcc_topologies.csv").is_file());
+        fs::remove_dir_all(&output).unwrap();
+    }
+
+    #[test]
+    fn test_summarize_target_tree() {
+        let output = output_dir("tree-summary-target");
+        let mut services = summary("gene_trees_partial.nwk", &output);
+        services.method = String::from("target");
+        services.target_tree = Some(fixture("species_target.nwk"));
+        services.allow_partial_taxa = true;
+        services.summarize(&RunMonitor::new()).unwrap();
+        assert!(output.join("tree_summary.nwk").is_file());
+        fs::remove_dir_all(&output).unwrap();
+    }
+
+    #[test]
+    fn test_summarize_errors_instead_of_panicking() {
+        let output = output_dir("tree-summary-error");
+        let mut services = summary("bootstrap_unrooted.nwk", &output);
+        services.method = String::from("target");
+        assert!(services.summarize(&RunMonitor::new()).is_err());
+        services.method = String::from("mrc");
+        services.min_clade_prob = Some(0.2);
+        assert!(services.summarize(&RunMonitor::new()).is_err());
+        services.min_clade_prob = None;
+        services.burnin = String::from("lots");
+        assert!(services.summarize(&RunMonitor::new()).is_err());
         let _ = fs::remove_dir_all(&output);
     }
 }

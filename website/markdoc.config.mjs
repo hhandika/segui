@@ -194,6 +194,10 @@ export default defineMarkdocConfig({
       render: component("./src/components/features/TreeInference.astro"),
       selfClosing: true,
     },
+    treesummary: {
+      render: component("./src/components/features/TreeSummary.astro"),
+      selfClosing: true,
+    },
     partitionconversion: {
       render: component("./src/components/features/PartitionConversion.astro"),
       selfClosing: true,

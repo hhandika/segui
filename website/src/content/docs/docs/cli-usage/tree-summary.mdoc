@@ -1,0 +1,99 @@
+---
+title: Tree Summary
+sidebar:
+  order: 20.7
+---
+
+{% commandanatomy
+   command="tree"
+   subcommand="summary"
+   input="--input run.trees"
+   inputSub="trees"
+   option="--method mrc"
+   optionSub="method" /%}
+
+SEGUL summarizes many trees, such as bootstrap replicates, posterior samples from BEAST or MrBayes, or gene trees, into one tree. It picks the maximum clade credibility (MCC) or maximum a posteriori (MAP) tree, builds a majority-rule, extended majority-rule, or strict consensus, or labels a target tree you supply. Clade support, branch lengths, node heights, and annotations are summarized onto the tree.
+
+## Quick example
+
+Assume we have ten bootstrap trees in `bootstrap.nwk`, one per line:
+
+```plaintext
+((A:0.1,B:0.1):0.2,(C:0.1,D:0.1):0.2,(E:0.1,F:0.1):0.2);
+((A:0.1,B:0.1):0.2,((C:0.1,D:0.1):0.2,E:0.1):0.1,F:0.2);
+((A:0.1,B:0.1):0.2,(C:0.1,E:0.1):0.2,(D:0.1,F:0.1):0.2);
+...
+```
+
+To build a majority-rule consensus tree, run:
+
+```bash
+segul tree summary --input bootstrap.nwk --method mrc
+```
+
+SEGUL writes the tree to `Tree-Summary/tree_summary.nwk`. Clade support labels the inner branches, and annotations hold the summarized branch lengths:
+
+```plaintext
+(A:0.1,B:0.1,((C:0.1,D:0.1)0.6[&support=0.6,length=0.2,...]:0.2,E:0.1,F:0.11)1[&support=1,length=0.2,...]:0.2);
+```
+
+The clade of `C` and `D` appears in 6 of the 10 trees. The clade of `E` and `F` appears in half of them, so a majority-rule tree leaves it out.
+
+## Posterior trees
+
+To summarize a BEAST or MrBayes run into an MCC tree, drop the first 10% of trees as burn-in and use common ancestor node heights. Rooted trees always take branch lengths from node heights, so the tree stays ultrametric, and tips that are all at height 0 get no height values:
+
+```bash
+segul tree summary --input run.trees --burnin 10% --branch-lengths ca --output-format nexus
+```
+
+## Labeling a target tree
+
+To label your own tree, such as a species tree, with the support of each clade across gene trees, run:
+
+```bash
+segul tree summary --dir gene_trees/ --method target --target species.nwk --allow-partial-taxa
+```
+
+`--allow-partial-taxa` lets the gene trees miss some taxa.
+
+## Methods
+
+| Method                            | Name     | Description                                                   |
+| --------------------------------- | -------- | ------------------------------------------------------------- |
+| Maximum clade credibility         | `mcc`    | The input tree whose clades have the highest support. Default |
+| Majority-rule consensus           | `mrc`    | Clades in more than half of the trees                         |
+| Extended majority-rule consensus  | `mre`    | Majority-rule clades, then the best compatible ones           |
+| Strict consensus                  | `strict` | Clades in every tree                                          |
+| Maximum a posteriori topology     | `map`    | A tree with the most common topology                          |
+| Target tree                       | `target` | Labels the tree given with `--target`                         |
+
+## Options
+
+| Option                       | Description                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `--method` or `-m`           | Summary method. Default: `mcc`                                              |
+| `--target`                   | Tree file to label with `--method target`                                   |
+| `--burnin`                   | Trees to drop from the start of each file: a count, a percentage like `10%`, or a fraction. Default: `0` |
+| `--min-clade-prob`           | Minimum clade frequency for consensus methods. Defaults: `0.5` for `mrc`, `0` for `mre`, `1` for `strict` |
+| `--rooted` or `--unrooted`   | Read trees as rooted clades or unrooted splits. By default, SEGUL detects it from the trees |
+| `--mcc-scoring`              | Score MCC and MAP trees by the `log-product` or `sum` of clade support. Default: `log-product` |
+| `--branch-lengths`           | `mean`, `median`, `ca` (common ancestor heights, rooted trees only), `keep`, or `none`. Rooted trees take `mean` and `median` lengths from node heights, as TreeAnnotator does, so time trees stay ultrametric. Default: `mean` |
+| `--support-format`           | Support as a `proportion` or `percent`. Default: `proportion`              |
+| `--support-placement`        | Write support in `annotation`s, node `label`s, or `both`. Default: `auto`   |
+| `--hpd`                      | HPD interval level, or `0` to skip it. Default: `0.95`                     |
+| `--no-annotations`           | Skip summarizing BEAST, FigTree, and NHX annotations                        |
+| `--allow-partial-taxa`       | Summarize trees with different taxa                                         |
+| `--midpoint`                 | Root the summary tree at the midpoint                                       |
+| `--outgroup`                 | Root the summary tree on comma-separated outgroup taxa                      |
+| `--output-format` or `-F`    | `newick`, `enewick`, `nexus`, `phyloxml`, or `nexml`. Default: `newick`      |
+| `--prefix`                   | Prefix for the output files. Default: `tree_summary`                        |
+| `--no-translate`             | Write NEXUS trees with taxon names instead of a TRANSLATE block             |
+| `--strip-annotations`        | Write the tree without annotations                                          |
+| `--gzip`                     | Write a gzipped tree file                                                   |
+| `--output` or `-o`           | Output directory. Default: `Tree-Summary`                                   |
+| `--force`                    | Overwrite an existing output directory                                      |
+
+## Output
+
+SEGUL writes the summary tree as `tree_summary.nwk`, or `<prefix>` with the extension of the output format. `tree_summary_clades.csv` lists each clade with its count, support, branch length and node height summaries, and taxa. `tree_summary_topologies.csv` lists the most common topologies with their frequencies. A `report.json` records the run.

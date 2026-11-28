@@ -10,7 +10,7 @@ import 'package:segui/styles/design_tokens.dart';
 
 final NumberFormat _countFormat = NumberFormat('#,###');
 
-/// File name, tree navigator, scale, zoom, and find field.
+/// File name, tree navigator, scale, zoom, rooting, and find field.
 class TreeHeaderBar extends StatelessWidget {
   const TreeHeaderBar({
     super.key,
@@ -25,6 +25,7 @@ class TreeHeaderBar extends StatelessWidget {
     required this.onFind,
     required this.onFindNext,
     required this.onCopy,
+    required this.onRoot,
     this.showSidebar,
     this.onToggleSidebar,
   });
@@ -44,6 +45,7 @@ class TreeHeaderBar extends StatelessWidget {
   final ValueChanged<String> onFind;
   final VoidCallback onFindNext;
   final VoidCallback onCopy;
+  final ValueChanged<TreeRootAction> onRoot;
   final bool? showSidebar;
   final VoidCallback? onToggleSidebar;
 
@@ -100,20 +102,31 @@ class TreeHeaderBar extends StatelessWidget {
               ),
             ],
           ),
-        SegmentedButton<bool>(
+        SegmentedButton<TreeLayoutScale>(
           showSelectedIcon: false,
           style: ButtonStyle(visualDensity: density),
           segments: [
             ButtonSegment(
-              value: false,
+              value: TreeLayoutScale.lengths,
               label: const Text('Lengths'),
               enabled: summary.hasLengths,
               tooltip: summary.hasLengths ? null : 'No branch lengths',
             ),
-            const ButtonSegment(value: true, label: Text('Cladogram')),
+            ButtonSegment(
+              value: TreeLayoutScale.heights,
+              label: const Text('Heights'),
+              enabled: summary.hasHeights,
+              tooltip: summary.hasHeights
+                  ? 'Node ages, such as BEAST times'
+                  : 'No node heights',
+            ),
+            const ButtonSegment(
+              value: TreeLayoutScale.cladogram,
+              label: Text('Cladogram'),
+            ),
           ],
-          selected: {controller.cladogram},
-          onSelectionChanged: (value) => controller.setCladogram(value.first),
+          selected: {controller.scale},
+          onSelectionChanged: (value) => controller.setScale(value.first),
         ),
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -122,18 +135,33 @@ class TreeHeaderBar extends StatelessWidget {
               tooltip: 'Zoom out',
               visualDensity: density,
               icon: const Icon(Icons.zoom_out_rounded),
-              onPressed: controller.zoom > treeZoomLevels.first
+              onPressed: controller.zoom > treeZoomMin
                   ? () => controller.zoomBy(-1)
                   : null,
+            ),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: SeguiSpacing.xxxl),
+              child: Text(
+                _zoomText(controller.zoom),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelMedium,
+              ),
             ),
             IconButton(
               tooltip: 'Zoom in',
               visualDensity: density,
               icon: const Icon(Icons.zoom_in_rounded),
-              onPressed: controller.zoom < treeZoomLevels.last
+              onPressed: controller.zoom < treeZoomMax
                   ? () => controller.zoomBy(1)
                   : null,
             ),
+            IconButton(
+              tooltip: 'Fit to window',
+              visualDensity: density,
+              icon: const Icon(Icons.fit_screen_rounded),
+              onPressed: controller.zoom > treeZoomMin ? controller.fit : null,
+            ),
+            _RootMenu(controller: controller, onRoot: onRoot),
             IconButton(
               tooltip: 'Unfold all',
               visualDensity: density,
@@ -191,9 +219,58 @@ class TreeHeaderBar extends StatelessWidget {
   String _summaryText(TreeSummary summary) {
     final List<String> parts = ['${_countFormat.format(summary.tips)} tips'];
     if (summary.rootedness != 'unknown') parts.add(summary.rootedness);
+    if (summary.isRerooted) parts.add('rerooted');
     if (!summary.hasLengths) parts.add('no lengths');
     if (summary.isNetwork) parts.add('network');
     return parts.join(' · ');
+  }
+
+  // Whole numbers without decimals, such as `2×` or `1.5×`.
+  static String _zoomText(double zoom) => zoom == zoom.roundToDouble()
+      ? '${zoom.toStringAsFixed(0)}×'
+      : '${zoom.toStringAsFixed(1)}×';
+}
+
+/// Menu of ways to root the tree.
+class _RootMenu extends StatelessWidget {
+  const _RootMenu({required this.controller, required this.onRoot});
+
+  final TreeViewController controller;
+  final ValueChanged<TreeRootAction> onRoot;
+
+  @override
+  Widget build(BuildContext context) {
+    final TreeNodeInfo? info = controller.cursorInfo;
+    final TreeSummary summary = controller.summary;
+    return MenuAnchor(
+      menuChildren: [
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.call_split_rounded),
+          onPressed: info == null || info.isRoot
+              ? null
+              : () => onRoot(TreeRootAction.branch),
+          child: const Text('Root on selected branch'),
+        ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.vertical_align_center_rounded),
+          onPressed:
+              summary.hasLengths ? () => onRoot(TreeRootAction.midpoint) : null,
+          child: const Text('Midpoint root'),
+        ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.restore_rounded),
+          onPressed:
+              summary.isRerooted ? () => onRoot(TreeRootAction.original) : null,
+          child: const Text('Restore original root'),
+        ),
+      ],
+      builder: (context, menu, _) => IconButton(
+        tooltip: 'Root',
+        visualDensity: controlDensity(context),
+        icon: const Icon(Icons.account_tree_outlined),
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
+    );
   }
 }
 
@@ -251,6 +328,30 @@ class TreeLayerBar extends StatelessWidget {
             '${_value(color.min)} – ${_value(color.max)}',
             style: theme.textTheme.bodySmall,
           ),
+        if (controller.summary.barLayers.isNotEmpty) ...[
+          const SizedBox(
+            height: SeguiControlSize.iconMedium,
+            child: VerticalDivider(width: SeguiSpacing.lg),
+          ),
+          Text(
+            'Node bars',
+            style: theme.textTheme.labelMedium!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          DropdownButton<int?>(
+            key: const ValueKey('tree-node-bars'),
+            isDense: true,
+            underline: const SizedBox.shrink(),
+            value: controller.barLayer,
+            items: [
+              const DropdownMenuItem(value: null, child: Text('None')),
+              for (final int i in controller.summary.barLayers)
+                DropdownMenuItem(value: i, child: Text(layers[i])),
+            ],
+            onChanged: controller.setBarLayer,
+          ),
+        ],
       ],
     );
   }
@@ -279,7 +380,7 @@ class TreeOverview extends StatefulWidget {
 
 class _TreeOverviewState extends State<TreeOverview> {
   List<double> _bins = const [];
-  (int, int, bool)? _loadedFor;
+  (int, int, TreeLayoutScale)? _loadedFor;
 
   @override
   Widget build(BuildContext context) {
@@ -313,13 +414,11 @@ class _TreeOverviewState extends State<TreeOverview> {
   void _load(double width) {
     final TreeViewController controller = widget.controller;
     final int bins = math.max(1, width ~/ 2);
-    final (int, int, bool) key =
-        (bins, controller.layoutVersion, controller.cladogram);
+    final (int, int, TreeLayoutScale) key =
+        (bins, controller.layoutVersion, controller.scale);
     if (key == _loadedFor) return;
     _loadedFor = key;
-    controller.source
-        .overview(bins, cladogram: controller.cladogram)
-        .then((bins) {
+    controller.source.overview(bins, scale: controller.scale).then((bins) {
       if (mounted && _loadedFor == key) setState(() => _bins = bins);
     }).catchError((_) {});
   }
@@ -368,12 +467,22 @@ class _OverviewPainter extends CustomPainter {
     final ScrollPosition position = vertical.position;
     if (!position.hasViewportDimension) return;
     final double total = rowCount * SeguiTreeLayout.row;
-    final double from = position.pixels / total * size.width;
+    // Inset by half the stroke and clamped, so the box stays inside the
+    // strip even when the whole tree fits in view.
+    const double half = SeguiStroke.regular / 2;
+    final double right = size.width - half;
+    final double from =
+        (position.pixels / total * size.width).clamp(half, right);
     final double to =
-        (position.pixels + position.viewportDimension) / total * size.width;
+        ((position.pixels + position.viewportDimension) / total * size.width)
+            .clamp(from, right);
     canvas.drawRect(
       Rect.fromLTRB(
-          from, 0, math.max(to, from + SeguiStroke.regular), size.height),
+        from,
+        half,
+        math.max(to, math.min(from + SeguiStroke.regular, right)),
+        size.height - half,
+      ),
       Paint()
         ..color = window
         ..style = PaintingStyle.stroke
@@ -407,11 +516,15 @@ class TreeSidebar extends StatefulWidget {
 
 class _TreeSidebarState extends State<TreeSidebar> {
   late Future<List<TreeClade>> _clades = widget.controller.source.namedClades();
+  late int _rootVersion = widget.controller.rootVersion;
 
   @override
   void didUpdateWidget(TreeSidebar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.controller.source, widget.controller.source)) {
+    // Rooting renumbers nodes, so clades are read again.
+    if (!identical(oldWidget.controller.source, widget.controller.source) ||
+        widget.controller.rootVersion != _rootVersion) {
+      _rootVersion = widget.controller.rootVersion;
       _clades = widget.controller.source.namedClades();
     }
   }

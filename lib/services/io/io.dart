@@ -35,6 +35,7 @@ enum SupportedTask {
   sequenceTransposition,
   treeConversion,
   treeInference,
+  treeSummary,
 }
 
 class ArchiveRunner {

@@ -1,0 +1,50 @@
+---
+title: Tree Summary
+sidebar:
+  order: 18.5
+  badge:
+    text: Beta
+    variant: caution
+---
+
+Summarize many trees, such as bootstrap replicates, posterior samples, or gene trees, into one tree. SEGUI picks the maximum clade credibility (MCC) or maximum a posteriori (MAP) tree, builds a consensus tree, or labels a target tree you choose.
+
+## Steps
+
+1. Select `Trees` in the navigation rail. On phones, open `More`, then select `Trees`.
+2. Open `Summarize trees` from the tool picker: the tool list on wide windows, or the tool name at the top of the page on phones.
+3. Add the tree files with `Browse files`, `Browse folder`, or `Open archive`. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
+4. Select the input format, and set the burn-in for posterior samples.
+5. Select the method and its options. See [Method options](#method-options).
+6. Choose how support and branch lengths are written, and whether to root the summary tree. See [Support and rooting](#support-and-rooting).
+7. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
+8. Select the output format and options, then select the run button, labeled `Summarize`, to start the task.
+
+## Method options
+
+| Option                  | Description                                                                 |
+| ----------------------- | --------------------------------------------------------------------------- |
+| Burn-in                 | Trees to drop from the start of each file: a count, or a share such as `10%` |
+| Read trees as           | Detect from the trees, or read them as rooted clades or unrooted splits     |
+| Method                  | MCC, majority-rule, extended majority-rule, strict consensus, MAP, or a target tree |
+| Target tree             | The tree to label with support, for `Annotate a target tree`                |
+| Minimum clade frequency | Clades to keep in a consensus tree. Empty uses `0.5` for majority rule, `0` for extended majority rule, and `1` for strict |
+| Clade credibility       | Score MCC and MAP trees by the product or sum of clade support               |
+| Allow different taxa    | Summarize trees that do not share every taxon                                |
+
+## Support and rooting
+
+| Option                 | Description                                                              |
+| ---------------------- | ------------------------------------------------------------------------ |
+| Branch lengths         | Mean, median, common ancestor heights (rooted trees), kept from the chosen tree, or none. Rooted trees take mean and median lengths from node heights, so time trees stay ultrametric |
+| Support values         | Proportions from 0 to 1, or percentages                                   |
+| Write support as       | Annotations, node labels, or both. `Auto` picks what the format supports  |
+| HPD interval           | Level of the HPD intervals for lengths and heights. `0` skips them        |
+| Summarize annotations  | Summarize BEAST, FigTree, and NHX values onto the tree                    |
+| Root the summary tree  | Leave it as is, or root it at the midpoint or on an outgroup              |
+
+## Output
+
+SEGUI writes the summary tree as `tree_summary.nwk`, or the prefix you set with the extension of the output format. `tree_summary_clades.csv` lists every clade with its support, branch length and node height summaries, and taxa. `tree_summary_topologies.csv` lists the most common topologies. A `report.json` records the run. Open the tree in the [tree viewer](/docs/gui-usage/viewer/#tree-viewer) to see the support values.
+
+See the [CLI guide](/docs/cli-usage/tree-summary/) for command-line examples.

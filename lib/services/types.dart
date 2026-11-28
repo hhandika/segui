@@ -105,11 +105,65 @@ const Map<SequenceOperationType, String> sequenceOperationMap = {
   SequenceOperationType.transposition: 'Transpose sequences',
 };
 
-enum TreeOperationType { conversion, inference }
+enum TreeOperationType { conversion, inference, summary }
 
 const Map<TreeOperationType, String> treeOperationMap = {
   TreeOperationType.conversion: 'Convert tree formats',
   TreeOperationType.inference: 'Infer trees',
+  TreeOperationType.summary: 'Summarize trees',
+};
+
+/// Tree summary methods, keyed by the SEGUL method name.
+const Map<String, String> treeSummaryMethods = {
+  'mcc': 'Maximum clade credibility (MCC)',
+  'mrc': 'Majority-rule consensus',
+  'mre': 'Extended majority-rule consensus',
+  'strict': 'Strict consensus',
+  'map': 'Maximum a posteriori topology (MAP)',
+  'target': 'Annotate a target tree',
+};
+
+/// Whether summary [method] builds a consensus from clade frequencies.
+bool isConsensusSummary(String method) =>
+    method == 'mrc' || method == 'mre' || method == 'strict';
+
+/// Whether summary [method] picks one of the input trees.
+bool isSelectedTreeSummary(String method) => method == 'mcc' || method == 'map';
+
+/// Whether input trees are read as rooted, keyed by the SEGUL name.
+const Map<String, String> treeRootedModes = {
+  'auto': 'Detect from trees',
+  'rooted': 'Rooted',
+  'unrooted': 'Unrooted',
+};
+
+/// How clade credibility is scored for MCC and MAP, keyed by the SEGUL name.
+const Map<String, String> treeMccScorings = {
+  'log-product': 'Product of clade support',
+  'sum': 'Sum of clade support',
+};
+
+/// Summary branch lengths and node heights, keyed by the SEGUL name.
+const Map<String, String> treeSummaryBranchLengths = {
+  'mean': 'Mean',
+  'median': 'Median',
+  'ca': 'Common ancestor heights',
+  'keep': 'Keep from the chosen tree',
+  'none': 'None',
+};
+
+/// Support value formats, keyed by the SEGUL name.
+const Map<String, String> treeSupportFormats = {
+  'proportion': 'Proportion (0 to 1)',
+  'percent': 'Percent (0 to 100)',
+};
+
+/// Where support values are written, keyed by the SEGUL name.
+const Map<String, String> treeSupportPlacements = {
+  'auto': 'Auto',
+  'annotation': 'Annotations',
+  'label': 'Node labels',
+  'both': 'Both',
 };
 
 /// Tree inference methods, keyed by the SEGUL method name.

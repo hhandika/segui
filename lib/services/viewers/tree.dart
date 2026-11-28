@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
+    show AnyhowException;
 import 'package:segui/src/rust/api/tree_view.dart';
 
 /// Opens tree [index] (zero-based) of the file at [path]. The tree stays in
@@ -34,13 +36,15 @@ abstract class TreeSource {
   int get rowCount;
 
   /// Branches, tips, and layer marks crossing rows [first] to
-  /// [first] + [count]. [layers] lists the shown layers.
+  /// [first] + [count]. [layers] lists the shown layers; [barLayer] draws
+  /// its intervals as node bars.
   Future<TreeRowPage> rows(
     int first,
     int count, {
-    required bool cladogram,
+    required TreeLayoutScale scale,
     required List<int> layers,
     TreeColorBy? color,
+    int? barLayer,
   });
 
   TreeNodeInfo? nodeInfo(int node);
@@ -57,7 +61,7 @@ abstract class TreeSource {
   int? reveal(int node);
 
   /// Mean tip distance from the root for [bins] runs of rows, from 0 to 1.
-  Future<List<double>> overview(int bins, {required bool cladogram});
+  Future<List<double>> overview(int bins, {required TreeLayoutScale scale});
 
   /// Tips whose names contain [query], ignoring case, in row order.
   Future<List<int>> findTips(String query);
@@ -69,6 +73,17 @@ abstract class TreeSource {
 
   Future<String?> subtreeNewick(int node);
 
+  /// Roots on the middle of the branch above [node], unfolding every clade.
+  /// Returns the new number of [node]. Throws when it cannot be rooted.
+  int rootOn(int node);
+
+  /// Roots at the middle of the longest path between two tips. Returns the
+  /// new root. Throws without branch lengths.
+  int rootAtMidpoint();
+
+  /// Goes back to the root from the file. Returns the root.
+  int restoreRoot();
+
   void dispose();
 }
 
@@ -79,7 +94,7 @@ class RustTreeSource implements TreeSource {
   final TreeHandle _handle;
 
   @override
-  final TreeSummary summary;
+  TreeSummary summary;
 
   @override
   int get rowCount => _handle.rowCount();
@@ -88,16 +103,18 @@ class RustTreeSource implements TreeSource {
   Future<TreeRowPage> rows(
     int first,
     int count, {
-    required bool cladogram,
+    required TreeLayoutScale scale,
     required List<int> layers,
     TreeColorBy? color,
+    int? barLayer,
   }) =>
       _handle.rows(
         first: first,
         count: count,
-        cladogram: cladogram,
+        scale: scale,
         layers: Uint32List.fromList(layers),
         color: color,
+        barLayer: barLayer,
       );
 
   @override
@@ -116,8 +133,8 @@ class RustTreeSource implements TreeSource {
   int? reveal(int node) => _handle.reveal(node: node);
 
   @override
-  Future<List<double>> overview(int bins, {required bool cladogram}) =>
-      _handle.overview(bins: bins, cladogram: cladogram);
+  Future<List<double>> overview(int bins, {required TreeLayoutScale scale}) =>
+      _handle.overview(bins: bins, scale: scale);
 
   @override
   Future<List<int>> findTips(String query) => _handle.findTips(query: query);
@@ -131,6 +148,21 @@ class RustTreeSource implements TreeSource {
 
   @override
   Future<String?> subtreeNewick(int node) => _handle.subtreeNewick(node: node);
+
+  @override
+  int rootOn(int node) => _refresh(_handle.rootOn(node: node));
+
+  @override
+  int rootAtMidpoint() => _refresh(_handle.rootAtMidpoint());
+
+  @override
+  int restoreRoot() => _refresh(_handle.restoreRoot());
+
+  // Rooting changes the lengths and rootedness in the summary.
+  int _refresh(int node) {
+    summary = _handle.summary();
+    return node;
+  }
 
   @override
   void dispose() => _handle.dispose();
@@ -169,6 +201,7 @@ class MemoryTreeSource implements TreeSource {
   final Set<int> _folded = {};
   List<int> _rows = const [];
   Map<int, int> _nodeRows = const {};
+  Map<int, double> _nodeYs = const {};
 
   bool get _hasLengths => nodes.skip(1).any((n) => n.length != null);
 
@@ -184,6 +217,17 @@ class MemoryTreeSource implements TreeSource {
         lengthMax: [for (int i = 0; i < nodes.length; i++) _lengthX(i)]
             .reduce(math.max),
         cladogramMax: _height(0).toDouble(),
+        isRerooted: false,
+        hasHeights: false,
+        heightTop: 0,
+        barLayers: Uint32List(0),
+        longestTip: [
+          for (int i = 0; i < nodes.length; i++)
+            if (_isLeaf(i)) nodes[i].label,
+        ].fold(
+          '',
+          (longest, label) => label.length > longest.length ? label : longest,
+        ),
       );
 
   @override
@@ -198,32 +242,43 @@ class MemoryTreeSource implements TreeSource {
   int _height(int node) =>
       _children[node].fold(0, (h, c) => math.max(h, _height(c) + 1));
 
-  double _x(int node, bool cladogram) =>
-      cladogram ? (_height(0) - _height(node)).toDouble() : _lengthX(node);
+  // Memory trees have no node heights, so Heights places nodes by length.
+  double _x(int node, TreeLayoutScale scale) =>
+      scale == TreeLayoutScale.cladogram
+          ? (_height(0) - _height(node)).toDouble()
+          : _lengthX(node);
 
   bool _isLeaf(int node) => _children[node].isEmpty;
 
   int _tips(int node) =>
       _isLeaf(node) ? 1 : _children[node].fold(0, (sum, c) => sum + _tips(c));
 
+  // Internal nodes sit midway between their first and last child, like the
+  // Rust layout; rows are the heights rounded.
   void _layout() {
     final List<int> rows = [];
     final Map<int, int> nodeRows = {};
-    int place(int node) {
+    final Map<int, double> nodeYs = {};
+    double place(int node) {
+      final double y;
       if (_isLeaf(node) || _folded.contains(node)) {
-        nodeRows[node] = rows.length;
+        y = rows.length.toDouble();
         rows.add(node);
-        return nodeRows[node]!;
+      } else {
+        final List<double> childYs = [
+          for (final int c in _children[node]) place(c)
+        ];
+        y = (childYs.first + childYs.last) / 2;
       }
-      final List<int> childRows = [
-        for (final int c in _children[node]) place(c)
-      ];
-      return nodeRows[node] = (childRows.first + childRows.last) ~/ 2;
+      nodeYs[node] = y;
+      nodeRows[node] = y.round();
+      return y;
     }
 
     place(0);
     _rows = rows;
     _nodeRows = nodeRows;
+    _nodeYs = nodeYs;
   }
 
   String? _layerText(int node, int layer) => switch (layer) {
@@ -243,9 +298,10 @@ class MemoryTreeSource implements TreeSource {
   Future<TreeRowPage> rows(
     int first,
     int count, {
-    required bool cladogram,
+    required TreeLayoutScale scale,
     required List<int> layers,
     TreeColorBy? color,
+    int? barLayer,
   }) async {
     final int end = math.min(first + count, _rows.length);
     final List<TreeBranch> branches = [];
@@ -254,13 +310,14 @@ class MemoryTreeSource implements TreeSource {
     for (final MapEntry<int, int> entry in _nodeRows.entries) {
       final int node = entry.key;
       final int row = entry.value;
-      final double x = _x(node, cladogram);
+      final double x = _x(node, scale);
       if (row >= first && row < end) {
         final int? parent = nodes[node].parent;
         branches.add(TreeBranch(
           node: node,
           row: row,
-          from: parent == null ? x : _x(parent, cladogram),
+          y: _nodeYs[node]!,
+          from: parent == null ? x : _x(parent, scale),
           to: x,
           isRoot: parent == null,
         ));
@@ -281,6 +338,8 @@ class MemoryTreeSource implements TreeSource {
             x: x,
             top: top,
             bottom: bottom,
+            topY: _nodeYs[_children[node].first]!,
+            bottomY: _nodeYs[_children[node].last]!,
           ));
         }
       }
@@ -295,7 +354,7 @@ class MemoryTreeSource implements TreeSource {
           TreeRowItem(
             row: row,
             node: _rows[row],
-            x: _x(_rows[row], cladogram),
+            x: _x(_rows[row], scale),
             label: nodes[_rows[row]].label,
             isFolded: _folded.contains(_rows[row]),
             tips: _tips(_rows[row]),
@@ -316,6 +375,7 @@ class MemoryTreeSource implements TreeSource {
       isFolded: _folded.contains(node),
       tips: _tips(node),
       row: _nodeRows[node],
+      y: _nodeYs[node],
       parent: nodes[node].parent,
       firstChild: _isLeaf(node) ? null : _children[node].first,
       values: [
@@ -356,11 +416,12 @@ class MemoryTreeSource implements TreeSource {
   }
 
   @override
-  Future<List<double>> overview(int bins, {required bool cladogram}) async {
-    final double max = _rows.map((n) => _x(n, cladogram)).fold(0, math.max);
+  Future<List<double>> overview(int bins,
+      {required TreeLayoutScale scale}) async {
+    final double max = _rows.map((n) => _x(n, scale)).fold(0, math.max);
     return [
       for (int bin = 0; bin < bins; bin++)
-        max == 0 ? 0 : _x(_rows[bin * _rows.length ~/ bins], cladogram) / max,
+        max == 0 ? 0 : _x(_rows[bin * _rows.length ~/ bins], scale) / max,
     ];
   }
 
@@ -423,6 +484,15 @@ class MemoryTreeSource implements TreeSource {
   }
 
   @override
+  int rootOn(int node) => throw UnsupportedError('Rooting needs the Rust tree');
+
+  @override
+  int rootAtMidpoint() => throw UnsupportedError('Rooting needs the Rust tree');
+
+  @override
+  int restoreRoot() => 0;
+
+  @override
   void dispose() {}
 }
 
@@ -440,19 +510,22 @@ class TreeRowCache extends ChangeNotifier {
 
   // Requests made before the last reset are dropped when they return.
   int _generation = 0;
-  bool _cladogram = false;
+  TreeLayoutScale _scale = TreeLayoutScale.lengths;
+  int? _barLayer;
   List<int> _layers = const [];
   TreeColorBy? _color;
   bool _isDisposed = false;
 
   /// Drops every page, for a new layout or new drawing settings.
   void reset({
-    required bool cladogram,
+    required TreeLayoutScale scale,
     required List<int> layers,
     TreeColorBy? color,
+    int? barLayer,
   }) {
     _generation++;
-    _cladogram = cladogram;
+    _scale = scale;
+    _barLayer = barLayer;
     _layers = layers;
     _color = color;
     _pages.clear();
@@ -476,9 +549,10 @@ class TreeRowCache extends ChangeNotifier {
       final TreeRowPage rows = await source.rows(
         page * pageRows,
         pageRows,
-        cladogram: _cladogram,
+        scale: _scale,
         layers: _layers,
         color: _color,
+        barLayer: _barLayer,
       );
       if (_isDisposed || generation != _generation) return;
       _pages[page] = rows;
@@ -500,15 +574,59 @@ class TreeRowCache extends ChangeNotifier {
   }
 }
 
-/// Zoom steps, as multiples of the width that fits the tree in view.
-const List<double> treeZoomLevels = [1, 2, 4, 8, 16, 32];
+/// Node heights for time trees, else branch lengths, else a cladogram.
+TreeLayoutScale defaultTreeScale(TreeSummary summary) {
+  if (summary.hasHeights) return TreeLayoutScale.heights;
+  if (summary.hasLengths) return TreeLayoutScale.lengths;
+  return TreeLayoutScale.cladogram;
+}
+
+/// Whether [summary]'s tree has what [scale] needs.
+bool canUseScale(TreeSummary summary, TreeLayoutScale scale) => switch (scale) {
+      TreeLayoutScale.lengths => summary.hasLengths,
+      TreeLayoutScale.heights => summary.hasHeights,
+      TreeLayoutScale.cladogram => true,
+    };
+
+/// The 95% HPD of node heights when the tree has one, else the first
+/// height interval, so time trees show age bars from the start.
+int? defaultBarLayer(TreeSummary summary) {
+  final List<int> bars = [for (final int i in summary.barLayers) i];
+  int? named(bool Function(String name) test) {
+    for (final int i in bars) {
+      if (test(summary.layers[i])) return i;
+    }
+    return null;
+  }
+
+  return named((name) => name == 'height_95%_HPD') ??
+      named((name) => name.startsWith('height'));
+}
+
+/// Narrowest and widest zoom, as multiples of the width that fits the
+/// tree in view.
+const double treeZoomMin = 1;
+const double treeZoomMax = 64;
+
+/// Ways to root the tree from the viewer.
+enum TreeRootAction {
+  /// On the middle of the branch above the cursor.
+  branch,
+
+  /// At the middle of the longest path between two tips.
+  midpoint,
+
+  /// Back to the root from the file.
+  original,
+}
 
 /// What the tree viewer shows and where its cursor is. Drawing reads it;
 /// keys, taps, and toolbar buttons change it.
 class TreeViewController extends ChangeNotifier {
   TreeViewController(this.source)
-      : cladogram = !source.summary.hasLengths,
+      : scale = defaultTreeScale(source.summary),
         cursor = source.rowNode(0) ?? 0 {
+    barLayer = defaultBarLayer(source.summary);
     rows = TreeRowCache(source);
     _resetRows();
   }
@@ -519,9 +637,23 @@ class TreeViewController extends ChangeNotifier {
   /// Node at the cursor.
   int cursor;
 
+  /// How nodes are placed across.
+  TreeLayoutScale scale;
+
   /// Whether nodes are placed by level rather than by branch length.
-  bool cladogram;
-  double zoom = treeZoomLevels.first;
+  bool get cladogram => scale == TreeLayoutScale.cladogram;
+
+  /// Layer drawn as node bars, such as a 95% HPD, by index into
+  /// [TreeSummary.layers].
+  int? barLayer;
+  double zoom = treeZoomMin;
+
+  /// Viewport x to hold in place for the last zoom, or null to hold the
+  /// middle of the view.
+  double? zoomAnchorX;
+
+  /// Changes when the tree is rooted elsewhere, so node lists reload.
+  int rootVersion = 0;
 
   /// Shown layers, by index into [TreeSummary.layers].
   final Set<int> visibleLayers = {0};
@@ -542,13 +674,22 @@ class TreeViewController extends ChangeNotifier {
   int get cursorRow => cursorInfo?.row ?? 0;
 
   /// Smallest and largest horizontal position.
-  (double, double) get xRange => cladogram
-      ? (0, summary.cladogramMax)
-      : (summary.lengthMin, summary.lengthMax);
+  (double, double) get xRange => switch (scale) {
+        TreeLayoutScale.cladogram => (0, summary.cladogramMax),
+        TreeLayoutScale.heights when summary.hasHeights => (
+            0,
+            summary.heightTop
+          ),
+        _ => (summary.lengthMin, summary.lengthMax),
+      };
+
+  /// Age at horizontal position [x] in the Heights scale.
+  double ageAt(double x) => summary.heightTop - x;
 
   void _resetRows() {
     rows.reset(
-      cladogram: cladogram,
+      scale: scale,
+      barLayer: barLayer,
       layers: [
         for (int i = 0; i < layers.length; i++)
           if (visibleLayers.contains(i)) i,
@@ -623,21 +764,63 @@ class TreeViewController extends ChangeNotifier {
     select(node);
   }
 
-  void setCladogram(bool value) {
-    if (value == cladogram || (!value && !summary.hasLengths)) return;
-    cladogram = value;
+  /// Places nodes by [value]. Scales the tree cannot use are ignored.
+  void setScale(TreeLayoutScale value) {
+    if (value == scale || !canUseScale(summary, value)) return;
+    scale = value;
     revealVersion++;
     _relayout();
     notifyListeners();
   }
 
-  void zoomBy(int step) {
-    final int at = treeZoomLevels.indexOf(zoom);
-    final int next = (at + step).clamp(0, treeZoomLevels.length - 1);
-    if (treeZoomLevels[next] == zoom) return;
-    zoom = treeZoomLevels[next];
-    revealVersion++;
+  /// Draws [layer] as node bars, or none with null.
+  void setBarLayer(int? layer) {
+    if (layer == barLayer) return;
+    barLayer = layer;
+    _resetRows();
     notifyListeners();
+  }
+
+  /// Zooms to [value], keeping the tree at viewport x [anchorX] in place,
+  /// or the middle of the view.
+  void setZoom(double value, {double? anchorX}) {
+    final double next = value.clamp(treeZoomMin, treeZoomMax).toDouble();
+    if (next == zoom) return;
+    zoom = next;
+    zoomAnchorX = anchorX;
+    notifyListeners();
+  }
+
+  /// Doubles or halves the zoom [step] times.
+  void zoomBy(int step, {double? anchorX}) =>
+      setZoom(zoom * math.pow(2, step), anchorX: anchorX);
+
+  /// Shows the whole tree width.
+  void fit() => setZoom(treeZoomMin);
+
+  /// Roots the tree by [action] and moves to the rooted node. Returns an
+  /// error message, or null when it worked.
+  String? root(TreeRootAction action) {
+    final int node;
+    try {
+      node = switch (action) {
+        TreeRootAction.branch => source.rootOn(cursor),
+        TreeRootAction.midpoint => source.rootAtMidpoint(),
+        TreeRootAction.original => source.restoreRoot(),
+      };
+    } on AnyhowException catch (e) {
+      return e.message;
+    } on UnsupportedError catch (e) {
+      return e.message ?? 'Rooting is not available';
+    }
+    cursor = node;
+    rootVersion++;
+    revealVersion++;
+    // A rerooted tree has no node heights.
+    if (!canUseScale(summary, scale)) scale = defaultTreeScale(summary);
+    _relayout();
+    notifyListeners();
+    return null;
   }
 
   void toggleLayer(int layer) {

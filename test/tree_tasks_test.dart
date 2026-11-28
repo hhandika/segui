@@ -7,6 +7,7 @@ import 'package:segui/services/io/directory.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
+import 'package:segui/services/providers/replay.dart';
 import 'package:segui/services/tasks/tree.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/viewers/inspector.dart';
@@ -126,5 +127,47 @@ void main() {
       expect(await contentKindOf(newick), FileContentKind.tree);
       expect(await alignmentFilesOf([trees, newick]), isEmpty);
     });
+  });
+
+  test('Tree summary turns trees into one tree', () {
+    final ToolDataFlow flow = dataFlowFor(treeSummaryTool);
+    expect(flow.accepts, {ToolData.tree});
+    expect(flow.produces, ToolData.tree);
+    expect(flow.inputGroup, treeTypeGroup);
+    expect(homeToolFor(TreeOperationType.summary), treeSummaryTool);
+    expect(toolForTaskKind('tree.summary'), treeSummaryTool);
+    expect(defaultOutputDir[SupportedTask.treeSummary], 'segui-tree-summary');
+  });
+
+  test('Tree summary options use SEGUL names', () {
+    expect(treeSummaryMethods.keys,
+        ['mcc', 'mrc', 'mre', 'strict', 'map', 'target']);
+    expect(isConsensusSummary('mre'), isTrue);
+    expect(isConsensusSummary('mcc'), isFalse);
+    expect(isSelectedTreeSummary('map'), isTrue);
+    expect(treeSummaryBranchLengths.keys.first, 'mean');
+    expect(treeRootedModes.keys.first, 'auto');
+  });
+
+  test('Burn-in takes a count, a percentage, or a fraction', () {
+    for (final String valid in ['', '0', '250', '10%', ' 12.5 % ', '0.1']) {
+      expect(isValidBurnin(valid), isTrue, reason: valid);
+    }
+    for (final String invalid in ['-1', '100%', '1.5', 'lots', '%']) {
+      expect(isValidBurnin(invalid), isFalse, reason: invalid);
+    }
+  });
+
+  test('Tree summary rejects empty input', () {
+    expect(
+      () => TreeSummaryRunner(
+        inputFiles: const [],
+        outputDir: dir,
+        inputFormat: 'auto',
+        method: 'mcc',
+        outputFormat: 'newick',
+      ).run(),
+      throwsA('No input files'),
+    );
   });
 }
