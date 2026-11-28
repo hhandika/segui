@@ -1,0 +1,114 @@
+---
+title: Tree Inference
+sidebar:
+  order: 20.6
+---
+
+{% commandanatomy
+   command="tree"
+   subcommand="infer"
+   input="--input locus_1.fas"
+   inputSub="alignment"
+   option="--method mp"
+   optionSub="method" /%}
+
+SEGUL infers one phylogenetic tree per DNA or amino acid alignment. It builds distance trees with Neighbor-Joining (NJ), BIONJ, or UPGMA, and Maximum Parsimony (MP) trees with an exact or heuristic search. Bootstrap replicates add support values, and trees can be rooted at the midpoint or on an outgroup.
+
+## Quick example
+
+Assume we have an alignment named `locus_1.fas`:
+
+```plaintext
+>Taxon_A
+ATGGCTCGTACCGTTAGCAAGCTTGACGTA
+>Taxon_B
+ATGGCTCGTACCGTAAGCAAGCTTGACGTG
+>Taxon_C
+ATGGCACGTACTGTTAGCAGGCTCGACGTA
+>Taxon_D
+ATGGCACGTACTGTTAGTAGGCTCGATGTA
+>Taxon_E
+ATGACACGAACTGCTAGTAGGCTAGATGCA
+```
+
+To infer a Neighbor-Joining tree with the default JC69 distances, run:
+
+```bash
+segul tree infer --input locus_1.fas
+```
+
+SEGUL writes the tree to `Tree-Infer/locus_1.nwk`:
+
+```plaintext
+(Taxon_C:0,(Taxon_A:0,Taxon_B:0.06981781729950898):0.1694394568997017,(Taxon_D:0,Taxon_E:0.18848582121067953):0.09505528103958541);
+```
+
+## Parsimony with bootstrap support
+
+To infer a Maximum Parsimony tree with 100 bootstrap replicates, rooted on `Taxon_E`, run:
+
+```bash
+segul tree infer --input locus_1.fas --method mp --bootstrap 100 --outgroup Taxon_E
+```
+
+Bootstrap values label the inner branches:
+
+```plaintext
+(Taxon_E:0.08333333333333333,(((Taxon_B:0.06666666666666667,Taxon_A:0)98:0.13333333333333333,Taxon_C:0)87:0.06666666666666667,Taxon_D:0):0.08333333333333333);
+```
+
+## Inferring many trees
+
+Use `--dir` or `-d` to infer a tree for every alignment in a directory. Add `--single-file` to write all trees to one file:
+
+```bash
+segul tree infer --dir loci/ --datatype dna --single-file --prefix gene_trees
+```
+
+For amino acid alignments, use `--datatype aa` with the `p`, `jc69`, or `poisson` model.
+
+## Methods
+
+| Method                   | Name                | Description                                              |
+| ------------------------ | ------------------- | -------------------------------------------------------- |
+| Neighbor-Joining         | `nj`                | Fast distance tree. Default                              |
+| BIONJ                    | `bionj`             | Neighbor-Joining that weighs distances by their variance |
+| UPGMA                    | `upgma`             | Ultrametric distance tree                                |
+| Maximum Parsimony        | `mp` or `parsimony` | Tree with the fewest changes                             |
+
+## Distance models
+
+| Model     | Name      | Data type   |
+| --------- | --------- | ----------- |
+| p-distance | `p`      | DNA and AA  |
+| JC69      | `jc69`    | DNA and AA. Default |
+| K2P       | `k2p`     | DNA         |
+| TN93      | `tn93`    | DNA         |
+| Poisson   | `poisson` | AA          |
+
+## Options
+
+| Option                       | Description                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `--method` or `-m`           | Inference method. Default: `nj`                                             |
+| `--model`                    | Distance model for NJ, BIONJ, and UPGMA. Default: `jc69`                    |
+| `--search`                   | Parsimony search: `auto`, `exact`, or `heuristic`. `auto` is exact up to 10 taxa. Default: `auto` |
+| `--swap`                     | Branch swapping for heuristic parsimony: `none`, `nni`, `spr`, or `tbr`. Default: `tbr` |
+| `--replicates`               | Random addition replicates for heuristic parsimony. Default: `10`           |
+| `--gap-mode`                 | Treat gaps as `missing` data or a `fifth` state in parsimony. Default: `missing` |
+| `--mp-branch-lengths`        | Parsimony branch lengths: `acctran`, `deltran`, or `none`. Default: `acctran` |
+| `--bootstrap` or `-b`        | Bootstrap replicates. Default: `0`                                          |
+| `--seed`                     | Random seed for bootstrapping and heuristic searches. Default: `42`         |
+| `--midpoint`                 | Root trees at the midpoint                                                  |
+| `--outgroup`                 | Root trees on comma-separated outgroup taxa                                 |
+| `--output-format` or `-F`    | `newick`, `nexus`, `phyloxml`, or `nexml`. Default: `newick`                |
+| `--single-file`              | Write all trees to one file                                                 |
+| `--prefix`                   | Prefix for the summary, report, and single tree file                        |
+| `--no-translate`             | Write NEXUS trees with taxon names instead of a TRANSLATE block             |
+| `--gzip`                     | Write gzipped tree files                                                    |
+| `--output` or `-o`           | Output directory. Default: `Tree-Infer`                                     |
+| `--force`                    | Overwrite an existing output directory                                      |
+
+## Output
+
+Each alignment becomes a tree file with the same name and the extension of the output format. SEGUL also writes `tree_infer_summary.csv`, or `<prefix>_summary.csv`, with the taxa, sites, method, parsimony score, consistency and retention indices, tree length, and bootstrap replicates of each tree, plus a `report.json` that records the run.

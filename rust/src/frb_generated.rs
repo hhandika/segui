@@ -42,7 +42,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1568192712;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 993199103;
 
 // Section: executor
 
@@ -4640,6 +4640,130 @@ fn wire__crate__api__tree__tree_conversion_services_new_impl(
         },
     )
 }
+fn wire__crate__api__tree__tree_inference_services_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "tree_inference_services_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::tree::TreeInferenceServices::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__tree__tree_inference_services_infer_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "tree_inference_services_infer",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <crate::api::tree::TreeInferenceServices>::sse_decode(&mut deserializer);
+            let api_monitor = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RunMonitor>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_monitor_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_monitor,
+                                    0,
+                                    false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => {
+                                    api_monitor_guard = Some(api_monitor.lockable_decode_sync_ref())
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_monitor_guard = api_monitor_guard.unwrap();
+                        let output_ok = crate::api::tree::TreeInferenceServices::infer(
+                            &api_that,
+                            &*api_monitor_guard,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__tree__tree_inference_services_new_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "tree_inference_services_new",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>(crate::api::tree::TreeInferenceServices::new())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__sequence__unalignment_services_new_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -7737,6 +7861,54 @@ impl SseDecode for crate::api::tree::TreeConversionServices {
     }
 }
 
+impl SseDecode for crate::api::tree::TreeInferenceServices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_inputFiles = <Vec<String>>::sse_decode(deserializer);
+        let mut var_inputFmt = <String>::sse_decode(deserializer);
+        let mut var_datatype = <String>::sse_decode(deserializer);
+        let mut var_outputDir = <String>::sse_decode(deserializer);
+        let mut var_prefix = <Option<String>>::sse_decode(deserializer);
+        let mut var_method = <String>::sse_decode(deserializer);
+        let mut var_model = <String>::sse_decode(deserializer);
+        let mut var_search = <String>::sse_decode(deserializer);
+        let mut var_swap = <String>::sse_decode(deserializer);
+        let mut var_replicates = <usize>::sse_decode(deserializer);
+        let mut var_gapMode = <String>::sse_decode(deserializer);
+        let mut var_branchLengths = <String>::sse_decode(deserializer);
+        let mut var_bootstrap = <usize>::sse_decode(deserializer);
+        let mut var_seed = <u64>::sse_decode(deserializer);
+        let mut var_rooting = <String>::sse_decode(deserializer);
+        let mut var_outgroup = <Vec<String>>::sse_decode(deserializer);
+        let mut var_outputFmt = <String>::sse_decode(deserializer);
+        let mut var_singleFile = <bool>::sse_decode(deserializer);
+        let mut var_noTranslate = <bool>::sse_decode(deserializer);
+        let mut var_gzip = <bool>::sse_decode(deserializer);
+        return crate::api::tree::TreeInferenceServices {
+            input_files: var_inputFiles,
+            input_fmt: var_inputFmt,
+            datatype: var_datatype,
+            output_dir: var_outputDir,
+            prefix: var_prefix,
+            method: var_method,
+            model: var_model,
+            search: var_search,
+            swap: var_swap,
+            replicates: var_replicates,
+            gap_mode: var_gapMode,
+            branch_lengths: var_branchLengths,
+            bootstrap: var_bootstrap,
+            seed: var_seed,
+            rooting: var_rooting,
+            outgroup: var_outgroup,
+            output_fmt: var_outputFmt,
+            single_file: var_singleFile,
+            no_translate: var_noTranslate,
+            gzip: var_gzip,
+        };
+    }
+}
+
 impl SseDecode for crate::api::sequence::TrimmingParams {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8358,13 +8530,31 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        118 => wire__crate__api__sequence__unalignment_services_new_impl(
+        118 => wire__crate__api__tree__tree_inference_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        119 => wire__crate__api__sequence__unalignment_services_unalign_impl(
+        119 => wire__crate__api__tree__tree_inference_services_infer_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        120 => wire__crate__api__tree__tree_inference_services_new_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        121 => wire__crate__api__sequence__unalignment_services_new_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        122 => wire__crate__api__sequence__unalignment_services_unalign_impl(
             port,
             ptr,
             rust_vec_len,
@@ -11212,6 +11402,45 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::tree::TreeConversionServices>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::tree::TreeInferenceServices {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.input_files.into_into_dart().into_dart(),
+            self.input_fmt.into_into_dart().into_dart(),
+            self.datatype.into_into_dart().into_dart(),
+            self.output_dir.into_into_dart().into_dart(),
+            self.prefix.into_into_dart().into_dart(),
+            self.method.into_into_dart().into_dart(),
+            self.model.into_into_dart().into_dart(),
+            self.search.into_into_dart().into_dart(),
+            self.swap.into_into_dart().into_dart(),
+            self.replicates.into_into_dart().into_dart(),
+            self.gap_mode.into_into_dart().into_dart(),
+            self.branch_lengths.into_into_dart().into_dart(),
+            self.bootstrap.into_into_dart().into_dart(),
+            self.seed.into_into_dart().into_dart(),
+            self.rooting.into_into_dart().into_dart(),
+            self.outgroup.into_into_dart().into_dart(),
+            self.output_fmt.into_into_dart().into_dart(),
+            self.single_file.into_into_dart().into_dart(),
+            self.no_translate.into_into_dart().into_dart(),
+            self.gzip.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::tree::TreeInferenceServices
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::tree::TreeInferenceServices>
+    for crate::api::tree::TreeInferenceServices
+{
+    fn into_into_dart(self) -> crate::api::tree::TreeInferenceServices {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::sequence::TrimmingParams {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -13423,6 +13652,32 @@ impl SseEncode for crate::api::tree::TreeConversionServices {
         <String>::sse_encode(self.output_fmt, serializer);
         <bool>::sse_encode(self.no_translate, serializer);
         <bool>::sse_encode(self.strip_annotations, serializer);
+        <bool>::sse_encode(self.gzip, serializer);
+    }
+}
+
+impl SseEncode for crate::api::tree::TreeInferenceServices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<String>>::sse_encode(self.input_files, serializer);
+        <String>::sse_encode(self.input_fmt, serializer);
+        <String>::sse_encode(self.datatype, serializer);
+        <String>::sse_encode(self.output_dir, serializer);
+        <Option<String>>::sse_encode(self.prefix, serializer);
+        <String>::sse_encode(self.method, serializer);
+        <String>::sse_encode(self.model, serializer);
+        <String>::sse_encode(self.search, serializer);
+        <String>::sse_encode(self.swap, serializer);
+        <usize>::sse_encode(self.replicates, serializer);
+        <String>::sse_encode(self.gap_mode, serializer);
+        <String>::sse_encode(self.branch_lengths, serializer);
+        <usize>::sse_encode(self.bootstrap, serializer);
+        <u64>::sse_encode(self.seed, serializer);
+        <String>::sse_encode(self.rooting, serializer);
+        <Vec<String>>::sse_encode(self.outgroup, serializer);
+        <String>::sse_encode(self.output_fmt, serializer);
+        <bool>::sse_encode(self.single_file, serializer);
+        <bool>::sse_encode(self.no_translate, serializer);
         <bool>::sse_encode(self.gzip, serializer);
     }
 }

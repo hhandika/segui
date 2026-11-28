@@ -28,13 +28,6 @@ class DatabaseAvailable extends DatabaseSupport {
       contents.where(source.serves).toList();
 }
 
-/// The archives have nothing the tool can read, for a [reason] worth showing.
-class DatabaseUnavailable extends DatabaseSupport {
-  const DatabaseUnavailable(this.reason);
-
-  final String reason;
-}
-
 /// The picker has nothing to do with the archives.
 class DatabaseNotOffered extends DatabaseSupport {
   const DatabaseNotOffered();
@@ -56,16 +49,11 @@ const DatabaseAvailable _reads = DatabaseAvailable([DownloadContent.reads]);
 const DatabaseAvailable _assemblies =
     DatabaseAvailable([DownloadContent.assembly]);
 
-const DatabaseUnavailable needsAlignment = DatabaseUnavailable(
-  'Needs aligned sequences, so there is no database search.',
-);
-
 const DatabaseNotOffered _notOffered = DatabaseNotOffered();
 
 /// Database support of [task]'s picker for [group].
 ///
-/// SEGUL checks that inputs are aligned for the tools that get
-/// [needsAlignment], and stops on the unaligned records archives serve.
+/// Alignment tools get nothing, since archives serve unaligned records.
 /// Secondary pickers, such as ID lists and partitions, get nothing.
 DatabaseSupport databaseSupportFor(SupportedTask task, XTypeGroup group) {
   return switch (task) {
@@ -93,8 +81,8 @@ DatabaseSupport databaseSupportFor(SupportedTask task, XTypeGroup group) {
     SupportedTask.alignmentSplitting ||
     SupportedTask.alignmentDistance ||
     SupportedTask.alignmentTrimming ||
-    SupportedTask.alignmentUnalignment =>
-      group == sequenceTypeGroup ? needsAlignment : _notOffered,
+    SupportedTask.alignmentUnalignment ||
+    SupportedTask.treeInference ||
     SupportedTask.partitionConversion ||
     SupportedTask.genomicMafConversion ||
     SupportedTask.genomicMafSummary ||

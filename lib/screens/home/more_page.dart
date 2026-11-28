@@ -70,7 +70,7 @@ class TreesShortcutTile extends ConsumerWidget {
       shortcut: MoreShortcut(
         icon: SeguiIcons.treesOutlined,
         title: 'Trees',
-        subtitle: 'Convert tree formats',
+        subtitle: 'Infer and convert trees',
         onTap: () => ref.read(tabSelectionProvider.notifier).setTab(treeTab),
       ),
     );

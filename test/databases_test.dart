@@ -101,17 +101,18 @@ void main() {
       SupportedTask.sequenceTranslation: [DownloadContent.coding],
       SupportedTask.genomicRawReadSummary: [DownloadContent.reads],
       SupportedTask.genomicContigSummary: [DownloadContent.assembly],
-      SupportedTask.alignmentConcatenation: 'aligned',
-      SupportedTask.alignmentDistance: 'aligned',
-      SupportedTask.alignmentFiltering: 'aligned',
-      SupportedTask.alignmentSplitting: 'aligned',
-      SupportedTask.alignmentSummary: 'aligned',
-      SupportedTask.alignmentTrimming: 'aligned',
-      SupportedTask.alignmentUnalignment: 'aligned',
+      SupportedTask.alignmentConcatenation: null,
+      SupportedTask.alignmentDistance: null,
+      SupportedTask.alignmentFiltering: null,
+      SupportedTask.alignmentSplitting: null,
+      SupportedTask.alignmentSummary: null,
+      SupportedTask.alignmentTrimming: null,
+      SupportedTask.alignmentUnalignment: null,
       SupportedTask.partitionConversion: null,
       SupportedTask.genomicMafConversion: null,
       SupportedTask.genomicMafSummary: null,
       SupportedTask.treeConversion: null,
+      SupportedTask.treeInference: null,
     };
 
     XTypeGroup mainGroup(SupportedTask task) => switch (task) {
@@ -132,8 +133,6 @@ void main() {
         switch (expected[task]) {
           case final List<DownloadContent> contents:
             expect((support as DatabaseAvailable).contents, contents);
-          case 'aligned':
-            expect(support, same(needsAlignment));
           default:
             expect(support, isA<DatabaseNotOffered>());
         }

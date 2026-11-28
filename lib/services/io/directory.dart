@@ -33,6 +33,7 @@ const Map<SupportedTask, String> defaultOutputDir = {
   SupportedTask.sequenceFiltering: 'segui-sequence-filtering',
   SupportedTask.sequenceTransposition: 'segui-sequence-transposition',
   SupportedTask.treeConversion: 'segui-tree-conversion',
+  SupportedTask.treeInference: 'segui-tree-inference',
 };
 
 class DirectorySelectionServices {

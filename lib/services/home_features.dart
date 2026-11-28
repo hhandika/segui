@@ -452,6 +452,23 @@ const HomeTool treeConversionTool = HomeTool(
   isBeta: true,
 );
 
+const HomeTool treeInferenceTool = HomeTool(
+  category: ToolCategory.tree,
+  operation: TreeOperationType.inference,
+  guide: 'tree-infer',
+  title: 'Infer trees',
+  description: 'Build distance or parsimony trees from alignments.',
+  about: 'Infer phylogenetic trees from DNA or amino acid alignments with '
+      'Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony, with optional '
+      'bootstrap support and rooting.',
+  icon: SeguiIcons.treeInferOutlined,
+  filledIcon: SeguiIcons.treeInferFilled,
+  svgAsset: 'assets/icons/tree_infer_outlined.svg',
+  scene: 'tree_inference',
+  diagrams: ['tree-inference'],
+  isBeta: true,
+);
+
 /// Every tool available in SEGUI, grouped by category.
 const List<HomeTool> homeTools = [
   readSummaryTool,
@@ -476,6 +493,7 @@ const List<HomeTool> homeTools = [
   translationTool,
   transpositionTool,
   treeConversionTool,
+  treeInferenceTool,
 ];
 
 const List<HomeWorkflow> homeWorkflows = [

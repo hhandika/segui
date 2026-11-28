@@ -295,6 +295,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  TreeInferenceServices dco_decode_box_autoadd_tree_inference_services(
+      dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -733,6 +737,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeConversionServices dco_decode_tree_conversion_services(dynamic raw);
 
   @protected
+  TreeInferenceServices dco_decode_tree_inference_services(dynamic raw);
+
+  @protected
   TrimmingParams dco_decode_trimming_params(dynamic raw);
 
   @protected
@@ -1036,6 +1043,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeConversionServices sse_decode_box_autoadd_tree_conversion_services(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeInferenceServices sse_decode_box_autoadd_tree_inference_services(
       SseDeserializer deserializer);
 
   @protected
@@ -1552,6 +1563,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeInferenceServices sse_decode_tree_inference_services(
+      SseDeserializer deserializer);
+
+  @protected
   TrimmingParams sse_decode_trimming_params(SseDeserializer deserializer);
 
   @protected
@@ -1861,6 +1876,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_tree_conversion_services(
       TreeConversionServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_inference_services(
+      TreeInferenceServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
@@ -2406,6 +2425,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_conversion_services(
       TreeConversionServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_inference_services(
+      TreeInferenceServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_trimming_params(

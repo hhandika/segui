@@ -8,6 +8,7 @@
 - Contig summary report with charts and tables.
 - Read summary reports compare all samples in one run.
 - New Trees group with tree format conversion between Newick, extended Newick, NEXUS, PhyloXML, and NeXML. It sits after Sequences in the navigation rail and drawer, and opens from More on phones.
+- Tree inference in the Trees group builds one tree per DNA or amino acid alignment with Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony, with optional bootstrap support, midpoint or outgroup rooting, and progress with cancel.
 
 ### Improvements
 

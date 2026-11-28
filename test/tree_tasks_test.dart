@@ -78,6 +78,39 @@ void main() {
     expect(homeToolFor(TreeOperationType.conversion), treeConversionTool);
   });
 
+  test('Tree inference turns alignments into trees', () {
+    final ToolDataFlow flow = dataFlowFor(treeInferenceTool);
+    expect(flow.accepts, {ToolData.alignment});
+    expect(flow.produces, ToolData.tree);
+    expect(flow.inputGroup, sequenceTypeGroup);
+    expect(homeToolFor(TreeOperationType.inference), treeInferenceTool);
+    expect(
+        defaultOutputDir[SupportedTask.treeInference], 'segui-tree-inference');
+  });
+
+  test('Tree inference options use SEGUL names', () {
+    expect(treeMethods.keys, ['nj', 'bionj', 'upgma', 'parsimony']);
+    expect(isDistanceTreeMethod('upgma'), isTrue);
+    expect(isDistanceTreeMethod('parsimony'), isFalse);
+    expect(treeRootings.keys.first, 'none');
+    expect(outgroupTaxa(' Taxon_A, ,Taxon_B '), ['Taxon_A', 'Taxon_B']);
+    expect(outgroupTaxa(''), isEmpty);
+  });
+
+  test('Tree inference rejects empty input', () {
+    expect(
+      () => TreeInferenceRunner(
+        inputFiles: const [],
+        inputFmt: 'Auto',
+        datatype: 'DNA',
+        outputDir: dir,
+        method: 'nj',
+        outputFormat: 'newick',
+      ).run(),
+      throwsA('No input files'),
+    );
+  });
+
   group('NEXUS trees', () {
     test('A trees block without sequences is a tree file', () {
       expect(isNexusTreeHeader(_nexusTrees), isTrue);

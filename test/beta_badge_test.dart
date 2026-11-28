@@ -14,6 +14,7 @@ void main() {
         mafSummaryTool,
         distanceTool,
         treeConversionTool,
+        treeInferenceTool,
       },
     );
   });

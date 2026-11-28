@@ -48,6 +48,7 @@ export const featureGuides = {
   "maf-convert": { gui: gui("maf-convert"), cli: cli("maf-convert"), python: none },
   "maf-summary": { gui: gui("maf-summary"), cli: cli("maf-summary"), python: none },
   "tree-convert": { gui: gui("tree-convert"), cli: cli("tree-convert"), python: none },
+  "tree-infer": { gui: gui("tree-infer"), cli: cli("tree-infer"), python: none },
   "sequence-id": { gui: gui("sequence-id"), cli: cli("sequence-id"), python: python("sequence_id") },
   "sequence-map": { gui: gui("sequence-id-map"), cli: cli("sequence-map"), python: python("sequence_id") },
   "sequence-rename": { gui: gui("sequence-rename"), cli: cli("sequence-rename"), python: none },

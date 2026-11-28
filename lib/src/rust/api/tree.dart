@@ -7,6 +7,8 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'progress.dart';
 
+// These functions are ignored because they are not marked as `pub`: `options`, `parse`
+
 class TreeConversionServices {
   final List<String> inputFiles;
   final String inputFmt;
@@ -58,5 +60,111 @@ class TreeConversionServices {
           outputFmt == other.outputFmt &&
           noTranslate == other.noTranslate &&
           stripAnnotations == other.stripAnnotations &&
+          gzip == other.gzip;
+}
+
+class TreeInferenceServices {
+  final List<String> inputFiles;
+  final String inputFmt;
+  final String datatype;
+  final String outputDir;
+  final String? prefix;
+  final String method;
+  final String model;
+  final String search;
+  final String swap;
+  final BigInt replicates;
+  final String gapMode;
+  final String branchLengths;
+  final BigInt bootstrap;
+  final BigInt seed;
+  final String rooting;
+  final List<String> outgroup;
+  final String outputFmt;
+  final bool singleFile;
+  final bool noTranslate;
+  final bool gzip;
+
+  const TreeInferenceServices({
+    required this.inputFiles,
+    required this.inputFmt,
+    required this.datatype,
+    required this.outputDir,
+    this.prefix,
+    required this.method,
+    required this.model,
+    required this.search,
+    required this.swap,
+    required this.replicates,
+    required this.gapMode,
+    required this.branchLengths,
+    required this.bootstrap,
+    required this.seed,
+    required this.rooting,
+    required this.outgroup,
+    required this.outputFmt,
+    required this.singleFile,
+    required this.noTranslate,
+    required this.gzip,
+  });
+
+  static Future<TreeInferenceServices> default_() =>
+      RustLib.instance.api.crateApiTreeTreeInferenceServicesDefault();
+
+  /// Infer one tree per alignment. `monitor` reports progress and can cancel the run.
+  Future<void> infer({required RunMonitor monitor}) => RustLib.instance.api
+      .crateApiTreeTreeInferenceServicesInfer(that: this, monitor: monitor);
+
+  // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
+  static Future<TreeInferenceServices> newInstance() =>
+      RustLib.instance.api.crateApiTreeTreeInferenceServicesNew();
+
+  @override
+  int get hashCode =>
+      inputFiles.hashCode ^
+      inputFmt.hashCode ^
+      datatype.hashCode ^
+      outputDir.hashCode ^
+      prefix.hashCode ^
+      method.hashCode ^
+      model.hashCode ^
+      search.hashCode ^
+      swap.hashCode ^
+      replicates.hashCode ^
+      gapMode.hashCode ^
+      branchLengths.hashCode ^
+      bootstrap.hashCode ^
+      seed.hashCode ^
+      rooting.hashCode ^
+      outgroup.hashCode ^
+      outputFmt.hashCode ^
+      singleFile.hashCode ^
+      noTranslate.hashCode ^
+      gzip.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeInferenceServices &&
+          runtimeType == other.runtimeType &&
+          inputFiles == other.inputFiles &&
+          inputFmt == other.inputFmt &&
+          datatype == other.datatype &&
+          outputDir == other.outputDir &&
+          prefix == other.prefix &&
+          method == other.method &&
+          model == other.model &&
+          search == other.search &&
+          swap == other.swap &&
+          replicates == other.replicates &&
+          gapMode == other.gapMode &&
+          branchLengths == other.branchLengths &&
+          bootstrap == other.bootstrap &&
+          seed == other.seed &&
+          rooting == other.rooting &&
+          outgroup == other.outgroup &&
+          outputFmt == other.outputFmt &&
+          singleFile == other.singleFile &&
+          noTranslate == other.noTranslate &&
           gzip == other.gzip;
 }

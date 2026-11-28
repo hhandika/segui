@@ -154,11 +154,12 @@ void main() {
     SupportedTask.alignmentSummary,
     SupportedTask.alignmentTrimming,
     SupportedTask.alignmentUnalignment,
+    SupportedTask.treeInference,
   ]) {
-    testWidgets('$task shows a note instead of the search', (tester) async {
+    testWidgets('$task has no search and no note', (tester) async {
       await pump(tester, size: desktop, task: task);
       expect(find.text('Search databases'), findsNothing);
-      expect(find.textContaining('Needs aligned sequences'), findsOneWidget);
+      expect(find.textContaining('Needs aligned sequences'), findsNothing);
     });
   }
 

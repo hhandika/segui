@@ -159,14 +159,10 @@ class SharedFilePickerState extends ConsumerState<SharedFilePicker> {
   Widget build(BuildContext context) {
     final type = matchTypeByXTypeGroup(widget.xTypeGroup);
     final int sharedCount = ref.watch(sharedInputProvider);
-    final String? databaseNote = switch (_databaseSupport) {
-      DatabaseUnavailable(:final reason) => reason,
-      DatabaseAvailable() || DatabaseNotOffered() => null,
-    };
     return ref.watch(fileInputProvider).when(
           data: (data) {
             final files = data.where((e) => e.type == type).toList();
-            final Widget picker = FileDropTarget(
+            return FileDropTarget(
               onDropped: (items) => _addDropped(items, files),
               builder: (context, isDragging, _) {
                 if (files.isEmpty) {
@@ -201,10 +197,6 @@ class SharedFilePickerState extends ConsumerState<SharedFilePicker> {
                   showInputGuide: _hasInputChoices(sharedCount),
                 );
               },
-            );
-            return FieldWithHelper(
-              helper: databaseNote,
-              child: picker,
             );
           },
           loading: () => const SharedProgressIndicator(),

@@ -133,6 +133,11 @@ ToolDataFlow dataFlowFor(HomeTool tool) {
           produces: ToolData.tree,
           inputGroup: treeTypeGroup,
         ),
+      TreeOperationType.inference => const ToolDataFlow(
+          accepts: {ToolData.alignment},
+          produces: ToolData.tree,
+          inputGroup: sequenceTypeGroup,
+        ),
     };
   }
   return switch (operation as SequenceOperationType) {

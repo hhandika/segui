@@ -105,10 +105,57 @@ const Map<SequenceOperationType, String> sequenceOperationMap = {
   SequenceOperationType.transposition: 'Transpose sequences',
 };
 
-enum TreeOperationType { conversion }
+enum TreeOperationType { conversion, inference }
 
 const Map<TreeOperationType, String> treeOperationMap = {
   TreeOperationType.conversion: 'Convert tree formats',
+  TreeOperationType.inference: 'Infer trees',
+};
+
+/// Tree inference methods, keyed by the SEGUL method name.
+const Map<String, String> treeMethods = {
+  'nj': 'Neighbor-Joining (NJ)',
+  'bionj': 'BIONJ',
+  'upgma': 'UPGMA',
+  'parsimony': 'Maximum Parsimony',
+};
+
+/// Whether [method] builds trees from a distance matrix.
+bool isDistanceTreeMethod(String method) => method != 'parsimony';
+
+/// Maximum Parsimony search strategies, keyed by the SEGUL name.
+const Map<String, String> parsimonySearches = {
+  'auto': 'Auto',
+  'exact': 'Exact (branch and bound)',
+  'heuristic': 'Heuristic',
+};
+
+/// Maximum Parsimony branch swapping, keyed by the SEGUL name.
+const Map<String, String> parsimonySwaps = {
+  'tbr': 'TBR',
+  'spr': 'SPR',
+  'nni': 'NNI',
+  'none': 'None',
+};
+
+/// Maximum Parsimony gap handling, keyed by the SEGUL name.
+const Map<String, String> parsimonyGapModes = {
+  'missing': 'Missing data',
+  'fifth': 'Fifth state',
+};
+
+/// Maximum Parsimony branch lengths, keyed by the SEGUL name.
+const Map<String, String> parsimonyBranchLengths = {
+  'acctran': 'ACCTRAN',
+  'deltran': 'DELTRAN',
+  'none': 'None',
+};
+
+/// Tree rooting methods, keyed by the SEGUL name.
+const Map<String, String> treeRootings = {
+  'none': 'Unrooted',
+  'midpoint': 'Midpoint',
+  'outgroup': 'Outgroup',
 };
 
 /// Tree input formats, keyed by the SEGUL format name.

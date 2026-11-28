@@ -554,6 +554,14 @@ def tree_convert():
     )
 
 
+
+def tree_infer():
+    alignment = "".join(block(PX - 10, GROUND - 44 + i * 11, w=32, h=7) for i in range(4))
+    return alignment + arrow(PX + 28, GROUND - 26, PX + 44, GROUND - 26) + cladogram(
+        PX + 50, GROUND - 44
+    )
+
+
 # Tool key: (group, gull pose, prop). Keys match `HomeTool.scene` in
 # `lib/services/home_features.dart`.
 SCENES = {
@@ -579,6 +587,7 @@ SCENES = {
     "translation": ("sequence", "post", translate),
     "transposition": ("sequence", "stand", transpose),
     "tree_conversion": ("tree", "post", tree_convert),
+    "tree_inference": ("tree", "stand", tree_infer),
 }
 
 GROUP_ORNAMENTS = {

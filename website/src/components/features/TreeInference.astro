@@ -1,0 +1,38 @@
+---
+import Arrow from "./Arrow.astro";
+import FileCard from "./FileCard.astro";
+import Figure from "./Figure.astro";
+
+// A tree with tips A to D and a bootstrap value on the inner branch.
+const tree =
+  "M420,40 H470 M420,40 V64 M420,64 H470 M400,52 H420 M400,52 V104 M420,92 H470 M420,92 V116 M420,116 H470 M400,104 H420 M384,78 H400";
+const tips = [
+  { y: 40, label: "A" },
+  { y: 64, label: "B" },
+  { y: 92, label: "C" },
+  { y: 116, label: "D" },
+];
+---
+
+<Figure
+  id="tree-inference"
+  viewBox="0 0 540 210"
+  title="Tree inference"
+  desc="An alignment file, locus_1.fas, is turned into a tree with tips A, B, C, and D using Neighbor-Joining or Maximum Parsimony. Bootstrap values label inner branches. The tree is written as locus_1.nwk."
+  caption="Infers one tree per alignment with NJ, BIONJ, UPGMA, or Maximum Parsimony, with optional bootstrap support and rooting."
+>
+  <FileCard x={30} y={60} w={150} name="locus_1.fas" sub="Alignment" stack />
+  <Arrow x1={196} y1={92} x2={360} y2={80} />
+  <text x="278" y="74" text-anchor="middle" class="fx-muted">NJ or MP</text>
+  <path d={tree} class="fx-line-accent" />
+  <text x="404" y="46" text-anchor="end" class="fx-mono fx-small">98</text>
+  <text x="404" y="98" text-anchor="end" class="fx-mono fx-small">87</text>
+  {
+    tips.map((tip) => (
+      <text x="478" y={tip.y + 4} class="fx-mono fx-small">
+        {tip.label}
+      </text>
+    ))
+  }
+  <FileCard x={350} y={140} w={150} name="locus_1.nwk" sub="Newick" accent />
+</Figure>

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/screens/shared/pages.dart';
 import 'package:segui/screens/tree/convert.dart';
+import 'package:segui/screens/tree/infer.dart';
 import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/services/types.dart';
 
@@ -28,6 +29,8 @@ class TreeOptions extends StatelessWidget {
     switch (analysis) {
       case TreeOperationType.conversion:
         return const TreeConversionView();
+      case TreeOperationType.inference:
+        return const TreeInferenceView();
     }
   }
 }

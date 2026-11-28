@@ -234,6 +234,12 @@ const List<_Shot> _shots = [
     tool: TreeOperationType.conversion,
     input: _Input.trees,
   ),
+  _Shot(
+    'tree-infer',
+    tab: 4,
+    tool: TreeOperationType.inference,
+    input: _Input.alignments,
+  ),
 ];
 
 void main() {

@@ -42,9 +42,9 @@ const groups = [
   },
   {
     name: "Trees",
-    input: "Newick, NEXUS, or XML trees",
+    input: "Trees or alignments",
     command: "segul tree …",
-    tools: ["Conversion"],
+    tools: ["Conversion", "Inference"],
   },
 ];
 const width = 190;
@@ -60,7 +60,7 @@ const height = 108 + (mostTools - 1) * toolStep + 44;
   id="task-groups"
   viewBox={`0 0 ${totalWidth} ${height + 4}`}
   title="SEGUL task groups"
-  desc="Four task groups. Alignments takes aligned files or partitions and offers concatenation, conversion, distance, filtering, partition conversion, splitting, summary, trimming, and unalignment. Genomic takes FASTQ reads, FASTA contigs, or MAF whole-genome alignments and offers read and contig summaries plus MAF conversion and summary. Sequences takes aligned or unaligned files and offers addition, ID extraction, mapping, renaming, sequence extraction, filtering, removal, translation, and transposition. Trees takes Newick, NEXUS, PhyloXML, or NeXML trees and offers conversion."
+  desc="Four task groups. Alignments takes aligned files or partitions and offers concatenation, conversion, distance, filtering, partition conversion, splitting, summary, trimming, and unalignment. Genomic takes FASTQ reads, FASTA contigs, or MAF whole-genome alignments and offers read and contig summaries plus MAF conversion and summary. Sequences takes aligned or unaligned files and offers addition, ID extraction, mapping, renaming, sequence extraction, filtering, removal, translation, and transposition. Trees takes Newick, NEXUS, PhyloXML, or NeXML trees for conversion, and DNA or amino acid alignments for tree inference."
   caption="Each task group is a button in the GUI navigation and a command group in the CLI."
 >
   {

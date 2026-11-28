@@ -84,7 +84,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1568192712;
+  int get rustContentHash => 993199103;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -446,6 +446,13 @@ abstract class RustLibApi extends BaseApi {
   Future<TreeConversionServices> crateApiTreeTreeConversionServicesDefault();
 
   Future<TreeConversionServices> crateApiTreeTreeConversionServicesNew();
+
+  Future<TreeInferenceServices> crateApiTreeTreeInferenceServicesDefault();
+
+  Future<void> crateApiTreeTreeInferenceServicesInfer(
+      {required TreeInferenceServices that, required RunMonitor monitor});
+
+  Future<TreeInferenceServices> crateApiTreeTreeInferenceServicesNew();
 
   Future<UnalignmentServices> crateApiSequenceUnalignmentServicesNew();
 
@@ -3614,12 +3621,88 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<UnalignmentServices> crateApiSequenceUnalignmentServicesNew() {
+  Future<TreeInferenceServices> crateApiTreeTreeInferenceServicesDefault() {
     return handler.executeNormal(NormalTask(
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
             funcId: 118, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_tree_inference_services,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiTreeTreeInferenceServicesDefaultConstMeta,
+      argValues: [],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiTreeTreeInferenceServicesDefaultConstMeta =>
+      const TaskConstMeta(
+        debugName: "tree_inference_services_default",
+        argNames: [],
+      );
+
+  @override
+  Future<void> crateApiTreeTreeInferenceServicesInfer(
+      {required TreeInferenceServices that, required RunMonitor monitor}) {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_tree_inference_services(that, serializer);
+        sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+            monitor, serializer);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 119, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_unit,
+        decodeErrorData: sse_decode_AnyhowException,
+      ),
+      constMeta: kCrateApiTreeTreeInferenceServicesInferConstMeta,
+      argValues: [that, monitor],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiTreeTreeInferenceServicesInferConstMeta =>
+      const TaskConstMeta(
+        debugName: "tree_inference_services_infer",
+        argNames: ["that", "monitor"],
+      );
+
+  @override
+  Future<TreeInferenceServices> crateApiTreeTreeInferenceServicesNew() {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 120, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_tree_inference_services,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiTreeTreeInferenceServicesNewConstMeta,
+      argValues: [],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiTreeTreeInferenceServicesNewConstMeta =>
+      const TaskConstMeta(
+        debugName: "tree_inference_services_new",
+        argNames: [],
+      );
+
+  @override
+  Future<UnalignmentServices> crateApiSequenceUnalignmentServicesNew() {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 121, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unalignment_services,
@@ -3645,7 +3728,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_box_autoadd_unalignment_services(that, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 119, port: port_);
+            funcId: 122, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -4291,6 +4374,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_tree_conversion_services(raw);
+  }
+
+  @protected
+  TreeInferenceServices dco_decode_box_autoadd_tree_inference_services(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_tree_inference_services(raw);
   }
 
   @protected
@@ -6137,6 +6227,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeInferenceServices dco_decode_tree_inference_services(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 20)
+      throw Exception('unexpected arr length: expect 20 but see ${arr.length}');
+    return TreeInferenceServices(
+      inputFiles: dco_decode_list_String(arr[0]),
+      inputFmt: dco_decode_String(arr[1]),
+      datatype: dco_decode_String(arr[2]),
+      outputDir: dco_decode_String(arr[3]),
+      prefix: dco_decode_opt_String(arr[4]),
+      method: dco_decode_String(arr[5]),
+      model: dco_decode_String(arr[6]),
+      search: dco_decode_String(arr[7]),
+      swap: dco_decode_String(arr[8]),
+      replicates: dco_decode_usize(arr[9]),
+      gapMode: dco_decode_String(arr[10]),
+      branchLengths: dco_decode_String(arr[11]),
+      bootstrap: dco_decode_usize(arr[12]),
+      seed: dco_decode_u_64(arr[13]),
+      rooting: dco_decode_String(arr[14]),
+      outgroup: dco_decode_list_String(arr[15]),
+      outputFmt: dco_decode_String(arr[16]),
+      singleFile: dco_decode_bool(arr[17]),
+      noTranslate: dco_decode_bool(arr[18]),
+      gzip: dco_decode_bool(arr[19]),
+    );
+  }
+
+  @protected
   TrimmingParams dco_decode_trimming_params(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
@@ -6908,6 +7028,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_tree_conversion_services(deserializer));
+  }
+
+  @protected
+  TreeInferenceServices sse_decode_box_autoadd_tree_inference_services(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_tree_inference_services(deserializer));
   }
 
   @protected
@@ -9245,6 +9372,53 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeInferenceServices sse_decode_tree_inference_services(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_inputFiles = sse_decode_list_String(deserializer);
+    var var_inputFmt = sse_decode_String(deserializer);
+    var var_datatype = sse_decode_String(deserializer);
+    var var_outputDir = sse_decode_String(deserializer);
+    var var_prefix = sse_decode_opt_String(deserializer);
+    var var_method = sse_decode_String(deserializer);
+    var var_model = sse_decode_String(deserializer);
+    var var_search = sse_decode_String(deserializer);
+    var var_swap = sse_decode_String(deserializer);
+    var var_replicates = sse_decode_usize(deserializer);
+    var var_gapMode = sse_decode_String(deserializer);
+    var var_branchLengths = sse_decode_String(deserializer);
+    var var_bootstrap = sse_decode_usize(deserializer);
+    var var_seed = sse_decode_u_64(deserializer);
+    var var_rooting = sse_decode_String(deserializer);
+    var var_outgroup = sse_decode_list_String(deserializer);
+    var var_outputFmt = sse_decode_String(deserializer);
+    var var_singleFile = sse_decode_bool(deserializer);
+    var var_noTranslate = sse_decode_bool(deserializer);
+    var var_gzip = sse_decode_bool(deserializer);
+    return TreeInferenceServices(
+        inputFiles: var_inputFiles,
+        inputFmt: var_inputFmt,
+        datatype: var_datatype,
+        outputDir: var_outputDir,
+        prefix: var_prefix,
+        method: var_method,
+        model: var_model,
+        search: var_search,
+        swap: var_swap,
+        replicates: var_replicates,
+        gapMode: var_gapMode,
+        branchLengths: var_branchLengths,
+        bootstrap: var_bootstrap,
+        seed: var_seed,
+        rooting: var_rooting,
+        outgroup: var_outgroup,
+        outputFmt: var_outputFmt,
+        singleFile: var_singleFile,
+        noTranslate: var_noTranslate,
+        gzip: var_gzip);
+  }
+
+  @protected
   TrimmingParams sse_decode_trimming_params(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -9954,6 +10128,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       TreeConversionServices self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_tree_conversion_services(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_tree_inference_services(
+      TreeInferenceServices self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tree_inference_services(self, serializer);
   }
 
   @protected
@@ -11631,6 +11812,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.outputFmt, serializer);
     sse_encode_bool(self.noTranslate, serializer);
     sse_encode_bool(self.stripAnnotations, serializer);
+    sse_encode_bool(self.gzip, serializer);
+  }
+
+  @protected
+  void sse_encode_tree_inference_services(
+      TreeInferenceServices self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_String(self.inputFiles, serializer);
+    sse_encode_String(self.inputFmt, serializer);
+    sse_encode_String(self.datatype, serializer);
+    sse_encode_String(self.outputDir, serializer);
+    sse_encode_opt_String(self.prefix, serializer);
+    sse_encode_String(self.method, serializer);
+    sse_encode_String(self.model, serializer);
+    sse_encode_String(self.search, serializer);
+    sse_encode_String(self.swap, serializer);
+    sse_encode_usize(self.replicates, serializer);
+    sse_encode_String(self.gapMode, serializer);
+    sse_encode_String(self.branchLengths, serializer);
+    sse_encode_usize(self.bootstrap, serializer);
+    sse_encode_u_64(self.seed, serializer);
+    sse_encode_String(self.rooting, serializer);
+    sse_encode_list_String(self.outgroup, serializer);
+    sse_encode_String(self.outputFmt, serializer);
+    sse_encode_bool(self.singleFile, serializer);
+    sse_encode_bool(self.noTranslate, serializer);
     sse_encode_bool(self.gzip, serializer);
   }
 

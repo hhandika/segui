@@ -1,0 +1,60 @@
+---
+title: Tree Inference
+sidebar:
+  order: 18
+  badge:
+    text: Beta
+    variant: caution
+---
+
+{% screenshots
+   large="gui/tree-infer-large.webp"
+   largeAlt="SEGUI Infer trees page on a desktop with the tool form and file panel"
+   small="gui/tree-infer-small.webp"
+   smallAlt="SEGUI Infer trees page on a phone with the tool form" %}
+{% pin id="A" label="Trees tab" large=[3.3, 43.1] small=[90, 93] /%}
+{% pin id="B" label="Tool picker" large=[18, 32.8] small=[42.8, 12.3] /%}
+{% pin id="C" label="Input files" large=[50.8, 36.3] small=[50, 28.5] /%}
+{% pin id="D" label="Run button" large=[66, 94.8] small=[83, 84.5] /%}
+{% pin id="E" label="File panel" large=[86, 12] small=[93.1, 12.3] /%}
+{% /screenshots %}
+
+Infer phylogenetic trees from DNA or amino acid alignments with Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony. SEGUI writes one tree per alignment.
+
+## Steps
+
+1. Select `Trees` in the navigation rail {% ref id="A" /%}. On phones, open `More`, then select `Trees`.
+2. Open `Infer trees` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
+3. Add the alignment files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
+4. Select the input format and the data type, `DNA` or `AA`.
+5. Select the method and its options. See [Method options](#method-options).
+6. Set bootstrap replicates and rooting if needed. See [Support and rooting](#support-and-rooting).
+7. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
+8. Select the output format and options, then select the run button {% ref id="D" /%}, labeled `Infer`, to start the task.
+
+## Method options
+
+| Option              | Description                                                                  |
+| ------------------- | ---------------------------------------------------------------------------- |
+| Method              | Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony                          |
+| Distance model      | p-distance, JC69, K2P, TN93 (DNA), or Poisson (amino acids), for NJ, BIONJ, and UPGMA |
+| Search              | Parsimony search. `Auto` runs an exact search up to 10 taxa and a heuristic search above |
+| Branch swapping     | TBR, SPR, NNI, or none, for heuristic parsimony searches                       |
+| Addition replicates | Random addition starting trees for heuristic parsimony searches                |
+| Gaps                | Treat gaps as missing data or as a fifth state in parsimony                    |
+| Branch lengths      | ACCTRAN, DELTRAN, or none for parsimony trees                                  |
+
+## Support and rooting
+
+| Option               | Description                                                   |
+| -------------------- | ------------------------------------------------------------- |
+| Bootstrap replicates | Number of bootstrap trees for support values. `0` skips them  |
+| Random seed          | Makes bootstrap and heuristic searches repeatable             |
+| Rooting              | Leave trees unrooted, or root at the midpoint or an outgroup  |
+| Outgroup taxa        | Comma-separated taxon names used to root the trees            |
+
+## Output
+
+Each alignment becomes a tree file with the same name and the extension of the output format, such as `locus_1.nwk`. Turn on `Write one tree file` to write all trees to `trees.nwk`, or to the prefix you set. The app also writes a `tree_infer_summary.csv` table, or `<prefix>_summary.csv`, and a `report.json` that records the run.
+
+See the [CLI guide](/docs/cli-usage/tree-infer/) for command-line examples.
