@@ -50,7 +50,11 @@ segul view tree --dir trees/
 
 Tip labels leave out values that are the same on every tip, such as height 0 in trees without tip dates. The status bar still lists them.
 
-Intervals, such as BEAST `height_95%_HPD`, show as bars behind the nodes, the way FigTree draws them. Trees with a node height HPD show it from the start. Press `F5` (or `Ctrl+K` `B`) to pick the next interval layer, or turn the bars off.
+Intervals, such as BEAST `height_95%_HPD`, show as bars behind the nodes, the way FigTree draws them. Trees with a node height HPD show it from the start. Press `F5` (or `Ctrl+K` `B`) to pick the next interval layer, or turn the bars off. Tips whose interval is `{0,0}` get no bar.
+
+### Row spacing and style
+
+Press `Ctrl+K` `H` to give each tip one, two, or three lines, which spreads a dense tree out. `Ctrl+K` `W` draws branches with heavy lines, and `Ctrl+K` `G` switches the axis between rulers, rulers with grid lines through the tree, and a short scale bar. `Ctrl+K` `.` steps the decimals of layer values and `Ctrl+K` `,` those of axis labels, from automatic through 0 to 6.
 
 Layers are values drawn on the tree: `Support`, branch `Lengths`, and every annotation key in the file, such as BEAST `posterior` or `height_95%_HPD`. Values of internal nodes are drawn on their branch when they fit, and tip values follow the names. All layer values of the node under the cursor are in the status bar.
 
@@ -89,6 +93,10 @@ Press `F1` or `?` in the viewer to see them.
 | `F2` or `Ctrl+K` `C`      | `Ctrl+K` `C`              | Color branches by a layer            |
 | `F4` or `Ctrl+K` `S`      | `Ctrl+K` `S`              | Lengths, node heights, or cladogram  |
 | `F5` or `Ctrl+K` `B`      | `Ctrl+K` `B`              | Node bars, such as 95% HPD           |
+| `Ctrl+K` `H`              | `Ctrl+K` `H`              | One, two, or three lines per row     |
+| `Ctrl+K` `W`              | `Ctrl+K` `W`              | Light or heavy branch lines          |
+| `Ctrl+K` `G`              | `Ctrl+K` `G`              | Rulers, grid lines, or a scale bar   |
+| `Ctrl+K` `.` / `,`        | `Ctrl+K` `.` / `,`        | Decimals of values / axis labels     |
 | `Ctrl+B`, `Ctrl+K` `T`    | `Ctrl+B`, `Ctrl+K` `T`    | Show the sidebar, switch its list    |
 | `<` / `>`                 | `<` / `>`                 | Narrow / widen the tip names         |
 | `Ctrl+C`                  | `Ctrl+C`                  | Copy the subtree as Newick           |

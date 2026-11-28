@@ -187,7 +187,7 @@ abstract class RustLibApi extends BaseApi {
       {required TreeHandle that});
 
   TreeNodeInfo? crateApiTreeViewTreeHandleNodeInfo(
-      {required TreeHandle that, required int node});
+      {required TreeHandle that, required int node, int? decimals});
 
   Future<TreeHandle> crateApiTreeViewTreeHandleOpen(
       {required String path, required int index});
@@ -219,7 +219,8 @@ abstract class RustLibApi extends BaseApi {
       required TreeLayoutScale scale,
       required List<int> layers,
       TreeColorBy? color,
-      int? barLayer});
+      int? barLayer,
+      int? decimals});
 
   Future<String?> crateApiTreeViewTreeHandleSubtreeNewick(
       {required TreeHandle that, required int node});
@@ -1372,13 +1373,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   TreeNodeInfo? crateApiTreeViewTreeHandleNodeInfo(
-      {required TreeHandle that, required int node}) {
+      {required TreeHandle that, required int node, int? decimals}) {
     return handler.executeSync(SyncTask(
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
             that, serializer);
         sse_encode_u_32(node, serializer);
+        sse_encode_opt_box_autoadd_u_32(decimals, serializer);
         return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 30)!;
       },
       codec: SseCodec(
@@ -1386,7 +1388,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         decodeErrorData: null,
       ),
       constMeta: kCrateApiTreeViewTreeHandleNodeInfoConstMeta,
-      argValues: [that, node],
+      argValues: [that, node, decimals],
       apiImpl: this,
     ));
   }
@@ -1394,7 +1396,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiTreeViewTreeHandleNodeInfoConstMeta =>
       const TaskConstMeta(
         debugName: "TreeHandle_node_info",
-        argNames: ["that", "node"],
+        argNames: ["that", "node", "decimals"],
       );
 
   @override
@@ -1620,7 +1622,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       required TreeLayoutScale scale,
       required List<int> layers,
       TreeColorBy? color,
-      int? barLayer}) {
+      int? barLayer,
+      int? decimals}) {
     return handler.executeNormal(NormalTask(
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
@@ -1632,6 +1635,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_list_prim_u_32_loose(layers, serializer);
         sse_encode_opt_box_autoadd_tree_color_by(color, serializer);
         sse_encode_opt_box_autoadd_u_32(barLayer, serializer);
+        sse_encode_opt_box_autoadd_u_32(decimals, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
             funcId: 39, port: port_);
       },
@@ -1640,7 +1644,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         decodeErrorData: null,
       ),
       constMeta: kCrateApiTreeViewTreeHandleRowsConstMeta,
-      argValues: [that, first, count, scale, layers, color, barLayer],
+      argValues: [that, first, count, scale, layers, color, barLayer, decimals],
       apiImpl: this,
     ));
   }
@@ -1655,7 +1659,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "scale",
           "layers",
           "color",
-          "barLayer"
+          "barLayer",
+          "decimals"
         ],
       );
 
@@ -13814,8 +13819,10 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
         that: this,
       );
 
-  TreeNodeInfo? nodeInfo({required int node}) => RustLib.instance.api
-      .crateApiTreeViewTreeHandleNodeInfo(that: this, node: node);
+  /// Details of `node`, with values to `decimals` digits, or picked ones.
+  TreeNodeInfo? nodeInfo({required int node, int? decimals}) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleNodeInfo(
+          that: this, node: node, decimals: decimals);
 
   /// Mean tip distance from the root for `bins` runs of rows, from 0 to 1.
   Future<Float64List> overview(
@@ -13856,14 +13863,16 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
 
   /// Branches, connectors, tips, and layer marks crossing rows
   /// `first..first + count`. `layers` lists the shown layers in order;
-  /// `bar_layer` draws its intervals as node bars.
+  /// `bar_layer` draws its intervals as node bars. Values get `decimals`
+  /// digits, or picked ones when none.
   Future<TreeRowPage> rows(
           {required int first,
           required int count,
           required TreeLayoutScale scale,
           required List<int> layers,
           TreeColorBy? color,
-          int? barLayer}) =>
+          int? barLayer,
+          int? decimals}) =>
       RustLib.instance.api.crateApiTreeViewTreeHandleRows(
           that: this,
           first: first,
@@ -13871,7 +13880,8 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
           scale: scale,
           layers: layers,
           color: color,
-          barLayer: barLayer);
+          barLayer: barLayer,
+          decimals: decimals);
 
   /// The subtree of `node` in Newick format.
   Future<String?> subtreeNewick({required int node}) => RustLib.instance.api

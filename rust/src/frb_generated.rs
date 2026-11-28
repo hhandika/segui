@@ -1499,6 +1499,7 @@ fn wire__crate__api__tree_view__TreeHandle_node_info_impl(
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TreeHandle>,
             >>::sse_decode(&mut deserializer);
             let api_node = <u32>::sse_decode(&mut deserializer);
+            let api_decimals = <Option<u32>>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let mut api_that_guard = None;
@@ -1518,6 +1519,7 @@ fn wire__crate__api__tree_view__TreeHandle_node_info_impl(
                 let output_ok = Ok::<_, ()>(crate::api::tree_view::TreeHandle::node_info(
                     &*api_that_guard,
                     api_node,
+                    api_decimals,
                 ))?;
                 std::result::Result::Ok(output_ok)
             })())
@@ -1943,6 +1945,7 @@ fn wire__crate__api__tree_view__TreeHandle_rows_impl(
             let api_color =
                 <Option<crate::api::tree_view::TreeColorBy>>::sse_decode(&mut deserializer);
             let api_bar_layer = <Option<u32>>::sse_decode(&mut deserializer);
+            let api_decimals = <Option<u32>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
@@ -1968,6 +1971,7 @@ fn wire__crate__api__tree_view__TreeHandle_rows_impl(
                         api_layers,
                         api_color,
                         api_bar_layer,
+                        api_decimals,
                     ))?;
                     std::result::Result::Ok(output_ok)
                 })())

@@ -200,6 +200,10 @@ abstract final class SeguiTreeLayout {
   /// Room left of the root and after the longest branch.
   static const double inset = 12;
 
+  /// Width of the tree style panel and its slider labels.
+  static const double stylePanel = 320;
+  static const double styleLabel = 72;
+
   /// Largest share of the view the tip names take; longer names are cut.
   static const double nameShareMax = 0.5;
   static const double ruler = 24;
@@ -216,6 +220,9 @@ abstract final class SeguiTreeLayout {
   /// Branch line widths, plain and at the cursor.
   static const double branch = 1.2;
   static const double branchSelected = 2.5;
+
+  /// Width the selected branch adds to the styled branch width.
+  static const double branchSelectedExtra = branchSelected - branch;
 }
 
 abstract final class SeguiChartLayout {

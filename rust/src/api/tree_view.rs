@@ -226,7 +226,9 @@ impl TreeHandle {
 
     /// Branches, connectors, tips, and layer marks crossing rows
     /// `first..first + count`. `layers` lists the shown layers in order;
-    /// `bar_layer` draws its intervals as node bars.
+    /// `bar_layer` draws its intervals as node bars. Values get `decimals`
+    /// digits, or picked ones when none.
+    #[allow(clippy::too_many_arguments)]
     pub fn rows(
         &self,
         first: u32,
@@ -235,7 +237,9 @@ impl TreeHandle {
         layers: Vec<u32>,
         color: Option<TreeColorBy>,
         bar_layer: Option<u32>,
+        decimals: Option<u32>,
     ) -> TreeRowPage {
+        let decimals = decimals.map(|d| d as usize);
         let view = &self.view;
         let tree = view.tree();
         let scale = to_scale(scale);
@@ -257,7 +261,9 @@ impl TreeHandle {
                     from,
                     to,
                 } => {
-                    if let Some(mark) = self.mark(node, &layers, color.as_ref(), bar_layer, scale) {
+                    if let Some(mark) =
+                        self.mark(node, &layers, color.as_ref(), bar_layer, scale, decimals)
+                    {
                         page.marks.push(mark);
                     }
                     page.branches.push(TreeBranch {
@@ -373,8 +379,10 @@ impl TreeHandle {
             .then(|| to_u32(self.view.row_node(row as usize).index()))
     }
 
+    /// Details of `node`, with values to `decimals` digits, or picked ones.
     #[frb(sync)]
-    pub fn node_info(&self, node: u32) -> Option<TreeNodeInfo> {
+    pub fn node_info(&self, node: u32, decimals: Option<u32>) -> Option<TreeNodeInfo> {
+        let decimals = decimals.map(|d| d as usize);
         let id = self.node(node)?;
         let view = &self.view;
         let tree = view.tree();
@@ -384,7 +392,7 @@ impl TreeHandle {
             .filter_map(|l| {
                 l.value(tree, id).map(|v| TreeLayerValue {
                     name: l.name().to_string(),
-                    value: v.to_string(),
+                    value: v.format(decimals),
                 })
             })
             .collect();
@@ -447,6 +455,7 @@ impl TreeHandle {
         color: Option<&TreeColorBy>,
         bar_layer: Option<u32>,
         scale: TreeScale,
+        decimals: Option<usize>,
     ) -> Option<TreeNodeMark> {
         let tree = self.view.tree();
         let is_tip = tree.is_leaf(id);
@@ -456,7 +465,7 @@ impl TreeHandle {
             .filter(|&&i| !is_tip || self.tip_varies.get(i as usize).copied().unwrap_or(true))
             .filter_map(|&i| self.layers.get(i as usize))
             .filter_map(|l| l.value(tree, id))
-            .map(|v| v.to_string())
+            .map(|v| v.format(decimals))
             .collect();
         let text = (!values.is_empty()).then(|| values.join("/"));
         let color =
@@ -549,7 +558,7 @@ mod test {
         assert_eq!(summary.longest_tip.len(), "Taxon_A".len());
         assert!((summary.length_max - 0.9).abs() < 1e-9);
 
-        let page = handle.rows(0, 5, TreeLayoutScale::Lengths, vec![0], None, None);
+        let page = handle.rows(0, 5, TreeLayoutScale::Lengths, vec![0], None, None, None);
         assert_eq!(page.items.len(), 5);
         assert_eq!(page.items[0].label, "Taxon_A");
         // Every node has a branch: five tips, two clades, and the root.
@@ -557,11 +566,11 @@ mod test {
         assert!(page.branches.iter().any(|b| b.is_root));
         // The clade of A and B sits between their rows.
         let clade = handle
-            .node_info(page.items[0].node)
+            .node_info(page.items[0].node, None)
             .unwrap()
             .parent
             .unwrap();
-        assert_eq!(handle.node_info(clade).unwrap().y, Some(0.5));
+        assert_eq!(handle.node_info(clade, None).unwrap().y, Some(0.5));
         let texts: Vec<&str> = page
             .marks
             .iter()
@@ -575,14 +584,14 @@ mod test {
     fn test_fold_and_navigate() {
         let mut handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
         let tip = handle.row_node(0).unwrap();
-        let info = handle.node_info(tip).unwrap();
+        let info = handle.node_info(tip, None).unwrap();
         assert!(info.is_leaf);
         assert_eq!(info.values[0].name, "Lengths");
         let clade = info.parent.unwrap();
         assert!(handle.toggle_fold(clade));
         assert_eq!(handle.row_count(), 4);
-        assert!(handle.node_info(clade).unwrap().is_folded);
-        assert_eq!(handle.node_info(tip).unwrap().row, None);
+        assert!(handle.node_info(clade, None).unwrap().is_folded);
+        assert_eq!(handle.node_info(tip, None).unwrap().row, None);
         assert_eq!(handle.reveal(tip), Some(0));
         assert!(!handle.toggle_fold(999));
         handle.toggle_fold(clade);
@@ -600,13 +609,18 @@ mod test {
         assert!(!handle.summary().is_rerooted);
         let tip = handle.row_node(4).unwrap();
         let moved = handle.root_on(tip).expect("Failed rerooting");
-        let info = handle.node_info(moved).unwrap();
+        let info = handle.node_info(moved, None).unwrap();
         assert_eq!(info.label.as_deref(), Some("Taxon_E"));
-        assert!(handle.node_info(info.parent.unwrap()).unwrap().is_root);
+        assert!(
+            handle
+                .node_info(info.parent.unwrap(), None)
+                .unwrap()
+                .is_root
+        );
         assert!(handle.summary().is_rerooted);
         assert!(handle.root_at_midpoint().is_ok());
         let root = handle.restore_root();
-        assert!(handle.node_info(root).unwrap().is_root);
+        assert!(handle.node_info(root, None).unwrap().is_root);
         assert!(!handle.summary().is_rerooted);
         assert!(handle.root_on(root).is_err());
     }
@@ -625,6 +639,7 @@ mod test {
             TreeLayoutScale::Cladogram,
             Vec::new(),
             Some(range),
+            None,
             None,
         );
         assert!(page.marks.iter().any(|m| m.color == Some(1.0)));
@@ -654,9 +669,10 @@ mod test {
             vec![height],
             None,
             Some(hpd),
+            None,
         );
         let clade = handle
-            .node_info(page.items[0].node)
+            .node_info(page.items[0].node, None)
             .unwrap()
             .parent
             .unwrap();
@@ -667,5 +683,34 @@ mod test {
         // Every tip is at height 0, so tips get no height label.
         let tip = page.items[0].node;
         assert!(page.marks.iter().all(|m| m.node != tip || m.text.is_none()));
+    }
+
+    #[test]
+    fn test_value_decimals() {
+        let handle = TreeHandle::open(fixture("time_tree.nwk"), 0).expect("Failed opening tree");
+        let layers = handle.summary().layers;
+        let hpd = layers.iter().position(|l| l == "height_95%_HPD").unwrap() as u32;
+        let page = handle.rows(
+            0,
+            3,
+            TreeLayoutScale::Heights,
+            vec![hpd],
+            None,
+            None,
+            Some(2),
+        );
+        let texts: Vec<&str> = page
+            .marks
+            .iter()
+            .filter_map(|m| m.text.as_deref())
+            .collect();
+        assert!(texts.contains(&"{0.80,1.40}"));
+        let clade = handle
+            .node_info(page.items[0].node, None)
+            .unwrap()
+            .parent
+            .unwrap();
+        let info = handle.node_info(clade, Some(1)).unwrap();
+        assert!(info.values.iter().any(|v| v.value == "{0.8,1.4}"));
     }
 }

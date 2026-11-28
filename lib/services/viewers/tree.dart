@@ -32,6 +32,9 @@ class TreeViewData {
 abstract class TreeSource {
   TreeSummary get summary;
 
+  /// Decimals of layer values in rows and node details; null picks them.
+  int? labelDecimals;
+
   /// Rows in the current layout: one per tip or folded clade.
   int get rowCount;
 
@@ -97,6 +100,9 @@ class RustTreeSource implements TreeSource {
   TreeSummary summary;
 
   @override
+  int? labelDecimals;
+
+  @override
   int get rowCount => _handle.rowCount();
 
   @override
@@ -115,10 +121,12 @@ class RustTreeSource implements TreeSource {
         layers: Uint32List.fromList(layers),
         color: color,
         barLayer: barLayer,
+        decimals: labelDecimals,
       );
 
   @override
-  TreeNodeInfo? nodeInfo(int node) => _handle.nodeInfo(node: node);
+  TreeNodeInfo? nodeInfo(int node) =>
+      _handle.nodeInfo(node: node, decimals: labelDecimals);
 
   @override
   int? rowNode(int row) => _handle.rowNode(row: row);
@@ -199,6 +207,9 @@ class MemoryTreeSource implements TreeSource {
     for (int i = 0; i < nodes.length; i++) <int>[],
   ];
   final Set<int> _folded = {};
+
+  @override
+  int? labelDecimals;
   List<int> _rows = const [];
   Map<int, int> _nodeRows = const {};
   Map<int, double> _nodeYs = const {};
@@ -287,8 +298,10 @@ class MemoryTreeSource implements TreeSource {
         _ => null,
       };
 
-  static String? _number(double? value) {
+  String? _number(double? value) {
     if (value == null) return null;
+    final int? decimals = labelDecimals;
+    if (decimals != null) return value.toStringAsFixed(decimals);
     return value == value.roundToDouble()
         ? value.toStringAsFixed(0)
         : value.toString();
@@ -770,6 +783,17 @@ class TreeViewController extends ChangeNotifier {
     scale = value;
     revealVersion++;
     _relayout();
+    notifyListeners();
+  }
+
+  /// Decimals of layer values; null picks them.
+  int? get labelDecimals => source.labelDecimals;
+
+  /// Shows layer values with [decimals] digits, or picked ones with null.
+  void setLabelDecimals(int? decimals) {
+    if (decimals == source.labelDecimals) return;
+    source.labelDecimals = decimals;
+    _resetRows();
     notifyListeners();
   }
 

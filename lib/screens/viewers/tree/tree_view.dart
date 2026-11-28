@@ -95,7 +95,7 @@ class TreeViewBody extends ConsumerWidget {
 }
 
 /// Toolbars, overview, tree list, and canvas of a loaded tree.
-class TreeExplorer extends StatefulWidget {
+class TreeExplorer extends ConsumerStatefulWidget {
   const TreeExplorer({
     super.key,
     required this.fileName,
@@ -112,11 +112,11 @@ class TreeExplorer extends StatefulWidget {
   final ValueChanged<int>? onOpenTree;
 
   @override
-  State<TreeExplorer> createState() => _TreeExplorerState();
+  ConsumerState<TreeExplorer> createState() => _TreeExplorerState();
 }
 
-class _TreeExplorerState extends State<TreeExplorer> {
-  late TreeViewController _controller = TreeViewController(widget.data.source);
+class _TreeExplorerState extends ConsumerState<TreeExplorer> {
+  late TreeViewController _controller = _newController();
   final ScrollController _vertical = ScrollController();
   final ScrollController _horizontal = ScrollController();
   final TextEditingController _find = TextEditingController();
@@ -134,14 +134,20 @@ class _TreeExplorerState extends State<TreeExplorer> {
     _controller.addListener(_onChanged);
   }
 
+  // A controller for the open tree, showing values with the chosen decimals.
+  TreeViewController _newController() {
+    widget.data.source.labelDecimals =
+        ref.read(treeViewStyleProvider).labelDecimals;
+    return TreeViewController(widget.data.source);
+  }
+
   @override
   void didUpdateWidget(TreeExplorer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.data, widget.data)) {
       _controller.removeListener(_onChanged);
       _controller.dispose();
-      _controller = TreeViewController(widget.data.source)
-        ..addListener(_onChanged);
+      _controller = _newController()..addListener(_onChanged);
       _matches = const {};
       _matchCount = null;
       _shownZoom = _controller.zoom;
@@ -165,6 +171,13 @@ class _TreeExplorerState extends State<TreeExplorer> {
     final bool isCompact = isPhoneScreen(context);
     final TreeViewController controller = _controller;
     final double nameWidth = treeNameWidth(context, controller.summary);
+    final TreeViewStyle viewStyle = ref.watch(treeViewStyleProvider);
+    ref.listen<TreeViewStyle>(treeViewStyleProvider, (previous, next) {
+      if (previous?.labelDecimals != next.labelDecimals) {
+        _controller.setLabelDecimals(next.labelDecimals);
+      }
+    });
+    final bool hasRulers = viewStyle.axisStyle != TreeAxisStyle.scaleBar;
     final Widget header = Container(
       decoration: getContainerDecoration(context),
       padding: EdgeInsets.all(isCompact ? SeguiSpacing.md : SeguiSpacing.lg),
@@ -184,6 +197,10 @@ class _TreeExplorerState extends State<TreeExplorer> {
             onFindNext: () => controller.findNext(_find.text),
             onCopy: _copySubtree,
             onRoot: _root,
+            rowHeight: viewStyle.rowHeight,
+            onRowStep: (step) =>
+                _setRowHeight(viewStyle.rowHeight + step * treeRowHeightStep),
+            onFitHeight: _fitHeight,
             showSidebar: isCompact ? null : _showSidebar,
             onToggleSidebar: isCompact
                 ? null
@@ -195,6 +212,7 @@ class _TreeExplorerState extends State<TreeExplorer> {
           TreeOverview(
             controller: controller,
             vertical: _vertical,
+            rowHeight: viewStyle.rowHeight,
             height: isCompact
                 ? SeguiTreeLayout.overviewCompact
                 : SeguiTreeLayout.overview,
@@ -232,29 +250,40 @@ class _TreeExplorerState extends State<TreeExplorer> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      TreeRuler(
-                        controller: controller,
-                        horizontal: _horizontal,
-                        nameWidth: nameWidth,
-                      ),
-                      const Divider(height: SeguiStroke.thin),
+                      // A scale bar on the canvas replaces the rulers.
+                      if (hasRulers) ...[
+                        TreeRuler(
+                          controller: controller,
+                          horizontal: _horizontal,
+                          nameWidth: nameWidth,
+                          decimals: viewStyle.axisDecimals,
+                        ),
+                        const Divider(height: SeguiStroke.thin),
+                      ],
+                      // Keyed, so the canvas and its scroll views stay when
+                      // the rulers around it come and go.
                       Expanded(
+                        key: const ValueKey('tree-canvas'),
                         child: TreeCanvas(
                           controller: controller,
                           vertical: _vertical,
                           horizontal: _horizontal,
                           nameWidth: nameWidth,
                           matches: _matches,
+                          viewStyle: viewStyle,
+                          onRowHeight: (height, anchorY) =>
+                              _setRowHeight(height, anchorY: anchorY),
                         ),
                       ),
                       // Cladograms have no lengths to measure.
-                      if (!controller.cladogram) ...[
+                      if (hasRulers && !controller.cladogram) ...[
                         const Divider(height: SeguiStroke.thin),
                         TreeRuler(
                           controller: controller,
                           horizontal: _horizontal,
                           nameWidth: nameWidth,
                           edge: TreeRulerEdge.bottom,
+                          decimals: viewStyle.axisDecimals,
                         ),
                       ],
                     ],
@@ -288,7 +317,7 @@ class _TreeExplorerState extends State<TreeExplorer> {
     final int page = _vertical.hasClients
         ? math.max(
             1,
-            _vertical.position.viewportDimension ~/ SeguiTreeLayout.row - 1,
+            _vertical.position.viewportDimension ~/ _rowHeight - 1,
           )
         : 10;
     return {
@@ -304,6 +333,14 @@ class _TreeExplorerState extends State<TreeExplorer> {
           c.moveRow(c.rowCount),
       const SingleActivator(LogicalKeyboardKey.space): c.toggleFold,
       const SingleActivator(LogicalKeyboardKey.enter): c.toggleFold,
+      const SingleActivator(LogicalKeyboardKey.equal,
+          control: true, shift: true): () => _stepRows(1),
+      const SingleActivator(LogicalKeyboardKey.equal, meta: true, shift: true):
+          () => _stepRows(1),
+      const SingleActivator(LogicalKeyboardKey.minus,
+          control: true, shift: true): () => _stepRows(-1),
+      const SingleActivator(LogicalKeyboardKey.minus, meta: true, shift: true):
+          () => _stepRows(-1),
       const SingleActivator(LogicalKeyboardKey.equal): () => c.zoomBy(1),
       const SingleActivator(LogicalKeyboardKey.minus): () => c.zoomBy(-1),
       const SingleActivator(LogicalKeyboardKey.digit0): c.fit,
@@ -367,8 +404,8 @@ class _TreeExplorerState extends State<TreeExplorer> {
     if (!mounted || !_vertical.hasClients) return;
     final int row = _controller.cursorRow;
     final ScrollPosition position = _vertical.position;
-    final double top = row * SeguiTreeLayout.row;
-    final double bottom = top + SeguiTreeLayout.row;
+    final double top = row * _rowHeight;
+    final double bottom = top + _rowHeight;
     double? target;
     if (top < position.pixels) {
       target = top;
@@ -390,6 +427,39 @@ class _TreeExplorerState extends State<TreeExplorer> {
     final double content = pixels + x;
     final double moved = inset + (content - inset) * _controller.zoom / from;
     _horizontal.jumpTo((moved - x).clamp(0, position.maxScrollExtent));
+  }
+
+  double get _rowHeight => ref.read(treeViewStyleProvider).rowHeight;
+
+  void _stepRows(int step) =>
+      _setRowHeight(_rowHeight + step * treeRowHeightStep);
+
+  // Sets the row height, keeping the row at viewport y [anchorY], or the
+  // middle of the view, in place.
+  void _setRowHeight(double height, {double? anchorY}) {
+    final double old = _rowHeight;
+    ref.read(treeViewStyleProvider.notifier).setRowHeight(height);
+    final double next = _rowHeight;
+    if (next == old || !_vertical.hasClients) return;
+    // Read now: shorter rows clamp the offset during the next layout.
+    final double pixels = _vertical.offset;
+    final double y = anchorY ?? _vertical.position.viewportDimension / 2;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_vertical.hasClients) return;
+      final ScrollPosition position = _vertical.position;
+      final double target = (pixels + y) * next / old - y;
+      _vertical.jumpTo(target.clamp(0, position.maxScrollExtent));
+    });
+  }
+
+  // Rows as tall as fits every row in the view, within the allowed range.
+  void _fitHeight() {
+    if (!_vertical.hasClients || _controller.rowCount == 0) return;
+    final double view = _vertical.position.viewportDimension;
+    ref
+        .read(treeViewStyleProvider.notifier)
+        .setRowHeight(view / _controller.rowCount);
+    _vertical.jumpTo(0);
   }
 
   void _root(TreeRootAction action) {

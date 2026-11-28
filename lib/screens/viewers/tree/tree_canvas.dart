@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -17,16 +18,19 @@ class TreeGeometry {
     required TreeViewController controller,
     required double viewportWidth,
     required double nameWidth,
+    double rowHeight = SeguiTreeLayout.row,
   }) : this._(
           controller,
           viewportWidth,
           math.min(nameWidth, viewportWidth * SeguiTreeLayout.nameShareMax),
+          rowHeight,
         );
 
   TreeGeometry._(
     TreeViewController controller,
     double viewportWidth,
     this.namesWidth,
+    this.rowHeight,
   )   : treeWidth = math.max(
               0.0,
               viewportWidth - namesWidth - SeguiTreeLayout.inset * 2,
@@ -47,18 +51,20 @@ class TreeGeometry {
   /// Width of the name column.
   final double namesWidth;
   final int rowCount;
+
+  /// Height of one tip row.
+  final double rowHeight;
   late final TreeScaleMap scale;
 
   double get width => treeWidth + SeguiTreeLayout.inset * 2 + namesWidth;
-  double get height => rowCount * SeguiTreeLayout.row;
+  double get height => rowCount * rowHeight;
 
   /// Vertical center of [row].
-  static double rowCenter(int row) => yCenter(row.toDouble());
+  double rowCenter(int row) => yCenter(row.toDouble());
 
   /// Vertical center of exact height [y] in rows, which may fall between
   /// rows for internal nodes.
-  static double yCenter(double y) =>
-      y * SeguiTreeLayout.row + SeguiTreeLayout.row / 2;
+  double yCenter(double y) => y * rowHeight + rowHeight / 2;
 }
 
 /// Room for the longest tip name of [summary] in bold, as at the cursor,
@@ -90,6 +96,8 @@ class TreeCanvas extends StatefulWidget {
     required this.horizontal,
     required this.nameWidth,
     this.matches = const {},
+    this.viewStyle = const TreeViewStyle(),
+    this.onRowHeight,
   });
 
   final TreeViewController controller;
@@ -98,6 +106,12 @@ class TreeCanvas extends StatefulWidget {
 
   /// Room for the longest tip name, from [treeNameWidth].
   final double nameWidth;
+
+  /// Row height, branch width, node bars, and axis style.
+  final TreeViewStyle viewStyle;
+
+  /// Asks for a new row height, keeping viewport y [anchorY] in place.
+  final void Function(double height, double anchorY)? onRowHeight;
 
   /// Tips matching the find text.
   final Set<int> matches;
@@ -121,17 +135,35 @@ class _TreeCanvasState extends State<TreeCanvas> {
   double _viewportX(Offset local) =>
       local.dx - (widget.horizontal.hasClients ? widget.horizontal.offset : 0);
 
+  // Viewport y of a point on the scrolled content.
+  double _viewportY(Offset local) =>
+      local.dy - (widget.vertical.hasClients ? widget.vertical.offset : 0);
+
+  // Ctrl or Cmd with the wheel zooms across; with Shift too, it makes rows
+  // taller or shorter.
   void _onSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent) return;
     final HardwareKeyboard keys = HardwareKeyboard.instance;
     if (!keys.isControlPressed && !keys.isMetaPressed) return;
+    final bool isRows = keys.isShiftPressed;
     // Registered before the scroll views, so they do not scroll as well.
     GestureBinding.instance.pointerSignalResolver.register(event, (event) {
       final PointerScrollEvent scroll = event as PointerScrollEvent;
-      final double delta = scroll.scrollDelta.dy;
+      // Some platforms turn Shift with the wheel into sideways scrolling.
+      final double delta = scroll.scrollDelta.dy != 0
+          ? scroll.scrollDelta.dy
+          : scroll.scrollDelta.dx;
       if (delta == 0) return;
+      final double factor = math.exp(-delta / 200);
+      if (isRows) {
+        widget.onRowHeight?.call(
+          widget.viewStyle.rowHeight * factor,
+          _viewportY(scroll.localPosition),
+        );
+        return;
+      }
       controller.setZoom(
-        controller.zoom * math.exp(-delta / 200),
+        controller.zoom * factor,
         anchorX: _viewportX(scroll.localPosition),
       );
     });
@@ -183,6 +215,7 @@ class _TreeCanvasState extends State<TreeCanvas> {
           controller: controller,
           viewportWidth: constraints.maxWidth,
           nameWidth: widget.nameWidth,
+          rowHeight: widget.viewStyle.rowHeight,
         );
         // Scrolling would fight a two-finger pinch.
         final ScrollPhysics? physics =
@@ -237,8 +270,11 @@ class _TreeCanvasState extends State<TreeCanvas> {
                             controller: controller,
                             geometry: geometry,
                             vertical: widget.vertical,
+                            horizontal: widget.horizontal,
                             viewportHeight: constraints.maxHeight,
+                            viewportWidth: constraints.maxWidth,
                             style: style,
+                            viewStyle: widget.viewStyle,
                             matches: widget.matches,
                             textScaler: MediaQuery.textScalerOf(context),
                           ),
@@ -276,13 +312,13 @@ int? nodeAt(
   TreeGeometry geometry,
   Offset position,
 ) {
-  final int row = (position.dy / SeguiTreeLayout.row).floor();
+  final int row = (position.dy / geometry.rowHeight).floor();
   if (row < 0 || row >= controller.rowCount) return null;
   final TreeRowPage? page =
       controller.rows.pageAt(row ~/ TreeRowCache.pageRows);
   if (page == null) return null;
   // Height of the tap in rows, matching `TreeBranch.y`.
-  final double y = position.dy / SeguiTreeLayout.row - 0.5;
+  final double y = position.dy / geometry.rowHeight - 0.5;
   final Set<int> tips = {for (final TreeRowItem item in page.items) item.node};
   int? nearest;
   double best = double.infinity;
@@ -309,7 +345,7 @@ class TreeCanvasStyle {
     required this.text,
     required this.folded,
     required this.match,
-    required this.bar,
+    required this.scheme,
     required this.colors,
     required this.labelStyle,
     required this.valueStyle,
@@ -326,7 +362,7 @@ class TreeCanvasStyle {
       text: scheme.onSurface,
       folded: scheme.primary,
       match: scheme.tertiaryContainer,
-      bar: scheme.primary.withValues(alpha: 0.28),
+      scheme: scheme,
       colors: SeguiColors.fromTheme(theme),
       labelStyle: base.copyWith(color: scheme.onSurface),
       valueStyle: theme.textTheme.labelSmall!.copyWith(color: scheme.tertiary),
@@ -341,8 +377,8 @@ class TreeCanvasStyle {
   final Color folded;
   final Color match;
 
-  /// Fill of node bars, such as 95% HPD intervals.
-  final Color bar;
+  /// Theme colors node bars can take.
+  final ColorScheme scheme;
   final SeguiColors colors;
   final TextStyle labelStyle;
   final TextStyle valueStyle;
@@ -350,6 +386,16 @@ class TreeCanvasStyle {
   /// Branch color for a layer value from 0 to 1.
   Color branchColor(double t) =>
       colors.heatmapAt(t) ?? Color.lerp(branch, cursor, t)!;
+
+  /// Node bar fill for [color], with the branch color value [t] when bars
+  /// follow the branch colors.
+  Color barColor(TreeBarColor color, double? t) => switch (color) {
+        TreeBarColor.primary => scheme.primary,
+        TreeBarColor.secondary => scheme.secondary,
+        TreeBarColor.tertiary => scheme.tertiary,
+        TreeBarColor.error => scheme.error,
+        TreeBarColor.branch => t == null ? scheme.primary : branchColor(t),
+      };
 }
 
 /// Draws the rows in view of a tree, from pages read through the
@@ -359,23 +405,31 @@ class TreePainter extends CustomPainter {
     required this.controller,
     required this.geometry,
     required this.vertical,
+    required this.horizontal,
     required this.viewportHeight,
+    required this.viewportWidth,
     required this.style,
+    required this.viewStyle,
     required this.matches,
     required this.textScaler,
-  }) : super(repaint: Listenable.merge([vertical, controller.rows]));
+  }) : super(
+          repaint: Listenable.merge([vertical, horizontal, controller.rows]),
+        );
 
   final TreeViewController controller;
   final TreeGeometry geometry;
   final ScrollController vertical;
+  final ScrollController horizontal;
   final double viewportHeight;
+  final double viewportWidth;
   final TreeCanvasStyle style;
+  final TreeViewStyle viewStyle;
   final Set<int> matches;
   final TextScaler textScaler;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const double rowHeight = SeguiTreeLayout.row;
+    final double rowHeight = geometry.rowHeight;
     final double top = vertical.hasClients ? vertical.offset : 0;
     final int rowCount = geometry.rowCount;
     if (rowCount == 0) return;
@@ -383,6 +437,25 @@ class TreePainter extends CustomPainter {
     final int last =
         ((top + viewportHeight) / rowHeight).ceil().clamp(0, rowCount - 1);
     final TreeScaleMap scale = geometry.scale;
+    final bool hasAxis = !controller.cladogram;
+
+    // Grid lines at the axis steps, behind everything.
+    if (hasAxis && viewStyle.axisStyle == TreeAxisStyle.grid) {
+      final Paint grid = Paint()
+        ..color = style.scheme.outlineVariant
+        ..strokeWidth = SeguiStroke.thin;
+      for (final (double value, String _) in treeAxisTicks(
+        scale,
+        ageTop: treeAgeTop(controller),
+      )) {
+        final double x = scale.toPixel(value);
+        canvas.drawLine(
+          Offset(x, top),
+          Offset(x, top + viewportHeight),
+          grid,
+        );
+      }
+    }
 
     // Centered on the cursor node, which may sit between rows.
     final double? cursorY = controller.cursorInfo?.y;
@@ -410,13 +483,14 @@ class TreePainter extends CustomPainter {
         ..color = isCursor
             ? style.cursor
             : (t == null ? style.branch : style.branchColor(t))
-        ..strokeWidth =
-            isCursor ? SeguiTreeLayout.branchSelected : SeguiTreeLayout.branch
+        ..strokeWidth = isCursor
+            ? viewStyle.branchWidth + SeguiTreeLayout.branchSelectedExtra
+            : viewStyle.branchWidth
         ..strokeCap = StrokeCap.square;
     }
 
     // Node bars, such as 95% HPD intervals, behind the branches.
-    final Paint barPaint = Paint()..color = style.bar;
+    final double half = rowHeight * viewStyle.barThickness / 2;
     for (final TreeRowPage page in pages) {
       for (final TreeBranch b in page.branches) {
         if (b.row < first || b.row > last) continue;
@@ -424,17 +498,17 @@ class TreePainter extends CustomPainter {
         final double? from = mark?.barFrom;
         final double? to = mark?.barTo;
         if (from == null || to == null) continue;
-        final double y = TreeGeometry.yCenter(b.y);
-        const double half = SeguiTreeLayout.row * 0.3;
+        final double y = geometry.yCenter(b.y);
+        final Color color = style.barColor(viewStyle.barColor, mark?.color);
         canvas.drawRRect(
           RRect.fromLTRBR(
             scale.toPixel(from),
             y - half,
             math.max(scale.toPixel(to), scale.toPixel(from) + 2),
             y + half,
-            const Radius.circular(half / 2),
+            Radius.circular(half / 2),
           ),
-          barPaint,
+          Paint()..color = color.withValues(alpha: viewStyle.barOpacity),
         );
       }
     }
@@ -445,8 +519,8 @@ class TreePainter extends CustomPainter {
     for (final TreeRowPage page in pages) {
       for (final TreeConnector c in page.connectors) {
         final double x = scale.toPixel(c.x);
-        final double y1 = math.max(TreeGeometry.yCenter(c.topY), clipTop);
-        final double y2 = math.min(TreeGeometry.yCenter(c.bottomY), clipBottom);
+        final double y1 = math.max(geometry.yCenter(c.topY), clipTop);
+        final double y2 = math.min(geometry.yCenter(c.bottomY), clipBottom);
         if (y1 < y2) {
           canvas.drawLine(Offset(x, y1), Offset(x, y2), paintFor(c.node));
         }
@@ -455,7 +529,7 @@ class TreePainter extends CustomPainter {
     for (final TreeRowPage page in pages) {
       for (final TreeBranch b in page.branches) {
         if (b.row < first || b.row > last) continue;
-        final double y = TreeGeometry.yCenter(b.y);
+        final double y = geometry.yCenter(b.y);
         final double x2 = scale.toPixel(b.to);
         final double x1 =
             b.isRoot ? x2 - SeguiTreeLayout.inset / 2 : scale.toPixel(b.from);
@@ -479,7 +553,7 @@ class TreePainter extends CustomPainter {
     for (final TreeRowPage page in pages) {
       for (final TreeRowItem item in page.items) {
         if (item.row < first || item.row > last) continue;
-        final double y = TreeGeometry.rowCenter(item.row);
+        final double y = geometry.rowCenter(item.row);
         double x = scale.toPixel(item.x) + SeguiSpacing.xs;
         final bool isCursor = item.node == controller.cursor;
         TextStyle labelStyle = style.labelStyle;
@@ -526,6 +600,43 @@ class TreePainter extends CustomPainter {
         }
       }
     }
+    if (hasAxis && viewStyle.axisStyle == TreeAxisStyle.scaleBar) {
+      _paintScaleBar(canvas, top);
+    }
+  }
+
+  // A bar of a round length about a fifth of the view wide, with its
+  // length, at the bottom left of the view.
+  void _paintScaleBar(Canvas canvas, double top) {
+    final TreeScaleMap scale = geometry.scale;
+    if (scale.width <= 0 || scale.max <= scale.min) return;
+    final double perPixel = (scale.max - scale.min) / scale.width;
+    final double length = niceStep(perPixel * viewportWidth / 5);
+    final double pixels = length / perPixel;
+    final int decimals = viewStyle.axisDecimals ?? treeAutoDecimals(length);
+    final TextPainter label = _text(
+      length.toStringAsFixed(decimals),
+      style.valueStyle.copyWith(color: style.branch),
+    );
+    final double left =
+        (horizontal.hasClients ? horizontal.offset : 0) + SeguiTreeLayout.inset;
+    final double y = top + viewportHeight - SeguiSpacing.md - label.height;
+    final Paint line = Paint()
+      ..color = style.branch
+      ..strokeWidth = viewStyle.branchWidth;
+    const double end = SeguiSpacing.xs;
+    canvas
+      ..drawLine(Offset(left, y), Offset(left + pixels, y), line)
+      ..drawLine(Offset(left, y - end), Offset(left, y + end), line)
+      ..drawLine(
+        Offset(left + pixels, y - end),
+        Offset(left + pixels, y + end),
+        line,
+      );
+    label.paint(
+      canvas,
+      Offset(left + pixels + SeguiSpacing.sm, y - label.height / 2),
+    );
   }
 
   // Paints [text] centered on [y] from [x], cut to end by [right]; returns
@@ -582,12 +693,16 @@ class TreeRuler extends StatelessWidget {
     required this.horizontal,
     required this.nameWidth,
     this.edge = TreeRulerEdge.top,
+    this.decimals,
   });
 
   final TreeViewController controller;
   final ScrollController horizontal;
   final double nameWidth;
   final TreeRulerEdge edge;
+
+  /// Decimals of tick labels; null picks them from the step.
+  final int? decimals;
 
   @override
   Widget build(BuildContext context) {
@@ -620,10 +735,8 @@ class TreeRuler extends StatelessWidget {
             ),
             horizontal: horizontal,
             edge: edge,
-            ageTop: controller.scale == TreeLayoutScale.heights &&
-                    controller.summary.hasHeights
-                ? controller.summary.heightTop
-                : null,
+            ageTop: treeAgeTop(controller),
+            decimals: decimals,
             textStyle: textStyle,
             tickColor: theme.colorScheme.outline,
             textScaler: MediaQuery.textScalerOf(context),
@@ -643,6 +756,7 @@ class _RulerPainter extends CustomPainter {
     required this.tickColor,
     required this.textScaler,
     this.ageTop,
+    this.decimals,
   }) : super(repaint: horizontal);
 
   final TreeGeometry geometry;
@@ -651,32 +765,24 @@ class _RulerPainter extends CustomPainter {
 
   /// Root age when the axis shows ages, counted back from the tips.
   final double? ageTop;
+  final int? decimals;
   final TextStyle textStyle;
   final Color tickColor;
   final TextScaler textScaler;
-
-  /// Pixels between ticks, at least.
-  static const double gap = 80;
 
   @override
   void paint(Canvas canvas, Size size) {
     final TreeScaleMap scale = geometry.scale;
     final double left = horizontal.hasClients ? horizontal.offset : 0;
-    if (scale.width <= 0 || scale.max <= scale.min) return;
-    final double perPixel = (scale.max - scale.min) / scale.width;
-    final double step = niceStep(perPixel * gap);
-    final int decimals = math.max(0, -(math.log(step) / math.ln10).floor());
     final Paint tick = Paint()
       ..color = tickColor
       ..strokeWidth = SeguiStroke.thin;
-    // Ages run from the root on the left to 0 at the tips.
-    final double? top = ageTop;
-    final double from = top == null ? scale.min : top - scale.max;
-    final double to = top == null ? scale.max : top - scale.min;
-    for (double value = (from / step).ceil() * step;
-        value <= to + step * 1e-9;
-        value += step) {
-      final double x = scale.toPixel(top == null ? value : top - value) - left;
+    for (final (double value, String text) in treeAxisTicks(
+      scale,
+      ageTop: ageTop,
+      decimals: decimals,
+    )) {
+      final double x = scale.toPixel(value) - left;
       if (x < 0 || x > size.width) continue;
       final bool isTop = edge == TreeRulerEdge.top;
       canvas.drawLine(
@@ -685,12 +791,7 @@ class _RulerPainter extends CustomPainter {
         tick,
       );
       final TextPainter label = TextPainter(
-        text: TextSpan(
-          // Rounding can leave -0.0 at the tips.
-          text: (value.abs() < step * 1e-9 ? 0.0 : value)
-              .toStringAsFixed(decimals),
-          style: textStyle,
-        ),
+        text: TextSpan(text: text, style: textStyle),
         textDirection: TextDirection.ltr,
         textScaler: textScaler,
       )..layout();
@@ -701,4 +802,44 @@ class _RulerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RulerPainter oldDelegate) => true;
+}
+
+/// Pixels between axis ticks, at least.
+const double treeAxisGap = 80;
+
+/// Root age when [controller] shows node heights, for axes that count ages
+/// back from the tips; null otherwise.
+double? treeAgeTop(TreeViewController controller) =>
+    controller.scale == TreeLayoutScale.heights && controller.summary.hasHeights
+        ? controller.summary.heightTop
+        : null;
+
+/// Decimals that show a step of [step] without trailing noise.
+int treeAutoDecimals(double step) =>
+    step > 0 ? math.max(0, -(math.log(step) / math.ln10).floor()) : 0;
+
+/// Round axis steps of [scale], as a position in scale units and its
+/// label. With [ageTop], labels count ages back from the tips.
+List<(double, String)> treeAxisTicks(
+  TreeScaleMap scale, {
+  double? ageTop,
+  int? decimals,
+}) {
+  if (scale.width <= 0 || scale.max <= scale.min) return const [];
+  final double perPixel = (scale.max - scale.min) / scale.width;
+  final double step = niceStep(perPixel * treeAxisGap);
+  final int digits = decimals ?? treeAutoDecimals(step);
+  final double? top = ageTop;
+  final double from = top == null ? scale.min : top - scale.max;
+  final double to = top == null ? scale.max : top - scale.min;
+  return [
+    for (double value = (from / step).ceil() * step;
+        value <= to + step * 1e-9;
+        value += step)
+      (
+        top == null ? value : top - value,
+        // Rounding can leave -0.0 at the tips.
+        (value.abs() < step * 1e-9 ? 0.0 : value).toStringAsFixed(digits),
+      ),
+  ];
 }

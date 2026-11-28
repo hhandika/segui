@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_view.dart';
+import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/themes.dart';
@@ -220,6 +221,59 @@ void main() {
         MemoryTreeNode(parent: 0, label: 'B'),
       ]).summary;
       expect(defaultTreeScale(noLengths), TreeLayoutScale.cladogram);
+    });
+  });
+
+  group('Style', () {
+    test('Keeps row height in range and steps it', () {
+      final ProviderContainer container = ProviderContainer();
+      addTearDown(container.dispose);
+      final TreeViewStyleNotifier notifier =
+          container.read(treeViewStyleProvider.notifier);
+      expect(container.read(treeViewStyleProvider).rowHeight, 20);
+      notifier.stepRowHeight(2);
+      expect(container.read(treeViewStyleProvider).rowHeight, 28);
+      notifier.setRowHeight(500);
+      expect(container.read(treeViewStyleProvider).rowHeight, treeRowHeightMax);
+      notifier.setRowHeight(1);
+      expect(container.read(treeViewStyleProvider).rowHeight, treeRowHeightMin);
+      const TreeViewStyle style = TreeViewStyle(labelDecimals: 2);
+      expect(style.copyWith().labelDecimals, 2);
+      expect(style.copyWith(labelDecimals: () => null).labelDecimals, isNull);
+    });
+
+    test('Rows take the styled height', () {
+      final TreeViewController c = TreeViewController(_simple());
+      final TreeGeometry geometry = TreeGeometry(
+        controller: c,
+        viewportWidth: 1000,
+        nameWidth: 100,
+        rowHeight: 40,
+      );
+      expect(geometry.height, 200);
+      expect(geometry.rowCenter(1), 60);
+      expect(geometry.yCenter(0.5), 40);
+      c.dispose();
+    });
+
+    test('Values take the chosen decimals', () {
+      final TreeViewController c = TreeViewController(_simple());
+      c.setLabelDecimals(1);
+      expect(
+        treeNodeStatus(c.source.nodeInfo(4)),
+        'Clade Primates · 3 tips · Support 85.0 · Lengths 0.4',
+      );
+      c.setLabelDecimals(null);
+      expect(treeNodeStatus(c.source.nodeInfo(1)), contains('Support 98 '));
+      c.dispose();
+    });
+
+    test('Axis ticks count ages back from the tips', () {
+      const TreeScaleMap scale = TreeScaleMap(min: 0, max: 3, width: 300);
+      final List<(double, String)> ages = treeAxisTicks(scale, ageTop: 3);
+      expect(ages.first, (3.0, '0'));
+      expect(ages.last, (0.0, '3'));
+      expect(treeAxisTicks(scale, decimals: 2).first.$2, '0.00');
     });
   });
 
@@ -465,6 +519,48 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('Taller rows keep taps on the right tip', (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      container.read(treeViewStyleProvider.notifier).setRowHeight(40);
+      await tester.pump();
+      final Offset origin = tester.getTopLeft(find.byType(TreeCanvas));
+      // Row 3 holds Taxon_D, now 40 px per row.
+      await tester.tapAt(origin + const Offset(1100, 3 * 40 + 20));
+      await tester.pump();
+      expect(find.text('Taxon_D · Lengths 0.2'), findsOneWidget);
+      await tester.tap(find.byTooltip('Taller rows'));
+      await tester.pump();
+      expect(container.read(treeViewStyleProvider).rowHeight, 44);
+      // Five rows fit the canvas many times over, so rows reach the cap.
+      await tester.tap(find.byTooltip('Fit height'));
+      await tester.pump();
+      expect(container.read(treeViewStyleProvider).rowHeight, treeRowHeightMax);
+      container.read(treeViewStyleProvider.notifier).setRowHeight(20);
+    });
+
+    testWidgets('Style panel sets the axis to a scale bar', (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      await tester.tap(find.byTooltip('Style'));
+      await tester.pumpAndSettle();
+      expect(find.text('Branches'), findsOneWidget);
+      // The memory tree has no intervals, so no bar settings.
+      expect(find.text('Node bars'), findsNothing);
+      await tester.tap(find.text('Scale bar'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(treeViewStyleProvider).axisStyle,
+        TreeAxisStyle.scaleBar,
+      );
+      expect(find.byType(TreeRuler), findsNothing);
+      await tester.tap(find.byTooltip('More Value decimals'));
+      await tester.pumpAndSettle();
+      expect(container.read(treeViewStyleProvider).labelDecimals, 0);
     });
 
     testWidgets('Cladogram turns off the length ruler', (tester) async {

@@ -23,7 +23,8 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Internal nodes with a name that is not a number.
   Future<List<TreeClade>> namedClades();
 
-  TreeNodeInfo? nodeInfo({required int node});
+  /// Details of `node`, with values to `decimals` digits, or picked ones.
+  TreeNodeInfo? nodeInfo({required int node, int? decimals});
 
   /// Opens tree `index` (zero-based) of a Newick, NEXUS, PhyloXML, or
   /// NeXML file, detecting the format from the contents.
@@ -57,14 +58,16 @@ abstract class TreeHandle implements RustOpaqueInterface {
 
   /// Branches, connectors, tips, and layer marks crossing rows
   /// `first..first + count`. `layers` lists the shown layers in order;
-  /// `bar_layer` draws its intervals as node bars.
+  /// `bar_layer` draws its intervals as node bars. Values get `decimals`
+  /// digits, or picked ones when none.
   Future<TreeRowPage> rows(
       {required int first,
       required int count,
       required TreeLayoutScale scale,
       required List<int> layers,
       TreeColorBy? color,
-      int? barLayer});
+      int? barLayer,
+      int? decimals});
 
   /// The subtree of `node` in Newick format.
   Future<String?> subtreeNewick({required int node});

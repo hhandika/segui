@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/services/keyboard.dart';
+import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
@@ -26,6 +28,9 @@ class TreeHeaderBar extends StatelessWidget {
     required this.onFindNext,
     required this.onCopy,
     required this.onRoot,
+    required this.rowHeight,
+    required this.onRowStep,
+    required this.onFitHeight,
     this.showSidebar,
     this.onToggleSidebar,
   });
@@ -46,6 +51,15 @@ class TreeHeaderBar extends StatelessWidget {
   final VoidCallback onFindNext;
   final VoidCallback onCopy;
   final ValueChanged<TreeRootAction> onRoot;
+
+  /// Height of one tip row, to turn off the row buttons at their limits.
+  final double rowHeight;
+
+  /// Makes rows one step taller, or shorter with a negative step.
+  final ValueChanged<int> onRowStep;
+
+  /// Fits every row in the view height.
+  final VoidCallback onFitHeight;
   final bool? showSidebar;
   final VoidCallback? onToggleSidebar;
 
@@ -161,7 +175,28 @@ class TreeHeaderBar extends StatelessWidget {
               icon: const Icon(Icons.fit_screen_rounded),
               onPressed: controller.zoom > treeZoomMin ? controller.fit : null,
             ),
+            IconButton(
+              tooltip: 'Shorter rows',
+              visualDensity: density,
+              icon: const Icon(Icons.density_small_rounded),
+              onPressed:
+                  rowHeight > treeRowHeightMin ? () => onRowStep(-1) : null,
+            ),
+            IconButton(
+              tooltip: 'Taller rows',
+              visualDensity: density,
+              icon: const Icon(Icons.density_large_rounded),
+              onPressed:
+                  rowHeight < treeRowHeightMax ? () => onRowStep(1) : null,
+            ),
+            IconButton(
+              tooltip: 'Fit height',
+              visualDensity: density,
+              icon: const Icon(Icons.height_rounded),
+              onPressed: onFitHeight,
+            ),
             _RootMenu(controller: controller, onRoot: onRoot),
+            TreeStyleMenu(hasBars: summary.barLayers.isNotEmpty),
             IconButton(
               tooltip: 'Unfold all',
               visualDensity: density,
@@ -368,11 +403,15 @@ class TreeOverview extends StatefulWidget {
     required this.controller,
     required this.vertical,
     required this.height,
+    this.rowHeight = SeguiTreeLayout.row,
   });
 
   final TreeViewController controller;
   final ScrollController vertical;
   final double height;
+
+  /// Height of one tip row on the canvas.
+  final double rowHeight;
 
   @override
   State<TreeOverview> createState() => _TreeOverviewState();
@@ -399,6 +438,7 @@ class _TreeOverviewState extends State<TreeOverview> {
               painter: _OverviewPainter(
                 bins: _bins,
                 rowCount: widget.controller.rowCount,
+                rowHeight: widget.rowHeight,
                 vertical: widget.vertical,
                 bar: scheme.primary.withValues(alpha: 0.45),
                 window: scheme.primary,
@@ -429,7 +469,7 @@ class _TreeOverviewState extends State<TreeOverview> {
     final ScrollPosition position = vertical.position;
     final double fraction = (x / width).clamp(0, 1);
     final double target =
-        fraction * widget.controller.rowCount * SeguiTreeLayout.row -
+        fraction * widget.controller.rowCount * widget.rowHeight -
             position.viewportDimension / 2;
     vertical.jumpTo(target.clamp(0, position.maxScrollExtent));
   }
@@ -439,6 +479,7 @@ class _OverviewPainter extends CustomPainter {
   _OverviewPainter({
     required this.bins,
     required this.rowCount,
+    required this.rowHeight,
     required this.vertical,
     required this.bar,
     required this.window,
@@ -446,6 +487,7 @@ class _OverviewPainter extends CustomPainter {
 
   final List<double> bins;
   final int rowCount;
+  final double rowHeight;
   final ScrollController vertical;
   final Color bar;
   final Color window;
@@ -466,7 +508,7 @@ class _OverviewPainter extends CustomPainter {
     if (!vertical.hasClients || rowCount == 0) return;
     final ScrollPosition position = vertical.position;
     if (!position.hasViewportDimension) return;
-    final double total = rowCount * SeguiTreeLayout.row;
+    final double total = rowCount * rowHeight;
     // Inset by half the stroke and clamped, so the box stays inside the
     // strip even when the whole tree fits in view.
     const double half = SeguiStroke.regular / 2;
@@ -637,4 +679,231 @@ String treeNodeStatus(TreeNodeInfo? info, {bool isTouch = false}) {
     parts.add('${value.name} ${value.value}');
   }
   return parts.join(' · ');
+}
+
+/// Opens the [TreeStylePanel] from the header.
+class TreeStyleMenu extends StatelessWidget {
+  const TreeStyleMenu({super.key, required this.hasBars});
+
+  /// Whether the tree has intervals to draw as node bars.
+  final bool hasBars;
+
+  @override
+  Widget build(BuildContext context) {
+    return MenuAnchor(
+      menuChildren: [TreeStylePanel(hasBars: hasBars)],
+      builder: (context, menu, _) => IconButton(
+        tooltip: 'Style',
+        visualDensity: controlDensity(context),
+        icon: const Icon(Icons.tune_rounded),
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
+    );
+  }
+}
+
+/// Branch width, node bars, axis, and decimals of the tree viewer.
+class TreeStylePanel extends ConsumerWidget {
+  const TreeStylePanel({super.key, required this.hasBars});
+
+  /// Whether the tree has intervals to draw as node bars.
+  final bool hasBars;
+
+  static const Map<TreeBarColor, String> _barColors = {
+    TreeBarColor.primary: 'Primary',
+    TreeBarColor.secondary: 'Secondary',
+    TreeBarColor.tertiary: 'Tertiary',
+    TreeBarColor.error: 'Red',
+    TreeBarColor.branch: 'Branch colors',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    final TreeViewStyleNotifier notifier =
+        ref.read(treeViewStyleProvider.notifier);
+    final TextTheme text = Theme.of(context).textTheme;
+    Widget heading(String label) => Padding(
+          padding: const EdgeInsets.only(top: SeguiSpacing.md),
+          child: Text(label, style: text.titleSmall),
+        );
+    Widget slider({
+      required String label,
+      required double value,
+      required double min,
+      required double max,
+      required int divisions,
+      required String shown,
+      required ValueChanged<double> onChanged,
+    }) {
+      return Row(
+        children: [
+          SizedBox(
+            width: SeguiTreeLayout.styleLabel,
+            child: Text(label, style: text.bodySmall),
+          ),
+          Expanded(
+            child: Slider(
+              value: value.clamp(min, max),
+              min: min,
+              max: max,
+              divisions: divisions,
+              label: shown,
+              onChanged: onChanged,
+            ),
+          ),
+          SizedBox(
+            width: SeguiSpacing.xxxl,
+            child: Text(shown, style: text.bodySmall),
+          ),
+        ],
+      );
+    }
+
+    return SizedBox(
+      width: SeguiTreeLayout.stylePanel,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: SeguiSpacing.lg,
+          vertical: SeguiSpacing.sm,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            heading('Branches'),
+            slider(
+              label: 'Width',
+              value: style.branchWidth,
+              min: 0.5,
+              max: 4,
+              divisions: 14,
+              shown: style.branchWidth.toStringAsFixed(2),
+              onChanged: (v) => notifier.update(style.copyWith(branchWidth: v)),
+            ),
+            if (hasBars) ...[
+              heading('Node bars'),
+              Wrap(
+                spacing: SeguiSpacing.xs,
+                runSpacing: SeguiSpacing.xs,
+                children: [
+                  for (final MapEntry<TreeBarColor, String> color
+                      in _barColors.entries)
+                    ChoiceChip(
+                      label: Text(color.value),
+                      visualDensity: VisualDensity.compact,
+                      selected: style.barColor == color.key,
+                      onSelected: (_) =>
+                          notifier.update(style.copyWith(barColor: color.key)),
+                    ),
+                ],
+              ),
+              slider(
+                label: 'Opacity',
+                value: style.barOpacity,
+                min: 0.1,
+                max: 1,
+                divisions: 9,
+                shown: '${(style.barOpacity * 100).round()}%',
+                onChanged: (v) =>
+                    notifier.update(style.copyWith(barOpacity: v)),
+              ),
+              slider(
+                label: 'Thickness',
+                value: style.barThickness,
+                min: 0.2,
+                max: 1,
+                divisions: 8,
+                shown: '${(style.barThickness * 100).round()}%',
+                onChanged: (v) =>
+                    notifier.update(style.copyWith(barThickness: v)),
+              ),
+            ],
+            heading('Axis'),
+            const SizedBox(height: SeguiSpacing.xs),
+            SegmentedButton<TreeAxisStyle>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              segments: const [
+                ButtonSegment(value: TreeAxisStyle.ticks, label: Text('Ticks')),
+                ButtonSegment(value: TreeAxisStyle.grid, label: Text('Grid')),
+                ButtonSegment(
+                  value: TreeAxisStyle.scaleBar,
+                  label: Text('Scale bar'),
+                ),
+              ],
+              selected: {style.axisStyle},
+              onSelectionChanged: (value) =>
+                  notifier.update(style.copyWith(axisStyle: value.first)),
+            ),
+            TreeDecimalsField(
+              label: 'Axis decimals',
+              value: style.axisDecimals,
+              onChanged: (v) =>
+                  notifier.update(style.copyWith(axisDecimals: () => v)),
+            ),
+            heading('Values'),
+            TreeDecimalsField(
+              label: 'Value decimals',
+              value: style.labelDecimals,
+              onChanged: (v) =>
+                  notifier.update(style.copyWith(labelDecimals: () => v)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Steps decimals from Auto through 0 to [treeDecimalsMax].
+class TreeDecimalsField extends StatelessWidget {
+  const TreeDecimalsField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String label;
+
+  /// Decimals, or null for Auto.
+  final int? value;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final int? current = value;
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: text.bodySmall)),
+        IconButton(
+          tooltip: 'Fewer $label',
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.remove_rounded),
+          // Below 0 is Auto.
+          onPressed: current == null
+              ? null
+              : () => onChanged(current == 0 ? null : current - 1),
+        ),
+        SizedBox(
+          width: SeguiSpacing.xxxl,
+          child: Text(
+            current == null ? 'Auto' : '$current',
+            textAlign: TextAlign.center,
+            style: text.labelMedium,
+          ),
+        ),
+        IconButton(
+          tooltip: 'More $label',
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.add_rounded),
+          onPressed: current != null && current >= treeDecimalsMax
+              ? null
+              : () => onChanged(current == null ? 0 : current + 1),
+        ),
+      ],
+    );
+  }
 }
