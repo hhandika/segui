@@ -177,7 +177,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         _controller.setLabelDecimals(next.labelDecimals);
       }
     });
-    final bool hasRulers = viewStyle.axisStyle != TreeAxisStyle.scaleBar;
+    final bool hasRulers = viewStyle.showRulers;
     final Widget header = Container(
       decoration: getContainerDecoration(context),
       padding: EdgeInsets.all(isCompact ? SeguiSpacing.md : SeguiSpacing.lg),
@@ -250,7 +250,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // A scale bar on the canvas replaces the rulers.
+                      // Rulers come and go with the axis style.
                       if (hasRulers) ...[
                         TreeRuler(
                           controller: controller,
@@ -404,11 +404,15 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     if (!mounted || !_vertical.hasClients) return;
     final int row = _controller.cursorRow;
     final ScrollPosition position = _vertical.position;
-    final double top = row * _rowHeight;
-    final double bottom = top + _rowHeight;
+    // The scale bar has room above the first row, or covers the bottom of
+    // the view.
+    final bool isBarTop = ref.read(treeViewStyleProvider).scaleBarTop;
+    final double space = _barSpace;
+    final double top = (isBarTop ? space : 0) + row * _rowHeight;
+    final double bottom = top + _rowHeight + (isBarTop ? 0 : space);
     double? target;
     if (top < position.pixels) {
-      target = top;
+      target = top - (isBarTop ? space : 0);
     } else if (bottom > position.pixels + position.viewportDimension) {
       target = bottom - position.viewportDimension;
     }
@@ -452,10 +456,20 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     });
   }
 
-  // Rows as tall as fits every row in the view, within the allowed range.
+  // Room the scale bar takes at the bottom of the view.
+  double get _barSpace => _controller.cladogram
+      ? 0
+      : scaleBarSpace(
+          ref.read(treeViewStyleProvider),
+          TreeCanvasStyle.of(Theme.of(context)),
+          MediaQuery.textScalerOf(context),
+        );
+
+  // Rows as tall as fits every row in the view above the scale bar, within
+  // the allowed range.
   void _fitHeight() {
     if (!_vertical.hasClients || _controller.rowCount == 0) return;
-    final double view = _vertical.position.viewportDimension;
+    final double view = _vertical.position.viewportDimension - _barSpace;
     ref
         .read(treeViewStyleProvider.notifier)
         .setRowHeight(view / _controller.rowCount);

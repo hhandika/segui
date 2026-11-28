@@ -24,7 +24,7 @@
 - The tree viewer centers each clade's node between its first and last child, and the overview's view box stays inside the strip.
 - The tree viewer sizes the name column to the longest tip name, up to half the view, and cuts longer names with an ellipsis before the edge.
 - The tree viewer has a Heights scale that places nodes by age for BEAST and other time trees, which open on it with an age axis. Intervals such as 95% HPDs show as node bars, picked under Node bars, and tip labels leave out values that are the same on every tip.
-- The tree viewer can make rows taller or shorter, or fit every tip in view, and a Style panel sets branch width, node bar color, opacity, and thickness, the axis (ticks, grid lines, or a scale bar), and separate decimals for values and axis labels. Tips whose interval is `{0,0}` get no node bar.
+- The tree viewer can make rows taller or shorter, or fit every tip in view, and a Style panel sets branch width, node bar color, opacity, and thickness, the axis parts (any mix of rulers, grid lines, and a scale bar with or without end marks, its length on the right or centered above or below, placed at the top or bottom and left, center, or right, with a set or automatic length), with Fit height leaving room for the scale bar, and separate decimals for values and axis labels. Tips whose interval is `{0,0}` get no node bar.
 - Tree summary takes branch lengths of rooted trees from node heights, so BEAST summaries are ultrametric, and leaves height values off tips that are always at height 0.
 
 ### Bug Fixes

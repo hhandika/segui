@@ -33,17 +33,20 @@ final treeCountProvider = FutureProvider.autoDispose.family<int, String>(
 /// coloring the branches.
 enum TreeBarColor { primary, secondary, tertiary, error, branch }
 
-/// How the length axis is drawn.
-enum TreeAxisStyle {
-  /// Rulers above and below the tree.
-  ticks,
+/// Where the scale bar shows its length.
+enum TreeScaleBarLabel {
+  /// After the bar.
+  right,
 
-  /// Rulers plus faint lines through the tree at each tick.
-  grid,
+  /// Centered above the bar.
+  above,
 
-  /// One short bar of a round length at the bottom left, without rulers.
-  scaleBar,
+  /// Centered below the bar.
+  below,
 }
+
+/// Where the scale bar sits across the view.
+enum TreeScaleBarAlign { left, center, right }
 
 /// Row heights, in pixels, the tree viewer allows.
 const double treeRowHeightMin = 12;
@@ -64,7 +67,14 @@ class TreeViewStyle {
     this.barColor = TreeBarColor.primary,
     this.barOpacity = 0.28,
     this.barThickness = 0.6,
-    this.axisStyle = TreeAxisStyle.ticks,
+    this.showRulers = true,
+    this.showGrid = false,
+    this.showScaleBar = false,
+    this.scaleBarEnds = true,
+    this.scaleBarLabel = TreeScaleBarLabel.right,
+    this.scaleBarLength,
+    this.scaleBarTop = false,
+    this.scaleBarAlign = TreeScaleBarAlign.left,
     this.labelDecimals,
     this.axisDecimals,
   });
@@ -79,7 +89,24 @@ class TreeViewStyle {
 
   /// Node bar height as a share of the row, from 0.2 to 1.
   final double barThickness;
-  final TreeAxisStyle axisStyle;
+
+  /// Axis parts, each shown or hidden: rulers above and below the tree,
+  /// faint lines through the tree at each step, and a scale bar at the
+  /// bottom left.
+  final bool showRulers;
+  final bool showGrid;
+  final bool showScaleBar;
+
+  /// Draws end marks on the scale bar.
+  final bool scaleBarEnds;
+  final TreeScaleBarLabel scaleBarLabel;
+
+  /// Scale bar length in tree units; null picks a round one.
+  final double? scaleBarLength;
+
+  /// Scale bar at the top of the view instead of the bottom.
+  final bool scaleBarTop;
+  final TreeScaleBarAlign scaleBarAlign;
 
   /// Decimals of layer values and of axis labels; null picks them.
   final int? labelDecimals;
@@ -91,7 +118,14 @@ class TreeViewStyle {
     TreeBarColor? barColor,
     double? barOpacity,
     double? barThickness,
-    TreeAxisStyle? axisStyle,
+    bool? showRulers,
+    bool? showGrid,
+    bool? showScaleBar,
+    bool? scaleBarEnds,
+    TreeScaleBarLabel? scaleBarLabel,
+    double? Function()? scaleBarLength,
+    bool? scaleBarTop,
+    TreeScaleBarAlign? scaleBarAlign,
     int? Function()? labelDecimals,
     int? Function()? axisDecimals,
   }) {
@@ -103,7 +137,15 @@ class TreeViewStyle {
       barColor: barColor ?? this.barColor,
       barOpacity: barOpacity ?? this.barOpacity,
       barThickness: barThickness ?? this.barThickness,
-      axisStyle: axisStyle ?? this.axisStyle,
+      showRulers: showRulers ?? this.showRulers,
+      showGrid: showGrid ?? this.showGrid,
+      showScaleBar: showScaleBar ?? this.showScaleBar,
+      scaleBarEnds: scaleBarEnds ?? this.scaleBarEnds,
+      scaleBarLabel: scaleBarLabel ?? this.scaleBarLabel,
+      scaleBarLength:
+          scaleBarLength == null ? this.scaleBarLength : scaleBarLength(),
+      scaleBarTop: scaleBarTop ?? this.scaleBarTop,
+      scaleBarAlign: scaleBarAlign ?? this.scaleBarAlign,
       labelDecimals:
           labelDecimals == null ? this.labelDecimals : labelDecimals(),
       axisDecimals: axisDecimals == null ? this.axisDecimals : axisDecimals(),

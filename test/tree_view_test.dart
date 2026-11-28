@@ -11,6 +11,7 @@ import 'package:segui/screens/viewers/tree/tree_view.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
+import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 
 /// ((Taxon_A:0.12,Taxon_B:0.34)98:0.56,(Taxon_C:0.1,Taxon_D:0.2,Taxon_E:0.3)85:0.4);
@@ -253,6 +254,25 @@ void main() {
       expect(geometry.height, 200);
       expect(geometry.rowCenter(1), 60);
       expect(geometry.yCenter(0.5), 40);
+      // Room for the scale bar adds to the scrollable height.
+      final TreeGeometry spaced = TreeGeometry(
+        controller: c,
+        viewportWidth: 1000,
+        nameWidth: 100,
+        rowHeight: 40,
+        bottomSpace: 30,
+      );
+      expect(spaced.height, 230);
+      // A scale bar at the top moves every row down.
+      final TreeGeometry topped = TreeGeometry(
+        controller: c,
+        viewportWidth: 1000,
+        nameWidth: 100,
+        rowHeight: 40,
+        topSpace: 30,
+      );
+      expect(topped.rowCenter(0), 50);
+      expect(topped.rowAt(70), 1);
       c.dispose();
     });
 
@@ -266,6 +286,66 @@ void main() {
       c.setLabelDecimals(null);
       expect(treeNodeStatus(c.source.nodeInfo(1)), contains('Support 98 '));
       c.dispose();
+    });
+
+    test('Scale bar length sits right, or centered above or below', () {
+      const Size label = Size(20, 10);
+      ({double lineY, Offset label}) at(TreeScaleBarLabel position) =>
+          scaleBarLayout(
+            left: 10,
+            bottom: 100,
+            pixels: 60,
+            label: label,
+            position: position,
+          );
+      final right = at(TreeScaleBarLabel.right);
+      expect(right.label.dx, greaterThan(70));
+      final above = at(TreeScaleBarLabel.above);
+      // Centered: 10 + (60 - 20) / 2.
+      expect(above.label.dx, 30);
+      expect(above.label.dy + label.height, lessThan(above.lineY));
+      final below = at(TreeScaleBarLabel.below);
+      expect(below.label.dx, 30);
+      expect(below.label.dy, greaterThan(below.lineY));
+      expect(below.label.dy + label.height, lessThanOrEqualTo(100));
+      expect(
+        scaleBarSpace(
+          const TreeViewStyle(),
+          TreeCanvasStyle.of(SeguiTheme.lightTheme()),
+          TextScaler.noScaling,
+        ),
+        0,
+      );
+    });
+
+    test('Scale bar aligns left, center, or right in the view', () {
+      const Size label = Size(20, 10);
+      double left(TreeScaleBarAlign align, TreeScaleBarLabel position) =>
+          scaleBarLeft(
+            viewLeft: 100,
+            viewWidth: 400,
+            pixels: 60,
+            label: label,
+            style: TreeViewStyle(scaleBarAlign: align, scaleBarLabel: position),
+          );
+      const double inset = SeguiTreeLayout.inset;
+      expect(
+          left(TreeScaleBarAlign.left, TreeScaleBarLabel.right), 100 + inset);
+      // Bar, gap, and length: 60 + 6 + 20 = 86 wide.
+      expect(
+        left(TreeScaleBarAlign.center, TreeScaleBarLabel.right),
+        100 + (400 - 86) / 2,
+      );
+      expect(
+        left(TreeScaleBarAlign.right, TreeScaleBarLabel.above),
+        100 + 400 - inset - 60,
+      );
+    });
+
+    test('Scale bar lengths show only the decimals they need', () {
+      expect(treeLengthDecimals(0.25), 2);
+      expect(treeLengthDecimals(2), 0);
+      expect(treeLengthDecimals(0.1), 1);
     });
 
     test('Axis ticks count ages back from the tips', () {
@@ -551,16 +631,82 @@ void main() {
       expect(find.text('Branches'), findsOneWidget);
       // The memory tree has no intervals, so no bar settings.
       expect(find.text('Node bars'), findsNothing);
+      // Scale bar options show only once the bar is on.
+      expect(find.text('End marks'), findsNothing);
       await tester.tap(find.text('Scale bar'));
       await tester.pumpAndSettle();
+      expect(container.read(treeViewStyleProvider).showScaleBar, isTrue);
+      expect(find.text('End marks'), findsOneWidget);
+      // Rulers and the scale bar show together.
+      expect(find.byType(TreeRuler), findsNWidgets(2));
+      await tester.tap(find.text('Above'));
+      await tester.pumpAndSettle();
       expect(
-        container.read(treeViewStyleProvider).axisStyle,
-        TreeAxisStyle.scaleBar,
+        container.read(treeViewStyleProvider).scaleBarLabel,
+        TreeScaleBarLabel.above,
       );
+      await tester.tap(find.text('End marks'));
+      await tester.pumpAndSettle();
+      expect(container.read(treeViewStyleProvider).scaleBarEnds, isFalse);
+      // A set length, then back to a picked one.
+      await tester.enterText(
+        find.byKey(const ValueKey('tree-scale-bar-length')),
+        '0.25',
+      );
+      await tester.pump();
+      expect(container.read(treeViewStyleProvider).scaleBarLength, 0.25);
+      await tester.enterText(
+        find.byKey(const ValueKey('tree-scale-bar-length')),
+        '-1',
+      );
+      await tester.pump();
+      expect(find.text('Above 0'), findsOneWidget);
+      expect(container.read(treeViewStyleProvider).scaleBarLength, 0.25);
+      await tester.tap(find.byTooltip('Auto length'));
+      await tester.pump();
+      expect(container.read(treeViewStyleProvider).scaleBarLength, isNull);
+      await tester.tap(find.text('Top'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Center'));
+      await tester.pumpAndSettle();
+      final TreeViewStyle placed = container.read(treeViewStyleProvider);
+      expect(placed.scaleBarTop, isTrue);
+      expect(placed.scaleBarAlign, TreeScaleBarAlign.center);
+      await tester.tap(find.text('Rulers'));
+      await tester.pumpAndSettle();
       expect(find.byType(TreeRuler), findsNothing);
       await tester.tap(find.byTooltip('More Value decimals'));
       await tester.pumpAndSettle();
       expect(container.read(treeViewStyleProvider).labelDecimals, 0);
+    });
+
+    testWidgets('Fit height leaves room for the scale bar', (tester) async {
+      // A star of 60 tips, too many to reach the tallest rows.
+      final MemoryTreeSource star = MemoryTreeSource([
+        const MemoryTreeNode(),
+        for (int i = 0; i < 60; i++)
+          MemoryTreeNode(parent: 0, label: 'T$i', length: 1),
+      ]);
+      await pumpExplorer(tester, source: star);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      final TreeViewStyleNotifier notifier =
+          container.read(treeViewStyleProvider.notifier);
+      notifier.update(const TreeViewStyle(showScaleBar: true));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Fit height'));
+      await tester.pump();
+      final TreeViewStyle style = container.read(treeViewStyleProvider);
+      final double space = scaleBarSpace(
+        style,
+        TreeCanvasStyle.of(SeguiTheme.lightTheme()),
+        TextScaler.noScaling,
+      );
+      final double view = tester.getSize(find.byType(TreeCanvas)).height;
+      expect(space, greaterThan(0));
+      expect(style.rowHeight * 60, lessThanOrEqualTo(view - space + 1e-6));
+      expect(style.rowHeight * 60, greaterThan(view - space - 60));
+      notifier.update(const TreeViewStyle());
     });
 
     testWidgets('Cladogram turns off the length ruler', (tester) async {

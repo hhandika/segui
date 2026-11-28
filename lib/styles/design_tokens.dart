@@ -203,6 +203,7 @@ abstract final class SeguiTreeLayout {
   /// Width of the tree style panel and its slider labels.
   static const double stylePanel = 320;
   static const double styleLabel = 72;
+  static const double styleLengthField = 96;
 
   /// Largest share of the view the tip names take; longer names are cut.
   static const double nameShareMax = 0.5;

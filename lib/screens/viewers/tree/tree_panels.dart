@@ -821,21 +821,129 @@ class TreeStylePanel extends ConsumerWidget {
             ],
             heading('Axis'),
             const SizedBox(height: SeguiSpacing.xs),
-            SegmentedButton<TreeAxisStyle>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: const [
-                ButtonSegment(value: TreeAxisStyle.ticks, label: Text('Ticks')),
-                ButtonSegment(value: TreeAxisStyle.grid, label: Text('Grid')),
-                ButtonSegment(
-                  value: TreeAxisStyle.scaleBar,
-                  label: Text('Scale bar'),
+            Wrap(
+              spacing: SeguiSpacing.xs,
+              runSpacing: SeguiSpacing.xs,
+              children: [
+                FilterChip(
+                  label: const Text('Rulers'),
+                  visualDensity: VisualDensity.compact,
+                  selected: style.showRulers,
+                  onSelected: (v) =>
+                      notifier.update(style.copyWith(showRulers: v)),
+                ),
+                FilterChip(
+                  label: const Text('Grid'),
+                  visualDensity: VisualDensity.compact,
+                  selected: style.showGrid,
+                  onSelected: (v) =>
+                      notifier.update(style.copyWith(showGrid: v)),
+                ),
+                FilterChip(
+                  label: const Text('Scale bar'),
+                  visualDensity: VisualDensity.compact,
+                  selected: style.showScaleBar,
+                  onSelected: (v) =>
+                      notifier.update(style.copyWith(showScaleBar: v)),
                 ),
               ],
-              selected: {style.axisStyle},
-              onSelectionChanged: (value) =>
-                  notifier.update(style.copyWith(axisStyle: value.first)),
             ),
+            if (style.showScaleBar) ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text('End marks', style: text.bodySmall),
+                value: style.scaleBarEnds,
+                onChanged: (v) =>
+                    notifier.update(style.copyWith(scaleBarEnds: v)),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Length position', style: text.bodySmall),
+                  const SizedBox(height: SeguiSpacing.xxs),
+                  SegmentedButton<TreeScaleBarLabel>(
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    segments: const [
+                      ButtonSegment(
+                        value: TreeScaleBarLabel.right,
+                        label: Text('Right'),
+                      ),
+                      ButtonSegment(
+                        value: TreeScaleBarLabel.above,
+                        label: Text('Above'),
+                      ),
+                      ButtonSegment(
+                        value: TreeScaleBarLabel.below,
+                        label: Text('Below'),
+                      ),
+                    ],
+                    selected: {style.scaleBarLabel},
+                    onSelectionChanged: (value) => notifier
+                        .update(style.copyWith(scaleBarLabel: value.first)),
+                  ),
+                ],
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Place', style: text.bodySmall),
+                  const SizedBox(height: SeguiSpacing.xxs),
+                  SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    segments: const [
+                      ButtonSegment(value: true, label: Text('Top')),
+                      ButtonSegment(value: false, label: Text('Bottom')),
+                    ],
+                    selected: {style.scaleBarTop},
+                    onSelectionChanged: (value) => notifier
+                        .update(style.copyWith(scaleBarTop: value.first)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: SeguiSpacing.xs),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Align', style: text.bodySmall),
+                  const SizedBox(height: SeguiSpacing.xxs),
+                  SegmentedButton<TreeScaleBarAlign>(
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    segments: const [
+                      ButtonSegment(
+                        value: TreeScaleBarAlign.left,
+                        label: Text('Left'),
+                      ),
+                      ButtonSegment(
+                        value: TreeScaleBarAlign.center,
+                        label: Text('Center'),
+                      ),
+                      ButtonSegment(
+                        value: TreeScaleBarAlign.right,
+                        label: Text('Right'),
+                      ),
+                    ],
+                    selected: {style.scaleBarAlign},
+                    onSelectionChanged: (value) => notifier
+                        .update(style.copyWith(scaleBarAlign: value.first)),
+                  ),
+                ],
+              ),
+              TreeScaleBarLengthField(
+                value: style.scaleBarLength,
+                onChanged: (v) =>
+                    notifier.update(style.copyWith(scaleBarLength: () => v)),
+              ),
+            ],
             TreeDecimalsField(
               label: 'Axis decimals',
               value: style.axisDecimals,
@@ -904,6 +1012,97 @@ class TreeDecimalsField extends StatelessWidget {
               : () => onChanged(current == null ? 0 : current + 1),
         ),
       ],
+    );
+  }
+}
+
+/// Scale bar length in tree units, or empty for a round one picked from the
+/// zoom.
+class TreeScaleBarLengthField extends StatefulWidget {
+  const TreeScaleBarLengthField({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  /// The length set, or null for Auto.
+  final double? value;
+  final ValueChanged<double?> onChanged;
+
+  @override
+  State<TreeScaleBarLengthField> createState() =>
+      _TreeScaleBarLengthFieldState();
+}
+
+class _TreeScaleBarLengthFieldState extends State<TreeScaleBarLengthField> {
+  late final TextEditingController _text =
+      TextEditingController(text: _format(widget.value));
+
+  static String _format(double? value) => value == null ? '' : '$value';
+
+  @override
+  void didUpdateWidget(TreeScaleBarLengthField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Follow changes made elsewhere, such as Auto, without fighting typing.
+    if (widget.value != double.tryParse(_text.text.trim())) {
+      _text.text = _format(widget.value);
+    }
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final double? parsed = double.tryParse(_text.text.trim());
+    final bool isInvalid =
+        _text.text.trim().isNotEmpty && (parsed == null || parsed <= 0);
+    return Padding(
+      padding: const EdgeInsets.only(top: SeguiSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(child: Text('Length', style: text.bodySmall)),
+          SizedBox(
+            width: SeguiTreeLayout.styleLengthField,
+            child: TextField(
+              key: const ValueKey('tree-scale-bar-length'),
+              controller: _text,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'Auto',
+                errorText: isInvalid ? 'Above 0' : null,
+                border: const OutlineInputBorder(),
+              ),
+              onChanged: (value) {
+                setState(() {});
+                final double? length = double.tryParse(value.trim());
+                if (value.trim().isEmpty) {
+                  widget.onChanged(null);
+                } else if (length != null && length > 0) {
+                  widget.onChanged(length);
+                }
+              },
+            ),
+          ),
+          IconButton(
+            tooltip: 'Auto length',
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.restart_alt_rounded),
+            onPressed: widget.value == null
+                ? null
+                : () {
+                    _text.clear();
+                    widget.onChanged(null);
+                  },
+          ),
+        ],
+      ),
     );
   }
 }

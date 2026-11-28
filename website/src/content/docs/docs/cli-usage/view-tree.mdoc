@@ -54,7 +54,7 @@ Intervals, such as BEAST `height_95%_HPD`, show as bars behind the nodes, the wa
 
 ### Row spacing and style
 
-Press `Ctrl+K` `H` to give each tip one, two, or three lines, which spreads a dense tree out. `Ctrl+K` `W` draws branches with heavy lines, and `Ctrl+K` `G` switches the axis between rulers, rulers with grid lines through the tree, and a short scale bar. `Ctrl+K` `.` steps the decimals of layer values and `Ctrl+K` `,` those of axis labels, from automatic through 0 to 6.
+Press `Ctrl+K` `H` to give each tip one, two, or three lines, which spreads a dense tree out. `Ctrl+K` `W` draws branches with heavy lines, and the axis parts turn on and off on their own: `Ctrl+K` `A` for the rulers, `Ctrl+K` `G` for grid lines through the tree, and `Ctrl+K` `L` for a short scale bar below the tree. `Ctrl+K` `E` draws the scale bar with or without end marks, and `Ctrl+K` `P` puts its length on the right or centered above or below it. `Ctrl+K` `V` moves the scale bar above or below the tree, and `Ctrl+K` `J` aligns it left, center, or right. `Ctrl+K` `+` and `-` step its length through round values such as 0.2, 0.5, and 1, and `Ctrl+K` `0` picks one from the zoom again. `Ctrl+K` `.` steps the decimals of layer values and `Ctrl+K` `,` those of axis labels, from automatic through 0 to 6.
 
 Layers are values drawn on the tree: `Support`, branch `Lengths`, and every annotation key in the file, such as BEAST `posterior` or `height_95%_HPD`. Values of internal nodes are drawn on their branch when they fit, and tip values follow the names. All layer values of the node under the cursor are in the status bar.
 
@@ -95,7 +95,10 @@ Press `F1` or `?` in the viewer to see them.
 | `F5` or `Ctrl+K` `B`      | `Ctrl+K` `B`              | Node bars, such as 95% HPD           |
 | `Ctrl+K` `H`              | `Ctrl+K` `H`              | One, two, or three lines per row     |
 | `Ctrl+K` `W`              | `Ctrl+K` `W`              | Light or heavy branch lines          |
-| `Ctrl+K` `G`              | `Ctrl+K` `G`              | Rulers, grid lines, or a scale bar   |
+| `Ctrl+K` `A` / `G` / `L`  | `Ctrl+K` `A` / `G` / `L`  | Rulers / grid lines / scale bar      |
+| `Ctrl+K` `E` / `P`        | `Ctrl+K` `E` / `P`        | Scale bar end marks / length place   |
+| `Ctrl+K` `V` / `J`        | `Ctrl+K` `V` / `J`        | Scale bar top or bottom / alignment  |
+| `Ctrl+K` `+` / `-` / `0`  | `Ctrl+K` `+` / `-` / `0`  | Longer / shorter / auto scale bar    |
 | `Ctrl+K` `.` / `,`        | `Ctrl+K` `.` / `,`        | Decimals of values / axis labels     |
 | `Ctrl+B`, `Ctrl+K` `T`    | `Ctrl+B`, `Ctrl+K` `T`    | Show the sidebar, switch its list    |
 | `<` / `>`                 | `<` / `>`                 | Narrow / widen the tip names         |

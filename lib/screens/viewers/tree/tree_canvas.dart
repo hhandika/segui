@@ -19,11 +19,15 @@ class TreeGeometry {
     required double viewportWidth,
     required double nameWidth,
     double rowHeight = SeguiTreeLayout.row,
+    double bottomSpace = 0,
+    double topSpace = 0,
   }) : this._(
           controller,
           viewportWidth,
           math.min(nameWidth, viewportWidth * SeguiTreeLayout.nameShareMax),
           rowHeight,
+          bottomSpace,
+          topSpace,
         );
 
   TreeGeometry._(
@@ -31,6 +35,8 @@ class TreeGeometry {
     double viewportWidth,
     this.namesWidth,
     this.rowHeight,
+    this.bottomSpace,
+    this.topSpace,
   )   : treeWidth = math.max(
               0.0,
               viewportWidth - namesWidth - SeguiTreeLayout.inset * 2,
@@ -54,17 +60,25 @@ class TreeGeometry {
 
   /// Height of one tip row.
   final double rowHeight;
+
+  /// Room below the last row and above the first, so a scale bar there
+  /// never covers a branch.
+  final double bottomSpace;
+  final double topSpace;
   late final TreeScaleMap scale;
 
   double get width => treeWidth + SeguiTreeLayout.inset * 2 + namesWidth;
-  double get height => rowCount * rowHeight;
+  double get height => topSpace + rowCount * rowHeight + bottomSpace;
+
+  /// Row at content y [dy], which may be outside the rows.
+  double rowAt(double dy) => (dy - topSpace) / rowHeight;
 
   /// Vertical center of [row].
   double rowCenter(int row) => yCenter(row.toDouble());
 
   /// Vertical center of exact height [y] in rows, which may fall between
   /// rows for internal nodes.
-  double yCenter(double y) => y * rowHeight + rowHeight / 2;
+  double yCenter(double y) => topSpace + y * rowHeight + rowHeight / 2;
 }
 
 /// Room for the longest tip name of [summary] in bold, as at the cursor,
@@ -211,11 +225,20 @@ class _TreeCanvasState extends State<TreeCanvas> {
     final TreeCanvasStyle style = TreeCanvasStyle.of(theme);
     return LayoutBuilder(
       builder: (context, constraints) {
+        final double barSpace = controller.cladogram
+            ? 0
+            : scaleBarSpace(
+                widget.viewStyle,
+                style,
+                MediaQuery.textScalerOf(context),
+              );
         final TreeGeometry geometry = TreeGeometry(
           controller: controller,
           viewportWidth: constraints.maxWidth,
           nameWidth: widget.nameWidth,
           rowHeight: widget.viewStyle.rowHeight,
+          bottomSpace: widget.viewStyle.scaleBarTop ? 0 : barSpace,
+          topSpace: widget.viewStyle.scaleBarTop ? barSpace : 0,
         );
         // Scrolling would fight a two-finger pinch.
         final ScrollPhysics? physics =
@@ -312,13 +335,13 @@ int? nodeAt(
   TreeGeometry geometry,
   Offset position,
 ) {
-  final int row = (position.dy / geometry.rowHeight).floor();
+  final int row = geometry.rowAt(position.dy).floor();
   if (row < 0 || row >= controller.rowCount) return null;
   final TreeRowPage? page =
       controller.rows.pageAt(row ~/ TreeRowCache.pageRows);
   if (page == null) return null;
   // Height of the tap in rows, matching `TreeBranch.y`.
-  final double y = position.dy / geometry.rowHeight - 0.5;
+  final double y = geometry.rowAt(position.dy) - 0.5;
   final Set<int> tips = {for (final TreeRowItem item in page.items) item.node};
   int? nearest;
   double best = double.infinity;
@@ -433,14 +456,14 @@ class TreePainter extends CustomPainter {
     final double top = vertical.hasClients ? vertical.offset : 0;
     final int rowCount = geometry.rowCount;
     if (rowCount == 0) return;
-    final int first = (top / rowHeight).floor().clamp(0, rowCount - 1);
+    final int first = geometry.rowAt(top).floor().clamp(0, rowCount - 1);
     final int last =
-        ((top + viewportHeight) / rowHeight).ceil().clamp(0, rowCount - 1);
+        geometry.rowAt(top + viewportHeight).ceil().clamp(0, rowCount - 1);
     final TreeScaleMap scale = geometry.scale;
     final bool hasAxis = !controller.cladogram;
 
     // Grid lines at the axis steps, behind everything.
-    if (hasAxis && viewStyle.axisStyle == TreeAxisStyle.grid) {
+    if (hasAxis && viewStyle.showGrid) {
       final Paint grid = Paint()
         ..color = style.scheme.outlineVariant
         ..strokeWidth = SeguiStroke.thin;
@@ -461,7 +484,12 @@ class TreePainter extends CustomPainter {
     final double? cursorY = controller.cursorInfo?.y;
     if (cursorY != null && cursorY >= first - 1 && cursorY <= last + 1) {
       canvas.drawRect(
-        Rect.fromLTWH(0, cursorY * rowHeight, size.width, rowHeight),
+        Rect.fromLTWH(
+          0,
+          geometry.yCenter(cursorY) - rowHeight / 2,
+          size.width,
+          rowHeight,
+        ),
         Paint()..color = style.cursorRow,
       );
     }
@@ -514,8 +542,8 @@ class TreePainter extends CustomPainter {
     }
 
     // Connectors may reach far past the view; draw only the visible part.
-    final double clipTop = first * rowHeight - rowHeight;
-    final double clipBottom = (last + 2) * rowHeight;
+    final double clipTop = geometry.yCenter(first - 1.5);
+    final double clipBottom = geometry.yCenter(last + 1.5);
     for (final TreeRowPage page in pages) {
       for (final TreeConnector c in page.connectors) {
         final double x = scale.toPixel(c.x);
@@ -600,7 +628,7 @@ class TreePainter extends CustomPainter {
         }
       }
     }
-    if (hasAxis && viewStyle.axisStyle == TreeAxisStyle.scaleBar) {
+    if (hasAxis && viewStyle.showScaleBar) {
       _paintScaleBar(canvas, top);
     }
   }
@@ -611,32 +639,48 @@ class TreePainter extends CustomPainter {
     final TreeScaleMap scale = geometry.scale;
     if (scale.width <= 0 || scale.max <= scale.min) return;
     final double perPixel = (scale.max - scale.min) / scale.width;
-    final double length = niceStep(perPixel * viewportWidth / 5);
+    final double length =
+        viewStyle.scaleBarLength ?? niceStep(perPixel * viewportWidth / 5);
     final double pixels = length / perPixel;
-    final int decimals = viewStyle.axisDecimals ?? treeAutoDecimals(length);
+    final int decimals = viewStyle.axisDecimals ?? treeLengthDecimals(length);
     final TextPainter label = _text(
       length.toStringAsFixed(decimals),
       style.valueStyle.copyWith(color: style.branch),
     );
-    final double left =
-        (horizontal.hasClients ? horizontal.offset : 0) + SeguiTreeLayout.inset;
-    final double y = top + viewportHeight - SeguiSpacing.md - label.height;
+    final double left = scaleBarLeft(
+      viewLeft: horizontal.hasClients ? horizontal.offset : 0,
+      viewWidth: viewportWidth,
+      pixels: pixels,
+      label: label.size,
+      style: viewStyle,
+    );
+    // At the top, the bar takes the reserved room above the first row.
+    final double space = geometry.topSpace;
+    final ({double lineY, Offset label}) at = scaleBarLayout(
+      left: left,
+      bottom: viewStyle.scaleBarTop
+          ? top + space - SeguiSpacing.sm + SeguiSpacing.md
+          : top + viewportHeight,
+      pixels: pixels,
+      label: label.size,
+      position: viewStyle.scaleBarLabel,
+    );
+    final double y = at.lineY;
     final Paint line = Paint()
       ..color = style.branch
       ..strokeWidth = viewStyle.branchWidth;
-    const double end = SeguiSpacing.xs;
-    canvas
-      ..drawLine(Offset(left, y), Offset(left + pixels, y), line)
-      ..drawLine(Offset(left, y - end), Offset(left, y + end), line)
-      ..drawLine(
-        Offset(left + pixels, y - end),
-        Offset(left + pixels, y + end),
-        line,
-      );
-    label.paint(
-      canvas,
-      Offset(left + pixels + SeguiSpacing.sm, y - label.height / 2),
-    );
+    canvas.drawLine(Offset(left, y), Offset(left + pixels, y), line);
+    if (viewStyle.scaleBarEnds) {
+      const double end = scaleBarEnd;
+      canvas
+        ..drawLine(Offset(left, y - end), Offset(left, y + end), line)
+        ..drawLine(
+          Offset(left + pixels, y - end),
+          Offset(left + pixels, y + end),
+          line,
+        );
+    }
+    label.paint(canvas, at.label);
   }
 
   // Paints [text] centered on [y] from [x], cut to end by [right]; returns
@@ -842,4 +886,106 @@ List<(double, String)> treeAxisTicks(
         (value.abs() < step * 1e-9 ? 0.0 : value).toStringAsFixed(digits),
       ),
   ];
+}
+
+/// Fewest decimals, up to [treeDecimalsMax], that show [value] exactly.
+int treeLengthDecimals(double value) {
+  for (int d = 0; d < treeDecimalsMax; d++) {
+    final num scale = math.pow(10, d);
+    if (((value * scale).round() / scale - value).abs() <
+        value.abs() * 1e-9 + 1e-12) {
+      return d;
+    }
+  }
+  return treeDecimalsMax;
+}
+
+/// Left end of a scale bar [pixels] long with a [label], aligned in the
+/// view from [viewLeft], [viewWidth] wide, with the tree inset from the
+/// edges. A centered length can reach past the bar, so the pair is aligned.
+double scaleBarLeft({
+  required double viewLeft,
+  required double viewWidth,
+  required double pixels,
+  required Size label,
+  required TreeViewStyle style,
+}) {
+  final bool isRight = style.scaleBarLabel == TreeScaleBarLabel.right;
+  final double drawn = isRight
+      ? pixels + SeguiSpacing.sm + label.width
+      : math.max(pixels, label.width);
+  // Where the bar starts within what is drawn.
+  final double barStart = isRight ? 0 : (drawn - pixels) / 2;
+  const double inset = SeguiTreeLayout.inset;
+  final double start = switch (style.scaleBarAlign) {
+    TreeScaleBarAlign.left => inset,
+    TreeScaleBarAlign.center => (viewWidth - drawn) / 2,
+    TreeScaleBarAlign.right => viewWidth - inset - drawn,
+  };
+  return viewLeft + math.max(inset, start) + barStart;
+}
+
+/// Half the height of the scale bar's end marks.
+const double scaleBarEnd = SeguiSpacing.xs;
+
+/// Where the scale bar's line and length go when the bar starts at [left]
+/// and the view ends at [bottom]. The length sits after the bar, or centered
+/// above or below it.
+({double lineY, Offset label}) scaleBarLayout({
+  required double left,
+  required double bottom,
+  required double pixels,
+  required Size label,
+  required TreeScaleBarLabel position,
+}) {
+  const double pad = SeguiSpacing.md;
+  const double gap = SeguiSpacing.xxs;
+  final double centered = left + (pixels - label.width) / 2;
+  switch (position) {
+    case TreeScaleBarLabel.right:
+      final double y = bottom - pad - math.max(label.height / 2, scaleBarEnd);
+      return (
+        lineY: y,
+        label: Offset(left + pixels + SeguiSpacing.sm, y - label.height / 2),
+      );
+    case TreeScaleBarLabel.above:
+      final double y = bottom - pad - scaleBarEnd;
+      return (
+        lineY: y,
+        label: Offset(centered, y - scaleBarEnd - gap - label.height),
+      );
+    case TreeScaleBarLabel.below:
+      final double labelTop = bottom - pad - label.height;
+      return (
+        lineY: labelTop - gap - scaleBarEnd,
+        label: Offset(centered, labelTop),
+      );
+  }
+}
+
+/// Height at the bottom of the view that the scale bar of [viewStyle]
+/// takes, with a margin above it, or 0 when it is off.
+double scaleBarSpace(
+  TreeViewStyle viewStyle,
+  TreeCanvasStyle style,
+  TextScaler textScaler,
+) {
+  if (!viewStyle.showScaleBar) return 0;
+  final TextPainter sample = TextPainter(
+    text: TextSpan(text: '0.5', style: style.valueStyle),
+    textDirection: TextDirection.ltr,
+    textScaler: textScaler,
+    maxLines: 1,
+  )..layout();
+  final Size label = sample.size;
+  sample.dispose();
+  final ({double lineY, Offset label}) at = scaleBarLayout(
+    left: 0,
+    bottom: 0,
+    pixels: 0,
+    label: label,
+    position: viewStyle.scaleBarLabel,
+  );
+  final double highest = math.min(at.lineY - scaleBarEnd, at.label.dy);
+  return -highest + SeguiSpacing.sm;
 }
