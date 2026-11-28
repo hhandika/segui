@@ -118,12 +118,12 @@ void main() {
       expect(isNexusPartitionHeader(_nexusTrees), isFalse);
     });
 
-    test('Opens as text and stays out of the alignment viewer', () async {
+    test('Opens in the tree viewer, not the alignment viewer', () async {
       final File trees = write('species.nex', _nexusTrees);
       final File newick = write('species.nwk', '(A,B);\n');
       expect(await isNexusTree(trees), isTrue);
-      expect(await contentKindOf(trees), FileContentKind.text);
-      expect(await contentKindOf(newick), FileContentKind.text);
+      expect(await contentKindOf(trees), FileContentKind.tree);
+      expect(await contentKindOf(newick), FileContentKind.tree);
       expect(await alignmentFilesOf([trees, newick]), isEmpty);
     });
   });

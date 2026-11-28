@@ -1,0 +1,97 @@
+---
+title: View Trees
+sidebar:
+  order: 23
+---
+
+{% commandanatomy
+   command="view"
+   subcommand="tree"
+   input="--input species.nwk"
+   inputSub="file"
+   option="--theme light"
+   optionSub="optional" /%}
+
+View phylogenetic trees in an interactive viewer right in your terminal. It works like the SEGUI tree viewer and is handy on a remote server or wherever a GUI is not available.
+
+```bash
+segul view tree --input species.nwk
+```
+
+It reads Newick, Extended Newick, NEXUS, PhyloXML, and NeXML, plain or gzipped. It draws only the rows on screen, so trees with hundreds of thousands of tips open and scroll quickly.
+
+## Layout
+
+From top to bottom, the viewer shows:
+
+1. **Toolbar**: the file name, the number of tips, whether the tree is rooted, the scale (branch lengths or cladogram), the zoom level, and which tree of the file is shown.
+2. **Overview**: the mean distance from the root along the tips, with a line marking the rows in view. Click or drag on it to jump.
+3. **Layers**: values drawn on the tree. Support is shown by default. Press `1` to `9` to show or hide a layer.
+4. **Tree**: a scale of branch lengths on top, the branches, and the tip names. Each tip, or each folded clade, takes one row.
+5. **Status bar**: the node under the cursor, its tips, and its layer values.
+
+Press `Ctrl+B` to show the sidebar. It lists the trees in the file, and `Ctrl+K` `T` switches it to named clades.
+
+## Detailed usage
+
+### Moving and folding
+
+`↑` and `↓` move between rows. `←` moves to the parent node and `→` to its first child, so you can walk the tree. Press `Space` or `Enter` to fold the clade at the cursor into one row, or to unfold it. On a tip, it folds the tip's clade. Press `*` to unfold everything. Click a node to move the cursor there, and click it again to fold it.
+
+### Several trees
+
+Files with several trees, such as bootstrap or posterior samples, open on the first tree. Use `[` and `]` to move between them. The toolbar shows the number of trees once they are counted. Pass several files, or a directory, to switch files with `Ctrl+PgUp` and `Ctrl+PgDn`, or pick one with `Ctrl+P`:
+
+```bash
+segul view tree --dir trees/
+```
+
+### Layers and colors
+
+Layers are values drawn on the tree: `Support`, branch `Lengths`, and every annotation key in the file, such as BEAST `posterior` or `height_95%_HPD`. Values of internal nodes are drawn on their branch when they fit, and tip values follow the names. All layer values of the node under the cursor are in the status bar.
+
+Press `F2` (or `Ctrl+K` `C`) to color the branches by the next layer with numbers, using the colormap from `--colormap` (`viridis` by default). Press it again past the last layer to turn colors off.
+
+### Scale and zoom
+
+Press `F4` (or `Ctrl+K` `S`) to switch between branch lengths and a cladogram, which lines up every tip on the right. Trees without branch lengths open as cladograms. Use `+` and `-` to zoom across, and `Shift+←` or `Shift+→` to scroll sideways.
+
+### Finding and copying
+
+Press `Ctrl+F` and type part of a tip name. The viewer moves to the first match as you type, unfolding clades that hide it. Press `Enter` or `F3` for the next match. `Ctrl+C` copies the subtree under the cursor as Newick, using the terminal's clipboard support (OSC 52).
+
+## Key bindings
+
+Press `F1` or `?` in the viewer to see them.
+
+| Windows and Linux         | macOS                     | Action                               |
+| ------------------------- | ------------------------- | ------------------------------------ |
+| `↑` / `↓`                 | `↑` / `↓`                 | Previous / next row                  |
+| `←` / `→`                 | `←` / `→`                 | Parent / first child                 |
+| `Space` or `Enter`, `*`   | `Space` or `Return`, `*`  | Fold or unfold a clade, unfold all   |
+| `PgUp` / `PgDn`           | `Option+↑` / `Option+↓`   | Page through rows                    |
+| `Home` / `End`            | `fn+←` / `fn+→`           | First / last row                     |
+| `Shift+←` / `Shift+→`     | `Shift+←` / `Shift+→`     | Scroll sideways                      |
+| `+` / `-` / `Ctrl+0`      | `+` / `-` / `Ctrl+0`      | Zoom in / out / reset                |
+| `[` / `]`                 | `[` / `]`                 | Previous / next tree in the file     |
+| `Ctrl+F`, `F3`            | `Ctrl+F`, `fn+F3`         | Find a tip, next match               |
+| `1` to `9`                | `1` to `9`                | Show or hide a layer                 |
+| `F2` or `Ctrl+K` `C`      | `Ctrl+K` `C`              | Color branches by a layer            |
+| `F4` or `Ctrl+K` `S`      | `Ctrl+K` `S`              | Branch lengths or cladogram          |
+| `Ctrl+B`, `Ctrl+K` `T`    | `Ctrl+B`, `Ctrl+K` `T`    | Show the sidebar, switch its list    |
+| `<` / `>`                 | `<` / `>`                 | Narrow / widen the tip names         |
+| `Ctrl+C`                  | `Ctrl+C`                  | Copy the subtree as Newick           |
+| `Ctrl+PgUp` / `Ctrl+PgDn` | `Ctrl+fn+↑` / `Ctrl+fn+↓` | Previous / next file                 |
+| `Ctrl+P`                  | `Ctrl+P`                  | Pick a file                          |
+| `F1` or `?`               | `?`                       | Show key bindings                    |
+| `Ctrl+Q` or `Esc`         | `Ctrl+Q` or `Esc`         | Quit (`Esc` first closes any prompt) |
+
+## All options
+
+| Option                 | Description                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `-d`, `--dir`          | Directory with tree files                                                      |
+| `-i`, `--input`        | Tree files. Allows wildcards                                                   |
+| `-f`, `--input-format` | Input format: `auto` (default), `newick`, `enewick`, `nexus`, `phyloxml`, `nexml` |
+| `--theme`              | Colors for a `dark` (default) or `light` terminal                              |
+| `--colormap`           | Colormap for coloring branches by a layer. Default: `viridis`                  |

@@ -193,6 +193,32 @@ abstract final class SeguiAlignmentLayout {
   static const double siteFieldMax = 200;
 }
 
+abstract final class SeguiTreeLayout {
+  /// Height of one tip row.
+  static const double row = 20;
+
+  /// Room left of the root and after the longest branch.
+  static const double inset = 12;
+
+  /// Room for tip names right of the branches.
+  static const double nameColumn = 200;
+  static const double nameColumnCompact = 120;
+  static const double ruler = 24;
+  static const double overview = 40;
+  static const double overviewCompact = 24;
+  static const double sidebar = 200;
+
+  /// Shortest the tree panel gets; shorter windows scroll the viewer.
+  static const double canvasMin = 320;
+
+  /// Widest the find field grows.
+  static const double findFieldMax = 220;
+
+  /// Branch line widths, plain and at the cursor.
+  static const double branch = 1.2;
+  static const double branchSelected = 2.5;
+}
+
 abstract final class SeguiChartLayout {
   /// Height of a chart in the read report.
   static const double height = 360;

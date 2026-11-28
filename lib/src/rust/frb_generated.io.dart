@@ -20,6 +20,7 @@ import 'api/reads.dart';
 import 'api/report.dart';
 import 'api/sequence.dart';
 import 'api/tree.dart';
+import 'api/tree_view.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
@@ -49,6 +50,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RunMonitorPtr =>
       wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitorPtr;
 
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_TreeHandlePtr =>
+      wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr;
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
@@ -73,6 +77,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           dynamic raw);
 
   @protected
+  TreeHandle
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+          dynamic raw);
+
+  @protected
+  TreeHandle
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+          dynamic raw);
+
+  @protected
   AlignmentHandle
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
           dynamic raw);
@@ -90,6 +104,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunMonitor
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+          dynamic raw);
+
+  @protected
+  TreeHandle
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           dynamic raw);
 
   @protected
@@ -113,6 +132,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunMonitor
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+          dynamic raw);
+
+  @protected
+  TreeHandle
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           dynamic raw);
 
   @protected
@@ -291,12 +315,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TranslationServices dco_decode_box_autoadd_translation_services(dynamic raw);
 
   @protected
+  TreeColorBy dco_decode_box_autoadd_tree_color_by(dynamic raw);
+
+  @protected
   TreeConversionServices dco_decode_box_autoadd_tree_conversion_services(
       dynamic raw);
 
   @protected
   TreeInferenceServices dco_decode_box_autoadd_tree_inference_services(
       dynamic raw);
+
+  @protected
+  TreeNodeInfo dco_decode_box_autoadd_tree_node_info(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
@@ -546,6 +576,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ReportOutputFileDto> dco_decode_list_report_output_file_dto(dynamic raw);
 
   @protected
+  List<TreeBranch> dco_decode_list_tree_branch(dynamic raw);
+
+  @protected
+  List<TreeClade> dco_decode_list_tree_clade(dynamic raw);
+
+  @protected
+  List<TreeConnector> dco_decode_list_tree_connector(dynamic raw);
+
+  @protected
+  List<TreeLayerValue> dco_decode_list_tree_layer_value(dynamic raw);
+
+  @protected
+  List<TreeNodeMark> dco_decode_list_tree_node_mark(dynamic raw);
+
+  @protected
+  List<TreeRowItem> dco_decode_list_tree_row_item(dynamic raw);
+
+  @protected
   List<VerifyFileDto> dco_decode_list_verify_file_dto(dynamic raw);
 
   @protected
@@ -581,6 +629,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   ReadDuplicationData? dco_decode_opt_box_autoadd_read_duplication_data(
       dynamic raw);
+
+  @protected
+  TreeColorBy? dco_decode_opt_box_autoadd_tree_color_by(dynamic raw);
+
+  @protected
+  TreeNodeInfo? dco_decode_opt_box_autoadd_tree_node_info(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -734,10 +788,40 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TranslationServices dco_decode_translation_services(dynamic raw);
 
   @protected
+  TreeBranch dco_decode_tree_branch(dynamic raw);
+
+  @protected
+  TreeClade dco_decode_tree_clade(dynamic raw);
+
+  @protected
+  TreeColorBy dco_decode_tree_color_by(dynamic raw);
+
+  @protected
+  TreeConnector dco_decode_tree_connector(dynamic raw);
+
+  @protected
   TreeConversionServices dco_decode_tree_conversion_services(dynamic raw);
 
   @protected
   TreeInferenceServices dco_decode_tree_inference_services(dynamic raw);
+
+  @protected
+  TreeLayerValue dco_decode_tree_layer_value(dynamic raw);
+
+  @protected
+  TreeNodeInfo dco_decode_tree_node_info(dynamic raw);
+
+  @protected
+  TreeNodeMark dco_decode_tree_node_mark(dynamic raw);
+
+  @protected
+  TreeRowItem dco_decode_tree_row_item(dynamic raw);
+
+  @protected
+  TreeRowPage dco_decode_tree_row_page(dynamic raw);
+
+  @protected
+  TreeSummary dco_decode_tree_summary(dynamic raw);
 
   @protected
   TrimmingParams dco_decode_trimming_params(dynamic raw);
@@ -790,6 +874,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           SseDeserializer deserializer);
 
   @protected
+  TreeHandle
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+          SseDeserializer deserializer);
+
+  @protected
+  TreeHandle
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+          SseDeserializer deserializer);
+
+  @protected
   AlignmentHandle
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
           SseDeserializer deserializer);
@@ -807,6 +901,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunMonitor
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+          SseDeserializer deserializer);
+
+  @protected
+  TreeHandle
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           SseDeserializer deserializer);
 
   @protected
@@ -831,6 +930,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunMonitor
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+          SseDeserializer deserializer);
+
+  @protected
+  TreeHandle
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           SseDeserializer deserializer);
 
   @protected
@@ -1042,11 +1146,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeColorBy sse_decode_box_autoadd_tree_color_by(
+      SseDeserializer deserializer);
+
+  @protected
   TreeConversionServices sse_decode_box_autoadd_tree_conversion_services(
       SseDeserializer deserializer);
 
   @protected
   TreeInferenceServices sse_decode_box_autoadd_tree_inference_services(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeNodeInfo sse_decode_box_autoadd_tree_node_info(
       SseDeserializer deserializer);
 
   @protected
@@ -1346,6 +1458,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<TreeBranch> sse_decode_list_tree_branch(SseDeserializer deserializer);
+
+  @protected
+  List<TreeClade> sse_decode_list_tree_clade(SseDeserializer deserializer);
+
+  @protected
+  List<TreeConnector> sse_decode_list_tree_connector(
+      SseDeserializer deserializer);
+
+  @protected
+  List<TreeLayerValue> sse_decode_list_tree_layer_value(
+      SseDeserializer deserializer);
+
+  @protected
+  List<TreeNodeMark> sse_decode_list_tree_node_mark(
+      SseDeserializer deserializer);
+
+  @protected
+  List<TreeRowItem> sse_decode_list_tree_row_item(SseDeserializer deserializer);
+
+  @protected
   List<VerifyFileDto> sse_decode_list_verify_file_dto(
       SseDeserializer deserializer);
 
@@ -1384,6 +1517,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReadDuplicationData? sse_decode_opt_box_autoadd_read_duplication_data(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeColorBy? sse_decode_opt_box_autoadd_tree_color_by(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeNodeInfo? sse_decode_opt_box_autoadd_tree_node_info(
       SseDeserializer deserializer);
 
   @protected
@@ -1559,12 +1700,42 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeBranch sse_decode_tree_branch(SseDeserializer deserializer);
+
+  @protected
+  TreeClade sse_decode_tree_clade(SseDeserializer deserializer);
+
+  @protected
+  TreeColorBy sse_decode_tree_color_by(SseDeserializer deserializer);
+
+  @protected
+  TreeConnector sse_decode_tree_connector(SseDeserializer deserializer);
+
+  @protected
   TreeConversionServices sse_decode_tree_conversion_services(
       SseDeserializer deserializer);
 
   @protected
   TreeInferenceServices sse_decode_tree_inference_services(
       SseDeserializer deserializer);
+
+  @protected
+  TreeLayerValue sse_decode_tree_layer_value(SseDeserializer deserializer);
+
+  @protected
+  TreeNodeInfo sse_decode_tree_node_info(SseDeserializer deserializer);
+
+  @protected
+  TreeNodeMark sse_decode_tree_node_mark(SseDeserializer deserializer);
+
+  @protected
+  TreeRowItem sse_decode_tree_row_item(SseDeserializer deserializer);
+
+  @protected
+  TreeRowPage sse_decode_tree_row_page(SseDeserializer deserializer);
+
+  @protected
+  TreeSummary sse_decode_tree_summary(SseDeserializer deserializer);
 
   @protected
   TrimmingParams sse_decode_trimming_params(SseDeserializer deserializer);
@@ -1620,6 +1791,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+          TreeHandle self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+          TreeHandle self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
           AlignmentHandle self, SseSerializer serializer);
 
@@ -1637,6 +1818,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
           RunMonitor self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+          TreeHandle self, SseSerializer serializer);
 
   @protected
   void sse_encode_Map_String_String_None(
@@ -1661,6 +1847,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
           RunMonitor self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+          TreeHandle self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_frb_download_progress_Sse(
@@ -1874,12 +2065,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TranslationServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_tree_color_by(
+      TreeColorBy self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_tree_conversion_services(
       TreeConversionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_inference_services(
       TreeInferenceServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_node_info(
+      TreeNodeInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
@@ -2194,6 +2393,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<ReportOutputFileDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_branch(
+      List<TreeBranch> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tree_clade(
+      List<TreeClade> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tree_connector(
+      List<TreeConnector> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tree_layer_value(
+      List<TreeLayerValue> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tree_node_mark(
+      List<TreeNodeMark> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tree_row_item(
+      List<TreeRowItem> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_verify_file_dto(
       List<VerifyFileDto> self, SseSerializer serializer);
 
@@ -2234,6 +2457,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_read_duplication_data(
       ReadDuplicationData? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_color_by(
+      TreeColorBy? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_node_info(
+      TreeNodeInfo? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
@@ -2423,12 +2654,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TranslationServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_branch(TreeBranch self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_clade(TreeClade self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_color_by(TreeColorBy self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_connector(TreeConnector self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_conversion_services(
       TreeConversionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_inference_services(
       TreeInferenceServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_layer_value(
+      TreeLayerValue self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_node_info(TreeNodeInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_node_mark(TreeNodeMark self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_row_item(TreeRowItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_row_page(TreeRowPage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_summary(TreeSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_trimming_params(
@@ -2601,5 +2863,37 @@ class RustLibWire implements BaseWire {
           'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitorPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 }

@@ -12,6 +12,7 @@ import 'package:segui/services/viewers/csv.dart';
 import 'package:segui/services/viewers/distance_report.dart';
 import 'package:segui/services/viewers/read_report.dart';
 import 'package:segui/services/viewers/run_report.dart';
+import 'package:segui/src/rust/api/tree_view.dart';
 
 /// Bytes read from the start of a NEXUS file to tell its blocks apart.
 const int _nexusHeaderBytes = 16 * 1024;
@@ -36,6 +37,7 @@ enum FileContentKind {
   distanceReport('Distance report'),
   contigReport('Contig report'),
   runReport('Run report'),
+  tree('Tree'),
   text('Text'),
   other('Other');
 
@@ -112,7 +114,7 @@ Future<FileContentKind> contentKindOf(File file) async {
   if (isAlignmentViewable(file)) {
     final String? header = await _readNexusHeader(file);
     if (header != null && isNexusTreeHeader(header)) {
-      return FileContentKind.text;
+      return FileContentKind.tree;
     }
     if (header != null && isNexusPartitionHeader(header)) {
       return FileContentKind.partition;
@@ -145,6 +147,9 @@ Future<FileContentKind> contentKindOf(File file) async {
           : FileContentKind.runReport,
       RunReportSummaryKind.other => FileContentKind.runReport,
     };
+  }
+  if (treeViewerExtensions.contains(ext)) {
+    return FileContentKind.tree;
   }
   if (plainTextExtensions.contains(ext)) {
     if (p.basenameWithoutExtension(file.path).endsWith('_partition')) {
@@ -418,6 +423,14 @@ class FileInspector {
             InspectionDetail('Checksums', header.checksumMode),
           ],
         ];
+      case FileContentKind.tree:
+        // A file that fails to parse still opens; the viewer shows why.
+        try {
+          final int trees = await countTreeFile(path: file.path);
+          return [InspectionDetail('Trees', _countFormat.format(trees))];
+        } catch (_) {
+          return const [];
+        }
       case FileContentKind.text:
         final int lines = await file
             .openRead()

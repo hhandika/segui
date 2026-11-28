@@ -178,6 +178,12 @@ const List<String> treeTextExtensions = [
   'xml',
 ];
 
+/// Tree files the tree viewer opens. Generic XML stays plain text.
+final List<String> treeViewerExtensions = [
+  for (final String ext in treeTextExtensions)
+    if (ext != 'xml') ext,
+];
+
 const List<String> treeExtensions = [
   ...treeTextExtensions,
   ...nexusExtensions,

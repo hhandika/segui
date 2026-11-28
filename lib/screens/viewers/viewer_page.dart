@@ -145,7 +145,7 @@ class ViewerEmptyState extends ConsumerWidget {
           title: 'Open a file or folder to view',
           hint: isFileDropSupported
               ? 'Or drop them here'
-              : 'Alignments, tables, reports, and text',
+              : 'Alignments, trees, tables, reports, and text',
           isDragging: isDragging,
           actions: [
             PickerAction(

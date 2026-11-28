@@ -22,13 +22,14 @@ sidebar:
 {% pin id="G" label="Settings" large2=[96, 13.2] small2=[91, 22.7] /%}
 {% /screenshots %}
 
-SEGUI opens alignments, tables, reports, and text files in built-in viewers. Use the **Viewer** page to open files just to look at them, without picking a tool first. It works like `segul view` in the [CLI](/docs/cli-usage/view-align/).
+SEGUI opens alignments, trees, tables, reports, and text files in built-in viewers. Use the **Viewer** page to open files just to look at them, without picking a tool first. It works like `segul view` in the [CLI](/docs/cli-usage/view-align/).
 
 You can also open a file from a tool's `Input` or `Output` tab, or from the inspector in the `Workbench` tab. On desktop, the menu (⋮) next to an output file can open it in another app instead, which also works for file types SEGUI cannot show.
 
 ## Supported files
 
 - Sequence files in FASTA, NEXUS, or PHYLIP format, which open in the [alignment viewer](#alignment-viewer)
+- Tree files in Newick, Extended Newick, NEXUS, PhyloXML, or NeXML format, which open in the [tree viewer](#tree-viewer)
 - Comma-separated values (`.csv`), which open in the [table viewer](#table-viewer)
 - Run reports (`report.json`, `<prefix>_report.json`) written by every task, which open as interactive [summary reports](#summary-reports) for summary tasks or in the [run report viewer](#run-reports) for provenance, verification, and replay (legacy v1 summary files `alignment-report.json`, `contig-report.json`, `distance-report.json`, and `read-report.json` are also supported)
 - NEXUS partition files, plain text (`.txt`), and log files, which open as text
@@ -78,6 +79,20 @@ FASTA, NEXUS, and PHYLIP files open in the alignment viewer. NEXUS partition fil
 - **Details**: hover over or select a cell to see the taxon, site, ungapped position, and residue below the grid.
 - **Name panel**: drag the divider between the names and the grid to resize the names. Double-click it to reset the width.
 - **Select sequences**: click a name to select its sequence. Hold `Shift` to select a range, or `Ctrl` (`Cmd` on macOS) to add or remove one. Selected sequences are highlighted in the grid, and the overview dims the rest. Below the grid, choose `Copy as FASTA` to copy them, `Only selected` to hide the others, or `Pin to top` to move them above the rest. When `Diff to first` is on, residues are compared with the top sequence, so you can pin a sequence to use it as the reference. Select `Clear` to deselect all. On phones, tap names to add or remove them, then tap `N selected` at the bottom for these actions.
+
+## Tree viewer
+
+Tree files open in the tree viewer: Newick (`.nwk`, `.tre`, `.tree`, `.treefile`), Extended Newick, NEXUS files with a `trees` block, PhyloXML, and NeXML. It draws only the rows on screen, so trees with hundreds of thousands of tips scroll smoothly. It works like [`segul view tree`](/docs/cli-usage/view-tree/) in the CLI.
+
+- **Select and fold**: click a node to select it. Click a selected clade again to fold it into one row, which shows how many tips it holds; click it again to unfold it. `Unfold all` in the header opens every clade. The line below the tree shows the selected node, its tips, and its layer values.
+- **Keyboard**: `↑` and `↓` move between rows, `←` moves to the parent node and `→` to its first child. `Space` or `Enter` folds or unfolds the selected clade.
+- **Several trees**: files with several trees, such as bootstrap or posterior samples, open on the first tree. Use the arrows next to `Tree 1 of N`, or `[` and `]`, to move between them. The tree list button shows every tree in the file and the named clades of the current one.
+- **Lengths or cladogram**: `Lengths` places nodes by branch length, with a scale on top. `Cladogram` lines up every tip on the right. Trees without branch lengths open as cladograms.
+- **Zoom**: use the zoom buttons, or `+` and `-`, to spread the tree across, and scroll sideways to move along it.
+- **Layers**: values drawn on the tree, such as `Support`, branch `Lengths`, and annotation keys like BEAST `posterior`. Select a chip to show or hide a layer. Values of internal nodes are drawn above their branch when they fit. Choose a layer under `Color by` to color the branches with the heatmap colormap from **Settings › Colors**.
+- **Overview**: the strip above the tree shows the mean distance from the root along the tips. The outlined box marks what is on screen. Tap or drag the strip to jump.
+- **Find tip**: type part of a tip name. The viewer moves to the first match, unfolding clades that hide it, and highlights every match. Press `Enter` for the next one.
+- **Copy subtree**: the copy button, or `Ctrl` + `C` (`Cmd` + `C` on macOS), copies the selected subtree as Newick.
 
 ## Table viewer
 
