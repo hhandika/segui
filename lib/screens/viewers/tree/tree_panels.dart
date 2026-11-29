@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_support.dart';
 import 'package:segui/screens/viewers/tree/tree_timescale.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/providers/tree_view.dart';
@@ -228,6 +229,7 @@ class TreeHeaderBar extends StatelessWidget {
               hasBars: summary.barLayers.isNotEmpty,
               hasAges: summary.hasHeights,
               checkTipFormat: controller.source.tipFormatError,
+              supportInfo: controller.supportInfo,
             ),
             IconButton(
               tooltip: 'Unfold all',
@@ -1070,6 +1072,7 @@ class TreeStyleMenu extends StatelessWidget {
     required this.hasBars,
     this.hasAges = false,
     this.checkTipFormat,
+    this.supportInfo,
   });
 
   /// Whether the tree has intervals to draw as node bars.
@@ -1081,6 +1084,9 @@ class TreeStyleMenu extends StatelessWidget {
   /// Returns the error of an invalid tip format, or null.
   final String? Function(TreeTipFormat format)? checkTipFormat;
 
+  /// Support cutoffs of the open tree, for node symbol settings.
+  final TreeSupportInfo Function(TreeSupportPreset? preset)? supportInfo;
+
   @override
   Widget build(BuildContext context) {
     return MenuAnchor(
@@ -1089,6 +1095,7 @@ class TreeStyleMenu extends StatelessWidget {
           hasBars: hasBars,
           hasAges: hasAges,
           checkTipFormat: checkTipFormat,
+          supportInfo: supportInfo,
         ),
       ],
       builder: (context, menu, _) => IconButton(
@@ -1109,6 +1116,7 @@ class TreeStylePanel extends ConsumerWidget {
     required this.hasBars,
     this.hasAges = false,
     this.checkTipFormat,
+    this.supportInfo,
   });
 
   /// Whether the tree has intervals to draw as node bars.
@@ -1119,6 +1127,9 @@ class TreeStylePanel extends ConsumerWidget {
 
   /// Returns the error of an invalid tip format, or null.
   final String? Function(TreeTipFormat format)? checkTipFormat;
+
+  /// Support cutoffs of the open tree, for node symbol settings.
+  final TreeSupportInfo Function(TreeSupportPreset? preset)? supportInfo;
 
   static const Map<TreeItalicRule, String> _italicRules = {
     TreeItalicRule.off: 'Off',
@@ -1271,6 +1282,11 @@ class TreeStylePanel extends ConsumerWidget {
                     notifier.update(style.copyWith(barThickness: v)),
               ),
             ],
+            if (supportInfo
+                case final TreeSupportInfo Function(
+                  TreeSupportPreset?,
+                ) info)
+              TreeSupportSettings(supportInfo: info),
             if (hasAges) const TreeTimescaleSettings(),
             heading('Axis'),
             const SizedBox(height: SeguiSpacing.xs),

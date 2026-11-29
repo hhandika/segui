@@ -12,6 +12,9 @@ use std::path::Path;
 use flutter_rust_bridge::frb;
 use segul_core::core::tree::overview::{overview_kinds, overview_plot, OverviewKind};
 use segul_core::core::tree::shape::{shape_layout, TreeShape};
+use segul_core::core::tree::support::{
+    node_support, SupportClass, SupportClassifier, SupportScheme,
+};
 use segul_core::core::tree::tip_label::{ItalicRule, TipFormat, TipRename};
 use segul_core::core::tree::view::{
     annotation_keys, count_trees, read_tree_at, tip_values_vary, AnnotationLayer,
@@ -74,6 +77,45 @@ pub struct TreeOverviewPlot {
     pub aligns: bool,
 }
 
+/// Cutoffs that sort node support into strong and weak.
+pub enum TreeSupportPreset {
+    /// Standard bootstrap: strong at 70 or more, weak at 50 or more.
+    Bootstrap,
+    /// Ultrafast bootstrap: strong at 95 or more, weak at 70 or more.
+    UfBoot,
+    /// Posterior probabilities: strong at 0.95 or more, weak at 0.5 or more.
+    Posterior,
+    /// IQ-TREE `SH-aLRT/UFboot` labels: strong when both pass, weak when one
+    /// does.
+    AlrtUfBoot,
+    /// Custom weak and strong cutoffs, on the tree's own scale.
+    Custom,
+}
+
+/// Support class of an internal node, drawn as a filled (strong) or open
+/// (weak) symbol.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeSupportClass {
+    Strong,
+    Weak,
+}
+
+/// Support symbol settings of an open tree, for controls and the legend.
+pub struct TreeSupportInfo {
+    /// Whether any internal node has a support value.
+    pub has_support: bool,
+    /// Whether support values are between 0 and 1.
+    pub is_fraction: bool,
+    /// Weak and strong cutoffs on the tree's scale, to start custom ones.
+    pub weak: f64,
+    pub strong: f64,
+    /// Ranges for the legend, such as `≥70` and `50–70`.
+    pub strong_text: String,
+    pub weak_text: String,
+    /// Short name of the cutoffs, such as `UFboot`.
+    pub label: String,
+}
+
 /// A whole-tree shape.
 pub enum TreeShapeKind {
     /// Root at the top, tips along the bottom.
@@ -101,6 +143,8 @@ pub struct TreeShapePoint {
     pub arc_to: Option<f64>,
     /// A tip or folded clade.
     pub is_leaf: bool,
+    /// Support class when symbols are on.
+    pub support: Option<TreeSupportClass>,
 }
 
 /// Positions across that node bars reach.
@@ -190,6 +234,8 @@ pub struct TreeNodeMark {
     /// Node bar span across, in scale units, such as a 95% HPD.
     pub bar_from: Option<f64>,
     pub bar_to: Option<f64>,
+    /// Support class when symbols are on.
+    pub support: Option<TreeSupportClass>,
 }
 
 /// Layer whose numbers color the branches, with its value range.
@@ -319,6 +365,9 @@ pub struct TreeHandle {
     // Per layer, whether tips differ; others are left off tip labels.
     tip_varies: Vec<bool>,
     tip_format: TipFormat,
+    // Support cutoffs when symbols are on, and whether nodes have support.
+    symbols: Option<SupportClassifier>,
+    has_support: bool,
 }
 
 impl TreeHandle {
@@ -334,11 +383,16 @@ impl TreeHandle {
         for key in annotation_keys(&tree) {
             layers.push(Box::new(AnnotationLayer::new(&key)));
         }
+        let has_support = tree
+            .preorder()
+            .any(|id| !node_support(&tree, id).is_empty());
         let mut handle = TreeHandle {
             view: TreeView::new(tree),
             layers,
             tip_varies: Vec::new(),
             tip_format: TipFormat::default(),
+            symbols: None,
+            has_support,
         };
         handle.refresh_tip_varies();
         Ok(handle)
@@ -389,6 +443,64 @@ impl TreeHandle {
     pub fn set_tip_format(&mut self, format: TreeTipFormat) -> anyhow::Result<()> {
         self.tip_format = to_tip_format(format)?;
         Ok(())
+    }
+
+    /// Marks node support with `preset` cutoffs, or turns symbols off with
+    /// none. `weak` and `strong` are used for custom cutoffs; fails when
+    /// weak is above strong, keeping the last cutoffs.
+    #[frb(sync)]
+    pub fn set_support_symbols(
+        &mut self,
+        preset: Option<TreeSupportPreset>,
+        weak: f64,
+        strong: f64,
+    ) -> anyhow::Result<()> {
+        let scheme = match preset {
+            None => {
+                self.symbols = None;
+                return Ok(());
+            }
+            Some(TreeSupportPreset::Bootstrap) => SupportScheme::Bootstrap,
+            Some(TreeSupportPreset::UfBoot) => SupportScheme::UfBoot,
+            Some(TreeSupportPreset::Posterior) => SupportScheme::Posterior,
+            Some(TreeSupportPreset::AlrtUfBoot) => SupportScheme::AlrtUfBoot,
+            Some(TreeSupportPreset::Custom) => SupportScheme::custom(weak, strong)?,
+        };
+        self.symbols = Some(SupportClassifier::new(scheme, self.view.tree()));
+        Ok(())
+    }
+
+    /// Support settings for `preset` (or bootstrap when none), with
+    /// `weak` and `strong` for custom cutoffs.
+    #[frb(sync)]
+    pub fn support_info(
+        &self,
+        preset: Option<TreeSupportPreset>,
+        weak: f64,
+        strong: f64,
+    ) -> TreeSupportInfo {
+        let scheme = match preset {
+            None | Some(TreeSupportPreset::Bootstrap) => SupportScheme::Bootstrap,
+            Some(TreeSupportPreset::UfBoot) => SupportScheme::UfBoot,
+            Some(TreeSupportPreset::Posterior) => SupportScheme::Posterior,
+            Some(TreeSupportPreset::AlrtUfBoot) => SupportScheme::AlrtUfBoot,
+            Some(TreeSupportPreset::Custom) => {
+                SupportScheme::custom(weak, strong).unwrap_or(SupportScheme::Bootstrap)
+            }
+        };
+        let classifier = SupportClassifier::new(scheme, self.view.tree());
+        let (weak, strong) = classifier.tree_cutoffs();
+        let mut text = scheme.cutoff_text().into_iter();
+        let mut next = || text.next().map(|(_, t)| t).unwrap_or_default();
+        TreeSupportInfo {
+            has_support: self.has_support,
+            is_fraction: classifier.is_fraction(),
+            weak,
+            strong,
+            strong_text: next(),
+            weak_text: next(),
+            label: scheme.label().to_string(),
+        }
     }
 
     /// `label` as shown, in italic and regular runs.
@@ -640,6 +752,7 @@ impl TreeHandle {
                 arc_from: p.child_angles.map(|a| a.0),
                 arc_to: p.child_angles.map(|a| a.1),
                 is_leaf: p.is_leaf,
+                support: self.support_class(p.node),
             })
             .collect())
     }
@@ -756,13 +869,27 @@ impl TreeHandle {
                 }
                 _ => None,
             });
-        (text.is_some() || color.is_some() || bar.is_some()).then(|| TreeNodeMark {
+        let support = self.support_class(id);
+        let has_mark = text.is_some() || color.is_some() || bar.is_some() || support.is_some();
+        has_mark.then(|| TreeNodeMark {
             node: to_u32(id.index()),
             text,
             color,
             bar_from: bar.map(|b| b.0),
             bar_to: bar.map(|b| b.1),
+            support,
         })
+    }
+
+    // Support class of `id` when symbols are on.
+    fn support_class(&self, id: NodeId) -> Option<TreeSupportClass> {
+        let classifier = self.symbols.as_ref()?;
+        classifier
+            .classify(self.view.tree(), id)
+            .map(|class| match class {
+                SupportClass::Strong => TreeSupportClass::Strong,
+                SupportClass::Weak => TreeSupportClass::Weak,
+            })
     }
 
     // Layers with intervals anywhere in the tree.
@@ -1080,5 +1207,61 @@ mod test {
             .unwrap();
         assert_eq!(fan.len(), 5);
         assert!(fan[0].parent.is_none() && fan[0].arc_from.is_some());
+    }
+
+    #[test]
+    fn test_support_symbols() {
+        let mut handle = TreeHandle::open(fixture("support.nwk"), 0).expect("Failed opening tree");
+        let classes = |handle: &TreeHandle| -> Vec<TreeSupportClass> {
+            let page = handle.rows(0, 7, TreeLayoutScale::Lengths, Vec::new(), None, None, None);
+            page.marks.iter().filter_map(|m| m.support).collect()
+        };
+        assert!(classes(&handle).is_empty());
+
+        handle
+            .set_support_symbols(Some(TreeSupportPreset::AlrtUfBoot), 0.0, 0.0)
+            .expect("Failed setting symbols");
+        let found = classes(&handle);
+        assert_eq!(
+            found
+                .iter()
+                .filter(|c| **c == TreeSupportClass::Strong)
+                .count(),
+            1
+        );
+        assert_eq!(
+            found
+                .iter()
+                .filter(|c| **c == TreeSupportClass::Weak)
+                .count(),
+            2
+        );
+        let shape = handle
+            .shape_layout(TreeShapeKind::Circular, TreeLayoutScale::Lengths, 0.0)
+            .expect("Failed laying out shape");
+        assert_eq!(shape.iter().filter(|p| p.support.is_some()).count(), 3);
+
+        assert!(handle
+            .set_support_symbols(Some(TreeSupportPreset::Custom), 90.0, 40.0)
+            .is_err());
+        handle
+            .set_support_symbols(Some(TreeSupportPreset::Custom), 40.0, 90.0)
+            .expect("Failed setting custom cutoffs");
+        // UFboot values 99, 96, 80 pass; 50 is above 40 too.
+        assert_eq!(classes(&handle).len(), 4);
+        handle
+            .set_support_symbols(None, 0.0, 0.0)
+            .expect("Failed turning symbols off");
+        assert!(classes(&handle).is_empty());
+
+        let info = handle.support_info(Some(TreeSupportPreset::UfBoot), 0.0, 0.0);
+        assert!(info.has_support);
+        assert!(!info.is_fraction);
+        assert_eq!((info.weak, info.strong), (70.0, 95.0));
+        assert_eq!(info.strong_text, "≥95");
+        assert_eq!(info.weak_text, "70–95");
+        assert_eq!(info.label, "UFboot");
+        let plain = TreeHandle::open(fixture("bootstrap_unrooted.nwk"), 0).expect("Failed opening");
+        assert!(!plain.support_info(None, 0.0, 0.0).has_support);
     }
 }

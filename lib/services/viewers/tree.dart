@@ -108,6 +108,22 @@ abstract class TreeSource {
   /// Positions across that the node bars of [layer] reach in [scale].
   TreeSpan? barExtent(int layer, TreeLayoutScale scale);
 
+  /// Marks node support in rows and shapes with [preset] cutoffs, or none.
+  /// [weak] and [strong] are custom cutoffs. Throws when weak is above
+  /// strong, keeping the last cutoffs.
+  void setSupportSymbols(
+    TreeSupportPreset? preset, {
+    double weak = 0,
+    double strong = 0,
+  });
+
+  /// Cutoffs and legend text for [preset], or bootstrap when null.
+  TreeSupportInfo supportInfo(
+    TreeSupportPreset? preset, {
+    double weak = 0,
+    double strong = 0,
+  });
+
   /// Overview [kind] in [bins] bars, with positions along [scale].
   Future<TreeOverviewPlot> overviewPlot(
     TreeOverviewKind kind,
@@ -236,6 +252,22 @@ class RustTreeSource implements TreeSource {
   @override
   TreeSpan? barExtent(int layer, TreeLayoutScale scale) =>
       _handle.barExtent(layer: layer, scale: scale);
+
+  @override
+  void setSupportSymbols(
+    TreeSupportPreset? preset, {
+    double weak = 0,
+    double strong = 0,
+  }) =>
+      _handle.setSupportSymbols(preset: preset, weak: weak, strong: strong);
+
+  @override
+  TreeSupportInfo supportInfo(
+    TreeSupportPreset? preset, {
+    double weak = 0,
+    double strong = 0,
+  }) =>
+      _handle.supportInfo(preset: preset, weak: weak, strong: strong);
 
   @override
   Future<TreeOverviewPlot> overviewPlot(
@@ -422,8 +454,13 @@ class MemoryTreeSource implements TreeSource {
           for (final int layer in layers)
             if (_layerText(node, layer) case final String text) text,
         ];
-        if (texts.isNotEmpty) {
-          marks.add(TreeNodeMark(node: node, text: texts.join('/')));
+        final TreeSupportClass? support = _supportClass(node);
+        if (texts.isNotEmpty || support != null) {
+          marks.add(TreeNodeMark(
+            node: node,
+            text: texts.isEmpty ? null : texts.join('/'),
+            support: support,
+          ));
         }
       }
       if (!_isLeaf(node) && !_folded.contains(node)) {
@@ -661,6 +698,90 @@ class MemoryTreeSource implements TreeSource {
   @override
   TreeSpan? barExtent(int layer, TreeLayoutScale scale) => null;
 
+  TreeSupportPreset? _supportPreset;
+  double _supportWeak = 0;
+  double _supportStrong = 0;
+
+  @override
+  void setSupportSymbols(
+    TreeSupportPreset? preset, {
+    double weak = 0,
+    double strong = 0,
+  }) {
+    if (preset == TreeSupportPreset.custom && weak > strong) {
+      throw ArgumentError('Weak cutoff must not be above the strong cutoff');
+    }
+    _supportPreset = preset;
+    _supportWeak = weak;
+    _supportStrong = strong;
+  }
+
+  // Whether every support value is between 0 and 1.
+  bool get _isFraction {
+    final List<double> values = [
+      for (final MemoryTreeNode node in nodes)
+        if (node.support case final double v) v,
+    ];
+    return values.isNotEmpty && values.every((v) => v >= 0 && v <= 1);
+  }
+
+  // Weak and strong cutoffs of [preset] on the tree's scale. Memory trees
+  // hold one value per node, so SH-aLRT with UFboot uses UFboot cutoffs.
+  (double, double) _cutoffs(
+    TreeSupportPreset preset,
+    double weak,
+    double strong,
+  ) {
+    final double divisor = _isFraction ? 100 : 1;
+    return switch (preset) {
+      TreeSupportPreset.bootstrap => (50 / divisor, 70 / divisor),
+      TreeSupportPreset.ufBoot || TreeSupportPreset.alrtUfBoot => (
+          70 / divisor,
+          95 / divisor
+        ),
+      TreeSupportPreset.posterior => _isFraction ? (0.5, 0.95) : (50.0, 95.0),
+      TreeSupportPreset.custom => (weak, strong),
+    };
+  }
+
+  TreeSupportClass? _supportClass(int node) {
+    final TreeSupportPreset? preset = _supportPreset;
+    final double? value = nodes[node].support;
+    if (preset == null || value == null || _isLeaf(node) || node == 0) {
+      return null;
+    }
+    final (double weak, double strong) =
+        _cutoffs(preset, _supportWeak, _supportStrong);
+    if (value >= strong) return TreeSupportClass.strong;
+    if (value >= weak) return TreeSupportClass.weak;
+    return null;
+  }
+
+  @override
+  TreeSupportInfo supportInfo(
+    TreeSupportPreset? preset, {
+    double weak = 0,
+    double strong = 0,
+  }) {
+    final TreeSupportPreset chosen = preset ?? TreeSupportPreset.bootstrap;
+    final (double lo, double hi) = _cutoffs(chosen, weak, strong);
+    return TreeSupportInfo(
+      hasSupport: nodes.any((n) => n.support != null),
+      isFraction: _isFraction,
+      weak: lo,
+      strong: hi,
+      strongText: '≥${_number(hi)}',
+      weakText: '${_number(lo)}–${_number(hi)}',
+      label: switch (chosen) {
+        TreeSupportPreset.bootstrap => 'Bootstrap',
+        TreeSupportPreset.ufBoot => 'UFboot',
+        TreeSupportPreset.posterior => 'Posterior',
+        TreeSupportPreset.alrtUfBoot => 'SH-aLRT/UFboot',
+        TreeSupportPreset.custom => 'Custom',
+      },
+    );
+  }
+
   @override
   Future<TreeOverviewPlot> overviewPlot(
     TreeOverviewKind kind,
@@ -710,6 +831,7 @@ class MemoryTreeSource implements TreeSource {
         angle: isVertical ? 0 : angle,
         depth: depth,
         isLeaf: isLeaf,
+        support: isLeaf ? null : _supportClass(node),
       ));
       if (isLeaf) return;
       for (final int child in _children[node]) {
@@ -1070,6 +1192,39 @@ class TreeViewController extends ChangeNotifier {
     _resetRows();
     notifyListeners();
   }
+
+  /// Cutoffs of node support symbols; null when they are off.
+  TreeSupportPreset? supportPreset;
+  double _supportWeak = 0;
+  double _supportStrong = 0;
+
+  /// Marks node support with [preset] cutoffs, or none. Invalid custom
+  /// cutoffs keep the last ones.
+  void setSupportSymbols(
+    TreeSupportPreset? preset, {
+    double weak = 0,
+    double strong = 0,
+  }) {
+    try {
+      source.setSupportSymbols(preset, weak: weak, strong: strong);
+    } catch (_) {
+      return;
+    }
+    supportPreset = preset;
+    _supportWeak = weak;
+    _supportStrong = strong;
+    // Whole-tree shapes lay out again to pick up the symbols.
+    _relayout();
+    notifyListeners();
+  }
+
+  /// Cutoffs and legend text of the symbols in use, or of [preset].
+  TreeSupportInfo supportInfo([TreeSupportPreset? preset]) =>
+      source.supportInfo(
+        preset ?? supportPreset,
+        weak: _supportWeak,
+        strong: _supportStrong,
+      );
 
   /// Shows tip names with [format]. Returns the error of an invalid one,
   /// keeping the last format.

@@ -84,6 +84,12 @@ enum TreeViewShape {
 /// Where the scale bar sits across the view.
 enum TreeScaleBarAlign { left, center, right }
 
+/// Shape of node support symbols: filled for strong support, open for weak.
+enum TreeNodeShape { circle, square, diamond, triangle }
+
+/// Corner of the tree panel holding the legend.
+enum TreeLegendCorner { bottomLeft, bottomRight, topLeft, topRight }
+
 /// Row heights, in pixels, the tree viewer allows.
 const double treeRowHeightMin = 12;
 const double treeRowHeightMax = 60;
@@ -134,6 +140,12 @@ class TreeViewStyle {
     this.tipReplace = '',
     this.tipRegex = false,
     this.tipAllMatches = true,
+    this.supportPreset,
+    this.supportWeak = 50,
+    this.supportStrong = 70,
+    this.nodeShape = TreeNodeShape.circle,
+    this.showLegend = false,
+    this.legendCorner = TreeLegendCorner.bottomLeft,
   });
 
   /// Height of one tip row.
@@ -208,6 +220,17 @@ class TreeViewStyle {
   final bool tipRegex;
   final bool tipAllMatches;
 
+  /// Cutoffs for node support symbols; null draws none. Custom cutoffs use
+  /// [supportWeak] and [supportStrong], on the tree's own scale.
+  final TreeSupportPreset? supportPreset;
+  final double supportWeak;
+  final double supportStrong;
+  final TreeNodeShape nodeShape;
+
+  /// Shows a key to node symbols, branch colors, and node bars.
+  final bool showLegend;
+  final TreeLegendCorner legendCorner;
+
   /// Rename and italic settings for the tree in Rust.
   TreeTipFormat get tipFormat => TreeTipFormat(
         find: tipFind,
@@ -253,6 +276,12 @@ class TreeViewStyle {
     String? tipReplace,
     bool? tipRegex,
     bool? tipAllMatches,
+    TreeSupportPreset? Function()? supportPreset,
+    double? supportWeak,
+    double? supportStrong,
+    TreeNodeShape? nodeShape,
+    bool? showLegend,
+    TreeLegendCorner? legendCorner,
   }) {
     return TreeViewStyle(
       rowHeight: (rowHeight ?? this.rowHeight)
@@ -293,6 +322,13 @@ class TreeViewStyle {
       tipReplace: tipReplace ?? this.tipReplace,
       tipRegex: tipRegex ?? this.tipRegex,
       tipAllMatches: tipAllMatches ?? this.tipAllMatches,
+      supportPreset:
+          supportPreset == null ? this.supportPreset : supportPreset(),
+      supportWeak: supportWeak ?? this.supportWeak,
+      supportStrong: supportStrong ?? this.supportStrong,
+      nodeShape: nodeShape ?? this.nodeShape,
+      showLegend: showLegend ?? this.showLegend,
+      legendCorner: legendCorner ?? this.legendCorner,
     );
   }
 }

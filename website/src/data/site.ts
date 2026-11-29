@@ -49,7 +49,7 @@ export const navItems = [
 ];
 export const githubUrl = "https://github.com/hhandika/segul";
 
-export const tagline = "An ultrafast and mobile-friendly genomic toolkit";
+export const tagline = "An ultrafast, mobile-friendly sequence & genomic toolkit";
 
 export const summary =
   "SEGUL prepares genomic datasets: concatenate, convert, filter, split, and " +

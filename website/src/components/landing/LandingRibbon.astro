@@ -37,23 +37,17 @@ const tile =
   "sg-reveal rounded-3xl border border-leaf-100 bg-leaf-50/60 p-6 dark:border-leaf-900 dark:bg-leaf-950/40";
 ---
 
-<section
-  class="sg-leaf-field relative isolate overflow-hidden px-6 pt-20 pb-24 text-white sm:pt-28"
->
-  <div
-    class="mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1.05fr]"
-  >
+<section class="sg-leaf-field relative isolate overflow-hidden px-6 pt-20 pb-24 text-white sm:pt-28">
+  <div class="mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1.05fr]">
     <div>
       <div class="max-w-xl">
         <h1 class="text-6xl font-black tracking-[0.06em] sm:text-8xl">SEGUL</h1>
-        <p
-          class="mt-5 text-2xl font-light leading-snug text-leaf-50 sm:text-3xl"
-        >
+        <p class="mt-5 text-2xl font-light leading-snug text-leaf-50 sm:text-3xl">
           {tagline}.
         </p>
         <p class="mt-5 text-base leading-relaxed text-leaf-50/80">
           Simplify tedious, complex, and error-prone tasks in exploring,
-          cleaning, and shaping large genomic datasets. SEGUL is free,
+          cleaning, and shaping large genomic and tree datasets. SEGUL is free,
           open-source, and cross-platform.
         </p>
         <div class="mt-9 flex flex-wrap gap-3">
@@ -72,15 +66,13 @@ const tile =
         </div>
       </div>
       <dl class="mt-14 grid max-w-xl grid-cols-3 gap-3">
-        {
-          stats.map((stat) => (
-            <div class="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
-              <dt class="sr-only">{stat.label}</dt>
-              <dd class="text-3xl font-bold">{stat.value}</dd>
-              <dd class="text-xs text-leaf-50/75">{stat.label}</dd>
-            </div>
-          ))
-        }
+        {stats.map((stat) => (
+          <div class="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
+            <dt class="sr-only">{stat.label}</dt>
+            <dd class="text-3xl font-bold">{stat.value}</dd>
+            <dd class="text-xs text-leaf-50/75">{stat.label}</dd>
+          </div>
+        ))}
       </dl>
     </div>
     <div class="mx-auto w-full max-w-md lg:max-w-none">
@@ -95,7 +87,8 @@ const tile =
   >
     <path
       d="M0,64 L0,40 C200,10 400,60 600,36 C800,12 1000,52 1200,28 L1200,64 Z"
-      fill="currentColor"></path>
+      fill="currentColor"
+    ></path>
   </svg>
 </section>
 
@@ -109,14 +102,10 @@ const tile =
     </h2>
     <div class="mt-12 grid grid-cols-1 auto-rows-auto gap-5 lg:grid-cols-6">
       <div class={`${tile} lg:col-span-4 lg:row-span-3`}>
-        <p
-          class="mb-4 inline-flex rounded-full border border-leaf-600 px-3 py-1 text-xs font-semibold text-leaf-700 dark:border-leaf-300 dark:text-leaf-300"
-        >
+        <p class="mb-4 inline-flex rounded-full border border-leaf-600 px-3 py-1 text-xs font-semibold text-leaf-700 dark:border-leaf-300 dark:text-leaf-300">
           Redesigned interface · SEGUI v1.2.0
         </p>
-        <div
-          class="overflow-hidden rounded-2xl border border-leaf-200/80 shadow-2xl shadow-leaf-900/15 dark:border-leaf-800 dark:shadow-black/40"
-        >
+        <div class="overflow-hidden rounded-2xl border border-leaf-200/80 shadow-2xl shadow-leaf-900/15 dark:border-leaf-800 dark:shadow-black/40">
           <Image
             src={homeIpad}
             alt="SEGUI home screen on an iPad with the navigation rail, tool search, and genomics and alignment tools"
@@ -126,52 +115,48 @@ const tile =
           />
         </div>
       </div>
-      {
-        categories.map((category) => {
-          const CategoryIcon = category.icon;
-          const members = tools.filter(
-            (tool) => tool.category === category.key,
-          );
-          return (
-            <a
-              href={category.docs}
-              class={`${tile} group no-underline transition-colors hover:border-leaf-400 lg:col-span-2`}
-            >
-              <div class="flex items-center justify-between">
-                <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-leaf-600 text-white">
-                  <CategoryIcon class="h-6 w-6" />
-                </span>
-                <span class="text-sm font-semibold text-leaf-700 dark:text-leaf-300">
-                  {members.length} tools →
-                </span>
-              </div>
-              <h3 class="mt-4 text-lg font-semibold text-leaf-950 dark:text-leaf-50">
-                {category.label}
-              </h3>
-              <p class="text-sm text-leaf-900/65 dark:text-leaf-100/60">
-                {category.description}
-              </p>
-              <div class="mt-4 flex flex-wrap gap-1.5">
-                {members.map((tool) => {
-                  const Icon = tool.icon;
-                  return (
-                    <span
-                      class="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-leaf-900 ring-1 ring-leaf-100 dark:bg-leaf-950 dark:text-leaf-100 dark:ring-leaf-900"
-                      title={tool.description}
-                    >
-                      <Icon class="h-3.5 w-3.5" />
-                      {tool.title.replace(
-                        / (alignments|sequences|sequence IDs|genomic)/,
-                        "",
-                      )}
-                    </span>
-                  );
-                })}
-              </div>
-            </a>
-          );
-        })
-      }
+      {categories.map((category) => {
+        const CategoryIcon = category.icon;
+        const members = tools.filter((tool) => tool.category === category.key);
+        return (
+          <a
+            href={category.docs}
+            class={`${tile} group no-underline transition-colors hover:border-leaf-400 lg:col-span-2`}
+          >
+            <div class="flex items-center justify-between">
+              <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-leaf-600 text-white">
+                <CategoryIcon class="h-6 w-6" />
+              </span>
+              <span class="text-sm font-semibold text-leaf-700 dark:text-leaf-300">
+                {members.length} tools →
+              </span>
+            </div>
+            <h3 class="mt-4 text-lg font-semibold text-leaf-950 dark:text-leaf-50">
+              {category.label}
+            </h3>
+            <p class="text-sm text-leaf-900/65 dark:text-leaf-100/60">
+              {category.description}
+            </p>
+            <div class="mt-4 flex flex-wrap gap-1.5">
+              {members.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-leaf-900 ring-1 ring-leaf-100 dark:bg-leaf-950 dark:text-leaf-100 dark:ring-leaf-900"
+                    title={tool.description}
+                  >
+                    <Icon class="h-3.5 w-3.5" />
+                    {tool.title.replace(
+                      / (alignments|sequences|sequence IDs|genomic)/,
+                      "",
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          </a>
+        );
+      })}
       <div
         class={`${tile} lg:col-span-4 bg-[#0b120e]! border-leaf-900! p-0! overflow-hidden`}
       >
@@ -186,39 +171,38 @@ const tile =
     <p class={kicker}>File formats</p>
     <h2 class={sectionTitle}>Growing support for various sequence formats.</h2>
     <ul class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
-      {
-        fileFormats.map((format) => (
-          <li class="sg-reveal flex flex-col rounded-2xl border border-leaf-100 p-4 dark:border-leaf-900">
-            <FormatGlyph
-              glyph={format.glyph}
-              class="h-12 w-20 text-leaf-700 dark:text-leaf-300"
-            />
-            <h3 class="mt-3 flex items-center gap-1.5 font-semibold text-leaf-950 dark:text-leaf-50">
-              {format.name}
-              {format.gzip && (
-                <span
-                  class="rounded-full bg-pollen-300 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-leaf-950"
-                  title="Also reads gzipped files"
-                >
-                  .gz
-                </span>
-              )}
-            </h3>
-            <p class="text-xs text-leaf-900/65 dark:text-leaf-100/60">
-              {format.role}
-            </p>
-            <p class="mt-2 font-mono text-[11px] text-leaf-700 dark:text-leaf-300">
-              {format.exts.join(" ")}
-            </p>
-          </li>
-        ))
-      }
+      {fileFormats.map((format) => (
+        <li class="sg-reveal flex flex-col rounded-2xl border border-leaf-100 p-4 dark:border-leaf-900">
+          <FormatGlyph
+            glyph={format.glyph}
+            class="h-12 w-20 text-leaf-700 dark:text-leaf-300"
+          />
+          <h3 class="mt-3 flex items-center gap-1.5 font-semibold text-leaf-950 dark:text-leaf-50">
+            {format.name}
+            {format.gzip && (
+              <span
+                class="rounded-full bg-pollen-300 px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-leaf-950"
+                title="Also reads gzipped files"
+              >
+                .gz
+              </span>
+            )}
+          </h3>
+          <p class="text-xs text-leaf-900/65 dark:text-leaf-100/60">
+            {format.role}
+          </p>
+          <p class="mt-2 font-mono text-[11px] text-leaf-700 dark:text-leaf-300">
+            {format.exts.join(" ")}
+          </p>
+        </li>
+      ))}
     </ul>
     <a
       href="/docs/features/#supported-file-extensions"
       class="mt-6 inline-block text-sm font-semibold text-leaf-700 no-underline hover:underline dark:text-leaf-300"
-      >All supported extensions →</a
     >
+      All supported extensions →
+    </a>
   </div>
 </section>
 
@@ -232,47 +216,48 @@ const tile =
       {viewerShowcase.summary}
     </p>
     <div class="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-2">
-      {
-        viewerShowcase.views.map((view) => (
-          <figure class="sg-reveal flex flex-col">
+      {viewerShowcase.views.map((view) => (
+        <figure class="sg-reveal flex flex-col">
+          <div
+            class:list={[
+              "overflow-hidden rounded-2xl border shadow-2xl",
+              view.terminal
+                ? "border-leaf-900 bg-[#141a16] shadow-black/30"
+                : "border-leaf-200/80 bg-white shadow-leaf-900/15 dark:border-leaf-800 dark:shadow-black/40",
+            ]}
+          >
             <div
               class:list={[
-                "overflow-hidden rounded-2xl border shadow-2xl",
+                "flex items-center gap-2 border-b px-4 py-2.5 text-xs font-medium",
                 view.terminal
-                  ? "border-leaf-900 bg-[#141a16] shadow-black/30"
-                  : "border-leaf-200/80 bg-white shadow-leaf-900/15 dark:border-leaf-800 dark:shadow-black/40",
+                  ? "border-white/10 font-mono text-leaf-100/70"
+                  : "border-leaf-100 text-leaf-900/60 dark:border-leaf-900 dark:bg-[#141a16] dark:text-leaf-100/50",
               ]}
             >
-              <div
-                class:list={[
-                  "flex items-center gap-2 border-b px-4 py-2.5 text-xs font-medium",
-                  view.terminal
-                    ? "border-white/10 font-mono text-leaf-100/70"
-                    : "border-leaf-100 text-leaf-900/60 dark:border-leaf-900 dark:bg-[#141a16] dark:text-leaf-100/50",
-                ]}
-              >
-                {view.label}
-              </div>
-              <Image
-                src={view.src}
-                alt={view.alt}
-                widths={[640, 1280]}
-                sizes="(min-width: 1024px) 560px, 100vw"
-                class="block w-full"
-              />
+              {view.label}
             </div>
-            <figcaption class="mt-3 text-sm text-leaf-900/75 dark:text-leaf-100/70">
-              <span class="font-semibold text-leaf-950 dark:text-leaf-50">{view.title}</span>
-              {" "}{view.caption}{" "}
-              <a
-                href={view.href}
-                class="font-semibold text-leaf-700 no-underline hover:underline dark:text-leaf-300"
-                >Guide →</a
-              >
-            </figcaption>
-          </figure>
-        ))
-      }
+            <Image
+              src={view.src}
+              alt={view.alt}
+              widths={[640, 1280]}
+              sizes="(min-width: 1024px) 560px, 100vw"
+              class="block w-full"
+            />
+          </div>
+          <figcaption class="mt-3 text-sm text-leaf-900/75 dark:text-leaf-100/70">
+            <span class="font-semibold text-leaf-950 dark:text-leaf-50">
+              {view.title}
+            </span>{" "}
+            {view.caption}{" "}
+            <a
+              href={view.href}
+              class="font-semibold text-leaf-700 no-underline hover:underline dark:text-leaf-300"
+            >
+              Guide →
+            </a>
+          </figcaption>
+        </figure>
+      ))}
     </div>
     <p class="mt-8 text-xs text-leaf-900/65 dark:text-leaf-100/60">
       Data: {viewerShowcase.source.description},{" "}
@@ -280,16 +265,17 @@ const tile =
         href={viewerShowcase.source.href}
         class="text-leaf-700 underline-offset-2 hover:underline dark:text-leaf-300"
         target="_blank"
-        rel="noopener noreferrer">{viewerShowcase.source.citation}</a
-      >.
+        rel="noopener noreferrer"
+      >
+        {viewerShowcase.source.citation}
+      </a>
+      .
     </p>
   </div>
 </section>
 
 <section class="px-6 pb-20 sm:pb-24">
-  <div
-    class="mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1.35fr]"
-  >
+  <div class="mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1.35fr]">
     <div>
       <p class={kicker}>Teaching</p>
       <h2 class={sectionTitle}>Explore genomic data in the classroom.</h2>
@@ -300,58 +286,59 @@ const tile =
         <a
           href={classroom.href}
           class="text-leaf-700 no-underline hover:underline dark:text-leaf-300"
-          >Install SEGUI →</a
         >
+          Install SEGUI →
+        </a>
         <a
           href={classroom.viewerHref}
           class="text-leaf-700 no-underline hover:underline dark:text-leaf-300"
-          >Viewer guide →</a
         >
+          Viewer guide →
+        </a>
         <a
           href={classroom.tutorialHref}
           class="text-leaf-700 no-underline hover:underline dark:text-leaf-300"
-          >Phone tutorial →</a
         >
+          Phone tutorial →
+        </a>
       </div>
     </div>
     <div class="grid grid-cols-3 gap-3 sm:gap-6">
-      {
-        classroom.screens.map((screen) => (
-          <figure class="sg-reveal flex flex-col">
-            <div class="overflow-hidden rounded-2xl border border-leaf-200/80 shadow-2xl shadow-leaf-900/15 sm:rounded-4xl dark:border-leaf-800 dark:shadow-black/40">
-              <Image
-                src={screen.src}
-                alt={screen.alt}
-                widths={[240, 420, 840]}
-                sizes="(min-width: 1024px) 200px, 30vw"
-                class="block w-full"
-              />
-            </div>
-            <figcaption class="mt-3 text-xs text-leaf-900/75 sm:text-sm dark:text-leaf-100/70">
-              <span class="block font-semibold text-leaf-950 dark:text-leaf-50">{screen.title}</span>
-              <span class="hidden sm:block">{screen.caption}</span>
-            </figcaption>
-          </figure>
-        ))
-      }
+      {classroom.screens.map((screen) => (
+        <figure class="sg-reveal flex flex-col">
+          <div class="overflow-hidden rounded-2xl border border-leaf-200/80 shadow-2xl shadow-leaf-900/15 sm:rounded-4xl dark:border-leaf-800 dark:shadow-black/40">
+            <Image
+              src={screen.src}
+              alt={screen.alt}
+              widths={[240, 420, 840]}
+              sizes="(min-width: 1024px) 200px, 30vw"
+              class="block w-full"
+            />
+          </div>
+          <figcaption class="mt-3 text-xs text-leaf-900/75 sm:text-sm dark:text-leaf-100/70">
+            <span class="block font-semibold text-leaf-950 dark:text-leaf-50">
+              {screen.title}
+            </span>
+            <span class="hidden sm:block">{screen.caption}</span>
+          </figcaption>
+        </figure>
+      ))}
     </div>
   </div>
 </section>
 <section class="bg-leaf-50 px-6 py-20 sm:py-24 dark:bg-leaf-950/50">
   <div class="mx-auto grid grid-cols-1 max-w-6xl gap-6 md:grid-cols-3">
-    {
-      pillars.map((pillar) => (
-        <div class="sg-reveal">
-          <div class="h-1.5 w-12 rounded-full bg-linear-to-r from-pollen-300 to-ribbon-teal" />
-          <h3 class="mt-5 text-xl font-semibold text-leaf-950 dark:text-leaf-50">
-            {pillar.title}
-          </h3>
-          <p class="mt-2 leading-relaxed text-leaf-900/75 dark:text-leaf-100/70">
-            {pillar.description}
-          </p>
-        </div>
-      ))
-    }
+    {pillars.map((pillar) => (
+      <div class="sg-reveal">
+        <div class="h-1.5 w-12 rounded-full bg-linear-to-r from-pollen-300 to-ribbon-teal" />
+        <h3 class="mt-5 text-xl font-semibold text-leaf-950 dark:text-leaf-50">
+          {pillar.title}
+        </h3>
+        <p class="mt-2 leading-relaxed text-leaf-900/75 dark:text-leaf-100/70">
+          {pillar.description}
+        </p>
+      </div>
+    ))}
   </div>
 </section>
 
@@ -360,47 +347,44 @@ const tile =
     <p class={kicker}>Interfaces</p>
     <h2 class={sectionTitle}>Different ways to interact with SEGUL.</h2>
     <div class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-      {
-        interfaces.map((item) => (
-          <div class="sg-reveal flex flex-col rounded-3xl border border-leaf-100 p-6 dark:border-leaf-900">
-            <p class="text-sm font-bold tracking-widest text-leaf-600 dark:text-leaf-300">
-              {item.name}
-            </p>
-            <h3 class="mt-2 text-xl font-semibold text-leaf-950 dark:text-leaf-50">
-              {item.title}
-            </h3>
-            <p class="mt-2 flex-1 text-leaf-900/75 dark:text-leaf-100/70">
-              {item.description}
-            </p>
-            {item.command && (
-              <CommandLine command={item.command} class="mt-4" />
-            )}
-            <a
-              href={item.href}
-              class="mt-5 text-sm font-semibold text-leaf-700 no-underline hover:underline dark:text-leaf-300"
-            >
-              Installation guide →
-            </a>
-          </div>
-        ))
-      }
+      {interfaces.map((item) => (
+        <div class="sg-reveal flex flex-col rounded-3xl border border-leaf-100 p-6 dark:border-leaf-900">
+          <p class="text-sm font-bold tracking-widest text-leaf-600 dark:text-leaf-300">
+            {item.name}
+          </p>
+          <h3 class="mt-2 text-xl font-semibold text-leaf-950 dark:text-leaf-50">
+            {item.title}
+          </h3>
+          <p class="mt-2 flex-1 text-leaf-900/75 dark:text-leaf-100/70">
+            {item.description}
+          </p>
+          {item.command && <CommandLine command={item.command} class="mt-4" />}
+          <a
+            href={item.href}
+            class="mt-5 text-sm font-semibold text-leaf-700 no-underline hover:underline dark:text-leaf-300"
+          >
+            Installation guide →
+          </a>
+        </div>
+      ))}
     </div>
   </div>
 </section>
 
 <section class="px-6 pb-24">
-  <div
-    class="sg-leaf-field relative mx-auto max-w-6xl overflow-hidden rounded-4xl px-8 py-12 text-white sm:px-12"
-  >
+  <div class="sg-leaf-field relative mx-auto max-w-6xl overflow-hidden rounded-4xl px-8 py-12 text-white sm:px-12">
     <div class="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1fr_auto]">
       <div>
         <h2 class="text-3xl font-bold sm:text-4xl">Install SEGUL GUI, free.</h2>
         <p class="mt-3 max-w-xl text-leaf-50/80">
-          Desktop, tablet, and phone. Looking for the command line? <a
+          Desktop, tablet, and phone. Looking for the command line?{" "}
+          <a
             href="/docs/installation/intro/"
             class="font-semibold text-pollen-300 underline"
-            >See every install option</a
-          >.
+          >
+            See every install option
+          </a>
+          .
         </p>
         <StoreBadges
           tone="brand"
@@ -408,7 +392,9 @@ const tile =
         />
         <p class="mt-6 text-xs leading-relaxed text-leaf-50/70">
           {citation.text}
-          <a href={citation.doi} class="underline">{citation.doi}</a>
+          <a href={citation.doi} class="underline">
+            {citation.doi}
+          </a>
         </p>
       </div>
       <div class="hidden rounded-full bg-white/95 p-6 lg:block">

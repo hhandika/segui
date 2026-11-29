@@ -6,7 +6,8 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `from_overview`, `mark`, `node`, `refresh_tip_varies`, `to_overview`, `to_scale`, `to_tip_format`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `from_overview`, `mark`, `node`, `refresh_tip_varies`, `support_class`, `to_overview`, `to_scale`, `to_tip_format`, `to_u32`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// The error of an invalid tip format, such as a bad regex, or none.
 String? tipFormatError({required TreeTipFormat format}) =>
@@ -91,6 +92,14 @@ abstract class TreeHandle implements RustOpaqueInterface {
       int? barLayer,
       int? decimals});
 
+  /// Marks node support with `preset` cutoffs, or turns symbols off with
+  /// none. `weak` and `strong` are used for custom cutoffs; fails when
+  /// weak is above strong, keeping the last cutoffs.
+  void setSupportSymbols(
+      {TreeSupportPreset? preset,
+      required double weak,
+      required double strong});
+
   /// Shows tip names with `format`. Fails on an invalid regex, keeping
   /// the last format.
   void setTipFormat({required TreeTipFormat format});
@@ -107,6 +116,13 @@ abstract class TreeHandle implements RustOpaqueInterface {
   Future<String?> subtreeNewick({required int node});
 
   TreeSummary summary();
+
+  /// Support settings for `preset` (or bootstrap when none), with
+  /// `weak` and `strong` for custom cutoffs.
+  TreeSupportInfo supportInfo(
+      {TreeSupportPreset? preset,
+      required double weak,
+      required double strong});
 
   /// `label` as shown, in italic and regular runs.
   List<TreeTipSpan> tipSpans({required String label});
@@ -410,12 +426,16 @@ class TreeNodeMark {
   final double? barFrom;
   final double? barTo;
 
+  /// Support class when symbols are on.
+  final TreeSupportClass? support;
+
   const TreeNodeMark({
     required this.node,
     this.text,
     this.color,
     this.barFrom,
     this.barTo,
+    this.support,
   });
 
   @override
@@ -424,7 +444,8 @@ class TreeNodeMark {
       text.hashCode ^
       color.hashCode ^
       barFrom.hashCode ^
-      barTo.hashCode;
+      barTo.hashCode ^
+      support.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -435,7 +456,8 @@ class TreeNodeMark {
           text == other.text &&
           color == other.color &&
           barFrom == other.barFrom &&
-          barTo == other.barTo;
+          barTo == other.barTo &&
+          support == other.support;
 }
 
 /// What the overview plots.
@@ -641,6 +663,9 @@ class TreeShapePoint {
   /// A tip or folded clade.
   final bool isLeaf;
 
+  /// Support class when symbols are on.
+  final TreeSupportClass? support;
+
   const TreeShapePoint({
     required this.node,
     this.parent,
@@ -651,6 +676,7 @@ class TreeShapePoint {
     this.arcFrom,
     this.arcTo,
     required this.isLeaf,
+    this.support,
   });
 
   @override
@@ -663,7 +689,8 @@ class TreeShapePoint {
       depth.hashCode ^
       arcFrom.hashCode ^
       arcTo.hashCode ^
-      isLeaf.hashCode;
+      isLeaf.hashCode ^
+      support.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -678,7 +705,8 @@ class TreeShapePoint {
           depth == other.depth &&
           arcFrom == other.arcFrom &&
           arcTo == other.arcTo &&
-          isLeaf == other.isLeaf;
+          isLeaf == other.isLeaf &&
+          support == other.support;
 }
 
 /// Positions across that node bars reach.
@@ -807,6 +835,87 @@ class TreeSummary {
           heightTop == other.heightTop &&
           barLayers == other.barLayers &&
           overviews == other.overviews;
+}
+
+/// Support class of an internal node, drawn as a filled (strong) or open
+/// (weak) symbol.
+enum TreeSupportClass {
+  strong,
+  weak,
+  ;
+}
+
+/// Support symbol settings of an open tree, for controls and the legend.
+class TreeSupportInfo {
+  /// Whether any internal node has a support value.
+  final bool hasSupport;
+
+  /// Whether support values are between 0 and 1.
+  final bool isFraction;
+
+  /// Weak and strong cutoffs on the tree's scale, to start custom ones.
+  final double weak;
+  final double strong;
+
+  /// Ranges for the legend, such as `≥70` and `50–70`.
+  final String strongText;
+  final String weakText;
+
+  /// Short name of the cutoffs, such as `UFboot`.
+  final String label;
+
+  const TreeSupportInfo({
+    required this.hasSupport,
+    required this.isFraction,
+    required this.weak,
+    required this.strong,
+    required this.strongText,
+    required this.weakText,
+    required this.label,
+  });
+
+  @override
+  int get hashCode =>
+      hasSupport.hashCode ^
+      isFraction.hashCode ^
+      weak.hashCode ^
+      strong.hashCode ^
+      strongText.hashCode ^
+      weakText.hashCode ^
+      label.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeSupportInfo &&
+          runtimeType == other.runtimeType &&
+          hasSupport == other.hasSupport &&
+          isFraction == other.isFraction &&
+          weak == other.weak &&
+          strong == other.strong &&
+          strongText == other.strongText &&
+          weakText == other.weakText &&
+          label == other.label;
+}
+
+/// Cutoffs that sort node support into strong and weak.
+enum TreeSupportPreset {
+  /// Standard bootstrap: strong at 70 or more, weak at 50 or more.
+  bootstrap,
+
+  /// Ultrafast bootstrap: strong at 95 or more, weak at 70 or more.
+  ufBoot,
+
+  /// Posterior probabilities: strong at 0.95 or more, weak at 0.5 or more.
+  posterior,
+
+  /// IQ-TREE `SH-aLRT/UFboot` labels: strong when both pass, weak when one
+  /// does.
+  alrtUfBoot,
+
+  /// Custom weak and strong cutoffs, on the tree's own scale.
+  custom,
+  ;
 }
 
 /// How tip names are shown. The tree keeps its names.

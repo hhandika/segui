@@ -542,6 +542,48 @@ class TreeCanvasStyle {
       };
 }
 
+/// Draws a node support symbol of [shape] centered on [center], [size]
+/// pixels wide: filled for strong support, an outline over [background]
+/// for weak support, so branches do not show through.
+void paintNodeSymbol(
+  Canvas canvas,
+  Offset center,
+  TreeNodeShape shape, {
+  required bool isStrong,
+  required Color color,
+  required Color background,
+  double size = SeguiTreeLayout.nodeSymbol,
+}) {
+  final double r = size / 2;
+  final Path path = switch (shape) {
+    TreeNodeShape.circle => Path()
+      ..addOval(Rect.fromCircle(center: center, radius: r)),
+    TreeNodeShape.square => Path()
+      ..addRect(Rect.fromCenter(center: center, width: size, height: size)),
+    TreeNodeShape.diamond => Path()
+      ..moveTo(center.dx, center.dy - r)
+      ..lineTo(center.dx + r, center.dy)
+      ..lineTo(center.dx, center.dy + r)
+      ..lineTo(center.dx - r, center.dy)
+      ..close(),
+    TreeNodeShape.triangle => Path()
+      ..moveTo(center.dx, center.dy - r)
+      ..lineTo(center.dx + r, center.dy + r)
+      ..lineTo(center.dx - r, center.dy + r)
+      ..close(),
+  };
+  canvas.drawPath(path, Paint()..color = isStrong ? color : background);
+  if (!isStrong) {
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = SeguiTreeLayout.branch,
+    );
+  }
+}
+
 /// Draws the rows in view of a tree, from pages read through the
 /// controller's row cache.
 class TreePainter extends CustomPainter {
@@ -731,15 +773,36 @@ class TreePainter extends CustomPainter {
         final String? text = marks[b.node]?.text;
         final bool isTip = page.items.any((i) => i.node == b.node);
         if (text != null && !isTip) {
-          // Above the branch, right before the node, when it fits.
+          // Above the branch, right before the node and its symbol, when
+          // it fits.
+          final double end = marks[b.node]?.support == null
+              ? x2
+              : x2 - SeguiTreeLayout.nodeSymbol / 2;
           final TextPainter value = _text(text, style.valueStyle);
-          if (value.width + SeguiSpacing.xs < x2 - x1) {
+          if (value.width + SeguiSpacing.xs < end - x1) {
             value.paint(
               canvas,
-              Offset(x2 - value.width - SeguiSpacing.xxs, y - value.height),
+              Offset(end - value.width - SeguiSpacing.xxs, y - value.height),
             );
           }
         }
+      }
+    }
+    // Support symbols on internal nodes, over the branches.
+    for (final TreeRowPage page in pages) {
+      for (final TreeBranch b in page.branches) {
+        if (b.row < first || b.row > last) continue;
+        final TreeSupportClass? support = marks[b.node]?.support;
+        if (support == null) continue;
+        if (page.items.any((i) => i.node == b.node)) continue;
+        paintNodeSymbol(
+          canvas,
+          Offset(scale.toPixel(b.to), geometry.yCenter(b.y)),
+          viewStyle.nodeShape,
+          isStrong: support == TreeSupportClass.strong,
+          color: paintFor(b.node).color,
+          background: style.scheme.surface,
+        );
       }
     }
     // Labels stop short of the right edge, cut with an ellipsis.

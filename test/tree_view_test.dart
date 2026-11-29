@@ -240,6 +240,64 @@ void main() {
       c.dispose();
     });
 
+    test('Marks node support with preset and custom cutoffs', () async {
+      final TreeViewController c = TreeViewController(_simple());
+      Future<Map<int, TreeSupportClass?>> classes() async {
+        final TreeRowPage page = await c.source.rows(
+          0,
+          10,
+          scale: c.scale,
+          layers: const [],
+        );
+        return {for (final TreeNodeMark m in page.marks) m.node: m.support};
+      }
+
+      expect(await classes(), isEmpty);
+      final int layout = c.layoutVersion;
+      c.setSupportSymbols(TreeSupportPreset.bootstrap);
+      expect(c.layoutVersion, layout + 1);
+      expect(await classes(), {
+        1: TreeSupportClass.strong,
+        4: TreeSupportClass.strong,
+      });
+      c.setSupportSymbols(TreeSupportPreset.ufBoot);
+      expect(await classes(), {
+        1: TreeSupportClass.strong,
+        4: TreeSupportClass.weak,
+      });
+      expect(c.supportInfo().strongText, '≥95');
+      expect(c.supportInfo().weakText, '70–95');
+      // Crossed cutoffs keep the last ones.
+      c.setSupportSymbols(TreeSupportPreset.custom, weak: 90, strong: 80);
+      expect(c.supportPreset, TreeSupportPreset.ufBoot);
+      c.setSupportSymbols(TreeSupportPreset.custom, weak: 90, strong: 99);
+      expect(await classes(), {1: TreeSupportClass.weak});
+      final List<TreeShapePoint> points = await c.source.shapeLayout(
+        TreeShapeKind.circular,
+        c.scale,
+        360,
+      );
+      expect(points.where((p) => p.support != null).length, 1);
+      c.setSupportSymbols(null);
+      expect(await classes(), isEmpty);
+      c.dispose();
+    });
+
+    test('Support cutoffs follow the scale of the values', () {
+      final MemoryTreeSource source = MemoryTreeSource(const [
+        MemoryTreeNode(),
+        MemoryTreeNode(parent: 0, support: 0.99),
+        MemoryTreeNode(parent: 1, label: 'A'),
+        MemoryTreeNode(parent: 1, label: 'B'),
+        MemoryTreeNode(parent: 0, label: 'C'),
+      ]);
+      final TreeSupportInfo info =
+          source.supportInfo(TreeSupportPreset.bootstrap);
+      expect(info.isFraction, isTrue);
+      expect((info.weak, info.strong), (0.5, 0.7));
+      expect(info.hasSupport, isTrue);
+    });
+
     test('Other trees open on lengths, or a cladogram without them', () {
       final TreeSummary simple = _simple().summary;
       expect(defaultTreeScale(simple), TreeLayoutScale.lengths);
@@ -255,6 +313,23 @@ void main() {
   });
 
   group('Style', () {
+    test('Keeps node support and legend settings', () {
+      const TreeViewStyle style = TreeViewStyle(
+        supportPreset: TreeSupportPreset.posterior,
+        nodeShape: TreeNodeShape.diamond,
+        showLegend: true,
+      );
+      final TreeViewStyle next = style.copyWith(rowHeight: 30);
+      expect(next.supportPreset, TreeSupportPreset.posterior);
+      expect(next.nodeShape, TreeNodeShape.diamond);
+      expect(next.showLegend, isTrue);
+      expect(next.copyWith(supportPreset: () => null).supportPreset, isNull);
+      expect(
+        next.copyWith(legendCorner: TreeLegendCorner.topRight).legendCorner,
+        TreeLegendCorner.topRight,
+      );
+    });
+
     test('Keeps row height in range and steps it', () {
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
@@ -936,6 +1011,83 @@ void main() {
       await tester.pump();
       expect(style().tipReplace, 'T');
       expect(tester.takeException(), isNull);
+      container.read(treeViewStyleProvider.notifier).update(
+            const TreeViewStyle(),
+          );
+    });
+
+    testWidgets('Style panel turns on node symbols and the legend',
+        (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      TreeViewStyle style() => container.read(treeViewStyleProvider);
+      await tester.tap(find.byTooltip('Style'));
+      await tester.pumpAndSettle();
+      expect(find.text('Node support'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('tree-support-symbols')),
+      );
+      await tester.tap(find.byKey(const ValueKey('tree-support-symbols')));
+      await tester.pumpAndSettle();
+      expect(style().supportPreset, TreeSupportPreset.bootstrap);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'UFboot'));
+      await tester.pumpAndSettle();
+      expect(style().supportPreset, TreeSupportPreset.ufBoot);
+      // Custom cutoffs start from the preset's.
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Custom'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Custom'));
+      await tester.pumpAndSettle();
+      expect((style().supportWeak, style().supportStrong), (70.0, 95.0));
+      await tester.tap(find.byTooltip('Lower').first);
+      await tester.pumpAndSettle();
+      expect(style().supportWeak, 65);
+      await tester.ensureVisible(find.byKey(const ValueKey('tree-legend')));
+      await tester.tap(find.byKey(const ValueKey('tree-legend')));
+      await tester.pumpAndSettle();
+      expect(style().showLegend, isTrue);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('tree-legend-symbols')),
+        findsOneWidget,
+      );
+      expect(find.text('≥95'), findsOneWidget);
+      expect(find.text('65–95'), findsOneWidget);
+      expect(find.byKey(const ValueKey('tree-legend-colors')), findsNothing);
+      final TreeViewController controller =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      await controller.setColorLayer(1);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('tree-legend-colors')), findsOneWidget);
+
+      // Whole-tree shapes keep the legend.
+      container.read(treeViewStyleProvider.notifier).update(
+            style().copyWith(shape: TreeViewShape.circular),
+          );
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('tree-legend-symbols')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      container.read(treeViewStyleProvider.notifier).update(
+            const TreeViewStyle(),
+          );
+    });
+
+    testWidgets('Legend shows the node bars of time trees', (tester) async {
+      await pumpExplorer(tester, source: _TimeTreeSource());
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      container.read(treeViewStyleProvider.notifier).update(
+            const TreeViewStyle(showLegend: true),
+          );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('tree-legend-bars')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tree-legend-symbols')), findsNothing);
       container.read(treeViewStyleProvider.notifier).update(
             const TreeViewStyle(),
           );

@@ -233,6 +233,12 @@ abstract final class SeguiTreeLayout {
 
   /// Width the selected branch adds to the styled branch width.
   static const double branchSelectedExtra = branchSelected - branch;
+
+  /// Width of node support symbols on the tree and in the legend.
+  static const double nodeSymbol = 8;
+
+  /// Widest the tree legend grows.
+  static const double legendMax = 280;
 }
 
 abstract final class SeguiChartLayout {

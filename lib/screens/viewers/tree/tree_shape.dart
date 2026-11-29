@@ -701,6 +701,19 @@ class TreeShapePainter extends CustomPainter {
         );
       }
     }
+    // Support symbols on internal nodes, over the branches.
+    for (final TreeShapePoint p in points) {
+      final TreeSupportClass? support = p.support;
+      if (support == null) continue;
+      paintNodeSymbol(
+        canvas,
+        fit.toScreen(p),
+        viewStyle.nodeShape,
+        isStrong: support == TreeSupportClass.strong,
+        color: paintFor(p.node).color,
+        background: style.scheme.surface,
+      );
+    }
     _paintNames(canvas, points);
     if (viewStyle.showScaleBar && !controller.cladogram) {
       _paintScaleBar(canvas, size);
