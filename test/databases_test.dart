@@ -112,6 +112,7 @@ void main() {
       SupportedTask.genomicMafConversion: null,
       SupportedTask.genomicMafSummary: null,
       SupportedTask.treeConversion: null,
+      SupportedTask.treeRenaming: null,
       SupportedTask.treeInference: null,
       SupportedTask.treeSummary: null,
     };
@@ -124,6 +125,7 @@ void main() {
             mafTypeGroup,
           SupportedTask.partitionConversion => partitionTypeGroup,
           SupportedTask.treeConversion ||
+          SupportedTask.treeRenaming ||
           SupportedTask.treeSummary =>
             treeTypeGroup,
           _ => sequenceTypeGroup,

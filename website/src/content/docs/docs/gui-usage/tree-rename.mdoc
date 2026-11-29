@@ -1,0 +1,52 @@
+---
+title: Tree Tip Renaming
+sidebar:
+  order: 17.5
+  badge:
+    text: Beta
+    variant: caution
+---
+
+Rename tip labels across tree files with a table of names, or by removing or replacing text and regular expression matches. Only tips change; branch lengths, support values, and annotations stay the same.
+
+## Steps
+
+1. Select `Trees` in the navigation rail. On phones, open `More`, then select `Trees`.
+2. Open `Rename tree tips` from the tool picker: the tool list on wide windows, or the tool name at the top of the page on phones.
+3. Add the tree files with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for tree files, plain or gzipped. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
+4. Select the input format. `Auto` detects the format of each file.
+5. Under `Rename by`, choose how to rename the tips. See [Renaming parameters](#renaming-parameters).
+6. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
+7. Select the output format and options. See [Output options](#output-options).
+8. Select the run button, labeled `Rename`, to start the task.
+
+## Renaming parameters
+
+| Rename by               | Description                                                     |
+| ----------------------- | --------------------------------------------------------------- |
+| Input file              | Rename with a `.csv` or `.tsv` table of original and new names  |
+| Remove text             | Remove matching text from every tip                             |
+| Remove regex            | Remove the first regular expression match, or all matches       |
+| Find and replace string | Replace matching text                                           |
+| Find and replace regex  | Replace the first regular expression match, or all matches. The replacement can use captures such as `$1` |
+
+The name table has a header row, the original names in the first column, and the new names in the second:
+
+| Original_names | New_names     |
+| -------------- | ------------- |
+| sample_1       | Rattus_rattus |
+| sample_2       | Mus_musculus  |
+
+Tips not in the table keep their names. If two tips in a tree end up with the same name, SEGUI still writes the tree.
+
+## Output options
+
+| Option               | Description                                                  |
+| -------------------- | ------------------------------------------------------------ |
+| Strip annotations    | Drop bracket annotations and comments, such as BEAST metadata |
+| Skip TRANSLATE block | Write NEXUS trees with taxon names instead of numbers         |
+| Compress with gzip   | Write gzipped output files                                    |
+
+Output files keep the input name with the extension of the output format. The app also writes a `report.json` that records the run.
+
+To rename tips only on screen, use find and replace in the tree viewer's Style panel. See the [CLI guide](/docs/cli-usage/tree-rename/) for more examples.

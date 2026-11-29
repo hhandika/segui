@@ -85,7 +85,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 345447283;
+  int get rustContentHash => 1365904700;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -539,6 +539,12 @@ abstract class RustLibApi extends BaseApi {
       {required TreeInferenceServices that, required RunMonitor monitor});
 
   Future<TreeInferenceServices> crateApiTreeTreeInferenceServicesNew();
+
+  Future<TreeRenamingServices> crateApiTreeTreeRenamingServicesNew(
+      {required TreeRenamingParams params});
+
+  Future<void> crateApiTreeTreeRenamingServicesRename(
+      {required TreeRenamingServices that, required RunMonitor monitor});
 
   Future<TreeSummaryServices> crateApiTreeTreeSummaryServicesDefault();
 
@@ -4505,12 +4511,66 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<TreeRenamingServices> crateApiTreeTreeRenamingServicesNew(
+      {required TreeRenamingParams params}) {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_tree_renaming_params(params, serializer);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 146, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_tree_renaming_services,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiTreeTreeRenamingServicesNewConstMeta,
+      argValues: [params],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiTreeTreeRenamingServicesNewConstMeta =>
+      const TaskConstMeta(
+        debugName: "tree_renaming_services_new",
+        argNames: ["params"],
+      );
+
+  @override
+  Future<void> crateApiTreeTreeRenamingServicesRename(
+      {required TreeRenamingServices that, required RunMonitor monitor}) {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_tree_renaming_services(that, serializer);
+        sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+            monitor, serializer);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 147, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_unit,
+        decodeErrorData: sse_decode_AnyhowException,
+      ),
+      constMeta: kCrateApiTreeTreeRenamingServicesRenameConstMeta,
+      argValues: [that, monitor],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiTreeTreeRenamingServicesRenameConstMeta =>
+      const TaskConstMeta(
+        debugName: "tree_renaming_services_rename",
+        argNames: ["that", "monitor"],
+      );
+
+  @override
   Future<TreeSummaryServices> crateApiTreeTreeSummaryServicesDefault() {
     return handler.executeNormal(NormalTask(
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 146, port: port_);
+            funcId: 148, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_tree_summary_services,
@@ -4534,7 +4594,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 147, port: port_);
+            funcId: 149, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_tree_summary_services,
@@ -4562,7 +4622,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
             monitor, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 148, port: port_);
+            funcId: 150, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -4586,7 +4646,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 149, port: port_);
+            funcId: 151, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unalignment_services,
@@ -4612,7 +4672,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_box_autoadd_unalignment_services(that, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 150, port: port_);
+            funcId: 152, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -5317,6 +5377,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeNodeInfo dco_decode_box_autoadd_tree_node_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_tree_node_info(raw);
+  }
+
+  @protected
+  TreeRenamingParams dco_decode_box_autoadd_tree_renaming_params(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_tree_renaming_params(raw);
+  }
+
+  @protected
+  TreeRenamingServices dco_decode_box_autoadd_tree_renaming_services(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_tree_renaming_services(raw);
   }
 
   @protected
@@ -7431,6 +7504,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeRenamingParams dco_decode_tree_renaming_params(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return TreeRenamingParams_RenameId(
+          dco_decode_String(raw[1]),
+        );
+      case 1:
+        return TreeRenamingParams_RemoveStr(
+          dco_decode_String(raw[1]),
+        );
+      case 2:
+        return TreeRenamingParams_RemoveRegex(
+          dco_decode_String(raw[1]),
+          dco_decode_bool(raw[2]),
+        );
+      case 3:
+        return TreeRenamingParams_ReplaceStr(
+          dco_decode_String(raw[1]),
+          dco_decode_String(raw[2]),
+        );
+      case 4:
+        return TreeRenamingParams_ReplaceRegex(
+          dco_decode_String(raw[1]),
+          dco_decode_String(raw[2]),
+          dco_decode_bool(raw[3]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  TreeRenamingServices dco_decode_tree_renaming_services(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return TreeRenamingServices(
+      inputFiles: dco_decode_list_String(arr[0]),
+      inputFmt: dco_decode_String(arr[1]),
+      outputDir: dco_decode_String(arr[2]),
+      outputFmt: dco_decode_String(arr[3]),
+      params: dco_decode_tree_renaming_params(arr[4]),
+      noTranslate: dco_decode_bool(arr[5]),
+      stripAnnotations: dco_decode_bool(arr[6]),
+      gzip: dco_decode_bool(arr[7]),
+    );
+  }
+
+  @protected
   TreeRowItem dco_decode_tree_row_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -8416,6 +8540,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_tree_node_info(deserializer));
+  }
+
+  @protected
+  TreeRenamingParams sse_decode_box_autoadd_tree_renaming_params(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_tree_renaming_params(deserializer));
+  }
+
+  @protected
+  TreeRenamingServices sse_decode_box_autoadd_tree_renaming_services(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_tree_renaming_services(deserializer));
   }
 
   @protected
@@ -11124,6 +11262,61 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeRenamingParams sse_decode_tree_renaming_params(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_String(deserializer);
+        return TreeRenamingParams_RenameId(var_field0);
+      case 1:
+        var var_field0 = sse_decode_String(deserializer);
+        return TreeRenamingParams_RemoveStr(var_field0);
+      case 2:
+        var var_field0 = sse_decode_String(deserializer);
+        var var_field1 = sse_decode_bool(deserializer);
+        return TreeRenamingParams_RemoveRegex(var_field0, var_field1);
+      case 3:
+        var var_field0 = sse_decode_String(deserializer);
+        var var_field1 = sse_decode_String(deserializer);
+        return TreeRenamingParams_ReplaceStr(var_field0, var_field1);
+      case 4:
+        var var_field0 = sse_decode_String(deserializer);
+        var var_field1 = sse_decode_String(deserializer);
+        var var_field2 = sse_decode_bool(deserializer);
+        return TreeRenamingParams_ReplaceRegex(
+            var_field0, var_field1, var_field2);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  TreeRenamingServices sse_decode_tree_renaming_services(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_inputFiles = sse_decode_list_String(deserializer);
+    var var_inputFmt = sse_decode_String(deserializer);
+    var var_outputDir = sse_decode_String(deserializer);
+    var var_outputFmt = sse_decode_String(deserializer);
+    var var_params = sse_decode_tree_renaming_params(deserializer);
+    var var_noTranslate = sse_decode_bool(deserializer);
+    var var_stripAnnotations = sse_decode_bool(deserializer);
+    var var_gzip = sse_decode_bool(deserializer);
+    return TreeRenamingServices(
+        inputFiles: var_inputFiles,
+        inputFmt: var_inputFmt,
+        outputDir: var_outputDir,
+        outputFmt: var_outputFmt,
+        params: var_params,
+        noTranslate: var_noTranslate,
+        stripAnnotations: var_stripAnnotations,
+        gzip: var_gzip);
+  }
+
+  @protected
   TreeRowItem sse_decode_tree_row_item(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_row = sse_decode_u_32(deserializer);
@@ -12084,6 +12277,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       TreeNodeInfo self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_tree_node_info(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_tree_renaming_params(
+      TreeRenamingParams self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tree_renaming_params(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_tree_renaming_services(
+      TreeRenamingServices self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tree_renaming_services(self, serializer);
   }
 
   @protected
@@ -14044,6 +14251,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.lo, serializer);
     sse_encode_f_64(self.hi, serializer);
     sse_encode_String(self.note, serializer);
+  }
+
+  @protected
+  void sse_encode_tree_renaming_params(
+      TreeRenamingParams self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case TreeRenamingParams_RenameId(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_String(field0, serializer);
+      case TreeRenamingParams_RemoveStr(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(field0, serializer);
+      case TreeRenamingParams_RemoveRegex(
+          field0: final field0,
+          field1: final field1
+        ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(field0, serializer);
+        sse_encode_bool(field1, serializer);
+      case TreeRenamingParams_ReplaceStr(
+          field0: final field0,
+          field1: final field1
+        ):
+        sse_encode_i_32(3, serializer);
+        sse_encode_String(field0, serializer);
+        sse_encode_String(field1, serializer);
+      case TreeRenamingParams_ReplaceRegex(
+          field0: final field0,
+          field1: final field1,
+          field2: final field2
+        ):
+        sse_encode_i_32(4, serializer);
+        sse_encode_String(field0, serializer);
+        sse_encode_String(field1, serializer);
+        sse_encode_bool(field2, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_tree_renaming_services(
+      TreeRenamingServices self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_String(self.inputFiles, serializer);
+    sse_encode_String(self.inputFmt, serializer);
+    sse_encode_String(self.outputDir, serializer);
+    sse_encode_String(self.outputFmt, serializer);
+    sse_encode_tree_renaming_params(self.params, serializer);
+    sse_encode_bool(self.noTranslate, serializer);
+    sse_encode_bool(self.stripAnnotations, serializer);
+    sse_encode_bool(self.gzip, serializer);
   }
 
   @protected

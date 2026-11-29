@@ -105,10 +105,11 @@ const Map<SequenceOperationType, String> sequenceOperationMap = {
   SequenceOperationType.transposition: 'Transpose sequences',
 };
 
-enum TreeOperationType { conversion, inference, summary }
+enum TreeOperationType { conversion, renaming, inference, summary }
 
 const Map<TreeOperationType, String> treeOperationMap = {
   TreeOperationType.conversion: 'Convert tree formats',
+  TreeOperationType.renaming: 'Rename tree tips',
   TreeOperationType.inference: 'Infer trees',
   TreeOperationType.summary: 'Summarize trees',
 };

@@ -33,6 +33,7 @@ const Map<SupportedTask, String> defaultOutputDir = {
   SupportedTask.sequenceFiltering: 'segui-sequence-filtering',
   SupportedTask.sequenceTransposition: 'segui-sequence-transposition',
   SupportedTask.treeConversion: 'segui-tree-conversion',
+  SupportedTask.treeRenaming: 'segui-tree-renaming',
   SupportedTask.treeInference: 'segui-tree-inference',
   SupportedTask.treeSummary: 'segui-tree-summary',
 };

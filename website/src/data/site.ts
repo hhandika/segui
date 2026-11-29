@@ -23,6 +23,7 @@ import mafConvert from "../assets/icons/maf_convert_outlined.svg";
 import mafSummary from "../assets/icons/maf_summary_outlined.svg";
 import treeConvert from "../assets/icons/tree_convert_outlined.svg";
 import treeInfer from "../assets/icons/tree_infer_outlined.svg";
+import treeRename from "../assets/icons/tree_rename_outlined.svg";
 import genomics from "../assets/icons/genomics_outlined.svg";
 import alignments from "../assets/icons/alignments_outlined.svg";
 import sequences from "../assets/icons/sequences_outlined.svg";
@@ -247,6 +248,13 @@ export const tools: {
       description: "Move trees between Newick, NEXUS, PhyloXML, and NeXML.",
       icon: treeConvert,
       docs: "/docs/gui-usage/tree-convert/",
+    },
+    {
+      category: "tree",
+      title: "Rename tree tips",
+      description: "Rename tips from a mapping file or a text pattern.",
+      icon: treeRename,
+      docs: "/docs/gui-usage/tree-rename/",
     },
     {
       category: "tree",

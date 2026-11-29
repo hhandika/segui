@@ -180,6 +180,8 @@ HomeTool? toolForTaskKind(String taskKind) {
       return transpositionTool;
     case 'tree.convert':
       return treeConversionTool;
+    case 'tree.rename':
+      return treeRenamingTool;
     case 'tree.infer':
       return treeInferenceTool;
     case 'tree.summary':

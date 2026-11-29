@@ -452,6 +452,22 @@ const HomeTool treeConversionTool = HomeTool(
   isBeta: true,
 );
 
+const HomeTool treeRenamingTool = HomeTool(
+  category: ToolCategory.tree,
+  operation: TreeOperationType.renaming,
+  guide: 'tree-rename',
+  title: 'Rename tree tips',
+  description: 'Rename tips from a mapping file or a text pattern.',
+  about: 'Rename tip labels across tree files. Supports file, text, and '
+      'regular expression input, and keeps support values and annotations.',
+  icon: SeguiIcons.treeRenameOutlined,
+  filledIcon: SeguiIcons.treeRenameFilled,
+  svgAsset: 'assets/icons/tree_rename_outlined.svg',
+  scene: 'tree_renaming',
+  diagrams: ['tree-renaming'],
+  isBeta: true,
+);
+
 const HomeTool treeInferenceTool = HomeTool(
   category: ToolCategory.tree,
   operation: TreeOperationType.inference,
@@ -510,6 +526,7 @@ const List<HomeTool> homeTools = [
   translationTool,
   transpositionTool,
   treeConversionTool,
+  treeRenamingTool,
   treeInferenceTool,
   treeSummaryTool,
 ];

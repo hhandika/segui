@@ -34,6 +34,7 @@ enum SupportedTask {
   sequenceFiltering,
   sequenceTransposition,
   treeConversion,
+  treeRenaming,
   treeInference,
   treeSummary,
 }

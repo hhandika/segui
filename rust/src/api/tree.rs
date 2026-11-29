@@ -6,6 +6,7 @@ use segul_core::core::tree::estimate::{
     BranchSwap, GapMode, ParsimonyBranchLengths, ParsimonyOptions, ParsimonySearch, RootingMethod,
     TreeEstimateOptions, TreeEstimation, TreeMethod,
 };
+use segul_core::core::tree::rename::{TipRename, TreeRenameParameters, TreeRenaming};
 use segul_core::core::tree::summary::{
     BranchLengthStrategy, BurninSpec, MccScoring, RootedMode, SummaryMethod, SupportFormat,
     SupportPlacement, TreeSummarization, TreeSummaryOptions,
@@ -13,6 +14,7 @@ use segul_core::core::tree::summary::{
 use segul_core::helper::logger::AlignSeqLogger;
 use segul_core::helper::types::{DataType, InputFmt};
 use segul_core::helper::utils;
+use segul_core::parser::delimited;
 use segul_core::parser::tree::{ParseOptions, TreeFmt, TreeOutputFmt};
 use segul_core::stats::distance::DistanceModel;
 use segul_core::writer::tree::TreeWriteOptions;
@@ -95,6 +97,122 @@ impl TreeConversionServices {
             .convert_with_report(&input_files, output_path)?;
         utils::print_execution_time(time.elapsed());
         Ok(())
+    }
+}
+
+/// How to rename tips. Mirrors `SequenceRenamingParams`.
+pub enum TreeRenamingParams {
+    // Path to a CSV or TSV file of old and new names.
+    RenameId(String),
+    RemoveStr(String),
+    // Pattern, and whether to remove all matches.
+    RemoveRegex(String, bool),
+    ReplaceStr(String, String),
+    // Pattern, replacement, and whether to replace all matches.
+    ReplaceRegex(String, String, bool),
+}
+
+pub struct TreeRenamingServices {
+    pub input_files: Vec<String>,
+    // auto, newick, enewick, nexus, phyloxml, or nexml
+    pub input_fmt: String,
+    pub output_dir: String,
+    // newick, enewick, nexus, phyloxml, or nexml
+    pub output_fmt: String,
+    pub params: TreeRenamingParams,
+    // Write NEXUS trees without a TRANSLATE block.
+    pub no_translate: bool,
+    // Drop bracket annotations and comments.
+    pub strip_annotations: bool,
+    pub gzip: bool,
+}
+
+impl TreeRenamingServices {
+    pub fn new(params: TreeRenamingParams) -> TreeRenamingServices {
+        TreeRenamingServices {
+            input_files: Vec::new(),
+            input_fmt: String::from("auto"),
+            output_dir: String::new(),
+            output_fmt: String::from("newick"),
+            params,
+            no_translate: false,
+            strip_annotations: false,
+            gzip: false,
+        }
+    }
+
+    /// Rename tree tips. `monitor` reports progress and can cancel the run.
+    pub fn rename(&self, monitor: &RunMonitor) -> anyhow::Result<()> {
+        let time = Instant::now();
+        let input_files: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
+        if input_files.is_empty() {
+            anyhow::bail!("No input files");
+        }
+        let input_fmt = self
+            .input_fmt
+            .parse::<TreeFmt>()
+            .map_err(anyhow::Error::msg)?;
+        let output_fmt = self
+            .output_fmt
+            .parse::<TreeOutputFmt>()
+            .map_err(anyhow::Error::msg)?;
+        let (opts, auxiliary) = self.rename_parameters()?;
+        log::info!(
+            "{:18}: {}",
+            "File counts",
+            utils::fmt_num(&input_files.len())
+        );
+        log::info!("{:18}: {}", "Input format", input_fmt);
+        log::info!("{:18}: {}\n", "Task", "Tree tip renaming");
+        let parse_opts = ParseOptions {
+            parse_annotations: !self.strip_annotations,
+            ..Default::default()
+        };
+        let write_opts = TreeWriteOptions {
+            use_translate: !self.no_translate,
+            write_annotations: !self.strip_annotations,
+            gzip: self.gzip,
+            ..Default::default()
+        };
+        let output_path = Path::new(&self.output_dir);
+        std::fs::create_dir_all(output_path)?;
+        TreeRenaming::new(&input_fmt, &output_fmt, output_path, &opts)
+            .with_parse_options(parse_opts)
+            .with_write_options(write_opts)
+            .with_progress(monitor)
+            .with_report_context(current_report_context())
+            .rename_with_report(&input_files, false, &auxiliary)?;
+        utils::print_execution_time(time.elapsed());
+        Ok(())
+    }
+
+    fn rename_parameters(&self) -> anyhow::Result<(TreeRenameParameters, Vec<(String, PathBuf)>)> {
+        let rule = |rule| Ok((TreeRenameParameters::Rule(rule), Vec::new()));
+        match &self.params {
+            TreeRenamingParams::RenameId(path) => {
+                let path = PathBuf::from(path);
+                // The parser panics on other files, so check first.
+                let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+                if !matches!(ext, "csv" | "tsv") {
+                    anyhow::bail!("Name file must be a .csv or .tsv file");
+                }
+                let names = delimited::parse_delimited_text(&path);
+                Ok((
+                    TreeRenameParameters::Map(names),
+                    vec![(String::from("rename_map"), path)],
+                ))
+            }
+            TreeRenamingParams::RemoveStr(text) => rule(TipRename::Remove(text.clone())),
+            TreeRenamingParams::RemoveRegex(re, all) => {
+                rule(TipRename::RemoveRegex(re.clone(), *all))
+            }
+            TreeRenamingParams::ReplaceStr(from, to) => {
+                rule(TipRename::Replace(from.clone(), to.clone()))
+            }
+            TreeRenamingParams::ReplaceRegex(from, to, all) => {
+                rule(TipRename::ReplaceRegex(from.clone(), to.clone(), *all))
+            }
+        }
     }
 }
 
@@ -450,6 +568,40 @@ mod test {
         assert!(services.convert(&RunMonitor::new()).is_err());
         let _ = fs::remove_dir_all(&output);
     }
+    fn renaming(input: &str, output: &Path, params: TreeRenamingParams) -> TreeRenamingServices {
+        let mut services = TreeRenamingServices::new(params);
+        services.input_files = vec![fixture(input)];
+        services.output_dir = output.to_string_lossy().into_owned();
+        services
+    }
+
+    #[test]
+    fn test_rename_tree_tips() {
+        let output = output_dir("tree-rename");
+        let params = TreeRenamingParams::ReplaceRegex("_".into(), " ".into(), true);
+        let mut services = renaming("simple_trees.nex", &output, params);
+        services.output_fmt = String::from("nexus");
+        services.rename(&RunMonitor::new()).unwrap();
+        let tree = fs::read_to_string(output.join("simple_trees.nex")).unwrap();
+        assert!(tree.contains("'Pan troglodytes'"));
+        assert!(output.join("report.json").is_file());
+        fs::remove_dir_all(&output).unwrap();
+    }
+
+    #[test]
+    fn test_rename_tree_errors_instead_of_panicking() {
+        let output = output_dir("tree-rename-error");
+        let params = TreeRenamingParams::RemoveRegex("(".into(), false);
+        assert!(renaming("simple.nwk", &output, params)
+            .rename(&RunMonitor::new())
+            .is_err());
+        let params = TreeRenamingParams::RenameId(fixture("simple.nwk"));
+        assert!(renaming("simple.nwk", &output, params)
+            .rename(&RunMonitor::new())
+            .is_err());
+        let _ = fs::remove_dir_all(&output);
+    }
+
     fn inference(input: &str, output: &Path, datatype: &str) -> TreeInferenceServices {
         let mut services = TreeInferenceServices::new();
         services.input_files = vec![fixture(input)];

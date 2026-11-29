@@ -268,6 +268,14 @@ Converts phylogenetic trees between Newick, extended Newick, NEXUS, PhyloXML, an
 
 {% treeconversion /%}
 
+### Tree Tip Renaming
+
+Renames tip labels across tree files with a table of original and new names, or by removing or replacing text and regular expression matches, the same options as sequence ID renaming. Only tips change; branch lengths, support values, and annotations stay the same.
+
+{% guides feature="tree-rename" /%}
+
+{% treerenaming /%}
+
 ### Tree Inference
 
 Infers one phylogenetic tree per DNA or amino acid alignment with Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony. Bootstrap replicates add support values, and trees can be rooted at the midpoint or on an outgroup. A summary table lists the taxa, sites, and parsimony score or tree length of each tree.

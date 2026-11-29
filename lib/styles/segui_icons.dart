@@ -111,14 +111,18 @@ class SeguiIcons {
       IconData(0xe032, fontFamily: _fontFamily);
   static const IconData treeInferOutlined =
       IconData(0xe033, fontFamily: _fontFamily);
-  static const IconData treesFilled = IconData(0xe034, fontFamily: _fontFamily);
-  static const IconData treesOutlined =
+  static const IconData treeRenameFilled =
+      IconData(0xe034, fontFamily: _fontFamily);
+  static const IconData treeRenameOutlined =
       IconData(0xe035, fontFamily: _fontFamily);
-  static const IconData trimFilled = IconData(0xe036, fontFamily: _fontFamily);
-  static const IconData trimOutlined =
+  static const IconData treesFilled = IconData(0xe036, fontFamily: _fontFamily);
+  static const IconData treesOutlined =
       IconData(0xe037, fontFamily: _fontFamily);
-  static const IconData unalignFilled =
-      IconData(0xe038, fontFamily: _fontFamily);
-  static const IconData unalignOutlined =
+  static const IconData trimFilled = IconData(0xe038, fontFamily: _fontFamily);
+  static const IconData trimOutlined =
       IconData(0xe039, fontFamily: _fontFamily);
+  static const IconData unalignFilled =
+      IconData(0xe03a, fontFamily: _fontFamily);
+  static const IconData unalignOutlined =
+      IconData(0xe03b, fontFamily: _fontFamily);
 }

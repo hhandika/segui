@@ -1,0 +1,54 @@
+---
+import Arrow from "./Arrow.astro";
+import Figure from "./Figure.astro";
+import ListCard from "./ListCard.astro";
+
+const names = [
+  ["sample_1", "Genus_species1_V01"],
+  ["sample_2", "Genus_species2_V02"],
+  ["sample_3", "Genus_species3_V03"],
+];
+const tipY = [40, 70, 100];
+// The rooted tree ((1,2),3), drawn from `x`.
+const tree = (x: number) =>
+  `M${x + 33},40 H${x + 58} M${x + 33},40 V70 M${x + 33},70 H${x + 58} ` +
+  `M${x + 10},55 H${x + 33} M${x + 10},55 V100 M${x + 10},100 H${x + 58} M${x},77.5 H${x + 10}`;
+---
+
+<Figure
+  id="tree-renaming"
+  viewBox="0 0 720 140"
+  title="Tree tip renaming"
+  desc={`A tree with tips ${names.map(([old]) => old).join(", ")} and a two-column table of original and new names give the same tree with tips ${names
+    .map(([, renamed]) => renamed)
+    .join(", ")}.`}
+  caption="Renames tips with a CSV or TSV table, or by removing or replacing text and regex matches. Branch lengths, support values, and annotations stay the same."
+>
+  <text x="2" y="22" class="fx-title fx-small">species.nwk</text>
+  <path d={tree(2)} class="fx-line" />
+  {
+    names.map(([old], i) => (
+      <text x="66" y={tipY[i] + 4} class="fx-mono fx-small">
+        {old}
+      </text>
+    ))
+  }
+  <text x="138" y="76" class="fx-title" style="font-size: 20px">+</text>
+  <ListCard
+    x={162}
+    y={4}
+    w={250}
+    title="names.csv"
+    lines={names.map(([old, renamed]) => `${old},${renamed}`)}
+  />
+  <Arrow x1={424} y1={70} x2={478} y2={70} label="rename" />
+  <text x="490" y="22" class="fx-title fx-small">species.nwk</text>
+  <path d={tree(490)} class="fx-line-accent" />
+  {
+    names.map(([, renamed], i) => (
+      <text x="554" y={tipY[i] + 4} class="fx-mono fx-small fx-accent-text">
+        {renamed}
+      </text>
+    ))
+  }
+</Figure>

@@ -555,6 +555,14 @@ def tree_convert():
 
 
 
+def tree_rename():
+    """A tree with a pencil relabeling its tips."""
+    return cladogram(PX - 6, GROUND - 46) + (
+        f'<path d="M{PX + 44},{GROUND - 10} L{PX + 68},{GROUND - 52} L{PX + 74},{GROUND - 48} '
+        f'L{PX + 50},{GROUND - 6} Z" fill="{ACCENT}" stroke-width="2.5"/>'
+    )
+
+
 def tree_infer():
     alignment = "".join(block(PX - 10, GROUND - 44 + i * 11, w=32, h=7) for i in range(4))
     return alignment + arrow(PX + 28, GROUND - 26, PX + 44, GROUND - 26) + cladogram(
@@ -595,6 +603,7 @@ SCENES = {
     "translation": ("sequence", "post", translate),
     "transposition": ("sequence", "stand", transpose),
     "tree_conversion": ("tree", "post", tree_convert),
+    "tree_renaming": ("tree", "stand", tree_rename),
     "tree_inference": ("tree", "stand", tree_infer),
     "tree_summary": ("tree", "post", tree_summarize),
 }

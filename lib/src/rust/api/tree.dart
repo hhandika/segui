@@ -5,9 +5,11 @@
 
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'progress.dart';
+part 'tree.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `options`, `options`, `parse`, `rooting_method`
+// These functions are ignored because they are not marked as `pub`: `options`, `options`, `parse`, `rename_parameters`, `rooting_method`
 
 class TreeConversionServices {
   final List<String> inputFiles;
@@ -166,6 +168,87 @@ class TreeInferenceServices {
           outputFmt == other.outputFmt &&
           singleFile == other.singleFile &&
           noTranslate == other.noTranslate &&
+          gzip == other.gzip;
+}
+
+@freezed
+sealed class TreeRenamingParams with _$TreeRenamingParams {
+  const TreeRenamingParams._();
+
+  const factory TreeRenamingParams.renameId(
+    String field0,
+  ) = TreeRenamingParams_RenameId;
+  const factory TreeRenamingParams.removeStr(
+    String field0,
+  ) = TreeRenamingParams_RemoveStr;
+  const factory TreeRenamingParams.removeRegex(
+    String field0,
+    bool field1,
+  ) = TreeRenamingParams_RemoveRegex;
+  const factory TreeRenamingParams.replaceStr(
+    String field0,
+    String field1,
+  ) = TreeRenamingParams_ReplaceStr;
+  const factory TreeRenamingParams.replaceRegex(
+    String field0,
+    String field1,
+    bool field2,
+  ) = TreeRenamingParams_ReplaceRegex;
+}
+
+class TreeRenamingServices {
+  final List<String> inputFiles;
+  final String inputFmt;
+  final String outputDir;
+  final String outputFmt;
+  final TreeRenamingParams params;
+  final bool noTranslate;
+  final bool stripAnnotations;
+  final bool gzip;
+
+  const TreeRenamingServices({
+    required this.inputFiles,
+    required this.inputFmt,
+    required this.outputDir,
+    required this.outputFmt,
+    required this.params,
+    required this.noTranslate,
+    required this.stripAnnotations,
+    required this.gzip,
+  });
+
+  // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
+  static Future<TreeRenamingServices> newInstance(
+          {required TreeRenamingParams params}) =>
+      RustLib.instance.api.crateApiTreeTreeRenamingServicesNew(params: params);
+
+  /// Rename tree tips. `monitor` reports progress and can cancel the run.
+  Future<void> rename({required RunMonitor monitor}) => RustLib.instance.api
+      .crateApiTreeTreeRenamingServicesRename(that: this, monitor: monitor);
+
+  @override
+  int get hashCode =>
+      inputFiles.hashCode ^
+      inputFmt.hashCode ^
+      outputDir.hashCode ^
+      outputFmt.hashCode ^
+      params.hashCode ^
+      noTranslate.hashCode ^
+      stripAnnotations.hashCode ^
+      gzip.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeRenamingServices &&
+          runtimeType == other.runtimeType &&
+          inputFiles == other.inputFiles &&
+          inputFmt == other.inputFmt &&
+          outputDir == other.outputDir &&
+          outputFmt == other.outputFmt &&
+          params == other.params &&
+          noTranslate == other.noTranslate &&
+          stripAnnotations == other.stripAnnotations &&
           gzip == other.gzip;
 }
 

@@ -235,6 +235,23 @@ enum RenamingOptions {
   replaceRegex,
 }
 
+/// The one name file in [inputFiles], or [fallback] when there is none.
+/// Throws if there is no name file or more than one.
+String nameFilePath(List<SegulInputFile> inputFiles, {String? fallback}) {
+  final List<SegulInputFile> files =
+      inputFiles.where((e) => e.type == SegulType.plainText).toList();
+  if (files.isEmpty && fallback != null) {
+    return fallback;
+  }
+  if (files.isEmpty) {
+    throw 'No name file selected.';
+  }
+  if (files.length > 1) {
+    throw 'Select only one name file.';
+  }
+  return files.first.file.path;
+}
+
 const Map<RenamingOptions, String> renamingOptionsMap = {
   RenamingOptions.renameFile: 'Input file',
   RenamingOptions.removeString: 'Remove text',
@@ -277,14 +294,15 @@ class SequenceRenamingRunner {
       datatype: datatype,
       outputDir: outputDir.path,
       outputFmt: outputFmt,
-      params: _matchParameters(),
+      params: renameParams,
     ).renameSequence();
   }
 
-  SequenceRenamingParams _matchParameters() {
+  /// Renaming parameters for SEGUL. The name file comes from [inputFiles].
+  SequenceRenamingParams get renameParams {
     switch (params) {
       case RenamingOptions.renameFile:
-        return SequenceRenamingParams.renameId(value!);
+        return SequenceRenamingParams.renameId(nameFilePath(inputFiles));
       case RenamingOptions.removeString:
         return SequenceRenamingParams.removeStr(value!);
       case RenamingOptions.removeRegex:

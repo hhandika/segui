@@ -8,6 +8,7 @@
 - Contig summary report with charts and tables.
 - Read summary reports compare all samples in one run.
 - New Trees group with tree format conversion between Newick, extended Newick, NEXUS, PhyloXML, and NeXML. It sits after Sequences in the navigation rail and drawer, and opens from More on phones.
+- Tip renaming in the Trees group renames tree tips with a CSV or TSV table of names, or by removing or replacing text and regex matches, like sequence ID renaming. Support values and annotations are kept, and runs can be replayed from their report.
 - Tree inference in the Trees group builds one tree per DNA or amino acid alignment with Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony, with optional bootstrap support, midpoint or outgroup rooting, and progress with cancel.
 - Tree summary in the Trees group builds one tree from bootstrap, posterior, or gene trees: the maximum clade credibility or MAP tree, a majority-rule, extended majority-rule, or strict consensus, or a target tree you choose labeled with support. It drops burn-in trees, summarizes branch lengths, node heights, and annotations, and writes tables of clades and topologies.
 
@@ -32,6 +33,7 @@
 
 ### Bug Fixes
 
+- Rename sequence IDs with an input file uses the selected CSV or TSV file instead of failing.
 - Fix the run button staying disabled after filling required fields.
 - Fix overflow in settings and navigation on narrow screens.
 

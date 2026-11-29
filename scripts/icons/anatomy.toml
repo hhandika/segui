@@ -155,6 +155,11 @@ legs = 0
 antennae = 0
 wings = 0
 
+[tree_rename]
+legs = 0
+antennae = 0
+wings = 0
+
 [trees]
 legs = 0
 antennae = 0

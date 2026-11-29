@@ -190,6 +190,10 @@ export default defineMarkdocConfig({
       render: component("./src/components/features/TreeConversion.astro"),
       selfClosing: true,
     },
+    treerenaming: {
+      render: component("./src/components/features/TreeRenaming.astro"),
+      selfClosing: true,
+    },
     treeinference: {
       render: component("./src/components/features/TreeInference.astro"),
       selfClosing: true,

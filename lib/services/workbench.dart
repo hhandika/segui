@@ -128,7 +128,9 @@ ToolDataFlow dataFlowFor(HomeTool tool) {
   }
   if (operation is TreeOperationType) {
     return switch (operation) {
-      TreeOperationType.conversion => const ToolDataFlow(
+      TreeOperationType.conversion ||
+      TreeOperationType.renaming =>
+        const ToolDataFlow(
           accepts: {ToolData.tree},
           produces: ToolData.tree,
           inputGroup: treeTypeGroup,

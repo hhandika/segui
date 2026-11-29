@@ -8,7 +8,11 @@ import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/replay.dart';
+import 'package:segui/screens/tree/rename.dart';
+import 'package:segui/services/tasks/sequences.dart';
 import 'package:segui/services/tasks/tree.dart';
+import 'package:segui/src/rust/api/sequence.dart';
+import 'package:segui/src/rust/api/tree.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/viewers/inspector.dart';
 import 'package:segui/services/workbench.dart';
@@ -77,6 +81,87 @@ void main() {
     expect(flow.produces, ToolData.tree);
     expect(flow.inputGroup, treeTypeGroup);
     expect(homeToolFor(TreeOperationType.conversion), treeConversionTool);
+  });
+
+  test('Tree renaming passes trees to the next step', () {
+    final ToolDataFlow flow = dataFlowFor(treeRenamingTool);
+    expect(flow.accepts, {ToolData.tree});
+    expect(flow.produces, ToolData.tree);
+    expect(flow.inputGroup, treeTypeGroup);
+    expect(homeToolFor(TreeOperationType.renaming), treeRenamingTool);
+    expect(toolForTaskKind('tree.rename'), treeRenamingTool);
+    expect(defaultOutputDir[SupportedTask.treeRenaming], 'segui-tree-renaming');
+    expect(treeRenameModes.values.toSet(), RenamingOptions.values.toSet());
+  });
+
+  test('Tree renaming maps options to SEGUL parameters', () {
+    TreeRenamingRunner runner(RenamingOptions option,
+            {List<SegulInputFile> inputFiles = const [], String? nameFile}) =>
+        TreeRenamingRunner(
+          inputFiles: inputFiles,
+          outputDir: dir,
+          inputFormat: 'auto',
+          outputFormat: 'newick',
+          option: option,
+          value: 'Taxon_',
+          replaceWith: 'T',
+          isMatchAll: true,
+          nameFile: nameFile,
+        );
+    expect(runner(RenamingOptions.removeString).params,
+        const TreeRenamingParams.removeStr('Taxon_'));
+    expect(runner(RenamingOptions.removeRegex).params,
+        const TreeRenamingParams.removeRegex('Taxon_', true));
+    expect(runner(RenamingOptions.replaceString).params,
+        const TreeRenamingParams.replaceStr('Taxon_', 'T'));
+    expect(runner(RenamingOptions.replaceRegex).params,
+        const TreeRenamingParams.replaceRegex('Taxon_', 'T', true));
+
+    final SegulInputFile names = SegulInputFile(
+      file: File(p.join(dir.path, 'names.csv')),
+      type: SegulType.plainText,
+    );
+    expect(
+      runner(RenamingOptions.renameFile, inputFiles: [input('a.nwk'), names])
+          .params,
+      TreeRenamingParams.renameId(names.file.path),
+    );
+    expect(
+      runner(RenamingOptions.renameFile, nameFile: 'old.csv').params,
+      const TreeRenamingParams.renameId('old.csv'),
+    );
+    expect(() => runner(RenamingOptions.renameFile).params,
+        throwsA('No name file selected.'));
+    expect(
+      () =>
+          runner(RenamingOptions.renameFile, inputFiles: [names, names]).params,
+      throwsA('Select only one name file.'),
+    );
+  });
+
+  test('Sequence renaming sends the picked name file', () {
+    final SegulInputFile names = SegulInputFile(
+      file: File(p.join(dir.path, 'names.csv')),
+      type: SegulType.plainText,
+    );
+    SequenceRenamingRunner runner(List<SegulInputFile> inputFiles) =>
+        SequenceRenamingRunner(
+          inputFiles: inputFiles,
+          inputFmt: 'Auto',
+          datatype: 'DNA',
+          outputDir: dir,
+          outputFmt: 'NEXUS',
+          params: RenamingOptions.renameFile,
+          value: '',
+          replaceWithValue: '',
+          isRegexMatchAll: false,
+        );
+    expect(
+      runner([input('a.nex'), names]).renameParams,
+      SequenceRenamingParams.renameId(names.file.path),
+    );
+    expect(() => runner([input('a.nex')]).renameParams,
+        throwsA('No name file selected.'));
   });
 
   test('Tree inference turns alignments into trees', () {

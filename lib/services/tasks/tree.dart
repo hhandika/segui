@@ -7,6 +7,7 @@ import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/input_cache.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/io/mobile_io.dart';
+import 'package:segui/services/tasks/sequences.dart';
 import 'package:segui/src/rust/api/progress.dart';
 import 'package:segui/src/rust/api/tree.dart';
 
@@ -64,6 +65,81 @@ class TreeConversionRunner {
       stripAnnotations: isAnnotationStripped,
       gzip: isGzipped,
     ).convert(monitor: monitor ?? RunMonitor());
+  }
+}
+
+class TreeRenamingRunner {
+  const TreeRenamingRunner({
+    required this.inputFiles,
+    required this.outputDir,
+    required this.inputFormat,
+    required this.outputFormat,
+    required this.option,
+    this.value = '',
+    this.replaceWith = '',
+    this.isMatchAll = false,
+    this.nameFile,
+    this.isTranslateSkipped = false,
+    this.isAnnotationStripped = false,
+    this.isGzipped = false,
+    this.monitor,
+  });
+
+  /// Tree files, plus the name file for [RenamingOptions.renameFile].
+  final List<SegulInputFile> inputFiles;
+  final Directory outputDir;
+
+  /// A key of [treeInputFormat].
+  final String inputFormat;
+
+  /// A key of [treeOutputFormat].
+  final String outputFormat;
+  final RenamingOptions option;
+
+  /// Text or regex to find.
+  final String value;
+  final String replaceWith;
+
+  /// Remove or replace every regex match, not only the first.
+  final bool isMatchAll;
+
+  /// Name file to use when [inputFiles] has none, such as from a replay.
+  final String? nameFile;
+
+  /// Write NEXUS trees without a TRANSLATE block.
+  final bool isTranslateSkipped;
+  final bool isAnnotationStripped;
+  final bool isGzipped;
+
+  /// Reports file progress and cancels the run. Null runs untracked.
+  final RunMonitor? monitor;
+
+  Future<void> run() async {
+    await TreeRenamingServices(
+      inputFiles: treePaths(inputFiles),
+      inputFmt: inputFormat,
+      outputDir: outputDir.path,
+      outputFmt: outputFormat,
+      params: params,
+      noTranslate: isTranslateSkipped,
+      stripAnnotations: isAnnotationStripped,
+      gzip: isGzipped,
+    ).rename(monitor: monitor ?? RunMonitor());
+  }
+
+  TreeRenamingParams get params {
+    return switch (option) {
+      RenamingOptions.renameFile => TreeRenamingParams.renameId(
+          nameFilePath(inputFiles, fallback: nameFile),
+        ),
+      RenamingOptions.removeString => TreeRenamingParams.removeStr(value),
+      RenamingOptions.removeRegex =>
+        TreeRenamingParams.removeRegex(value, isMatchAll),
+      RenamingOptions.replaceString =>
+        TreeRenamingParams.replaceStr(value, replaceWith),
+      RenamingOptions.replaceRegex =>
+        TreeRenamingParams.replaceRegex(value, replaceWith, isMatchAll),
+    };
   }
 }
 
