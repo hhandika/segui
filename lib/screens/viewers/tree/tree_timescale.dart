@@ -70,7 +70,7 @@ class TreeTimescaleBand extends ConsumerWidget {
                 children: [
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTapUp: (details) => _showBand(
+                    onTapUp: (details) => showTimescaleBand(
                         context, painter.bandAt(details.localPosition)),
                     child: CustomPaint(
                       size: Size(constraints.maxWidth, height),
@@ -93,20 +93,21 @@ class TreeTimescaleBand extends ConsumerWidget {
       },
     );
   }
+}
 
-  void _showBand(BuildContext context, TimescaleBand? band) {
-    if (band == null) return;
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          '${band.name} (${timescaleRankName(band.rank)}): '
-          '${formatMa(band.startMa)} to ${formatMa(band.endMa)} Ma',
-        ),
+/// Names the tapped [band] and its ages in a snack bar.
+void showTimescaleBand(BuildContext context, TimescaleBand? band) {
+  if (band == null) return;
+  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(
+        '${band.name} (${timescaleRankName(band.rank)}): '
+        '${formatMa(band.startMa)} to ${formatMa(band.endMa)} Ma',
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _TimescalePainter extends CustomPainter {

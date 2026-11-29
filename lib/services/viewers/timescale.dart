@@ -209,3 +209,40 @@ List<(double, double, Color)> timescaleShades({
       ),
   ];
 }
+
+/// A chart, its settings, and the root age of a dated tree: what a viewer
+/// needs to lay out timescale bands.
+class TimescaleLayer {
+  const TimescaleLayer({
+    required this.chart,
+    required this.settings,
+    required this.ageTop,
+  });
+
+  final TimescaleChart chart;
+  final TimescaleSettings settings;
+
+  /// Root age in tree units; positions count back from it.
+  final double ageTop;
+
+  /// Band rows, coarse to fine, for tree positions [xMin] to [xMax] drawn
+  /// [width] pixels long.
+  List<List<TimescaleBand>> rows({
+    required double xMin,
+    required double xMax,
+    required double width,
+  }) {
+    if (!settings.show) return const [];
+    return timescaleRows(
+      chart.bands(
+        theme: settings.theme,
+        ranks: settings.ranks,
+        ages: settings.ages(ageTop),
+        xMin: xMin,
+        xMax: xMax,
+        width: width,
+        minWidth: timescaleMinBandWidth,
+      ),
+    );
+  }
+}

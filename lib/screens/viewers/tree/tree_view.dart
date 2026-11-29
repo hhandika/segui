@@ -271,6 +271,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                           branchWidth: viewStyle.branchWidth,
                           showSelection: viewStyle.showSelection,
                           viewStyle: viewStyle,
+                          timescale: _timescaleLayer(),
                           onRectangular: () =>
                               ref.read(treeViewStyleProvider.notifier).update(
                                     viewStyle.copyWith(
@@ -348,6 +349,20 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           child: TreeStatusBar(controller: controller, isTouch: isCompact),
         ),
       ],
+    );
+  }
+
+  // Chart and settings for timescale bands of a dated tree.
+  TimescaleLayer? _timescaleLayer() {
+    // Only dated trees read the timescale.
+    final double? ageTop = treeAgeTop(_controller);
+    if (ageTop == null) return null;
+    final TimescaleChart? chart = ref.watch(timescaleChartProvider).value;
+    if (chart == null) return null;
+    return TimescaleLayer(
+      chart: chart,
+      settings: ref.watch(timescaleSettingsProvider),
+      ageTop: ageTop,
     );
   }
 
