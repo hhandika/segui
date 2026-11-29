@@ -64,6 +64,14 @@ pub struct TreeOverviewPlot {
     pub lo: f64,
     pub hi: f64,
     pub note: String,
+    /// What the bars measure, for the y-axis; empty for the profile.
+    pub y_label: String,
+    /// Value at the top of the bars.
+    pub y_hi: f64,
+    /// Bars are on a log scale.
+    pub y_log: bool,
+    /// `lo..hi` are the tree's positions, so the plot lines up with it.
+    pub aligns: bool,
 }
 
 /// A whole-tree shape.
@@ -589,18 +597,18 @@ impl TreeHandle {
         bins: u32,
         scale: TreeLayoutScale,
     ) -> TreeOverviewPlot {
-        let plot = overview_plot(
-            &self.view,
-            to_overview(kind),
-            bins as usize,
-            to_scale(scale),
-        );
+        let (kind, scale) = (to_overview(kind), to_scale(scale));
+        let plot = overview_plot(&self.view, kind, bins as usize, scale);
         TreeOverviewPlot {
             bars: plot.bars,
             second: plot.second,
             lo: plot.lo,
             hi: plot.hi,
             note: plot.note,
+            y_label: plot.y_label,
+            y_hi: plot.y_hi,
+            y_log: plot.y_log,
+            aligns: kind.aligns_with(scale),
         }
     }
 

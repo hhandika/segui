@@ -676,6 +676,11 @@ class MemoryTreeSource implements TreeSource {
       lo: 0,
       hi: summary.lengthMax,
       note: kind == TreeOverviewKind.profile ? '' : 'test plot',
+      yLabel: kind == TreeOverviewKind.profile ? '' : 'Test count',
+      yHi: kind == TreeOverviewKind.profile ? 0 : bins.toDouble(),
+      yLog: false,
+      aligns: kind == TreeOverviewKind.lineages ||
+          kind == TreeOverviewKind.tipDepths,
     );
   }
 

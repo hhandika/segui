@@ -471,12 +471,28 @@ class TreeOverviewPlot {
   final double hi;
   final String note;
 
+  /// What the bars measure, for the y-axis; empty for the profile.
+  final String yLabel;
+
+  /// Value at the top of the bars.
+  final double yHi;
+
+  /// Bars are on a log scale.
+  final bool yLog;
+
+  /// `lo..hi` are the tree's positions, so the plot lines up with it.
+  final bool aligns;
+
   const TreeOverviewPlot({
     required this.bars,
     required this.second,
     required this.lo,
     required this.hi,
     required this.note,
+    required this.yLabel,
+    required this.yHi,
+    required this.yLog,
+    required this.aligns,
   });
 
   @override
@@ -485,7 +501,11 @@ class TreeOverviewPlot {
       second.hashCode ^
       lo.hashCode ^
       hi.hashCode ^
-      note.hashCode;
+      note.hashCode ^
+      yLabel.hashCode ^
+      yHi.hashCode ^
+      yLog.hashCode ^
+      aligns.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -496,7 +516,11 @@ class TreeOverviewPlot {
           second == other.second &&
           lo == other.lo &&
           hi == other.hi &&
-          note == other.note;
+          note == other.note &&
+          yLabel == other.yLabel &&
+          yHi == other.yHi &&
+          yLog == other.yLog &&
+          aligns == other.aligns;
 }
 
 /// A tip or folded clade and its row.

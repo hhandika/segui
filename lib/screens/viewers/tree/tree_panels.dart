@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_timescale.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/providers/tree_view.dart';
@@ -460,11 +461,25 @@ class TreeOverview extends ConsumerStatefulWidget {
     required this.vertical,
     required this.height,
     this.rowHeight = SeguiTreeLayout.row,
+    this.horizontal,
+    this.canvasKey,
+    this.nameWidth = 0,
   });
 
   final TreeViewController controller;
   final ScrollController vertical;
   final double height;
+
+  /// Horizontal scroll of the tree canvas, so plots along the tree follow
+  /// it.
+  final ScrollController? horizontal;
+
+  /// The tree canvas, measured to line plots up with it. Without it, plots
+  /// fill the strip.
+  final GlobalKey? canvasKey;
+
+  /// Room for tip names on the canvas, from [treeNameWidth].
+  final double nameWidth;
 
   /// Height of one tip row on the canvas.
   final double rowHeight;
@@ -476,6 +491,10 @@ class TreeOverview extends ConsumerStatefulWidget {
 class _TreeOverviewState extends ConsumerState<TreeOverview> {
   TreeOverviewPlot? _plot;
   (int, int, TreeLayoutScale, TreeOverviewKind)? _loadedFor;
+
+  // Left edge and width of the tree canvas, relative to the plot strip.
+  (double, double)? _canvas;
+  final GlobalKey _stripKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -517,23 +536,44 @@ class _TreeOverviewState extends ConsumerState<TreeOverview> {
         ),
         Expanded(
           child: SizedBox(
+            key: _stripKey,
             height: height,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                _load(constraints.maxWidth, kind);
+                final TreeOverviewPlot? plot = _plot;
+                // Plots along the tree line up with the canvas, unless the
+                // whole tree is drawn in another shape.
+                final (double, double)? canvas =
+                    style.shape.isWhole ? null : _canvas;
+                final bool aligns = canvas != null && (plot?.aligns ?? false);
+                final TreeGeometry? geometry = aligns
+                    ? TreeGeometry(
+                        controller: controller,
+                        viewportWidth: canvas.$2,
+                        nameWidth: widget.nameWidth,
+                      )
+                    : null;
+                _load(
+                  geometry == null
+                      ? constraints.maxWidth
+                      : math.min(geometry.treeWidth, treeOverviewMaxWidth),
+                  kind,
+                );
                 if (!isProfile) {
+                  _measureCanvas();
                   return CustomPaint(
                     size: Size(constraints.maxWidth, height),
                     painter: _PlotPainter(
-                      plot: _plot,
+                      plot: plot,
                       kind: kind,
                       title: treeOverviewNames[kind] ?? '',
-                      ageTop: kind == TreeOverviewKind.lineages ||
-                              kind == TreeOverviewKind.tipDepths
-                          ? treeAgeTopOf(controller)
-                          : null,
+                      geometry: geometry,
+                      canvasLeft: canvas?.$1 ?? 0,
+                      horizontal: widget.horizontal,
                       bar: scheme.primary.withValues(alpha: 0.45),
                       second: scheme.primary,
+                      axis: scheme.outline,
+                      background: theme.colorScheme.surfaceContainerLow,
                       labelStyle: labelStyle,
                       textScaler: MediaQuery.textScalerOf(context),
                     ),
@@ -564,6 +604,26 @@ class _TreeOverviewState extends ConsumerState<TreeOverview> {
     );
   }
 
+  // Finds where the tree canvas sits beside the strip after layout, so
+  // plots along the tree can line up with it.
+  void _measureCanvas() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final RenderObject? canvas =
+          widget.canvasKey?.currentContext?.findRenderObject();
+      final RenderObject? strip = _stripKey.currentContext?.findRenderObject();
+      if (canvas is! RenderBox || strip is! RenderBox) {
+        if (_canvas != null) setState(() => _canvas = null);
+        return;
+      }
+      if (!canvas.hasSize || !strip.hasSize) return;
+      final double left = canvas.localToGlobal(Offset.zero).dx -
+          strip.localToGlobal(Offset.zero).dx;
+      final (double, double) next = (left, canvas.size.width);
+      if (next != _canvas) setState(() => _canvas = next);
+    });
+  }
+
   // One bar per two pixels, reloaded when the rows, scale, or plot change.
   void _load(double width, TreeOverviewKind kind) {
     final TreeViewController controller = widget.controller;
@@ -589,35 +649,59 @@ class _TreeOverviewState extends ConsumerState<TreeOverview> {
   }
 }
 
-/// Root age when [controller] shows node heights, so positions across read
-/// as ages; null otherwise.
-double? treeAgeTopOf(TreeViewController controller) =>
-    controller.scale == TreeLayoutScale.heights && controller.summary.hasHeights
-        ? controller.summary.heightTop
-        : null;
+/// Widest a plot along the tree is drawn at, in pixels, so deep zooms stay
+/// quick.
+const double treeOverviewMaxWidth = 8000;
 
-// Bars or a filled curve over the plot's range, with the range at both ends
-// and the name and note between them.
+/// Top value of a y-axis: whole numbers for counts, a few significant
+/// digits for densities.
+String treeAxisValue(double value) {
+  if (value >= 10 || value == value.roundToDouble()) {
+    return value.toStringAsFixed(0);
+  }
+  if (value >= 1) return value.toStringAsFixed(1);
+  final int digits = -(math.log(value) / math.ln10).floor() + 1;
+  return value.toStringAsFixed(digits.clamp(1, 6));
+}
+
+/// The y-axis title of [plot], such as "31 Lineages, log".
+String treeAxisTitle(TreeOverviewPlot plot) =>
+    '${treeAxisValue(plot.yHi)} ${plot.yLabel}${plot.yLog ? ', log' : ''}';
+
+// Bars or a filled curve with a y-axis. Plots along the tree are drawn on
+// the canvas's scale ([geometry]), so they line up with the branches and
+// follow zoom and scroll, with the y-axis after the tips. Other plots fill
+// the strip, less room for the y-axis, with their range at both ends.
 class _PlotPainter extends CustomPainter {
   _PlotPainter({
     required this.plot,
     required this.kind,
     required this.title,
-    required this.ageTop,
+    required this.geometry,
+    required this.canvasLeft,
+    required this.horizontal,
     required this.bar,
     required this.second,
+    required this.axis,
+    required this.background,
     required this.labelStyle,
     required this.textScaler,
-  });
+  }) : super(repaint: geometry == null ? null : horizontal);
 
   final TreeOverviewPlot? plot;
   final TreeOverviewKind kind;
   final String title;
 
-  /// Root age, so positions across show ages; null for plain values.
-  final double? ageTop;
+  /// Canvas layout when the plot lines up with the tree; null otherwise.
+  final TreeGeometry? geometry;
+
+  /// Left edge of the canvas in the strip.
+  final double canvasLeft;
+  final ScrollController? horizontal;
   final Color bar;
   final Color second;
+  final Color axis;
+  final Color background;
   final TextStyle labelStyle;
   final TextScaler textScaler;
 
@@ -626,77 +710,146 @@ class _PlotPainter extends CustomPainter {
     final TreeOverviewPlot? data = plot;
     if (data == null || data.bars.isEmpty) return;
     final double plotHeight = size.height - SeguiTreeLayout.overviewLabels;
-    final double width = size.width / data.bars.length;
+    final TextPainter axisTitle = _text(treeAxisTitle(data))..layout();
+    final TextPainter zero = _text('0')..layout();
+    const double gap = SeguiSpacing.xs;
+    final TreeGeometry? layout = geometry;
+    // Screen x of each bar's left and right edge.
+    final double left;
+    final double right;
+    double axisX;
+    if (layout != null) {
+      final double scroll =
+          horizontal?.hasClients ?? false ? horizontal!.offset : 0;
+      left = canvasLeft + layout.scale.toPixel(data.lo) - scroll;
+      right = canvasLeft + layout.scale.toPixel(data.hi) - scroll;
+      axisX = right + gap;
+    } else {
+      left = 0;
+      right = size.width - axisTitle.width - gap * 3;
+      axisX = right + gap;
+    }
+    canvas.save();
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width, plotHeight));
+    _paintBars(canvas, data, left, right, plotHeight);
+    canvas.restore();
+
+    // Kept in view, over the bars, when the tips are past the right edge.
+    final double maxAxisX = size.width - axisTitle.width - gap * 2;
+    if (axisX > maxAxisX) {
+      axisX = maxAxisX;
+      canvas.drawRect(
+        Rect.fromLTRB(axisX, 0, size.width, plotHeight),
+        Paint()..color = background,
+      );
+    }
+    final Paint line = Paint()
+      ..color = axis
+      ..strokeWidth = SeguiStroke.thin;
+    canvas.drawLine(Offset(axisX, 0), Offset(axisX, plotHeight), line);
+    for (final double y in [0.5, plotHeight - 0.5]) {
+      canvas.drawLine(Offset(axisX, y), Offset(axisX + gap, y), line);
+    }
+    axisTitle.paint(canvas, Offset(axisX + gap * 1.5, 0));
+    zero.paint(canvas, Offset(axisX + gap * 1.5, plotHeight - zero.height));
+    axisTitle.dispose();
+    zero.dispose();
+    _paintLabels(canvas, size, data, right);
+  }
+
+  void _paintBars(
+    Canvas canvas,
+    TreeOverviewPlot data,
+    double left,
+    double right,
+    double plotHeight,
+  ) {
+    final double width = (right - left) / data.bars.length;
     final bool isCurve = kind == TreeOverviewKind.lineages ||
         kind == TreeOverviewKind.tipDepths ||
         kind == TreeOverviewKind.nodeAges;
     if (isCurve) {
-      final Path path = Path()..moveTo(0, plotHeight);
+      final Path path = Path()..moveTo(left, plotHeight);
       for (int i = 0; i < data.bars.length; i++) {
         final double y = plotHeight * (1 - data.bars[i]);
+        final double x = left + i * width;
         if (kind == TreeOverviewKind.lineages) {
           // Lineage counts change in steps.
           path
-            ..lineTo(i * width, y)
-            ..lineTo((i + 1) * width, y);
+            ..lineTo(x, y)
+            ..lineTo(x + width, y);
         } else {
-          path.lineTo((i + 0.5) * width, y);
+          path.lineTo(x + width / 2, y);
         }
       }
       path
-        ..lineTo(size.width, plotHeight)
+        ..lineTo(right, plotHeight)
         ..close();
       canvas.drawPath(path, Paint()..color = bar);
-    } else {
-      void bars(List<double> values, Color color) {
-        final Paint paint = Paint()..color = color;
-        for (int i = 0; i < values.length; i++) {
-          final double h = values[i] * plotHeight;
-          if (h <= 0) continue;
-          canvas.drawRect(
-            Rect.fromLTWH(i * width, plotHeight - h, width, h),
-            paint,
-          );
-        }
-      }
-
-      bars(data.bars, bar);
-      // Internal branches over all branches.
-      bars(data.second, second);
+      return;
     }
-    _paintLabels(canvas, size, data);
+    void bars(List<double> values, Color color) {
+      final Paint paint = Paint()..color = color;
+      for (int i = 0; i < values.length; i++) {
+        final double h = values[i] * plotHeight;
+        if (h <= 0) continue;
+        canvas.drawRect(
+          Rect.fromLTWH(left + i * width, plotHeight - h, width, h),
+          paint,
+        );
+      }
+    }
+
+    bars(data.bars, bar);
+    // Internal branches over all branches.
+    bars(data.second, second);
   }
 
-  void _paintLabels(Canvas canvas, Size size, TreeOverviewPlot data) {
-    final double? top = ageTop;
-    String format(double value) {
-      final double v = top == null ? value : top - value;
+  // The name and note in the middle; plots that do not line up with the
+  // tree also show their range at both ends, as the rulers do not apply.
+  void _paintLabels(
+    Canvas canvas,
+    Size size,
+    TreeOverviewPlot data,
+    double right,
+  ) {
+    final double y = size.height - SeguiTreeLayout.overviewLabels;
+    final String name = data.note.isEmpty ? title : '$title · ${data.note}';
+    if (geometry != null) {
+      final TextPainter middle = _text(name)..layout(maxWidth: size.width);
+      middle.paint(canvas, Offset((size.width - middle.width) / 2, y));
+      middle.dispose();
+      return;
+    }
+    String format(double v) {
       final int digits = v.abs() >= 100 ? 0 : (v.abs() >= 1 ? 2 : 3);
       return v.toStringAsFixed(digits);
     }
 
-    TextPainter text(String value) => TextPainter(
-          text: TextSpan(text: value, style: labelStyle),
-          textDirection: TextDirection.ltr,
-          textScaler: textScaler,
-          maxLines: 1,
-          ellipsis: '…',
-        );
-    final double y = size.height - SeguiTreeLayout.overviewLabels;
-    final TextPainter left = text(format(data.lo))..layout();
-    final TextPainter right = text(format(data.hi))..layout();
-    left.paint(canvas, Offset(0, y));
-    right.paint(canvas, Offset(size.width - right.width, y));
-    final String name = data.note.isEmpty ? title : '$title · ${data.note}';
+    final double width = math.max(0, right);
+    final TextPainter low = _text(format(data.lo))..layout();
+    final TextPainter high = _text(format(data.hi))..layout();
+    low.paint(canvas, Offset(0, y));
+    high.paint(canvas, Offset(width - high.width, y));
     final double room =
-        math.max(0, size.width - left.width - right.width - SeguiSpacing.lg);
-    final TextPainter middle = text(name)..layout(maxWidth: room);
-    middle.paint(canvas, Offset((size.width - middle.width) / 2, y));
+        math.max(0, width - low.width - high.width - SeguiSpacing.lg);
+    final TextPainter middle = _text(name)..layout(maxWidth: room);
+    middle.paint(canvas, Offset((width - middle.width) / 2, y));
+    for (final TextPainter p in [low, high, middle]) {
+      p.dispose();
+    }
   }
 
+  TextPainter _text(String value) => TextPainter(
+        text: TextSpan(text: value, style: labelStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+        maxLines: 1,
+        ellipsis: '…',
+      );
+
   @override
-  bool shouldRepaint(_PlotPainter oldDelegate) =>
-      !identical(oldDelegate.plot, plot) || oldDelegate.kind != kind;
+  bool shouldRepaint(_PlotPainter oldDelegate) => true;
 }
 
 class _OverviewPainter extends CustomPainter {

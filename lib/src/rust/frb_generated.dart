@@ -8010,14 +8010,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeOverviewPlot dco_decode_tree_overview_plot(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return TreeOverviewPlot(
       bars: dco_decode_list_prim_f_64_strict(arr[0]),
       second: dco_decode_list_prim_f_64_strict(arr[1]),
       lo: dco_decode_f_64(arr[2]),
       hi: dco_decode_f_64(arr[3]),
       note: dco_decode_String(arr[4]),
+      yLabel: dco_decode_String(arr[5]),
+      yHi: dco_decode_f_64(arr[6]),
+      yLog: dco_decode_bool(arr[7]),
+      aligns: dco_decode_bool(arr[8]),
     );
   }
 
@@ -11938,12 +11942,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_lo = sse_decode_f_64(deserializer);
     var var_hi = sse_decode_f_64(deserializer);
     var var_note = sse_decode_String(deserializer);
+    var var_yLabel = sse_decode_String(deserializer);
+    var var_yHi = sse_decode_f_64(deserializer);
+    var var_yLog = sse_decode_bool(deserializer);
+    var var_aligns = sse_decode_bool(deserializer);
     return TreeOverviewPlot(
         bars: var_bars,
         second: var_second,
         lo: var_lo,
         hi: var_hi,
-        note: var_note);
+        note: var_note,
+        yLabel: var_yLabel,
+        yHi: var_yHi,
+        yLog: var_yLog,
+        aligns: var_aligns);
   }
 
   @protected
@@ -15070,6 +15082,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.lo, serializer);
     sse_encode_f_64(self.hi, serializer);
     sse_encode_String(self.note, serializer);
+    sse_encode_String(self.yLabel, serializer);
+    sse_encode_f_64(self.yHi, serializer);
+    sse_encode_bool(self.yLog, serializer);
+    sse_encode_bool(self.aligns, serializer);
   }
 
   @protected

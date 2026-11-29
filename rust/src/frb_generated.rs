@@ -10413,12 +10413,20 @@ impl SseDecode for crate::api::tree_view::TreeOverviewPlot {
         let mut var_lo = <f64>::sse_decode(deserializer);
         let mut var_hi = <f64>::sse_decode(deserializer);
         let mut var_note = <String>::sse_decode(deserializer);
+        let mut var_yLabel = <String>::sse_decode(deserializer);
+        let mut var_yHi = <f64>::sse_decode(deserializer);
+        let mut var_yLog = <bool>::sse_decode(deserializer);
+        let mut var_aligns = <bool>::sse_decode(deserializer);
         return crate::api::tree_view::TreeOverviewPlot {
             bars: var_bars,
             second: var_second,
             lo: var_lo,
             hi: var_hi,
             note: var_note,
+            y_label: var_yLabel,
+            y_hi: var_yHi,
+            y_log: var_yLog,
+            aligns: var_aligns,
         };
     }
 }
@@ -14853,6 +14861,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeOverviewPlot {
             self.lo.into_into_dart().into_dart(),
             self.hi.into_into_dart().into_dart(),
             self.note.into_into_dart().into_dart(),
+            self.y_label.into_into_dart().into_dart(),
+            self.y_hi.into_into_dart().into_dart(),
+            self.y_log.into_into_dart().into_dart(),
+            self.aligns.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -17890,6 +17902,10 @@ impl SseEncode for crate::api::tree_view::TreeOverviewPlot {
         <f64>::sse_encode(self.lo, serializer);
         <f64>::sse_encode(self.hi, serializer);
         <String>::sse_encode(self.note, serializer);
+        <String>::sse_encode(self.y_label, serializer);
+        <f64>::sse_encode(self.y_hi, serializer);
+        <bool>::sse_encode(self.y_log, serializer);
+        <bool>::sse_encode(self.aligns, serializer);
     }
 }
 

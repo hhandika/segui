@@ -127,6 +127,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   final TextEditingController _find = TextEditingController();
   final FocusNode _findFocus = FocusNode();
   final FocusNode _canvasFocus = FocusNode();
+  // The canvas column, which the overview measures to line plots up with.
+  final GlobalKey _canvasKey = GlobalKey();
   Set<int> _matches = const {};
   int? _matchCount;
   bool _showSidebar = false;
@@ -227,6 +229,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           TreeOverview(
             controller: controller,
             vertical: _vertical,
+            horizontal: _horizontal,
+            canvasKey: _canvasKey,
+            nameWidth: nameWidth,
             rowHeight: viewStyle.rowHeight,
             height: isCompact
                 ? SeguiTreeLayout.overviewCompact
@@ -280,6 +285,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                   ),
                         )
                       : Column(
+                          key: _canvasKey,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             // Rulers come and go with the axis style.

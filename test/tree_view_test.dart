@@ -663,6 +663,25 @@ void main() {
     expect(treeNodeStatus(source.nodeInfo(0)), 'Root · 5 tips');
   });
 
+  test('Overview y-axis titles read well', () {
+    expect(treeAxisValue(31), '31');
+    expect(treeAxisValue(2.5), '2.5');
+    expect(treeAxisValue(0.43), '0.43');
+    expect(treeAxisValue(0.0123), '0.012');
+    final TreeOverviewPlot plot = TreeOverviewPlot(
+      bars: Float64List(0),
+      second: Float64List(0),
+      lo: 0,
+      hi: 1,
+      note: '',
+      yLabel: 'Lineages',
+      yHi: 31,
+      yLog: true,
+      aligns: true,
+    );
+    expect(treeAxisTitle(plot), '31 Lineages, log');
+  });
+
   group('TreeExplorer', () {
     Future<TreeViewData> pumpExplorer(
       WidgetTester tester, {
