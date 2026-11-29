@@ -98,6 +98,11 @@ abstract class TreeSource {
   /// Goes back to the root from the file. Returns the root.
   int restoreRoot();
 
+  /// Collapses branches with support below [cutoff] into polytomies, or
+  /// brings them back with null. Node numbers change; returns the new
+  /// number of [node]. Throws when the support value is missing.
+  int setCollapse(double? cutoff, int node);
+
   /// Orders sister clades by size, or back to the file order.
   void ladderize(TreeLadder order);
 
@@ -109,12 +114,14 @@ abstract class TreeSource {
   TreeSpan? barExtent(int layer, TreeLayoutScale scale);
 
   /// Marks node support in rows and shapes with [preset] cutoffs, or none.
-  /// [weak] and [strong] are custom cutoffs. Throws when weak is above
-  /// strong, keeping the last cutoffs.
+  /// [weak] and [strong] are custom cutoffs on value [part] of labels such
+  /// as IQ-TREE `82.1/99`. Throws when weak is above strong, keeping the
+  /// last cutoffs.
   void setSupportSymbols(
     TreeSupportPreset? preset, {
     double weak = 0,
     double strong = 0,
+    int? part,
   });
 
   /// Cutoffs and legend text for [preset], or bootstrap when null.
@@ -122,7 +129,12 @@ abstract class TreeSource {
     TreeSupportPreset? preset, {
     double weak = 0,
     double strong = 0,
+    int? part,
   });
+
+  /// Names the values in support labels such as `82.1/99`, in order;
+  /// empty names keep the guessed ones. Layer indices stay.
+  void setSupportNames(List<String> names);
 
   /// Overview [kind] in [bins] bars, with positions along [scale].
   Future<TreeOverviewPlot> overviewPlot(
@@ -237,6 +249,10 @@ class RustTreeSource implements TreeSource {
   @override
   int restoreRoot() => _refresh(_handle.restoreRoot());
 
+  @override
+  int setCollapse(double? cutoff, int node) =>
+      _refresh(_handle.setCollapse(cutoff: cutoff, node: node));
+
   // Rooting changes the lengths and rootedness in the summary.
   int _refresh(int node) {
     summary = _handle.summary();
@@ -258,16 +274,35 @@ class RustTreeSource implements TreeSource {
     TreeSupportPreset? preset, {
     double weak = 0,
     double strong = 0,
+    int? part,
   }) =>
-      _handle.setSupportSymbols(preset: preset, weak: weak, strong: strong);
+      _handle.setSupportSymbols(
+        preset: preset,
+        weak: weak,
+        strong: strong,
+        partIndex: part,
+      );
 
   @override
   TreeSupportInfo supportInfo(
     TreeSupportPreset? preset, {
     double weak = 0,
     double strong = 0,
+    int? part,
   }) =>
-      _handle.supportInfo(preset: preset, weak: weak, strong: strong);
+      _handle.supportInfo(
+        preset: preset,
+        weak: weak,
+        strong: strong,
+        partIndex: part,
+      );
+
+  @override
+  void setSupportNames(List<String> names) {
+    _handle.setSupportNames(names: names);
+    // Layer names live in the summary.
+    summary = _handle.summary();
+  }
 
   @override
   Future<TreeOverviewPlot> overviewPlot(
@@ -337,7 +372,8 @@ class MemoryTreeSource implements TreeSource {
         hasLengths: _hasLengths,
         rootedness: 'unknown',
         isNetwork: false,
-        layers: const ['Support', 'Lengths'],
+        layers: [_supportName, 'Lengths'],
+        supportLayers: 1,
         lengthMin: 0,
         lengthMax: [for (int i = 0; i < nodes.length; i++) _lengthX(i)]
             .reduce(math.max),
@@ -347,6 +383,7 @@ class MemoryTreeSource implements TreeSource {
         heightTop: 0,
         barLayers: Uint32List(0),
         overviews: const [TreeOverviewKind.profile, TreeOverviewKind.lineages],
+        collapsed: 0,
         longestTip: [
           for (int i = 0; i < nodes.length; i++)
             if (_isLeaf(i)) nodes[i].label,
@@ -654,6 +691,10 @@ class MemoryTreeSource implements TreeSource {
   @override
   int restoreRoot() => 0;
 
+  @override
+  int setCollapse(double? cutoff, int node) =>
+      throw UnsupportedError('Collapsing needs the Rust tree');
+
   // Children of each node as given, kept once the tree is ladderized.
   List<List<int>>? _fileOrder;
 
@@ -701,12 +742,21 @@ class MemoryTreeSource implements TreeSource {
   TreeSupportPreset? _supportPreset;
   double _supportWeak = 0;
   double _supportStrong = 0;
+  // Memory trees hold one support value per node, named here.
+  String _supportName = 'Support';
+
+  @override
+  void setSupportNames(List<String> names) {
+    final String name = names.isEmpty ? '' : names.first.trim();
+    _supportName = name.isEmpty ? 'Support' : name;
+  }
 
   @override
   void setSupportSymbols(
     TreeSupportPreset? preset, {
     double weak = 0,
     double strong = 0,
+    int? part,
   }) {
     if (preset == TreeSupportPreset.custom && weak > strong) {
       throw ArgumentError('Weak cutoff must not be above the strong cutoff');
@@ -762,6 +812,7 @@ class MemoryTreeSource implements TreeSource {
     TreeSupportPreset? preset, {
     double weak = 0,
     double strong = 0,
+    int? part,
   }) {
     final TreeSupportPreset chosen = preset ?? TreeSupportPreset.bootstrap;
     final (double lo, double hi) = _cutoffs(chosen, weak, strong);
@@ -779,6 +830,9 @@ class MemoryTreeSource implements TreeSource {
         TreeSupportPreset.alrtUfBoot => 'SH-aLRT/UFboot',
         TreeSupportPreset.custom => 'Custom',
       },
+      parts: [_supportName],
+      partIndex: 0,
+      partName: _supportName,
     );
   }
 
@@ -984,6 +1038,10 @@ class TreeViewController extends ChangeNotifier {
       : scale = defaultTreeScale(source.summary),
         cursor = source.rowNode(0) ?? 0 {
     barLayer = defaultBarLayer(source.summary);
+    // Every value of labels such as IQ-TREE `82.1/99` shows, as in the file.
+    visibleLayers.addAll([
+      for (int i = 1; i < source.summary.supportLayers; i++) i,
+    ]);
     rows = TreeRowCache(source);
     _resetRows();
   }
@@ -1197,34 +1255,83 @@ class TreeViewController extends ChangeNotifier {
   TreeSupportPreset? supportPreset;
   double _supportWeak = 0;
   double _supportStrong = 0;
+  int? _supportPart;
 
-  /// Marks node support with [preset] cutoffs, or none. Invalid custom
+  /// Marks node support with [preset] cutoffs, or none. Custom cutoffs
+  /// read value [part] of labels such as IQ-TREE `82.1/99`. Invalid custom
   /// cutoffs keep the last ones.
   void setSupportSymbols(
     TreeSupportPreset? preset, {
     double weak = 0,
     double strong = 0,
+    int? part,
   }) {
     try {
-      source.setSupportSymbols(preset, weak: weak, strong: strong);
+      source.setSupportSymbols(preset, weak: weak, strong: strong, part: part);
     } catch (_) {
       return;
     }
     supportPreset = preset;
     _supportWeak = weak;
     _supportStrong = strong;
+    _supportPart = part;
+    // Collapsing reads the value the symbols use.
+    if (collapseCutoff != null) _collapse(collapseCutoff);
     // Whole-tree shapes lay out again to pick up the symbols.
     _relayout();
     notifyListeners();
   }
 
-  /// Cutoffs and legend text of the symbols in use, or of [preset].
-  TreeSupportInfo supportInfo([TreeSupportPreset? preset]) =>
+  /// Cutoff weak branches are collapsed below, or null when none are.
+  double? collapseCutoff;
+
+  /// Collapses branches with support below [cutoff] into polytomies, or
+  /// brings them back with null. Returns an error message, or null when it
+  /// worked.
+  String? setCollapse(double? cutoff) {
+    final String? error = _collapse(cutoff);
+    if (error != null) return error;
+    _relayout();
+    notifyListeners();
+    return null;
+  }
+
+  // Collapses the tree and keeps the cursor on the same node.
+  String? _collapse(double? cutoff) {
+    final int node;
+    try {
+      node = source.setCollapse(cutoff, cursor);
+    } on AnyhowException catch (e) {
+      return e.message;
+    } on UnsupportedError catch (e) {
+      return e.message ?? 'Collapsing is not available';
+    }
+    collapseCutoff = cutoff;
+    cursor = node;
+    // Node numbers change, and rotations are dropped.
+    rootVersion++;
+    revealVersion++;
+    isRotated = false;
+    return null;
+  }
+
+  /// Cutoffs and legend text of the symbols in use, or of [preset] with
+  /// custom cutoffs on value [part].
+  TreeSupportInfo supportInfo([TreeSupportPreset? preset, int? part]) =>
       source.supportInfo(
         preset ?? supportPreset,
         weak: _supportWeak,
         strong: _supportStrong,
+        part: part ?? _supportPart,
       );
+
+  /// Names the values in support labels such as IQ-TREE `82.1/99`; empty
+  /// names keep the guessed ones.
+  void setSupportNames(List<String> names) {
+    source.setSupportNames(names);
+    _resetRows();
+    notifyListeners();
+  }
 
   /// Shows tip names with [format]. Returns the error of an invalid one,
   /// keeping the last format.

@@ -48,6 +48,73 @@ class _HugeSource extends MemoryTreeSource {
       Future.error(StateError('Too many rows'));
 }
 
+/// IQ-TREE labels with two values, SH-aLRT and UFboot, as layers.
+class _IqtreeSource extends MemoryTreeSource {
+  _IqtreeSource() : super(_simple().nodes);
+
+  static const List<String> _guessed = ['SH-aLRT', 'UFboot'];
+  List<String> _names = _guessed;
+
+  @override
+  void setSupportNames(List<String> names) {
+    _names = [
+      for (int i = 0; i < _guessed.length; i++)
+        i < names.length && names[i].trim().isNotEmpty
+            ? names[i].trim()
+            : _guessed[i],
+    ];
+  }
+
+  @override
+  TreeSummary get summary {
+    final TreeSummary base = super.summary;
+    return TreeSummary(
+      tips: base.tips,
+      rows: base.rows,
+      hasLengths: base.hasLengths,
+      rootedness: base.rootedness,
+      isNetwork: false,
+      layers: [..._names, 'Lengths'],
+      supportLayers: 2,
+      lengthMin: base.lengthMin,
+      lengthMax: base.lengthMax,
+      cladogramMax: base.cladogramMax,
+      isRerooted: false,
+      longestTip: base.longestTip,
+      hasHeights: false,
+      heightTop: 0,
+      barLayers: Uint32List(0),
+      overviews: base.overviews,
+      collapsed: base.collapsed,
+      collapseCutoff: base.collapseCutoff,
+    );
+  }
+
+  @override
+  TreeSupportInfo supportInfo(
+    TreeSupportPreset? preset, {
+    double weak = 0,
+    double strong = 0,
+    int? part,
+  }) {
+    final TreeSupportInfo base =
+        super.supportInfo(preset, weak: weak, strong: strong);
+    final int index = preset == TreeSupportPreset.custom ? part ?? 0 : 1;
+    return TreeSupportInfo(
+      hasSupport: base.hasSupport,
+      isFraction: base.isFraction,
+      weak: base.weak,
+      strong: base.strong,
+      strongText: base.strongText,
+      weakText: base.weakText,
+      label: base.label,
+      parts: _names,
+      partIndex: index,
+      partName: _names[index],
+    );
+  }
+}
+
 class _TimeTreeSource extends MemoryTreeSource {
   _TimeTreeSource() : super(_simple().nodes);
 
@@ -66,6 +133,7 @@ class _TimeTreeSource extends MemoryTreeSource {
       rootedness: 'rooted',
       isNetwork: false,
       layers: const ['Support', 'Lengths', 'height', 'height_95%_HPD'],
+      supportLayers: 1,
       lengthMin: base.lengthMin,
       lengthMax: base.lengthMax,
       cladogramMax: base.cladogramMax,
@@ -78,6 +146,7 @@ class _TimeTreeSource extends MemoryTreeSource {
         TreeOverviewKind.profile,
         TreeOverviewKind.nodeAges,
       ],
+      collapsed: 0,
     );
   }
 }
@@ -98,6 +167,19 @@ class _RootingSource extends MemoryTreeSource {
   int rootAtMidpoint() {
     calls.add('midpoint');
     return 0;
+  }
+}
+
+/// Collapsing that only records the call, standing in for the Rust tree.
+class _CollapsingSource extends MemoryTreeSource {
+  _CollapsingSource() : super(_simple().nodes);
+
+  final List<String> calls = [];
+
+  @override
+  int setCollapse(double? cutoff, int node) {
+    calls.add('$cutoff $node');
+    return cutoff == null ? node : 0;
   }
 }
 
@@ -313,6 +395,18 @@ void main() {
   });
 
   group('Style', () {
+    test('Keeps support value names and the custom value', () {
+      const TreeViewStyle style = TreeViewStyle(
+        supportNames: ['alrt', 'uf'],
+        supportPart: 1,
+      );
+      final TreeViewStyle next = style.copyWith(rowHeight: 30);
+      expect(next.supportNames, ['alrt', 'uf']);
+      expect(next.supportPart, 1);
+      expect(next.copyWith(supportPart: () => null).supportPart, isNull);
+      expect(next.copyWith(supportNames: const []).supportNames, isEmpty);
+    });
+
     test('Keeps node support and legend settings', () {
       const TreeViewStyle style = TreeViewStyle(
         supportPreset: TreeSupportPreset.posterior,
@@ -580,6 +674,34 @@ void main() {
       final TreeViewController c = TreeViewController(_simple());
       expect(c.root(TreeRootAction.branch), 'Rooting needs the Rust tree');
       expect(c.rootVersion, 0);
+      c.dispose();
+    });
+  });
+
+  group('Collapsing', () {
+    test('Collapses, keeps the cursor, and follows the symbols', () {
+      final _CollapsingSource source = _CollapsingSource();
+      final TreeViewController c = TreeViewController(source);
+      c.moveRow(2);
+      final int layout = c.layoutVersion;
+      expect(c.setCollapse(70), isNull);
+      expect(source.calls, ['70.0 5']);
+      expect(c.collapseCutoff, 70);
+      expect(c.cursor, 0);
+      expect(c.rootVersion, 1);
+      expect(c.layoutVersion, greaterThan(layout));
+      // A new value for the symbols collapses again.
+      c.setSupportSymbols(TreeSupportPreset.ufBoot);
+      expect(source.calls, ['70.0 5', '70.0 0']);
+      expect(c.setCollapse(null), isNull);
+      expect(c.collapseCutoff, isNull);
+      c.dispose();
+    });
+
+    test('Returns the reason collapsing failed', () {
+      final TreeViewController c = TreeViewController(_simple());
+      expect(c.setCollapse(70), 'Collapsing needs the Rust tree');
+      expect(c.collapseCutoff, isNull);
       c.dispose();
     });
   });
@@ -1078,6 +1200,55 @@ void main() {
           );
     });
 
+    testWidgets('Style panel names the values of IQ-TREE labels',
+        (tester) async {
+      await pumpExplorer(tester, source: _IqtreeSource());
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      TreeViewStyle style() => container.read(treeViewStyleProvider);
+      // Both values show from the start.
+      expect(find.widgetWithText(FilterChip, 'SH-aLRT'), findsOneWidget);
+      final TreeViewController controller =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      expect(controller.visibleLayers, {0, 1});
+
+      await tester.tap(find.byTooltip('Style'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('tree-support-symbols')),
+      );
+      await tester.tap(find.byKey(const ValueKey('tree-support-symbols')));
+      await tester.pumpAndSettle();
+      expect(find.text('Value names'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('tree-support-name-0')),
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('tree-support-name-0')),
+        'alrt',
+      );
+      await tester.pumpAndSettle();
+      expect(style().supportNames, ['alrt', 'UFboot']);
+      expect(controller.layers.first, 'alrt');
+
+      // Custom cutoffs start on the value the preset read.
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Custom'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Custom'));
+      await tester.pumpAndSettle();
+      expect(style().supportPart, 1);
+      expect(find.byKey(const ValueKey('tree-support-part')), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Reset'));
+      await tester.tap(find.text('Reset'));
+      await tester.pumpAndSettle();
+      expect(style().supportNames, isEmpty);
+      expect(controller.layers.first, 'SH-aLRT');
+      expect(tester.takeException(), isNull);
+      container.read(treeViewStyleProvider.notifier).update(
+            const TreeViewStyle(),
+          );
+    });
+
     testWidgets('Legend shows the node bars of time trees', (tester) async {
       await pumpExplorer(tester, source: _TimeTreeSource());
       final ProviderContainer container =
@@ -1091,6 +1262,20 @@ void main() {
       container.read(treeViewStyleProvider.notifier).update(
             const TreeViewStyle(),
           );
+    });
+
+    testWidgets('Style panel collapses weak branches', (tester) async {
+      await pumpExplorer(tester);
+      await tester.tap(find.byTooltip('Style'));
+      await tester.pumpAndSettle();
+      final Finder collapse = find.byKey(const ValueKey('tree-collapse'));
+      await tester.ensureVisible(collapse);
+      await tester.pumpAndSettle();
+      // The memory tree cannot collapse, so the reason shows.
+      await tester.tap(collapse);
+      await tester.pumpAndSettle();
+      expect(find.text('Collapsing needs the Rust tree'), findsOneWidget);
+      expect(find.text('Collapse below'), findsNothing);
     });
 
     testWidgets('Style panel sets the axis to a scale bar', (tester) async {
@@ -1115,6 +1300,8 @@ void main() {
       await tester.tap(find.text('Bottom ruler'));
       await tester.pumpAndSettle();
       expect(find.byType(TreeRuler), findsNWidgets(2));
+      await tester.ensureVisible(find.text('Above'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Above'));
       await tester.pumpAndSettle();
       expect(

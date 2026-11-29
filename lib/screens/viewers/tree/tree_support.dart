@@ -32,10 +32,19 @@ const Map<TreeLegendCorner, String> _corners = {
 
 /// Node support symbols and legend settings in the tree style panel.
 class TreeSupportSettings extends ConsumerWidget {
-  const TreeSupportSettings({super.key, required this.supportInfo});
+  const TreeSupportSettings({
+    super.key,
+    required this.supportInfo,
+    this.controller,
+  });
 
-  /// Cutoffs and legend text for a preset, from the open tree.
-  final TreeSupportInfo Function(TreeSupportPreset? preset) supportInfo;
+  /// Cutoffs and legend text for a preset, with custom cutoffs on value
+  /// `part`, from the open tree.
+  final TreeSupportInfo Function(TreeSupportPreset? preset, [int? part])
+      supportInfo;
+
+  /// The open tree, for collapsing weak branches.
+  final TreeViewController? controller;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,6 +101,7 @@ class TreeSupportSettings extends ConsumerWidget {
                           supportPreset: () => entry.key,
                           supportWeak: isCustom ? info.weak : null,
                           supportStrong: isCustom ? info.strong : null,
+                          supportPart: isCustom ? () => info.partIndex : null,
                         ),
                       );
                     },
@@ -99,6 +109,41 @@ class TreeSupportSettings extends ConsumerWidget {
               ],
             ),
             if (preset == TreeSupportPreset.custom) ...[
+              if (info.parts.length > 1)
+                Row(
+                  children: [
+                    Expanded(child: Text('Value', style: text.bodySmall)),
+                    DropdownButton<int>(
+                      key: const ValueKey('tree-support-part'),
+                      isDense: true,
+                      underline: const SizedBox.shrink(),
+                      value: info.partIndex,
+                      items: [
+                        for (int i = 0; i < info.parts.length; i++)
+                          DropdownMenuItem(
+                              value: i, child: Text(info.parts[i])),
+                      ],
+                      onChanged: (part) {
+                        if (part == null) return;
+                        // Cutoffs move to the new value's scale, such as
+                        // aBayes from 0 to 1.
+                        final bool isFraction =
+                            supportInfo(TreeSupportPreset.custom, part)
+                                .isFraction;
+                        final double factor = isFraction == info.isFraction
+                            ? 1
+                            : (isFraction ? 0.01 : 100);
+                        notifier.update(
+                          style.copyWith(
+                            supportPart: () => part,
+                            supportWeak: style.supportWeak * factor,
+                            supportStrong: style.supportStrong * factor,
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               TreeCutoffStepper(
                 label: 'Weak from',
                 value: style.supportWeak,
@@ -140,6 +185,20 @@ class TreeSupportSettings extends ConsumerWidget {
                   notifier.update(style.copyWith(nodeShape: shapes.first)),
             ),
           ],
+          if (controller case final TreeViewController controller)
+            TreeCollapseSettings(
+              controller: controller,
+              defaultCutoff: info.weak,
+              step: step,
+            ),
+          if (info.parts.length > 1)
+            TreeSupportNames(
+              key: ValueKey(info.parts.length),
+              names: info.parts,
+              isRenamed: style.supportNames.isNotEmpty,
+              onChanged: (names) =>
+                  notifier.update(style.copyWith(supportNames: names)),
+            ),
         ] else
           Padding(
             padding: const EdgeInsets.symmetric(vertical: SeguiSpacing.xs),
@@ -175,6 +234,166 @@ class TreeSupportSettings extends ConsumerWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// Collapse weak branches into polytomies, with the cutoff.
+class TreeCollapseSettings extends StatelessWidget {
+  const TreeCollapseSettings({
+    super.key,
+    required this.controller,
+    required this.defaultCutoff,
+    required this.step,
+  });
+
+  final TreeViewController controller;
+
+  /// Cutoff when collapsing is turned on.
+  final double defaultCutoff;
+  final double step;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    void collapse(double? cutoff) {
+      final String? error = controller.setCollapse(cutoff);
+      if (error == null) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+    }
+
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final double? cutoff = controller.collapseCutoff;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SwitchListTile(
+              key: const ValueKey('tree-collapse'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text('Collapse weak branches', style: text.bodySmall),
+              subtitle: Text(
+                cutoff == null
+                    ? 'Turn low support into polytomies.'
+                    : '${controller.summary.collapsed} collapsed.',
+                style: text.bodySmall,
+              ),
+              value: cutoff != null,
+              onChanged: (v) => collapse(v ? defaultCutoff : null),
+            ),
+            if (cutoff != null)
+              TreeCutoffStepper(
+                label: 'Collapse below',
+                value: cutoff,
+                step: step,
+                onChanged: collapse,
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Names for the values in support labels such as IQ-TREE `82.1/99`, one
+/// field per value, with a reset to the guessed names.
+class TreeSupportNames extends StatefulWidget {
+  const TreeSupportNames({
+    super.key,
+    required this.names,
+    required this.isRenamed,
+    required this.onChanged,
+  });
+
+  /// Current names, one per value.
+  final List<String> names;
+
+  /// Whether any name was set, so it can be reset.
+  final bool isRenamed;
+
+  /// New names in order; empty after a reset.
+  final ValueChanged<List<String>> onChanged;
+
+  @override
+  State<TreeSupportNames> createState() => _TreeSupportNamesState();
+}
+
+class _TreeSupportNamesState extends State<TreeSupportNames> {
+  late List<TextEditingController> _fields = _newFields();
+
+  List<TextEditingController> _newFields() => [
+        for (final String name in widget.names)
+          TextEditingController(text: name),
+      ];
+
+  @override
+  void didUpdateWidget(TreeSupportNames oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A reset brings back the guessed names.
+    if (oldWidget.isRenamed && !widget.isRenamed) {
+      for (final TextEditingController field in _fields) {
+        field.dispose();
+      }
+      _fields = _newFields();
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final TextEditingController field in _fields) {
+      field.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: SeguiSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('Value names', style: text.bodySmall)),
+              TextButton(
+                onPressed:
+                    widget.isRenamed ? () => widget.onChanged(const []) : null,
+                child: const Text('Reset'),
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: SeguiSpacing.xs,
+            runSpacing: SeguiSpacing.xs,
+            children: [
+              for (int i = 0; i < _fields.length; i++)
+                SizedBox(
+                  width: SeguiTreeLayout.styleLengthField,
+                  child: TextField(
+                    key: ValueKey('tree-support-name-$i'),
+                    controller: _fields[i],
+                    style: text.bodySmall,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      labelText: 'Value ${i + 1}',
+                      border: const OutlineInputBorder(),
+                    ),
+                    onChanged: (_) => widget.onChanged([
+                      for (final TextEditingController field in _fields)
+                        field.text,
+                    ]),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -328,7 +547,20 @@ class TreeLegend extends StatelessWidget {
             TreeNodeSymbol(shape: viewStyle.nodeShape, isStrong: false),
             Text(support.weakText, style: text),
             const SizedBox(width: SeguiSpacing.xxs),
-            Text(support.label, style: dim),
+            // Labels with several values name the one used, such as UFboot.
+            Text(
+              support.parts.length > 1 ? support.partName : support.label,
+              style: dim,
+            ),
+          ],
+        ),
+      if (controller.collapseCutoff case final double cutoff)
+        Wrap(
+          key: const ValueKey('tree-legend-collapse'),
+          spacing: SeguiSpacing.xs,
+          children: [
+            Text('Collapsed <', style: dim),
+            Text(treeLegendValue(cutoff), style: text),
           ],
         ),
       if (color != null)

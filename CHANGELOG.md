@@ -14,6 +14,7 @@
 
 ### Improvements
 
+- The tree viewer collapses weak branches into polytomies. Turn on `Collapse weak branches` under `Node support` in the style panel and set the cutoff. It reads the value the symbols use, or UFboot or the first value with symbols off. Collapsed lengths move to the branches below, so tips stay at the same distance from the root. Rooting and copying as Newick work on the collapsed tree, and the legend shows the cutoff.
 - Node bars in the tree viewer start at 20% of the row height instead of 60%, so they sit lightly behind the branches. The Style panel still sets their thickness.
 - The tree viewer's overview lines up lineages through time, tip depth density, and node age density with the tree, following zoom and scrolling, and every plot has a labeled y-axis. Branch length and support histograms use fewer, wider bars.
 - The tree viewer shows the geologic timescale (ICS International Chronostratigraphic Chart) for dated trees: bands under rectangular trees, columns beside vertical trees, and rings behind circular trees, with optional shading behind the tree. The Style panel picks the divisions (automatic, or any of eon to age), the colors (ICS colorblind friendly by default, ICS standard, greyscale, or SEGUL colorblind friendly), and the unit of node ages. Tap a band to see its name and ages. The chart version, license, and citation are one tap away, with a copy button.

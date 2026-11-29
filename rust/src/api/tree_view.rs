@@ -10,15 +10,16 @@
 use std::path::Path;
 
 use flutter_rust_bridge::frb;
+use segul_core::core::tree::collapse::CollapseRule;
 use segul_core::core::tree::overview::{overview_kinds, overview_plot, OverviewKind};
 use segul_core::core::tree::shape::{shape_layout, TreeShape};
 use segul_core::core::tree::support::{
-    node_support, SupportClass, SupportClassifier, SupportScheme,
+    node_support, SupportClass, SupportClassifier, SupportParts, SupportScheme,
 };
 use segul_core::core::tree::tip_label::{ItalicRule, TipFormat, TipRename};
 use segul_core::core::tree::view::{
-    annotation_keys, count_trees, read_tree_at, tip_values_vary, AnnotationLayer,
-    BranchLengthLayer, Ladder, LayerValue, Segment, SupportLayer, TreeLayer, TreeScale, TreeView,
+    annotation_keys, count_trees, read_tree_at, support_layers, tip_values_vary, AnnotationLayer,
+    BranchLengthLayer, Ladder, LayerValue, Segment, TreeLayer, TreeScale, TreeView,
 };
 use segul_core::parser::tree::{NodeId, Rootedness, TreeFmt};
 
@@ -114,6 +115,12 @@ pub struct TreeSupportInfo {
     pub weak_text: String,
     /// Short name of the cutoffs, such as `UFboot`.
     pub label: String,
+    /// Names of the values in labels such as IQ-TREE `82.1/99`; one name
+    /// for single values.
+    pub parts: Vec<String>,
+    /// Index and name of the value the cutoffs read, such as `UFboot`.
+    pub part_index: u32,
+    pub part_name: String,
 }
 
 /// A whole-tree shape.
@@ -167,6 +174,9 @@ pub struct TreeSummary {
     pub is_network: bool,
     /// Layer names: support, branch lengths, then annotation keys.
     pub layers: Vec<String>,
+    /// Leading layers holding support: one, or one per value in labels such
+    /// as IQ-TREE `82.1/99`.
+    pub support_layers: u32,
     /// Smallest and largest distance from the root along branch lengths.
     pub length_min: f64,
     pub length_max: f64,
@@ -184,6 +194,10 @@ pub struct TreeSummary {
     pub bar_layers: Vec<u32>,
     /// Overview plots the tree has data for.
     pub overviews: Vec<TreeOverviewKind>,
+    /// Weak branches collapsed into polytomies.
+    pub collapsed: u32,
+    /// Cutoff weak branches are collapsed below, on the tree's scale.
+    pub collapse_cutoff: Option<f64>,
 }
 
 /// Horizontal branch on `row` from the parent (`from`) to the node (`to`).
@@ -368,6 +382,10 @@ pub struct TreeHandle {
     // Support cutoffs when symbols are on, and whether nodes have support.
     symbols: Option<SupportClassifier>,
     has_support: bool,
+    // Names for the values in support labels; empty keeps the guess.
+    support_names: Vec<String>,
+    // Leading layers holding support.
+    support_count: usize,
 }
 
 impl TreeHandle {
@@ -378,8 +396,9 @@ impl TreeHandle {
         if tree.is_empty() {
             anyhow::bail!("Failed finding a tree in {path}");
         }
-        let mut layers: Vec<Box<dyn TreeLayer>> =
-            vec![Box::new(SupportLayer), Box::new(BranchLengthLayer)];
+        let mut layers = support_layers(&tree, None);
+        let support_count = layers.len();
+        layers.push(Box::new(BranchLengthLayer));
         for key in annotation_keys(&tree) {
             layers.push(Box::new(AnnotationLayer::new(&key)));
         }
@@ -393,6 +412,8 @@ impl TreeHandle {
             tip_format: TipFormat::default(),
             symbols: None,
             has_support,
+            support_names: Vec::new(),
+            support_count,
         };
         handle.refresh_tip_varies();
         Ok(handle)
@@ -415,6 +436,7 @@ impl TreeHandle {
             name: view.tree().metadata.name.clone(),
             is_network: view.tree().is_network(),
             layers: self.layers.iter().map(|l| l.name().to_string()).collect(),
+            support_layers: to_u32(self.support_count),
             length_min,
             length_max,
             cladogram_max: view.x_range(TreeScale::Cladogram).1,
@@ -434,6 +456,8 @@ impl TreeHandle {
                 .max_by_key(|name| name.chars().count())
                 .unwrap_or_default()
                 .into_owned(),
+            collapsed: to_u32(view.collapsed_count()),
+            collapse_cutoff: view.collapse_rule().map(|rule| rule.cutoff()),
         }
     }
 
@@ -446,49 +470,40 @@ impl TreeHandle {
     }
 
     /// Marks node support with `preset` cutoffs, or turns symbols off with
-    /// none. `weak` and `strong` are used for custom cutoffs; fails when
-    /// weak is above strong, keeping the last cutoffs.
+    /// none. `weak` and `strong` are custom cutoffs on value `part_index`
+    /// (the first when none); fails when weak is above strong, keeping the
+    /// last cutoffs.
     #[frb(sync)]
     pub fn set_support_symbols(
         &mut self,
         preset: Option<TreeSupportPreset>,
         weak: f64,
         strong: f64,
+        part_index: Option<u32>,
     ) -> anyhow::Result<()> {
-        let scheme = match preset {
-            None => {
-                self.symbols = None;
-                return Ok(());
-            }
-            Some(TreeSupportPreset::Bootstrap) => SupportScheme::Bootstrap,
-            Some(TreeSupportPreset::UfBoot) => SupportScheme::UfBoot,
-            Some(TreeSupportPreset::Posterior) => SupportScheme::Posterior,
-            Some(TreeSupportPreset::AlrtUfBoot) => SupportScheme::AlrtUfBoot,
-            Some(TreeSupportPreset::Custom) => SupportScheme::custom(weak, strong)?,
+        let Some(preset) = preset else {
+            self.symbols = None;
+            return Ok(());
         };
-        self.symbols = Some(SupportClassifier::new(scheme, self.view.tree()));
+        let scheme = to_scheme(preset, weak, strong)?;
+        self.symbols = Some(self.classifier(scheme, part_index));
         Ok(())
     }
 
     /// Support settings for `preset` (or bootstrap when none), with
-    /// `weak` and `strong` for custom cutoffs.
+    /// `weak`, `strong`, and `part_index` for custom cutoffs.
     #[frb(sync)]
     pub fn support_info(
         &self,
         preset: Option<TreeSupportPreset>,
         weak: f64,
         strong: f64,
+        part_index: Option<u32>,
     ) -> TreeSupportInfo {
-        let scheme = match preset {
-            None | Some(TreeSupportPreset::Bootstrap) => SupportScheme::Bootstrap,
-            Some(TreeSupportPreset::UfBoot) => SupportScheme::UfBoot,
-            Some(TreeSupportPreset::Posterior) => SupportScheme::Posterior,
-            Some(TreeSupportPreset::AlrtUfBoot) => SupportScheme::AlrtUfBoot,
-            Some(TreeSupportPreset::Custom) => {
-                SupportScheme::custom(weak, strong).unwrap_or(SupportScheme::Bootstrap)
-            }
-        };
-        let classifier = SupportClassifier::new(scheme, self.view.tree());
+        let scheme = preset
+            .and_then(|p| to_scheme(p, weak, strong).ok())
+            .unwrap_or(SupportScheme::Bootstrap);
+        let classifier = self.classifier(scheme, part_index);
         let (weak, strong) = classifier.tree_cutoffs();
         let mut text = scheme.cutoff_text().into_iter();
         let mut next = || text.next().map(|(_, t)| t).unwrap_or_default();
@@ -500,7 +515,28 @@ impl TreeHandle {
             strong_text: next(),
             weak_text: next(),
             label: scheme.label().to_string(),
+            parts: classifier.parts().names().to_vec(),
+            part_index: to_u32(classifier.part()),
+            part_name: classifier.part_name(),
         }
+    }
+
+    /// Names the values in support labels such as IQ-TREE `82.1/99`, in
+    /// order; empty names keep the guessed ones. Layer indices stay.
+    #[frb(sync)]
+    pub fn set_support_names(&mut self, names: Vec<String>) {
+        self.support_names = names;
+        let tree = self.view.source_tree();
+        let names = (!self.support_names.is_empty()).then_some(self.support_names.as_slice());
+        let renamed = support_layers(tree, names);
+        if renamed.len() == self.support_count {
+            self.layers.splice(0..self.support_count, renamed);
+        }
+        if let Some(symbols) = &self.symbols {
+            let part = Some(to_u32(symbols.part()));
+            self.symbols = Some(self.classifier(symbols.scheme, part));
+        }
+        self.refresh_tip_varies();
     }
 
     /// `label` as shown, in italic and regular runs.
@@ -661,6 +697,26 @@ impl TreeHandle {
         let root = self.view.root_at_midpoint()?;
         self.refresh_tip_varies();
         Ok(to_u32(root.index()))
+    }
+
+    /// Collapses branches with support below `cutoff` into polytomies, or
+    /// brings them back with none. Reads the value the symbols use, or
+    /// UFboot or the first with symbols off. Rooting applies first, clades
+    /// unfold, and node numbers change. Returns the new number of `node`.
+    #[frb(sync)]
+    pub fn set_collapse(&mut self, cutoff: Option<f64>, node: u32) -> anyhow::Result<u32> {
+        let source = self.node(node).map(|id| self.view.source_id(id));
+        let rule = cutoff.map(|cutoff| {
+            let rule = CollapseRule::new(cutoff);
+            match &self.symbols {
+                Some(symbols) => rule.with_part_index(symbols.part()),
+                None => rule,
+            }
+        });
+        self.view.set_collapse(rule)?;
+        self.refresh_tip_varies();
+        let id = source.map_or_else(|| self.view.tree().root(), |id| self.view.collapsed_id(id));
+        Ok(to_u32(id.index()))
     }
 
     /// Goes back to the root from the file. Returns the root.
@@ -881,6 +937,14 @@ impl TreeHandle {
         })
     }
 
+    // `scheme` on this tree's support values, with the names given and
+    // custom cutoffs on value `part`.
+    fn classifier(&self, scheme: SupportScheme, part: Option<u32>) -> SupportClassifier {
+        // Collapsed branches still count, so values keep their scale.
+        let parts = SupportParts::detect(self.view.source_tree()).with_names(&self.support_names);
+        SupportClassifier::with_parts(scheme, parts).with_part(part.unwrap_or(0) as usize)
+    }
+
     // Support class of `id` when symbols are on.
     fn support_class(&self, id: NodeId) -> Option<TreeSupportClass> {
         let classifier = self.symbols.as_ref()?;
@@ -912,6 +976,16 @@ impl TreeHandle {
             .map(|layer| tip_values_vary(layer.as_ref(), tree))
             .collect();
     }
+}
+
+fn to_scheme(preset: TreeSupportPreset, weak: f64, strong: f64) -> anyhow::Result<SupportScheme> {
+    Ok(match preset {
+        TreeSupportPreset::Bootstrap => SupportScheme::Bootstrap,
+        TreeSupportPreset::UfBoot => SupportScheme::UfBoot,
+        TreeSupportPreset::Posterior => SupportScheme::Posterior,
+        TreeSupportPreset::AlrtUfBoot => SupportScheme::AlrtUfBoot,
+        TreeSupportPreset::Custom => SupportScheme::custom(weak, strong)?,
+    })
 }
 
 /// Trees in a file, counted without building them.
@@ -1219,7 +1293,7 @@ mod test {
         assert!(classes(&handle).is_empty());
 
         handle
-            .set_support_symbols(Some(TreeSupportPreset::AlrtUfBoot), 0.0, 0.0)
+            .set_support_symbols(Some(TreeSupportPreset::AlrtUfBoot), 0.0, 0.0, None)
             .expect("Failed setting symbols");
         let found = classes(&handle);
         assert_eq!(
@@ -1242,19 +1316,19 @@ mod test {
         assert_eq!(shape.iter().filter(|p| p.support.is_some()).count(), 3);
 
         assert!(handle
-            .set_support_symbols(Some(TreeSupportPreset::Custom), 90.0, 40.0)
+            .set_support_symbols(Some(TreeSupportPreset::Custom), 90.0, 40.0, None)
             .is_err());
         handle
-            .set_support_symbols(Some(TreeSupportPreset::Custom), 40.0, 90.0)
+            .set_support_symbols(Some(TreeSupportPreset::Custom), 40.0, 90.0, Some(1))
             .expect("Failed setting custom cutoffs");
         // UFboot values 99, 96, 80 pass; 50 is above 40 too.
         assert_eq!(classes(&handle).len(), 4);
         handle
-            .set_support_symbols(None, 0.0, 0.0)
+            .set_support_symbols(None, 0.0, 0.0, None)
             .expect("Failed turning symbols off");
         assert!(classes(&handle).is_empty());
 
-        let info = handle.support_info(Some(TreeSupportPreset::UfBoot), 0.0, 0.0);
+        let info = handle.support_info(Some(TreeSupportPreset::UfBoot), 0.0, 0.0, None);
         assert!(info.has_support);
         assert!(!info.is_fraction);
         assert_eq!((info.weak, info.strong), (70.0, 95.0));
@@ -1262,6 +1336,88 @@ mod test {
         assert_eq!(info.weak_text, "70–95");
         assert_eq!(info.label, "UFboot");
         let plain = TreeHandle::open(fixture("bootstrap_unrooted.nwk"), 0).expect("Failed opening");
-        assert!(!plain.support_info(None, 0.0, 0.0).has_support);
+        assert!(!plain.support_info(None, 0.0, 0.0, None).has_support);
+    }
+
+    #[test]
+    fn test_support_names() {
+        let mut handle =
+            TreeHandle::open(fixture("iqtree_abayes.nwk"), 0).expect("Failed opening tree");
+        let summary = handle.summary();
+        assert_eq!(summary.support_layers, 3);
+        assert_eq!(
+            &summary.layers[..4],
+            ["SH-aLRT", "aBayes", "UFboot", "Lengths"]
+        );
+        let info = handle.support_info(Some(TreeSupportPreset::Posterior), 0.0, 0.0, None);
+        assert_eq!(info.part_name, "aBayes");
+        assert!(info.is_fraction);
+        assert_eq!((info.weak, info.strong), (0.5, 0.95));
+
+        handle
+            .set_support_symbols(Some(TreeSupportPreset::Custom), 0.5, 0.9, Some(1))
+            .expect("Failed setting symbols");
+        handle.set_support_names(vec![String::from("alrt"), String::from("bayes")]);
+        let summary = handle.summary();
+        assert_eq!(&summary.layers[..3], ["alrt", "bayes", "UFboot"]);
+        let info = handle.support_info(Some(TreeSupportPreset::Custom), 0.5, 0.9, Some(1));
+        assert_eq!(info.parts, ["alrt", "bayes", "UFboot"]);
+        assert_eq!(info.part_name, "bayes");
+        let page = handle.rows(
+            0,
+            7,
+            TreeLayoutScale::Lengths,
+            vec![0, 1, 2],
+            None,
+            None,
+            None,
+        );
+        let ab = page
+            .marks
+            .iter()
+            .find(|m| m.text.as_deref() == Some("82.1/0.97/99"));
+        assert_eq!(ab.and_then(|m| m.support), Some(TreeSupportClass::Strong));
+        // Support labels are not clade names.
+        assert!(handle.named_clades().is_empty());
+    }
+
+    #[test]
+    fn test_collapse() {
+        let mut handle = TreeHandle::open(fixture("support.nwk"), 0).expect("Failed opening tree");
+        let tip = handle.row_node(2).unwrap();
+        // UFboot 80 and 50 are below 95.
+        let moved = handle
+            .set_collapse(Some(95.0), tip)
+            .expect("Failed collapsing");
+        let summary = handle.summary();
+        assert_eq!(summary.collapsed, 2);
+        assert_eq!(summary.collapse_cutoff, Some(95.0));
+        assert_eq!(summary.tips, 7);
+        let info = handle.node_info(moved, None).unwrap();
+        assert_eq!(info.label.as_deref(), Some("C"));
+        // Support plots and cutoffs still read every value.
+        assert!(summary
+            .overviews
+            .iter()
+            .any(|k| matches!(k, TreeOverviewKind::Support)));
+        let info = handle.support_info(Some(TreeSupportPreset::UfBoot), 0.0, 0.0, None);
+        assert!(!info.is_fraction);
+
+        // Symbols pick the value: SH-aLRT 70 and 60 are below 80.
+        handle
+            .set_support_symbols(Some(TreeSupportPreset::Custom), 50.0, 80.0, Some(0))
+            .expect("Failed setting custom cutoffs");
+        handle
+            .set_collapse(Some(80.0), moved)
+            .expect("Failed collapsing");
+        assert_eq!(handle.summary().collapsed, 2);
+        assert!(handle.root_at_midpoint().is_ok());
+        assert_eq!(handle.summary().collapsed, 2);
+        handle.restore_root();
+
+        let root = handle.set_collapse(None, 9999).expect("Failed restoring");
+        assert!(handle.node_info(root, None).unwrap().is_root);
+        assert_eq!(handle.summary().collapsed, 0);
+        assert_eq!(handle.summary().collapse_cutoff, None);
     }
 }

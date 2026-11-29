@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `from_overview`, `mark`, `node`, `refresh_tip_varies`, `support_class`, `to_overview`, `to_scale`, `to_tip_format`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `from_overview`, `mark`, `node`, `refresh_tip_varies`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// The error of an invalid tip format, such as a bad regex, or none.
@@ -92,13 +92,25 @@ abstract class TreeHandle implements RustOpaqueInterface {
       int? barLayer,
       int? decimals});
 
+  /// Collapses branches with support below `cutoff` into polytomies, or
+  /// brings them back with none. Reads the value the symbols use, or
+  /// UFboot or the first with symbols off. Rooting applies first, clades
+  /// unfold, and node numbers change. Returns the new number of `node`.
+  int setCollapse({double? cutoff, required int node});
+
+  /// Names the values in support labels such as IQ-TREE `82.1/99`, in
+  /// order; empty names keep the guessed ones. Layer indices stay.
+  void setSupportNames({required List<String> names});
+
   /// Marks node support with `preset` cutoffs, or turns symbols off with
-  /// none. `weak` and `strong` are used for custom cutoffs; fails when
-  /// weak is above strong, keeping the last cutoffs.
+  /// none. `weak` and `strong` are custom cutoffs on value `part_index`
+  /// (the first when none); fails when weak is above strong, keeping the
+  /// last cutoffs.
   void setSupportSymbols(
       {TreeSupportPreset? preset,
       required double weak,
-      required double strong});
+      required double strong,
+      int? partIndex});
 
   /// Shows tip names with `format`. Fails on an invalid regex, keeping
   /// the last format.
@@ -118,11 +130,12 @@ abstract class TreeHandle implements RustOpaqueInterface {
   TreeSummary summary();
 
   /// Support settings for `preset` (or bootstrap when none), with
-  /// `weak` and `strong` for custom cutoffs.
+  /// `weak`, `strong`, and `part_index` for custom cutoffs.
   TreeSupportInfo supportInfo(
       {TreeSupportPreset? preset,
       required double weak,
-      required double strong});
+      required double strong,
+      int? partIndex});
 
   /// `label` as shown, in italic and regular runs.
   List<TreeTipSpan> tipSpans({required String label});
@@ -751,6 +764,10 @@ class TreeSummary {
   /// Layer names: support, branch lengths, then annotation keys.
   final List<String> layers;
 
+  /// Leading layers holding support: one, or one per value in labels such
+  /// as IQ-TREE `82.1/99`.
+  final int supportLayers;
+
   /// Smallest and largest distance from the root along branch lengths.
   final double lengthMin;
   final double lengthMax;
@@ -776,6 +793,12 @@ class TreeSummary {
   /// Overview plots the tree has data for.
   final List<TreeOverviewKind> overviews;
 
+  /// Weak branches collapsed into polytomies.
+  final int collapsed;
+
+  /// Cutoff weak branches are collapsed below, on the tree's scale.
+  final double? collapseCutoff;
+
   const TreeSummary({
     required this.tips,
     required this.rows,
@@ -784,6 +807,7 @@ class TreeSummary {
     this.name,
     required this.isNetwork,
     required this.layers,
+    required this.supportLayers,
     required this.lengthMin,
     required this.lengthMax,
     required this.cladogramMax,
@@ -793,6 +817,8 @@ class TreeSummary {
     required this.heightTop,
     required this.barLayers,
     required this.overviews,
+    required this.collapsed,
+    this.collapseCutoff,
   });
 
   @override
@@ -804,6 +830,7 @@ class TreeSummary {
       name.hashCode ^
       isNetwork.hashCode ^
       layers.hashCode ^
+      supportLayers.hashCode ^
       lengthMin.hashCode ^
       lengthMax.hashCode ^
       cladogramMax.hashCode ^
@@ -812,7 +839,9 @@ class TreeSummary {
       hasHeights.hashCode ^
       heightTop.hashCode ^
       barLayers.hashCode ^
-      overviews.hashCode;
+      overviews.hashCode ^
+      collapsed.hashCode ^
+      collapseCutoff.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -826,6 +855,7 @@ class TreeSummary {
           name == other.name &&
           isNetwork == other.isNetwork &&
           layers == other.layers &&
+          supportLayers == other.supportLayers &&
           lengthMin == other.lengthMin &&
           lengthMax == other.lengthMax &&
           cladogramMax == other.cladogramMax &&
@@ -834,7 +864,9 @@ class TreeSummary {
           hasHeights == other.hasHeights &&
           heightTop == other.heightTop &&
           barLayers == other.barLayers &&
-          overviews == other.overviews;
+          overviews == other.overviews &&
+          collapsed == other.collapsed &&
+          collapseCutoff == other.collapseCutoff;
 }
 
 /// Support class of an internal node, drawn as a filled (strong) or open
@@ -864,6 +896,14 @@ class TreeSupportInfo {
   /// Short name of the cutoffs, such as `UFboot`.
   final String label;
 
+  /// Names of the values in labels such as IQ-TREE `82.1/99`; one name
+  /// for single values.
+  final List<String> parts;
+
+  /// Index and name of the value the cutoffs read, such as `UFboot`.
+  final int partIndex;
+  final String partName;
+
   const TreeSupportInfo({
     required this.hasSupport,
     required this.isFraction,
@@ -872,6 +912,9 @@ class TreeSupportInfo {
     required this.strongText,
     required this.weakText,
     required this.label,
+    required this.parts,
+    required this.partIndex,
+    required this.partName,
   });
 
   @override
@@ -882,7 +925,10 @@ class TreeSupportInfo {
       strong.hashCode ^
       strongText.hashCode ^
       weakText.hashCode ^
-      label.hashCode;
+      label.hashCode ^
+      parts.hashCode ^
+      partIndex.hashCode ^
+      partName.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -895,7 +941,10 @@ class TreeSupportInfo {
           strong == other.strong &&
           strongText == other.strongText &&
           weakText == other.weakText &&
-          label == other.label;
+          label == other.label &&
+          parts == other.parts &&
+          partIndex == other.partIndex &&
+          partName == other.partName;
 }
 
 /// Cutoffs that sort node support into strong and weak.

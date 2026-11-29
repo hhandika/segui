@@ -143,6 +143,8 @@ class TreeViewStyle {
     this.supportPreset,
     this.supportWeak = 50,
     this.supportStrong = 70,
+    this.supportPart,
+    this.supportNames = const [],
     this.nodeShape = TreeNodeShape.circle,
     this.showLegend = false,
     this.legendCorner = TreeLegendCorner.bottomLeft,
@@ -225,6 +227,14 @@ class TreeViewStyle {
   final TreeSupportPreset? supportPreset;
   final double supportWeak;
   final double supportStrong;
+
+  /// Value of labels such as IQ-TREE `82.1/99` that custom cutoffs read;
+  /// null reads the first.
+  final int? supportPart;
+
+  /// Names for the values in support labels, in order; empty names keep
+  /// the guessed ones, such as `SH-aLRT` and `UFboot`.
+  final List<String> supportNames;
   final TreeNodeShape nodeShape;
 
   /// Shows a key to node symbols, branch colors, and node bars.
@@ -279,6 +289,8 @@ class TreeViewStyle {
     TreeSupportPreset? Function()? supportPreset,
     double? supportWeak,
     double? supportStrong,
+    int? Function()? supportPart,
+    List<String>? supportNames,
     TreeNodeShape? nodeShape,
     bool? showLegend,
     TreeLegendCorner? legendCorner,
@@ -326,6 +338,8 @@ class TreeViewStyle {
           supportPreset == null ? this.supportPreset : supportPreset(),
       supportWeak: supportWeak ?? this.supportWeak,
       supportStrong: supportStrong ?? this.supportStrong,
+      supportPart: supportPart == null ? this.supportPart : supportPart(),
+      supportNames: supportNames ?? this.supportNames,
       nodeShape: nodeShape ?? this.nodeShape,
       showLegend: showLegend ?? this.showLegend,
       legendCorner: legendCorner ?? this.legendCorner,

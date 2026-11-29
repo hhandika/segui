@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -151,11 +152,14 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       ..setLadder(style.ladder);
     // An invalid format keeps names as they are.
     controller.setTipFormat(style.tipFormat);
-    controller.setSupportSymbols(
-      style.supportPreset,
-      weak: style.supportWeak,
-      strong: style.supportStrong,
-    );
+    controller
+      ..setSupportNames(style.supportNames)
+      ..setSupportSymbols(
+        style.supportPreset,
+        weak: style.supportWeak,
+        strong: style.supportStrong,
+        part: style.supportPart,
+      );
     return controller;
   }
 
@@ -199,13 +203,19 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       if (previous?.tipFormat != next.tipFormat) {
         _controller.setTipFormat(next.tipFormat);
       }
+      if (!listEquals(previous?.supportNames, next.supportNames)) {
+        _controller.setSupportNames(next.supportNames);
+      }
       if (previous?.supportPreset != next.supportPreset ||
           previous?.supportWeak != next.supportWeak ||
-          previous?.supportStrong != next.supportStrong) {
+          previous?.supportStrong != next.supportStrong ||
+          previous?.supportPart != next.supportPart ||
+          !listEquals(previous?.supportNames, next.supportNames)) {
         _controller.setSupportSymbols(
           next.supportPreset,
           weak: next.supportWeak,
           strong: next.supportStrong,
+          part: next.supportPart,
         );
       }
     });

@@ -230,6 +230,7 @@ class TreeHeaderBar extends StatelessWidget {
               hasAges: summary.hasHeights,
               checkTipFormat: controller.source.tipFormatError,
               supportInfo: controller.supportInfo,
+              controller: controller,
             ),
             IconButton(
               tooltip: 'Unfold all',
@@ -1073,6 +1074,7 @@ class TreeStyleMenu extends StatelessWidget {
     this.hasAges = false,
     this.checkTipFormat,
     this.supportInfo,
+    this.controller,
   });
 
   /// Whether the tree has intervals to draw as node bars.
@@ -1085,7 +1087,11 @@ class TreeStyleMenu extends StatelessWidget {
   final String? Function(TreeTipFormat format)? checkTipFormat;
 
   /// Support cutoffs of the open tree, for node symbol settings.
-  final TreeSupportInfo Function(TreeSupportPreset? preset)? supportInfo;
+  final TreeSupportInfo Function(TreeSupportPreset? preset, [int? part])?
+      supportInfo;
+
+  /// The open tree, for collapsing weak branches.
+  final TreeViewController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -1096,6 +1102,7 @@ class TreeStyleMenu extends StatelessWidget {
           hasAges: hasAges,
           checkTipFormat: checkTipFormat,
           supportInfo: supportInfo,
+          controller: controller,
         ),
       ],
       builder: (context, menu, _) => IconButton(
@@ -1117,6 +1124,7 @@ class TreeStylePanel extends ConsumerWidget {
     this.hasAges = false,
     this.checkTipFormat,
     this.supportInfo,
+    this.controller,
   });
 
   /// Whether the tree has intervals to draw as node bars.
@@ -1129,7 +1137,11 @@ class TreeStylePanel extends ConsumerWidget {
   final String? Function(TreeTipFormat format)? checkTipFormat;
 
   /// Support cutoffs of the open tree, for node symbol settings.
-  final TreeSupportInfo Function(TreeSupportPreset? preset)? supportInfo;
+  final TreeSupportInfo Function(TreeSupportPreset? preset, [int? part])?
+      supportInfo;
+
+  /// The open tree, for collapsing weak branches.
+  final TreeViewController? controller;
 
   static const Map<TreeItalicRule, String> _italicRules = {
     TreeItalicRule.off: 'Off',
@@ -1282,11 +1294,11 @@ class TreeStylePanel extends ConsumerWidget {
                     notifier.update(style.copyWith(barThickness: v)),
               ),
             ],
-            if (supportInfo
-                case final TreeSupportInfo Function(
-                  TreeSupportPreset?,
-                ) info)
-              TreeSupportSettings(supportInfo: info),
+            if (supportInfo != null)
+              TreeSupportSettings(
+                supportInfo: supportInfo!,
+                controller: controller,
+              ),
             if (hasAges) const TreeTimescaleSettings(),
             heading('Axis'),
             const SizedBox(height: SeguiSpacing.xs),
