@@ -578,6 +578,16 @@ def tree_summarize():
     )
 
 
+def tree_distance():
+    """Two trees with a measuring arrow between them."""
+    return (
+        cladogram(PX - 14, GROUND - 40)
+        + arrow(PX + 28, GROUND - 52, PX + 48, GROUND - 52)
+        + arrow(PX + 48, GROUND - 52, PX + 28, GROUND - 52)
+        + cladogram(PX + 52, GROUND - 40)
+    )
+
+
 # Tool key: (group, gull pose, prop). Keys match `HomeTool.scene` in
 # `lib/services/home_features.dart`.
 SCENES = {
@@ -606,6 +616,7 @@ SCENES = {
     "tree_renaming": ("tree", "stand", tree_rename),
     "tree_inference": ("tree", "stand", tree_infer),
     "tree_summary": ("tree", "post", tree_summarize),
+    "tree_distance": ("tree", "stand", tree_distance),
 }
 
 GROUP_ORNAMENTS = {

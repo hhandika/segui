@@ -57,8 +57,8 @@ impl CsvSummaryServices {
     pub fn get_line(&self) -> usize {
         let rdr = File::open(&self.input_path).expect("Error parsing file.");
         let buffer = BufReader::new(rdr);
-        let line_count = buffer.lines().map_while(|ok| ok.ok()).count();
-        line_count
+
+        buffer.lines().map_while(|ok| ok.ok()).count()
     }
 
     pub fn get_column_names(&self) -> Vec<String> {
@@ -99,7 +99,7 @@ impl CsvSummaryServices {
 
     fn select_columns(&self, col_names: &[String]) -> PolarsResult<DataFrame> {
         let df: DataFrame = self.get_dataframe(Path::new(&self.input_path))?;
-        Ok(df.select(col_names)?)
+        df.select(col_names)
     }
 
     fn is_id_column_names(&self, col_name: &str) -> bool {

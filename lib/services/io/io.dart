@@ -37,6 +37,7 @@ enum SupportedTask {
   treeRenaming,
   treeInference,
   treeSummary,
+  treeDistance,
 }
 
 class ArchiveRunner {

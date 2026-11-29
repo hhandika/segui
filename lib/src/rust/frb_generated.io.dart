@@ -345,6 +345,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  TreeDistanceServices dco_decode_box_autoadd_tree_distance_services(
+      dynamic raw);
+
+  @protected
   TreeInferenceServices dco_decode_box_autoadd_tree_inference_services(
       dynamic raw);
 
@@ -897,6 +901,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeConversionServices dco_decode_tree_conversion_services(dynamic raw);
 
   @protected
+  TreeDistanceServices dco_decode_tree_distance_services(dynamic raw);
+
+  @protected
   TreeInferenceServices dco_decode_tree_inference_services(dynamic raw);
 
   @protected
@@ -1312,6 +1319,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeConversionServices sse_decode_box_autoadd_tree_conversion_services(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeDistanceServices sse_decode_box_autoadd_tree_distance_services(
       SseDeserializer deserializer);
 
   @protected
@@ -1959,6 +1970,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeDistanceServices sse_decode_tree_distance_services(
+      SseDeserializer deserializer);
+
+  @protected
   TreeInferenceServices sse_decode_tree_inference_services(
       SseDeserializer deserializer);
 
@@ -2385,6 +2400,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_tree_conversion_services(
       TreeConversionServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_distance_services(
+      TreeDistanceServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_inference_services(
@@ -3070,6 +3089,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_conversion_services(
       TreeConversionServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_distance_services(
+      TreeDistanceServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_inference_services(

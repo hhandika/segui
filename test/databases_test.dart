@@ -115,6 +115,7 @@ void main() {
       SupportedTask.treeRenaming: null,
       SupportedTask.treeInference: null,
       SupportedTask.treeSummary: null,
+      SupportedTask.treeDistance: null,
     };
 
     XTypeGroup mainGroup(SupportedTask task) => switch (task) {
@@ -126,7 +127,8 @@ void main() {
           SupportedTask.partitionConversion => partitionTypeGroup,
           SupportedTask.treeConversion ||
           SupportedTask.treeRenaming ||
-          SupportedTask.treeSummary =>
+          SupportedTask.treeSummary ||
+          SupportedTask.treeDistance =>
             treeTypeGroup,
           _ => sequenceTypeGroup,
         };

@@ -502,6 +502,23 @@ const HomeTool treeSummaryTool = HomeTool(
   isBeta: true,
 );
 
+const HomeTool treeDistanceTool = HomeTool(
+  category: ToolCategory.tree,
+  operation: TreeOperationType.distance,
+  guide: 'tree-distance',
+  title: 'Compare trees',
+  description: 'Robinson-Foulds and branch score distances between trees.',
+  about: 'Compute RF, normalized RF, weighted RF, or branch score distances '
+      'among trees, against a target tree, or between two sets of trees. '
+      'Writes a distance matrix per metric and a summary.',
+  icon: SeguiIcons.treeDistanceOutlined,
+  filledIcon: SeguiIcons.treeDistanceFilled,
+  svgAsset: 'assets/icons/tree_distance_outlined.svg',
+  scene: 'tree_distance',
+  diagrams: ['tree-distance'],
+  isBeta: true,
+);
+
 /// Every tool available in SEGUI, grouped by category.
 const List<HomeTool> homeTools = [
   readSummaryTool,
@@ -529,6 +546,7 @@ const List<HomeTool> homeTools = [
   treeRenamingTool,
   treeInferenceTool,
   treeSummaryTool,
+  treeDistanceTool,
 ];
 
 const List<HomeWorkflow> homeWorkflows = [

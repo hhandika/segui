@@ -150,6 +150,11 @@ legs = 0
 antennae = 0
 wings = 0
 
+[tree_distance]
+legs = 0
+antennae = 0
+wings = 0
+
 [tree_infer]
 legs = 0
 antennae = 0

@@ -54,7 +54,7 @@ void main() {
   });
 
   group('toolForTaskKind & PendingReplayNotifier', () {
-    test('maps all 24 TaskKind values and rejects unknown kinds', () {
+    test('maps all 25 TaskKind values and rejects unknown kinds', () {
       const List<String> allKinds = [
         'align.summary',
         'align.distance',
@@ -81,6 +81,7 @@ void main() {
         'tree.infer',
         'tree.rename',
         'tree.summary',
+        'tree.distance',
       ];
       for (final kind in allKinds) {
         expect(toolForTaskKind(kind), isNotNull, reason: 'Missing $kind');
@@ -88,6 +89,7 @@ void main() {
       expect(primaryTypeGroupFor('tree.convert'), treeTypeGroup);
       expect(primaryTypeGroupFor('tree.rename'), treeTypeGroup);
       expect(primaryTypeGroupFor('tree.summary'), treeTypeGroup);
+      expect(primaryTypeGroupFor('tree.distance'), treeTypeGroup);
       expect(primaryTypeGroupFor('tree.infer'), sequenceTypeGroup);
       expect(toolForTaskKind('unknown.task'), isNull);
     });

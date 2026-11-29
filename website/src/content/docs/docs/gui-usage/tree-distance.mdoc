@@ -1,0 +1,45 @@
+---
+title: Tree Distance
+sidebar:
+  order: 18.7
+  badge:
+    text: Beta
+    variant: caution
+---
+
+Compare phylogenetic trees, such as gene trees, bootstrap replicates, or trees from different methods. SEGUI computes the Robinson-Foulds (RF), normalized RF, weighted RF, or branch score distance between trees.
+
+## Steps
+
+1. Select `Trees` in the navigation rail. On phones, open `More`, then select `Trees`.
+2. Open `Compare trees` from the tool picker: the tool list on wide windows, or the tool name at the top of the page on phones.
+3. Add the tree files with `Browse files`, `Browse folder`, or `Open archive`. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
+4. Select the input format, and set the burn-in for posterior samples.
+5. Choose what to compare the trees with. See [Comparison options](#comparison-options).
+6. Turn on the metrics to compute. See [Metrics](#metrics).
+7. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
+8. Select the output options, then select the run button, labeled `Compare`, to start the task.
+
+## Comparison options
+
+| Option               | Description                                                                  |
+| -------------------- | ---------------------------------------------------------------------------- |
+| Burn-in              | Trees to drop from the start of each file: a count, or a share such as `10%` |
+| Read trees as        | Detect from the trees, or read them as rooted clades or unrooted splits      |
+| Compare trees with   | Each other, a target tree you choose, or another set of tree files           |
+| Allow different taxa | Compare each pair of trees on the taxa they share                            |
+
+## Metrics
+
+| Metric                            | Description                                                  |
+| --------------------------------- | ------------------------------------------------------------ |
+| Robinson-Foulds (RF)              | Number of splits found in only one of the two trees          |
+| Normalized Robinson-Foulds (nRF)  | RF scaled from 0 to 1                                        |
+| Weighted Robinson-Foulds (wRF)    | Sum of branch length differences. Needs branch lengths       |
+| Branch score (KF)                 | Kuhner-Felsenstein branch score distance. Needs branch lengths |
+
+## Output
+
+Comparing trees with each other writes one square matrix per metric, such as `tree_distance_rf.csv`, or the prefix you set. Set `Matrix` to write only the lower or upper triangle, and `Diagonal` to write zero, blank, or NA cells on the diagonal. Comparing with a target tree writes `tree_distance_target.csv`, with one row per tree. Comparing with another set of trees writes one matrix per metric with the input trees as rows. `tree_distance_summary.csv` summarizes each metric, and `Write long table` adds `tree_distance_pairwise_long.csv` with one row per pair of trees. A `report.json` records the run.
+
+See the [CLI guide](/docs/cli-usage/tree-distance/) for command-line examples.

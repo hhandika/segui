@@ -1,0 +1,78 @@
+---
+title: Tree Distance
+sidebar:
+  order: 20.75
+---
+
+{% commandanatomy
+   command="tree"
+   subcommand="distance"
+   input="--input gene_trees.nwk"
+   inputSub="trees"
+   option="--metric all"
+   optionSub="metrics" /%}
+
+SEGUL computes distances between phylogenetic trees: the Robinson-Foulds (RF), normalized RF, weighted RF, and Kuhner-Felsenstein branch score distances. Trees are compared with each other, with a target tree, or with a second set of trees.
+
+## Quick example
+
+To compute RF distances among all trees in a file, run:
+
+```bash
+segul tree distance --input gene_trees.nwk
+```
+
+SEGUL writes the matrix to `Tree-Distance/tree_distance_rf.csv` and a summary to `Tree-Distance/tree_distance_summary.csv`.
+
+To compute every metric, use `--metric all`, or list them separated by commas, such as `--metric rf,kf`.
+
+## Comparing with a target tree
+
+To compare each gene tree with a species tree, run:
+
+```bash
+segul tree distance --dir gene_trees/ --target species.nwk --allow-partial-taxa
+```
+
+SEGUL writes one row per gene tree to `tree_distance_target.csv`. `--allow-partial-taxa` compares each pair on the taxa they share.
+
+## Comparing two sets of trees
+
+To compare trees from two analyses, run:
+
+```bash
+segul tree distance --input nj_trees.nwk --against mp_trees.nwk --metric nrf
+```
+
+`--against` takes a tree file or a directory of tree files.
+
+## Metrics
+
+| Metric                       | Name  | Description                                               |
+| ---------------------------- | ----- | --------------------------------------------------------- |
+| Robinson-Foulds              | `rf`  | Number of splits found in only one of the two trees. Default |
+| Normalized Robinson-Foulds   | `nrf` | RF scaled from 0 to 1                                     |
+| Weighted Robinson-Foulds     | `wrf` | Sum of branch length differences                          |
+| Branch score                 | `kf`  | Kuhner-Felsenstein branch score distance                  |
+
+## Options
+
+| Option                     | Description                                                                 |
+| -------------------------- | --------------------------------------------------------------------------- |
+| `--metric` or `-m`         | `rf`, `nrf`, `wrf`, `kf`, `all`, or a comma-separated list. Default: `rf`   |
+| `--target`                 | Compare every input tree with this tree                                     |
+| `--against`                | Compare the input trees with the trees in this file or directory            |
+| `--burnin`                 | Trees to drop from the start of each file: a count, a percentage like `10%`, or a fraction. Default: `0` |
+| `--rooted` or `--unrooted` | Read trees as rooted clades or unrooted splits. By default, SEGUL detects it from the trees |
+| `--allow-partial-taxa`     | Compare each pair of trees on the taxa they share                           |
+| `--triangle`               | Write the `full` matrix, or only its `lower` or `upper` triangle. Default: `full` |
+| `--diagonal`               | Write `zero`, `blank`, or `na` on the diagonal. Default: `zero`             |
+| `--long`                   | Also write every pairwise distance as a long table                          |
+| `--plot`                   | Also write charts of the distances                                          |
+| `--prefix`                 | Prefix for the output files. Default: `tree_distance`                       |
+| `--output` or `-o`         | Output directory. Default: `Tree-Distance`                                  |
+| `--force`                  | Overwrite an existing output directory                                      |
+
+## Output
+
+SEGUL writes one matrix per metric, such as `tree_distance_rf.csv`, when comparing trees with each other or with a second set. Comparing with a target tree writes `tree_distance_target.csv`, with the shared taxa, splits, and distances of each tree. `tree_distance_summary.csv` summarizes each metric, and `--long` adds `tree_distance_pairwise_long.csv`. A `report.json` records the run.

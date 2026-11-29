@@ -656,10 +656,14 @@ class TargetTreeField extends StatelessWidget {
     required this.path,
     required this.onPicked,
     required this.onError,
+    this.helper = 'The tree to label with support.',
   });
 
   /// The picked tree, or null before one is picked.
   final String? path;
+
+  /// What the tree is for, shown before one is picked.
+  final String helper;
   final ValueChanged<String?> onPicked;
   final ValueChanged<String> onError;
 
@@ -676,7 +680,7 @@ class TargetTreeField extends StatelessWidget {
       ),
       title: Text(picked == null ? 'Target tree' : p.basename(picked)),
       subtitle: Text(
-        picked == null ? 'The tree to label with support.' : 'Target tree',
+        picked == null ? helper : 'Target tree',
         style: theme.textTheme.bodySmall,
       ),
       trailing: Row(

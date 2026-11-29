@@ -42,6 +42,9 @@ class MafConversionServices {
   Future<void> convert({required RunMonitor monitor}) => RustLib.instance.api
       .crateApiMafMafConversionServicesConvert(that: this, monitor: monitor);
 
+  static Future<MafConversionServices> default_() =>
+      RustLib.instance.api.crateApiMafMafConversionServicesDefault();
+
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<MafConversionServices> newInstance() =>
       RustLib.instance.api.crateApiMafMafConversionServicesNew();
@@ -94,6 +97,9 @@ class MafSummaryServices {
     this.refSpecies,
     required this.species,
   });
+
+  static Future<MafSummaryServices> default_() =>
+      RustLib.instance.api.crateApiMafMafSummaryServicesDefault();
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<MafSummaryServices> newInstance() =>

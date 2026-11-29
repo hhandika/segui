@@ -32,6 +32,12 @@ pub struct MafConversionServices {
     pub species: Vec<String>,
 }
 
+impl Default for MafConversionServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl MafConversionServices {
     pub fn new() -> MafConversionServices {
         MafConversionServices {
@@ -108,6 +114,12 @@ pub struct MafSummaryServices {
     pub ref_species: Option<String>,
     // Report only these species. Empty reports every species.
     pub species: Vec<String>,
+}
+
+impl Default for MafSummaryServices {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl MafSummaryServices {

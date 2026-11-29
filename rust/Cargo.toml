@@ -35,6 +35,7 @@ segul-core = { version = "0.25.0", default-features = false, features = [
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 
-# Use local segul-core workspace checkout with unified report.json support:
+# SEGUL dev until a segul-core release has the tree tools:
 [patch.crates-io]
-segul-core = { path = "../../../Rust/segul/crates/segul-core" }
+segul-core = { git = "https://github.com/hhandika/segul", branch = "dev" }
+# segul-core = { path = "../../../Rust/segul/crates/segul-core" }

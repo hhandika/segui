@@ -255,4 +255,40 @@ void main() {
       throwsA('No input files'),
     );
   });
+
+  test('Tree distance compares trees and writes tables', () {
+    final ToolDataFlow flow = dataFlowFor(treeDistanceTool);
+    expect(flow.accepts, {ToolData.tree});
+    expect(flow.produces, ToolData.report);
+    expect(flow.inputGroup, treeTypeGroup);
+    expect(homeToolFor(TreeOperationType.distance), treeDistanceTool);
+    expect(toolForTaskKind('tree.distance'), treeDistanceTool);
+    expect(defaultOutputDir[SupportedTask.treeDistance], 'segui-tree-distance');
+  });
+
+  test('Tree distance options use SEGUL names', () {
+    expect(treeDistanceMetrics.keys, ['rf', 'nrf', 'wrf', 'kf']);
+    expect(treeDistanceModes.keys, ['all', 'target', 'against']);
+  });
+
+  test('Tree distance rejects empty input and no metrics', () {
+    expect(
+      () => TreeDistanceRunner(
+        inputFiles: const [],
+        outputDir: dir,
+        inputFormat: 'auto',
+        metrics: const ['rf'],
+      ).run(),
+      throwsA('No input files'),
+    );
+    expect(
+      () => TreeDistanceRunner(
+        inputFiles: const [],
+        outputDir: dir,
+        inputFormat: 'auto',
+        metrics: const [],
+      ).run(),
+      throwsA('No distance metrics'),
+    );
+  });
 }

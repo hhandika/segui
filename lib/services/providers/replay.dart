@@ -187,6 +187,8 @@ HomeTool? toolForTaskKind(String taskKind) {
       return treeInferenceTool;
     case 'tree.summary':
       return treeSummaryTool;
+    case 'tree.distance':
+      return treeDistanceTool;
     default:
       return null;
   }
@@ -207,6 +209,7 @@ XTypeGroup primaryTypeGroupFor(String taskKind) {
     case 'tree.convert':
     case 'tree.rename':
     case 'tree.summary':
+    case 'tree.distance':
       return treeTypeGroup;
     default:
       return sequenceTypeGroup;

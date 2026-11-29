@@ -128,6 +128,12 @@ pub struct TranslationServices {
 
 impl Sequence for TranslationServices {}
 
+impl Default for TranslationServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl TranslationServices {
     pub fn new() -> TranslationServices {
         TranslationServices {
@@ -146,7 +152,7 @@ impl TranslationServices {
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
         let datatype = self.match_datatype(&self.datatype);
-        let mut input_files =
+        let input_files =
             self.find_input_input_files(&self.input_files, INPUT_DIRECTORY, &input_fmt);
         let output_fmt = self.match_output_fmt(&self.output_fmt);
         let translation_table = self.match_translation_table(&self.table);
@@ -156,7 +162,7 @@ impl TranslationServices {
             SequenceTranslation::new(&input_fmt, &translation_table, &datatype, &output_fmt)
                 .with_report_context(current_report_context());
         translate
-            .translate_with_report(&mut input_files, self.reading_frame, output_path)
+            .translate_with_report(&input_files, self.reading_frame, output_path)
             .expect("Failed writing sequence translation report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
@@ -203,6 +209,12 @@ pub struct SequenceConversionServices {
 
 impl Sequence for SequenceConversionServices {}
 
+impl Default for SequenceConversionServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SequenceConversionServices {
     pub fn new() -> SequenceConversionServices {
         SequenceConversionServices {
@@ -245,6 +257,12 @@ pub struct IDExtractionServices {
 }
 
 impl Sequence for IDExtractionServices {}
+
+impl Default for IDExtractionServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl IDExtractionServices {
     pub fn new() -> IDExtractionServices {
@@ -293,6 +311,12 @@ pub struct AlignmentServices {
 impl Sequence for AlignmentServices {}
 impl Partition for AlignmentServices {}
 
+impl Default for AlignmentServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AlignmentServices {
     pub fn new() -> AlignmentServices {
         AlignmentServices {
@@ -318,7 +342,7 @@ impl AlignmentServices {
         let prefix_name = output_prefix.file_name().and_then(|s| s.to_str());
         let mut concat = AlignmentConcatenation::new(
             &input_fmt,
-            &output_dir,
+            output_dir,
             &output_fmt,
             &partition_fmt,
             output_prefix,
@@ -385,6 +409,12 @@ pub struct SplitAlignmentServices {
 
 impl Sequence for SplitAlignmentServices {}
 impl Partition for SplitAlignmentServices {}
+
+impl Default for SplitAlignmentServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl SplitAlignmentServices {
     pub fn new() -> SplitAlignmentServices {
@@ -466,6 +496,12 @@ pub struct FilteringServices {
 impl Sequence for FilteringServices {}
 impl Partition for FilteringServices {}
 
+impl Default for FilteringServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl FilteringServices {
     pub fn new() -> FilteringServices {
         FilteringServices {
@@ -535,9 +571,9 @@ impl FilteringServices {
 
         if self.is_concat {
             let output_fmt =
-                self.match_output_fmt(&self.output_fmt.as_ref().expect("No output format"));
-            let partition_fmt = self
-                .match_partition_fmt(&self.partition_fmt.as_ref().expect("No partition format"));
+                self.match_output_fmt(self.output_fmt.as_ref().expect("No output format"));
+            let partition_fmt =
+                self.match_partition_fmt(self.partition_fmt.as_ref().expect("No partition format"));
 
             let prefix = Path::new(self.prefix.as_ref().expect("No prefix"));
             let prefix_name = prefix
@@ -644,6 +680,12 @@ pub struct PartitionServices {
 impl Sequence for PartitionServices {}
 impl Partition for PartitionServices {}
 
+impl Default for PartitionServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl PartitionServices {
     pub fn new() -> PartitionServices {
         PartitionServices {
@@ -732,6 +774,12 @@ pub struct SequenceRemoval {
 
 impl Sequence for SequenceRemoval {}
 
+impl Default for SequenceRemoval {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SequenceRemoval {
     pub fn new() -> SequenceRemoval {
         SequenceRemoval {
@@ -816,6 +864,12 @@ pub struct SequenceRenaming {
 }
 
 impl Sequence for SequenceRenaming {}
+
+impl Default for SequenceRenaming {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl SequenceRenaming {
     pub fn new() -> SequenceRenaming {
@@ -954,6 +1008,12 @@ pub struct SequenceExtraction {
 
 impl Sequence for SequenceExtraction {}
 
+impl Default for SequenceExtraction {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SequenceExtraction {
     pub fn new() -> SequenceExtraction {
         SequenceExtraction {
@@ -1060,6 +1120,12 @@ pub struct AlignmentDistanceServices {
 }
 
 impl Sequence for AlignmentDistanceServices {}
+
+impl Default for AlignmentDistanceServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl AlignmentDistanceServices {
     pub fn new() -> AlignmentDistanceServices {
@@ -1302,6 +1368,12 @@ pub struct AlignmentTrimmingServices {
 
 impl Sequence for AlignmentTrimmingServices {}
 
+impl Default for AlignmentTrimmingServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AlignmentTrimmingServices {
     pub fn new() -> AlignmentTrimmingServices {
         AlignmentTrimmingServices {
@@ -1366,6 +1438,12 @@ pub struct UnalignmentServices {
 
 impl Sequence for UnalignmentServices {}
 
+impl Default for UnalignmentServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl UnalignmentServices {
     pub fn new() -> UnalignmentServices {
         UnalignmentServices {
@@ -1418,6 +1496,12 @@ pub struct SequenceAdditionServices {
 }
 
 impl Sequence for SequenceAdditionServices {}
+
+impl Default for SequenceAdditionServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl SequenceAdditionServices {
     pub fn new() -> SequenceAdditionServices {
@@ -1515,6 +1599,12 @@ pub struct SequenceFilteringServices {
 
 impl Sequence for SequenceFilteringServices {}
 
+impl Default for SequenceFilteringServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SequenceFilteringServices {
     pub fn new() -> SequenceFilteringServices {
         SequenceFilteringServices {
@@ -1583,6 +1673,12 @@ pub struct SequenceTransposeServices {
 }
 
 impl Sequence for SequenceTransposeServices {}
+
+impl Default for SequenceTransposeServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl SequenceTransposeServices {
     pub fn new() -> SequenceTransposeServices {

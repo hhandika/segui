@@ -88,7 +88,8 @@ DatabaseSupport databaseSupportFor(SupportedTask task, XTypeGroup group) {
     SupportedTask.genomicMafSummary ||
     SupportedTask.treeConversion ||
     SupportedTask.treeRenaming ||
-    SupportedTask.treeSummary =>
+    SupportedTask.treeSummary ||
+    SupportedTask.treeDistance =>
       _notOffered,
   };
 }

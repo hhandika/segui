@@ -145,6 +145,11 @@ ToolDataFlow dataFlowFor(HomeTool tool) {
           produces: ToolData.tree,
           inputGroup: treeTypeGroup,
         ),
+      TreeOperationType.distance => const ToolDataFlow(
+          accepts: {ToolData.tree},
+          produces: ToolData.report,
+          inputGroup: treeTypeGroup,
+        ),
     };
   }
   return switch (operation as SequenceOperationType) {

@@ -121,6 +121,9 @@ class ContigReportServices {
     required this.path,
   });
 
+  static Future<ContigReportServices> default_() =>
+      RustLib.instance.api.crateApiContigReportContigReportServicesDefault();
+
   Future<ContigReportData> load() =>
       RustLib.instance.api.crateApiContigReportContigReportServicesLoad(
         that: this,

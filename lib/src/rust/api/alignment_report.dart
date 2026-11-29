@@ -212,6 +212,9 @@ class AlignReportServices {
     required this.path,
   });
 
+  static Future<AlignReportServices> default_() =>
+      RustLib.instance.api.crateApiAlignmentReportAlignReportServicesDefault();
+
   Future<AlignReportData> load() =>
       RustLib.instance.api.crateApiAlignmentReportAlignReportServicesLoad(
         that: this,
