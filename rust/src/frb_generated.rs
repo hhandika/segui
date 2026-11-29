@@ -30,6 +30,7 @@
 use crate::api::alignment_view::*;
 use crate::api::download::*;
 use crate::api::progress::*;
+use crate::api::timescale::*;
 use crate::api::tree_view::*;
 use flutter_rust_bridge::for_generated::byteorder::{NativeEndian, ReadBytesExt, WriteBytesExt};
 use flutter_rust_bridge::for_generated::{transform_result_dco, Lifetimeable, Lockable};
@@ -43,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1883607563;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 791772974;
 
 // Section: executor
 
@@ -1314,6 +1315,154 @@ fn wire__crate__api__progress__RunMonitor_subscribe_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__timescale__TimescaleChart_bands_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "TimescaleChart_bands",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>,
+            >>::sse_decode(&mut deserializer);
+            let api_theme =
+                <crate::api::timescale::TimescaleThemeKind>::sse_decode(&mut deserializer);
+            let api_ranks =
+                <Vec<crate::api::timescale::TimescaleRank>>::sse_decode(&mut deserializer);
+            let api_ages = <crate::api::timescale::TimescaleAges>::sse_decode(&mut deserializer);
+            let api_x_min = <f64>::sse_decode(&mut deserializer);
+            let api_x_max = <f64>::sse_decode(&mut deserializer);
+            let api_width = <f64>::sse_decode(&mut deserializer);
+            let api_min_width = <f64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>(crate::api::timescale::TimescaleChart::bands(
+                    &*api_that_guard,
+                    api_theme,
+                    api_ranks,
+                    api_ages,
+                    api_x_min,
+                    api_x_max,
+                    api_width,
+                    api_min_width,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__timescale__TimescaleChart_info_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "TimescaleChart_info",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = Ok::<_, ()>(crate::api::timescale::TimescaleChart::info(
+                    &*api_that_guard,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__timescale__TimescaleChart_load_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "TimescaleChart_load",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_bundled_json = <String>::sse_decode(&mut deserializer);
+            let api_cache_dir = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::timescale::TimescaleChart::load(
+                        api_bundled_json,
+                        api_cache_dir,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
         },
     )
 }
@@ -3048,6 +3197,38 @@ fn wire__crate__api__colors__best_text_on_impl(
         },
     )
 }
+fn wire__crate__api__timescale__clear_timescale_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "clear_timescale",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cache_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::timescale::clear_timescale(api_cache_dir)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__colors__colormap_options_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -4049,6 +4230,40 @@ fn wire__crate__api__sequence__id_extraction_services_new_impl(
         },
     )
 }
+fn wire__crate__api__timescale__import_timescale_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "import_timescale",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            let api_cache_dir = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok =
+                        crate::api::timescale::import_timescale(api_path, api_cache_dir)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 fn wire__crate__api__common__init_logger_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -4080,6 +4295,41 @@ fn wire__crate__api__common__init_logger_impl(
                     })?;
                     std::result::Result::Ok(output_ok)
                 })())
+            }
+        },
+    )
+}
+fn wire__crate__api__timescale__latest_timescale_release_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "latest_timescale_release",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::timescale::latest_timescale_release().await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
             }
         },
     )
@@ -5675,6 +5925,100 @@ fn wire__crate__api__progress__task_progress_default_impl(
         },
     )
 }
+fn wire__crate__api__timescale__timescale_file_info_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "timescale_file_info",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::timescale::timescale_file_info(api_path)?;
+                    std::result::Result::Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
+fn wire__crate__api__timescale__timescale_rank_label_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "timescale_rank_label",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_rank = <crate::api::timescale::TimescaleRank>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::timescale::timescale_rank_label(api_rank))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__timescale__timescale_theme_label_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "timescale_theme_label",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_theme =
+                <crate::api::timescale::TimescaleThemeKind>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok =
+                    Ok::<_, ()>(crate::api::timescale::timescale_theme_label(api_theme))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__tree_view__tip_format_error_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6344,6 +6688,76 @@ fn wire__crate__api__sequence__unalignment_services_unalign_impl(
         },
     )
 }
+fn wire__crate__api__timescale__update_timescale_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "update_timescale",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_cache_dir = <String>::sse_decode(&mut deserializer);
+            let api_force = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::timescale::update_timescale(api_cache_dir, api_force)
+                                .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__timescale__validate_timescale_file_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "validate_timescale_file",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok =
+                    Ok::<_, ()>(crate::api::timescale::validate_timescale_file(api_path))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 
 // Section: related_funcs
 
@@ -6358,6 +6772,9 @@ flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RunMonitor>
+);
+flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
+    flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>
 );
 flutter_rust_bridge::frb_generated_moi_arc_impl_value!(
     flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TreeHandle>
@@ -6413,6 +6830,16 @@ impl SseDecode for RunMonitor {
     }
 }
 
+impl SseDecode for TimescaleChart {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <RustOpaqueMoi<
+            flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>,
+        >>::sse_decode(deserializer);
+        return flutter_rust_bridge::for_generated::rust_auto_opaque_decode_owned(inner);
+    }
+}
+
 impl SseDecode for TreeHandle {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6463,6 +6890,16 @@ impl SseDecode
 
 impl SseDecode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RunMonitor>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <usize>::sse_decode(deserializer);
+        return decode_rust_opaque_moi(inner);
+    }
+}
+
+impl SseDecode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8035,6 +8472,34 @@ impl SseDecode for Vec<crate::api::report::ReportOutputFileDto> {
     }
 }
 
+impl SseDecode for Vec<crate::api::timescale::TimescaleBand> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::timescale::TimescaleBand>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::timescale::TimescaleRank> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::timescale::TimescaleRank>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::tree_view::TreeBranch> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9513,6 +9978,152 @@ impl SseDecode for crate::api::progress::TaskProgress {
     }
 }
 
+impl SseDecode for crate::api::timescale::TimescaleAgeUnit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::timescale::TimescaleAgeUnit::Ma,
+            1 => crate::api::timescale::TimescaleAgeUnit::Ka,
+            2 => crate::api::timescale::TimescaleAgeUnit::Years,
+            _ => unreachable!("Invalid variant for TimescaleAgeUnit: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::timescale::TimescaleAges {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_unit = <crate::api::timescale::TimescaleAgeUnit>::sse_decode(deserializer);
+        let mut var_tipAgeMa = <f64>::sse_decode(deserializer);
+        let mut var_heightTop = <f64>::sse_decode(deserializer);
+        return crate::api::timescale::TimescaleAges {
+            unit: var_unit,
+            tip_age_ma: var_tipAgeMa,
+            height_top: var_heightTop,
+        };
+    }
+}
+
+impl SseDecode for crate::api::timescale::TimescaleBand {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_rank = <crate::api::timescale::TimescaleRank>::sse_decode(deserializer);
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_fromX = <f64>::sse_decode(deserializer);
+        let mut var_toX = <f64>::sse_decode(deserializer);
+        let mut var_youngMa = <f64>::sse_decode(deserializer);
+        let mut var_oldMa = <f64>::sse_decode(deserializer);
+        let mut var_startMa = <f64>::sse_decode(deserializer);
+        let mut var_endMa = <f64>::sse_decode(deserializer);
+        let mut var_fill = <u32>::sse_decode(deserializer);
+        let mut var_text = <u32>::sse_decode(deserializer);
+        return crate::api::timescale::TimescaleBand {
+            rank: var_rank,
+            id: var_id,
+            name: var_name,
+            from_x: var_fromX,
+            to_x: var_toX,
+            young_ma: var_youngMa,
+            old_ma: var_oldMa,
+            start_ma: var_startMa,
+            end_ma: var_endMa,
+            fill: var_fill,
+            text: var_text,
+        };
+    }
+}
+
+impl SseDecode for crate::api::timescale::TimescaleInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_publisher = <String>::sse_decode(deserializer);
+        let mut var_chartVersion = <String>::sse_decode(deserializer);
+        let mut var_release = <String>::sse_decode(deserializer);
+        let mut var_modified = <String>::sse_decode(deserializer);
+        let mut var_retrieved = <String>::sse_decode(deserializer);
+        let mut var_license = <String>::sse_decode(deserializer);
+        let mut var_licenseUrl = <String>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_doi = <String>::sse_decode(deserializer);
+        let mut var_citation = <String>::sse_decode(deserializer);
+        let mut var_intervals = <u32>::sse_decode(deserializer);
+        let mut var_origin = <crate::api::timescale::TimescaleOrigin>::sse_decode(deserializer);
+        return crate::api::timescale::TimescaleInfo {
+            name: var_name,
+            publisher: var_publisher,
+            chart_version: var_chartVersion,
+            release: var_release,
+            modified: var_modified,
+            retrieved: var_retrieved,
+            license: var_license,
+            license_url: var_licenseUrl,
+            url: var_url,
+            doi: var_doi,
+            citation: var_citation,
+            intervals: var_intervals,
+            origin: var_origin,
+        };
+    }
+}
+
+impl SseDecode for crate::api::timescale::TimescaleOrigin {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::timescale::TimescaleOrigin::Bundled,
+            1 => crate::api::timescale::TimescaleOrigin::Downloaded,
+            _ => unreachable!("Invalid variant for TimescaleOrigin: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::timescale::TimescaleRank {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::timescale::TimescaleRank::SuperEon,
+            1 => crate::api::timescale::TimescaleRank::Eon,
+            2 => crate::api::timescale::TimescaleRank::Era,
+            3 => crate::api::timescale::TimescaleRank::Period,
+            4 => crate::api::timescale::TimescaleRank::SubPeriod,
+            5 => crate::api::timescale::TimescaleRank::Epoch,
+            6 => crate::api::timescale::TimescaleRank::Age,
+            _ => unreachable!("Invalid variant for TimescaleRank: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::timescale::TimescaleThemeKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::timescale::TimescaleThemeKind::IcsAccessible,
+            1 => crate::api::timescale::TimescaleThemeKind::Ics,
+            2 => crate::api::timescale::TimescaleThemeKind::Greyscale,
+            3 => crate::api::timescale::TimescaleThemeKind::Segul,
+            _ => unreachable!("Invalid variant for TimescaleThemeKind: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::timescale::TimescaleUpdate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_release = <String>::sse_decode(deserializer);
+        let mut var_isUpdated = <bool>::sse_decode(deserializer);
+        return crate::api::timescale::TimescaleUpdate {
+            release: var_release,
+            is_updated: var_isUpdated,
+        };
+    }
+}
+
 impl SseDecode for crate::api::sequence::TranslationServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -10301,323 +10912,329 @@ fn pde_ffi_dispatcher_primary_impl(
         26 => {
             wire__crate__api__progress__RunMonitor_subscribe_impl(port, ptr, rust_vec_len, data_len)
         }
-        28 => wire__crate__api__tree_view__TreeHandle_find_tips_impl(
+        31 => wire__crate__api__tree_view__TreeHandle_find_tips_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        30 => wire__crate__api__tree_view__TreeHandle_layer_range_impl(
+        33 => wire__crate__api__tree_view__TreeHandle_layer_range_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        31 => wire__crate__api__tree_view__TreeHandle_named_clades_impl(
+        34 => wire__crate__api__tree_view__TreeHandle_named_clades_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        33 => wire__crate__api__tree_view__TreeHandle_open_impl(port, ptr, rust_vec_len, data_len),
-        34 => {
+        36 => wire__crate__api__tree_view__TreeHandle_open_impl(port, ptr, rust_vec_len, data_len),
+        37 => {
             wire__crate__api__tree_view__TreeHandle_overview_impl(port, ptr, rust_vec_len, data_len)
         }
-        35 => wire__crate__api__tree_view__TreeHandle_overview_plot_impl(
+        38 => wire__crate__api__tree_view__TreeHandle_overview_plot_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        43 => wire__crate__api__tree_view__TreeHandle_rows_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__tree_view__TreeHandle_shape_layout_impl(
+        46 => wire__crate__api__tree_view__TreeHandle_rows_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__tree_view__TreeHandle_shape_layout_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        46 => wire__crate__api__tree_view__TreeHandle_subtree_newick_impl(
+        49 => wire__crate__api__tree_view__TreeHandle_subtree_newick_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        51 => wire__crate__api__alignment_report__align_report_services_load_impl(
+        54 => wire__crate__api__alignment_report__align_report_services_load_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        52 => wire__crate__api__alignment_report__align_report_services_new_impl(
+        55 => wire__crate__api__alignment_report__align_report_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        53 => wire__crate__api__sequence__alignment_distance_services_compute_distance_impl(
+        56 => wire__crate__api__sequence__alignment_distance_services_compute_distance_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        54 => wire__crate__api__sequence__alignment_distance_services_new_impl(
+        57 => wire__crate__api__sequence__alignment_distance_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        55 => wire__crate__api__sequence__alignment_distance_services_preview_groups_impl(
+        58 => wire__crate__api__sequence__alignment_distance_services_preview_groups_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        56 => wire__crate__api__sequence__alignment_services_concat_alignment_impl(
+        59 => wire__crate__api__sequence__alignment_services_concat_alignment_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        57 => wire__crate__api__sequence__alignment_services_new_impl(
+        60 => wire__crate__api__sequence__alignment_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        58 => wire__crate__api__sequence__alignment_services_summarize_alignment_impl(
+        61 => wire__crate__api__sequence__alignment_services_summarize_alignment_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        59 => wire__crate__api__sequence__alignment_services_summarize_alignment_per_locus_impl(
+        62 => wire__crate__api__sequence__alignment_services_summarize_alignment_per_locus_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        60 => wire__crate__api__sequence__alignment_trimming_services_new_impl(
+        63 => wire__crate__api__sequence__alignment_trimming_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        61 => wire__crate__api__sequence__alignment_trimming_services_trim_impl(
+        64 => wire__crate__api__sequence__alignment_trimming_services_trim_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        62 => {
+        65 => {
             wire__crate__api__archive__archive_services_new_impl(port, ptr, rust_vec_len, data_len)
         }
-        63 => {
+        66 => {
             wire__crate__api__archive__archive_services_zip_impl(port, ptr, rust_vec_len, data_len)
         }
-        67 => wire__crate__api__contig_report__contig_report_services_load_impl(
+        71 => wire__crate__api__contig_report__contig_report_services_load_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        68 => wire__crate__api__contig_report__contig_report_services_new_impl(
+        72 => wire__crate__api__contig_report__contig_report_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        69 => wire__crate__api__contig__contig_services_new_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__contig__contig_services_summarize_impl(
+        73 => wire__crate__api__contig__contig_services_new_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__contig__contig_services_summarize_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        72 => wire__crate__api__tree_view__count_tree_file_impl(port, ptr, rust_vec_len, data_len),
-        73 => wire__crate__api__csv__csv_summary_services_get_column_names_impl(
+        76 => wire__crate__api__tree_view__count_tree_file_impl(port, ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__csv__csv_summary_services_get_column_names_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        74 => wire__crate__api__csv__csv_summary_services_get_line_impl(
+        78 => wire__crate__api__csv__csv_summary_services_get_line_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        75 => {
+        79 => {
             wire__crate__api__csv__csv_summary_services_new_impl(port, ptr, rust_vec_len, data_len)
         }
-        76 => wire__crate__api__csv__csv_summary_services_parse_columns_impl(
+        80 => wire__crate__api__csv__csv_summary_services_parse_columns_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        78 => wire__crate__api__distance_report__distance_report_services_load_impl(
+        82 => wire__crate__api__distance_report__distance_report_services_load_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        79 => wire__crate__api__distance_report__distance_report_services_new_impl(
+        83 => wire__crate__api__distance_report__distance_report_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        81 => {
+        85 => {
             wire__crate__api__archive__export_services_write_impl(port, ptr, rust_vec_len, data_len)
         }
-        82 => wire__crate__api__archive__extract_services_extract_impl(
+        86 => wire__crate__api__archive__extract_services_extract_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        83 => wire__crate__api__archive__extract_services_extract_with_monitor_impl(
+        87 => wire__crate__api__archive__extract_services_extract_with_monitor_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        86 => wire__crate__api__file_sort__file_list_services_sizes_impl(
+        90 => wire__crate__api__file_sort__file_list_services_sizes_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        87 => wire__crate__api__sequence__filtering_services_filter_impl(
+        91 => wire__crate__api__sequence__filtering_services_filter_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        88 => wire__crate__api__sequence__filtering_services_new_impl(
+        92 => wire__crate__api__sequence__filtering_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        89 => wire__crate__api__common__get_api_version_impl(port, ptr, rust_vec_len, data_len),
-        90 => wire__crate__api__common__get_available_space_impl(port, ptr, rust_vec_len, data_len),
-        91 => wire__crate__api__sequence__id_extraction_services_extract_id_impl(
+        93 => wire__crate__api__common__get_api_version_impl(port, ptr, rust_vec_len, data_len),
+        94 => wire__crate__api__common__get_available_space_impl(port, ptr, rust_vec_len, data_len),
+        95 => wire__crate__api__sequence__id_extraction_services_extract_id_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        92 => wire__crate__api__sequence__id_extraction_services_new_impl(
+        96 => wire__crate__api__sequence__id_extraction_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        93 => wire__crate__api__common__init_logger_impl(port, ptr, rust_vec_len, data_len),
-        94 => wire__crate__api__maf__maf_conversion_services_convert_impl(
+        98 => wire__crate__api__common__init_logger_impl(port, ptr, rust_vec_len, data_len),
+        99 => wire__crate__api__timescale__latest_timescale_release_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        95 => wire__crate__api__maf__maf_conversion_services_new_impl(
+        100 => wire__crate__api__maf__maf_conversion_services_convert_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        96 => {
-            wire__crate__api__maf__maf_summary_services_new_impl(port, ptr, rust_vec_len, data_len)
-        }
-        97 => wire__crate__api__maf__maf_summary_services_summarize_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        100 => wire__crate__api__sequence__partition_services_convert_partition_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        101 => wire__crate__api__sequence__partition_services_new_impl(
+        101 => wire__crate__api__maf__maf_conversion_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
         102 => {
+            wire__crate__api__maf__maf_summary_services_new_impl(port, ptr, rust_vec_len, data_len)
+        }
+        103 => wire__crate__api__maf__maf_summary_services_summarize_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        106 => wire__crate__api__sequence__partition_services_convert_partition_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        107 => wire__crate__api__sequence__partition_services_new_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        108 => {
             wire__crate__api__reads__raw_read_services_new_impl(port, ptr, rust_vec_len, data_len)
         }
-        103 => wire__crate__api__reads__raw_read_services_summarize_impl(
+        109 => wire__crate__api__reads__raw_read_services_summarize_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        104 => wire__crate__api__reads__read_report_services_load_impl(
+        110 => wire__crate__api__reads__read_report_services_load_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        105 => wire__crate__api__reads__read_report_services_new_impl(
+        111 => wire__crate__api__reads__read_report_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        108 => wire__crate__api__report__run_report_services_export_methods_impl(
+        114 => wire__crate__api__report__run_report_services_export_methods_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        109 => wire__crate__api__report__run_report_services_export_workflow_impl(
+        115 => wire__crate__api__report__run_report_services_export_workflow_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        110 => wire__crate__api__report__run_report_services_export_workflow_from_reports_impl(
+        116 => wire__crate__api__report__run_report_services_export_workflow_from_reports_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        111 => wire__crate__api__report__run_report_services_inspect_impl(
+        117 => wire__crate__api__report__run_report_services_inspect_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        112 => wire__crate__api__report__run_report_services_load_replay_spec_impl(
+        118 => wire__crate__api__report__run_report_services_load_replay_spec_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        113 => wire__crate__api__report__run_report_services_replay_impl(
+        119 => wire__crate__api__report__run_report_services_replay_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        114 => wire__crate__api__report__run_report_services_verify_impl(
+        120 => wire__crate__api__report__run_report_services_verify_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        115 => wire__crate__api__sequence__sequence_addition_services_add_sequence_impl(
+        121 => wire__crate__api__sequence__sequence_addition_services_add_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        116 => {
+        122 => {
             wire__crate__api__sequence__sequence_addition_services_add_sequence_to_single_file_impl(
                 port,
                 ptr,
@@ -10625,199 +11242,202 @@ fn pde_ffi_dispatcher_primary_impl(
                 data_len,
             )
         }
-        117 => wire__crate__api__sequence__sequence_addition_services_new_impl(
+        123 => wire__crate__api__sequence__sequence_addition_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        118 => wire__crate__api__sequence__sequence_conversion_services_convert_sequence_impl(
+        124 => wire__crate__api__sequence__sequence_conversion_services_convert_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        119 => wire__crate__api__sequence__sequence_conversion_services_new_impl(
+        125 => wire__crate__api__sequence__sequence_conversion_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        120 => wire__crate__api__sequence__sequence_extraction_extract_impl(
+        126 => wire__crate__api__sequence__sequence_extraction_extract_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        121 => wire__crate__api__sequence__sequence_extraction_new_impl(
+        127 => wire__crate__api__sequence__sequence_extraction_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        122 => wire__crate__api__sequence__sequence_filtering_services_filter_sequence_impl(
+        128 => wire__crate__api__sequence__sequence_filtering_services_filter_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        123 => wire__crate__api__sequence__sequence_filtering_services_new_impl(
+        129 => wire__crate__api__sequence__sequence_filtering_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        124 => {
+        130 => {
             wire__crate__api__sequence__sequence_removal_new_impl(port, ptr, rust_vec_len, data_len)
         }
-        125 => wire__crate__api__sequence__sequence_removal_remove_sequence_impl(
+        131 => wire__crate__api__sequence__sequence_removal_remove_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        126 => wire__crate__api__sequence__sequence_renaming_new_impl(
+        132 => wire__crate__api__sequence__sequence_renaming_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        127 => wire__crate__api__sequence__sequence_renaming_rename_sequence_impl(
+        133 => wire__crate__api__sequence__sequence_renaming_rename_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        128 => wire__crate__api__sequence__sequence_transpose_services_new_impl(
+        134 => wire__crate__api__sequence__sequence_transpose_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        129 => wire__crate__api__sequence__sequence_transpose_services_transpose_impl(
+        135 => wire__crate__api__sequence__sequence_transpose_services_transpose_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        130 => wire__crate__api__report__set_report_config_impl(port, ptr, rust_vec_len, data_len),
-        131 => {
+        136 => wire__crate__api__report__set_report_config_impl(port, ptr, rust_vec_len, data_len),
+        137 => {
             wire__crate__api__sequence__show_dna_uppercase_impl(port, ptr, rust_vec_len, data_len)
         }
-        133 => wire__crate__api__sequence__split_alignment_services_new_impl(
+        139 => wire__crate__api__sequence__split_alignment_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        134 => wire__crate__api__sequence__split_alignment_services_split_alignment_impl(
+        140 => wire__crate__api__sequence__split_alignment_services_split_alignment_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__progress__task_progress_default_impl(
+        142 => wire__crate__api__progress__task_progress_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        138 => wire__crate__api__sequence__translation_services_new_impl(
+        147 => wire__crate__api__sequence__translation_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        139 => wire__crate__api__sequence__translation_services_translate_sequence_impl(
+        148 => wire__crate__api__sequence__translation_services_translate_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        140 => wire__crate__api__sequence__translation_services_translate_sequence_auto_frame_impl(
+        149 => wire__crate__api__sequence__translation_services_translate_sequence_auto_frame_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        141 => wire__crate__api__tree__tree_conversion_services_convert_impl(
+        150 => wire__crate__api__tree__tree_conversion_services_convert_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        142 => wire__crate__api__tree__tree_conversion_services_default_impl(
+        151 => wire__crate__api__tree__tree_conversion_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        143 => wire__crate__api__tree__tree_conversion_services_new_impl(
+        152 => wire__crate__api__tree__tree_conversion_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        144 => wire__crate__api__tree__tree_inference_services_default_impl(
+        153 => wire__crate__api__tree__tree_inference_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        145 => wire__crate__api__tree__tree_inference_services_infer_impl(
+        154 => wire__crate__api__tree__tree_inference_services_infer_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        146 => wire__crate__api__tree__tree_inference_services_new_impl(
+        155 => wire__crate__api__tree__tree_inference_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        147 => wire__crate__api__tree__tree_renaming_services_new_impl(
+        156 => wire__crate__api__tree__tree_renaming_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        148 => wire__crate__api__tree__tree_renaming_services_rename_impl(
+        157 => wire__crate__api__tree__tree_renaming_services_rename_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        149 => wire__crate__api__tree__tree_summary_services_default_impl(
+        158 => wire__crate__api__tree__tree_summary_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        150 => wire__crate__api__tree__tree_summary_services_new_impl(
+        159 => wire__crate__api__tree__tree_summary_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        151 => wire__crate__api__tree__tree_summary_services_summarize_impl(
+        160 => wire__crate__api__tree__tree_summary_services_summarize_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        152 => wire__crate__api__sequence__unalignment_services_new_impl(
+        161 => wire__crate__api__sequence__unalignment_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        153 => wire__crate__api__sequence__unalignment_services_unalign_impl(
+        162 => wire__crate__api__sequence__unalignment_services_unalign_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
+        163 => {
+            wire__crate__api__timescale__update_timescale_impl(port, ptr, rust_vec_len, data_len)
+        }
         _ => unreachable!(),
     }
 }
@@ -10868,46 +11488,57 @@ fn pde_ffi_dispatcher_sync_impl(
         23 => wire__crate__api__progress__RunMonitor_close_impl(ptr, rust_vec_len, data_len),
         24 => wire__crate__api__progress__RunMonitor_is_cancelled_impl(ptr, rust_vec_len, data_len),
         25 => wire__crate__api__progress__RunMonitor_new_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__tree_view__TreeHandle_bar_extent_impl(ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__tree_view__TreeHandle_ladderize_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__tree_view__TreeHandle_node_info_impl(ptr, rust_vec_len, data_len),
-        36 => {
+        27 => wire__crate__api__timescale__TimescaleChart_bands_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__timescale__TimescaleChart_info_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__timescale__TimescaleChart_load_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__tree_view__TreeHandle_bar_extent_impl(ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__tree_view__TreeHandle_ladderize_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__tree_view__TreeHandle_node_info_impl(ptr, rust_vec_len, data_len),
+        39 => {
             wire__crate__api__tree_view__TreeHandle_restore_root_impl(ptr, rust_vec_len, data_len)
         }
-        37 => wire__crate__api__tree_view__TreeHandle_reveal_impl(ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__tree_view__TreeHandle_root_at_midpoint_impl(
+        40 => wire__crate__api__tree_view__TreeHandle_reveal_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__tree_view__TreeHandle_root_at_midpoint_impl(
             ptr,
             rust_vec_len,
             data_len,
         ),
-        39 => wire__crate__api__tree_view__TreeHandle_root_on_impl(ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__tree_view__TreeHandle_rotate_impl(ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__tree_view__TreeHandle_row_count_impl(ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__tree_view__TreeHandle_row_node_impl(ptr, rust_vec_len, data_len),
-        44 => {
+        42 => wire__crate__api__tree_view__TreeHandle_root_on_impl(ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__tree_view__TreeHandle_rotate_impl(ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__tree_view__TreeHandle_row_count_impl(ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__tree_view__TreeHandle_row_node_impl(ptr, rust_vec_len, data_len),
+        47 => {
             wire__crate__api__tree_view__TreeHandle_set_tip_format_impl(ptr, rust_vec_len, data_len)
         }
-        47 => wire__crate__api__tree_view__TreeHandle_summary_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__tree_view__TreeHandle_tip_spans_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__tree_view__TreeHandle_toggle_fold_impl(ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__tree_view__TreeHandle_unfold_all_impl(ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__colors__best_text_on_impl(ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__colors__colormap_options_impl(ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__colors__colormap_stops_impl(ptr, rust_vec_len, data_len),
-        71 => wire__crate__api__colors__contrast_ratio_impl(ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__colors__cvd_options_impl(ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__colors__ensure_contrast_impl(ptr, rust_vec_len, data_len),
-        84 => wire__crate__api__file_sort__file_list_services_new_impl(ptr, rust_vec_len, data_len),
-        85 => {
+        50 => wire__crate__api__tree_view__TreeHandle_summary_impl(ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__tree_view__TreeHandle_tip_spans_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__tree_view__TreeHandle_toggle_fold_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__tree_view__TreeHandle_unfold_all_impl(ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__colors__best_text_on_impl(ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__timescale__clear_timescale_impl(ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__colors__colormap_options_impl(ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__colors__colormap_stops_impl(ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__colors__contrast_ratio_impl(ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__colors__cvd_options_impl(ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__colors__ensure_contrast_impl(ptr, rust_vec_len, data_len),
+        88 => wire__crate__api__file_sort__file_list_services_new_impl(ptr, rust_vec_len, data_len),
+        89 => {
             wire__crate__api__file_sort__file_list_services_order_impl(ptr, rust_vec_len, data_len)
         }
-        98 => wire__crate__api__colors__palette_colors_impl(ptr, rust_vec_len, data_len),
-        99 => wire__crate__api__colors__palette_options_impl(ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__colors__residue_colors_impl(ptr, rust_vec_len, data_len),
-        107 => wire__crate__api__colors__residue_scheme_options_impl(ptr, rust_vec_len, data_len),
-        132 => wire__crate__api__colors__simulate_cvd_impl(ptr, rust_vec_len, data_len),
-        135 => wire__crate__api__colors__status_colors_impl(ptr, rust_vec_len, data_len),
-        137 => wire__crate__api__tree_view__tip_format_error_impl(ptr, rust_vec_len, data_len),
+        97 => wire__crate__api__timescale__import_timescale_impl(ptr, rust_vec_len, data_len),
+        104 => wire__crate__api__colors__palette_colors_impl(ptr, rust_vec_len, data_len),
+        105 => wire__crate__api__colors__palette_options_impl(ptr, rust_vec_len, data_len),
+        112 => wire__crate__api__colors__residue_colors_impl(ptr, rust_vec_len, data_len),
+        113 => wire__crate__api__colors__residue_scheme_options_impl(ptr, rust_vec_len, data_len),
+        138 => wire__crate__api__colors__simulate_cvd_impl(ptr, rust_vec_len, data_len),
+        141 => wire__crate__api__colors__status_colors_impl(ptr, rust_vec_len, data_len),
+        143 => wire__crate__api__timescale__timescale_file_info_impl(ptr, rust_vec_len, data_len),
+        144 => wire__crate__api__timescale__timescale_rank_label_impl(ptr, rust_vec_len, data_len),
+        145 => wire__crate__api__timescale__timescale_theme_label_impl(ptr, rust_vec_len, data_len),
+        146 => wire__crate__api__tree_view__tip_format_error_impl(ptr, rust_vec_len, data_len),
+        164 => {
+            wire__crate__api__timescale__validate_timescale_file_impl(ptr, rust_vec_len, data_len)
+        }
         _ => unreachable!(),
     }
 }
@@ -10973,6 +11604,21 @@ impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<
 
 impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<RunMonitor>> for RunMonitor {
     fn into_into_dart(self) -> FrbWrapper<RunMonitor> {
+        self.into()
+    }
+}
+
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<TimescaleChart> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self.0)
+            .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for FrbWrapper<TimescaleChart> {}
+
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<TimescaleChart>> for TimescaleChart {
+    fn into_into_dart(self) -> FrbWrapper<TimescaleChart> {
         self.into()
     }
 }
@@ -13647,6 +14293,203 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::progress::TaskProgress>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timescale::TimescaleAgeUnit {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Ma => 0.into_dart(),
+            Self::Ka => 1.into_dart(),
+            Self::Years => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timescale::TimescaleAgeUnit
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timescale::TimescaleAgeUnit>
+    for crate::api::timescale::TimescaleAgeUnit
+{
+    fn into_into_dart(self) -> crate::api::timescale::TimescaleAgeUnit {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timescale::TimescaleAges {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.unit.into_into_dart().into_dart(),
+            self.tip_age_ma.into_into_dart().into_dart(),
+            self.height_top.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timescale::TimescaleAges
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timescale::TimescaleAges>
+    for crate::api::timescale::TimescaleAges
+{
+    fn into_into_dart(self) -> crate::api::timescale::TimescaleAges {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timescale::TimescaleBand {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.rank.into_into_dart().into_dart(),
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.from_x.into_into_dart().into_dart(),
+            self.to_x.into_into_dart().into_dart(),
+            self.young_ma.into_into_dart().into_dart(),
+            self.old_ma.into_into_dart().into_dart(),
+            self.start_ma.into_into_dart().into_dart(),
+            self.end_ma.into_into_dart().into_dart(),
+            self.fill.into_into_dart().into_dart(),
+            self.text.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timescale::TimescaleBand
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timescale::TimescaleBand>
+    for crate::api::timescale::TimescaleBand
+{
+    fn into_into_dart(self) -> crate::api::timescale::TimescaleBand {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timescale::TimescaleInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.name.into_into_dart().into_dart(),
+            self.publisher.into_into_dart().into_dart(),
+            self.chart_version.into_into_dart().into_dart(),
+            self.release.into_into_dart().into_dart(),
+            self.modified.into_into_dart().into_dart(),
+            self.retrieved.into_into_dart().into_dart(),
+            self.license.into_into_dart().into_dart(),
+            self.license_url.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.doi.into_into_dart().into_dart(),
+            self.citation.into_into_dart().into_dart(),
+            self.intervals.into_into_dart().into_dart(),
+            self.origin.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timescale::TimescaleInfo
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timescale::TimescaleInfo>
+    for crate::api::timescale::TimescaleInfo
+{
+    fn into_into_dart(self) -> crate::api::timescale::TimescaleInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timescale::TimescaleOrigin {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Bundled => 0.into_dart(),
+            Self::Downloaded => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timescale::TimescaleOrigin
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timescale::TimescaleOrigin>
+    for crate::api::timescale::TimescaleOrigin
+{
+    fn into_into_dart(self) -> crate::api::timescale::TimescaleOrigin {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timescale::TimescaleRank {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::SuperEon => 0.into_dart(),
+            Self::Eon => 1.into_dart(),
+            Self::Era => 2.into_dart(),
+            Self::Period => 3.into_dart(),
+            Self::SubPeriod => 4.into_dart(),
+            Self::Epoch => 5.into_dart(),
+            Self::Age => 6.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timescale::TimescaleRank
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timescale::TimescaleRank>
+    for crate::api::timescale::TimescaleRank
+{
+    fn into_into_dart(self) -> crate::api::timescale::TimescaleRank {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timescale::TimescaleThemeKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::IcsAccessible => 0.into_dart(),
+            Self::Ics => 1.into_dart(),
+            Self::Greyscale => 2.into_dart(),
+            Self::Segul => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timescale::TimescaleThemeKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timescale::TimescaleThemeKind>
+    for crate::api::timescale::TimescaleThemeKind
+{
+    fn into_into_dart(self) -> crate::api::timescale::TimescaleThemeKind {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::timescale::TimescaleUpdate {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.release.into_into_dart().into_dart(),
+            self.is_updated.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::timescale::TimescaleUpdate
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::timescale::TimescaleUpdate>
+    for crate::api::timescale::TimescaleUpdate
+{
+    fn into_into_dart(self) -> crate::api::timescale::TimescaleUpdate {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::sequence::TranslationServices {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -14488,6 +15331,13 @@ impl SseEncode for RunMonitor {
     }
 }
 
+impl SseEncode for TimescaleChart {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>>>::sse_encode(flutter_rust_bridge::for_generated::rust_auto_opaque_encode::<_, MoiArc<_>>(self), serializer);
+    }
+}
+
 impl SseEncode for TreeHandle {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -14537,6 +15387,17 @@ impl SseEncode
 
 impl SseEncode
     for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RunMonitor>>
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        let (ptr, size) = self.sse_encode_raw();
+        <usize>::sse_encode(ptr, serializer);
+        <i32>::sse_encode(size, serializer);
+    }
+}
+
+impl SseEncode
+    for RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>>
 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15697,6 +16558,26 @@ impl SseEncode for Vec<crate::api::report::ReportOutputFileDto> {
     }
 }
 
+impl SseEncode for Vec<crate::api::timescale::TimescaleBand> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::timescale::TimescaleBand>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::timescale::TimescaleRank> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::timescale::TimescaleRank>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::tree_view::TreeBranch> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -16671,6 +17552,131 @@ impl SseEncode for crate::api::progress::TaskProgress {
     }
 }
 
+impl SseEncode for crate::api::timescale::TimescaleAgeUnit {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::timescale::TimescaleAgeUnit::Ma => 0,
+                crate::api::timescale::TimescaleAgeUnit::Ka => 1,
+                crate::api::timescale::TimescaleAgeUnit::Years => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::timescale::TimescaleAges {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::timescale::TimescaleAgeUnit>::sse_encode(self.unit, serializer);
+        <f64>::sse_encode(self.tip_age_ma, serializer);
+        <f64>::sse_encode(self.height_top, serializer);
+    }
+}
+
+impl SseEncode for crate::api::timescale::TimescaleBand {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::timescale::TimescaleRank>::sse_encode(self.rank, serializer);
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <f64>::sse_encode(self.from_x, serializer);
+        <f64>::sse_encode(self.to_x, serializer);
+        <f64>::sse_encode(self.young_ma, serializer);
+        <f64>::sse_encode(self.old_ma, serializer);
+        <f64>::sse_encode(self.start_ma, serializer);
+        <f64>::sse_encode(self.end_ma, serializer);
+        <u32>::sse_encode(self.fill, serializer);
+        <u32>::sse_encode(self.text, serializer);
+    }
+}
+
+impl SseEncode for crate::api::timescale::TimescaleInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.publisher, serializer);
+        <String>::sse_encode(self.chart_version, serializer);
+        <String>::sse_encode(self.release, serializer);
+        <String>::sse_encode(self.modified, serializer);
+        <String>::sse_encode(self.retrieved, serializer);
+        <String>::sse_encode(self.license, serializer);
+        <String>::sse_encode(self.license_url, serializer);
+        <String>::sse_encode(self.url, serializer);
+        <String>::sse_encode(self.doi, serializer);
+        <String>::sse_encode(self.citation, serializer);
+        <u32>::sse_encode(self.intervals, serializer);
+        <crate::api::timescale::TimescaleOrigin>::sse_encode(self.origin, serializer);
+    }
+}
+
+impl SseEncode for crate::api::timescale::TimescaleOrigin {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::timescale::TimescaleOrigin::Bundled => 0,
+                crate::api::timescale::TimescaleOrigin::Downloaded => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::timescale::TimescaleRank {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::timescale::TimescaleRank::SuperEon => 0,
+                crate::api::timescale::TimescaleRank::Eon => 1,
+                crate::api::timescale::TimescaleRank::Era => 2,
+                crate::api::timescale::TimescaleRank::Period => 3,
+                crate::api::timescale::TimescaleRank::SubPeriod => 4,
+                crate::api::timescale::TimescaleRank::Epoch => 5,
+                crate::api::timescale::TimescaleRank::Age => 6,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::timescale::TimescaleThemeKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::timescale::TimescaleThemeKind::IcsAccessible => 0,
+                crate::api::timescale::TimescaleThemeKind::Ics => 1,
+                crate::api::timescale::TimescaleThemeKind::Greyscale => 2,
+                crate::api::timescale::TimescaleThemeKind::Segul => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::timescale::TimescaleUpdate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.release, serializer);
+        <bool>::sse_encode(self.is_updated, serializer);
+    }
+}
+
 impl SseEncode for crate::api::sequence::TranslationServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -17183,6 +18189,7 @@ mod io {
     use crate::api::alignment_view::*;
     use crate::api::download::*;
     use crate::api::progress::*;
+    use crate::api::timescale::*;
     use crate::api::tree_view::*;
     use flutter_rust_bridge::for_generated::byteorder::{
         NativeEndian, ReadBytesExt, WriteBytesExt,
@@ -17248,6 +18255,20 @@ mod io {
         ptr: *const std::ffi::c_void,
     ) {
         MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RunMonitor>>::decrement_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>>::increment_strong_count(ptr as _);
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+        ptr: *const std::ffi::c_void,
+    ) {
+        MoiArc::<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>>::decrement_strong_count(ptr as _);
     }
 
     #[unsafe(no_mangle)]

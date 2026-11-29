@@ -19,6 +19,7 @@ import 'api/progress.dart';
 import 'api/reads.dart';
 import 'api/report.dart';
 import 'api/sequence.dart';
+import 'api/timescale.dart';
 import 'api/tree.dart';
 import 'api/tree_view.dart';
 import 'dart:async';
@@ -50,6 +51,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RunMonitorPtr =>
       wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitorPtr;
 
+  CrossPlatformFinalizerArg
+      get rust_arc_decrement_strong_count_TimescaleChartPtr => wire
+          ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr;
+
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_TreeHandlePtr =>
       wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr;
 
@@ -74,6 +79,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunMonitor
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+          dynamic raw);
+
+  @protected
+  TimescaleChart
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
           dynamic raw);
 
   @protected
@@ -107,6 +117,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           dynamic raw);
 
   @protected
+  TimescaleChart
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+          dynamic raw);
+
+  @protected
   TreeHandle
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           dynamic raw);
@@ -132,6 +147,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunMonitor
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+          dynamic raw);
+
+  @protected
+  TimescaleChart
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
           dynamic raw);
 
   @protected
@@ -310,6 +330,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   SplitAlignmentServices dco_decode_box_autoadd_split_alignment_services(
       dynamic raw);
+
+  @protected
+  TimescaleAges dco_decode_box_autoadd_timescale_ages(dynamic raw);
 
   @protected
   TranslationServices dco_decode_box_autoadd_translation_services(dynamic raw);
@@ -592,6 +615,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ReportOutputFileDto> dco_decode_list_report_output_file_dto(dynamic raw);
 
   @protected
+  List<TimescaleBand> dco_decode_list_timescale_band(dynamic raw);
+
+  @protected
+  List<TimescaleRank> dco_decode_list_timescale_rank(dynamic raw);
+
+  @protected
   List<TreeBranch> dco_decode_list_tree_branch(dynamic raw);
 
   @protected
@@ -813,6 +842,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TaskProgress dco_decode_task_progress(dynamic raw);
 
   @protected
+  TimescaleAgeUnit dco_decode_timescale_age_unit(dynamic raw);
+
+  @protected
+  TimescaleAges dco_decode_timescale_ages(dynamic raw);
+
+  @protected
+  TimescaleBand dco_decode_timescale_band(dynamic raw);
+
+  @protected
+  TimescaleInfo dco_decode_timescale_info(dynamic raw);
+
+  @protected
+  TimescaleOrigin dco_decode_timescale_origin(dynamic raw);
+
+  @protected
+  TimescaleRank dco_decode_timescale_rank(dynamic raw);
+
+  @protected
+  TimescaleThemeKind dco_decode_timescale_theme_kind(dynamic raw);
+
+  @protected
+  TimescaleUpdate dco_decode_timescale_update(dynamic raw);
+
+  @protected
   TranslationServices dco_decode_translation_services(dynamic raw);
 
   @protected
@@ -941,6 +994,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           SseDeserializer deserializer);
 
   @protected
+  TimescaleChart
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+          SseDeserializer deserializer);
+
+  @protected
   TreeHandle
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           SseDeserializer deserializer);
@@ -971,6 +1029,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           SseDeserializer deserializer);
 
   @protected
+  TimescaleChart
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+          SseDeserializer deserializer);
+
+  @protected
   TreeHandle
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           SseDeserializer deserializer);
@@ -997,6 +1060,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   RunMonitor
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+          SseDeserializer deserializer);
+
+  @protected
+  TimescaleChart
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
           SseDeserializer deserializer);
 
   @protected
@@ -1206,6 +1274,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SplitAlignmentServices sse_decode_box_autoadd_split_alignment_services(
+      SseDeserializer deserializer);
+
+  @protected
+  TimescaleAges sse_decode_box_autoadd_timescale_ages(
       SseDeserializer deserializer);
 
   @protected
@@ -1544,6 +1616,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<TimescaleBand> sse_decode_list_timescale_band(
+      SseDeserializer deserializer);
+
+  @protected
+  List<TimescaleRank> sse_decode_list_timescale_rank(
+      SseDeserializer deserializer);
+
+  @protected
   List<TreeBranch> sse_decode_list_tree_branch(SseDeserializer deserializer);
 
   @protected
@@ -1796,6 +1876,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TaskProgress sse_decode_task_progress(SseDeserializer deserializer);
 
   @protected
+  TimescaleAgeUnit sse_decode_timescale_age_unit(SseDeserializer deserializer);
+
+  @protected
+  TimescaleAges sse_decode_timescale_ages(SseDeserializer deserializer);
+
+  @protected
+  TimescaleBand sse_decode_timescale_band(SseDeserializer deserializer);
+
+  @protected
+  TimescaleInfo sse_decode_timescale_info(SseDeserializer deserializer);
+
+  @protected
+  TimescaleOrigin sse_decode_timescale_origin(SseDeserializer deserializer);
+
+  @protected
+  TimescaleRank sse_decode_timescale_rank(SseDeserializer deserializer);
+
+  @protected
+  TimescaleThemeKind sse_decode_timescale_theme_kind(
+      SseDeserializer deserializer);
+
+  @protected
+  TimescaleUpdate sse_decode_timescale_update(SseDeserializer deserializer);
+
+  @protected
   TranslationServices sse_decode_translation_services(
       SseDeserializer deserializer);
 
@@ -1933,6 +2038,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+          TimescaleChart self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           TreeHandle self, SseSerializer serializer);
 
@@ -1963,6 +2073,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+          TimescaleChart self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           TreeHandle self, SseSerializer serializer);
 
@@ -1989,6 +2104,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
           RunMonitor self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+          TimescaleChart self, SseSerializer serializer);
 
   @protected
   void
@@ -2201,6 +2321,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_split_alignment_services(
       SplitAlignmentServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_timescale_ages(
+      TimescaleAges self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_translation_services(
@@ -2555,6 +2679,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<ReportOutputFileDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_timescale_band(
+      List<TimescaleBand> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_timescale_rank(
+      List<TimescaleRank> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_branch(
       List<TreeBranch> self, SseSerializer serializer);
 
@@ -2828,6 +2960,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_task_progress(TaskProgress self, SseSerializer serializer);
 
   @protected
+  void sse_encode_timescale_age_unit(
+      TimescaleAgeUnit self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_timescale_ages(TimescaleAges self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_timescale_band(TimescaleBand self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_timescale_info(TimescaleInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_timescale_origin(
+      TimescaleOrigin self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_timescale_rank(TimescaleRank self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_timescale_theme_kind(
+      TimescaleThemeKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_timescale_update(
+      TimescaleUpdate self, SseSerializer serializer);
+
+  @protected
   void sse_encode_translation_services(
       TranslationServices self, SseSerializer serializer);
 
@@ -3088,6 +3248,38 @@ class RustLibWire implements BaseWire {
           'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitorPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

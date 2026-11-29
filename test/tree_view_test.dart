@@ -10,11 +10,15 @@ import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
 import 'package:segui/screens/viewers/tree/tree_view.dart';
+import 'package:segui/services/providers/settings.dart';
+import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// ((Taxon_A:0.12,Taxon_B:0.34)98:0.56,(Taxon_C:0.1,Taxon_D:0.2,Taxon_E:0.3)85:0.4);
 MemoryTreeSource _simple() => MemoryTreeSource(const [
@@ -668,8 +672,16 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final TreeViewData data = TreeViewData(source ?? _simple());
+      SharedPreferences.setMockInitialValues({});
+      final SharedPreferences preferences =
+          await SharedPreferences.getInstance();
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            settingProvider.overrideWithValue(preferences),
+            // The chart needs the native library, which tests do not load.
+            timescaleChartProvider.overrideWith(_NoTimescaleChart.new),
+          ],
           child: MaterialApp(
             theme: SeguiTheme.lightTheme(),
             home: Scaffold(
@@ -1155,4 +1167,10 @@ void main() {
       expect(find.text('Cladogram'), findsNWidgets(2));
     });
   });
+}
+
+/// A timescale chart that never loads.
+class _NoTimescaleChart extends TimescaleChartNotifier {
+  @override
+  Future<TimescaleChart> build() => Future.error(UnsupportedError('No chart'));
 }

@@ -18,5 +18,6 @@ pub mod progress;
 pub mod reads;
 pub mod report;
 pub mod sequence;
+pub mod timescale;
 pub mod tree;
 pub mod tree_view;

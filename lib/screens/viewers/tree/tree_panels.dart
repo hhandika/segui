@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/viewers/tree/tree_timescale.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
@@ -224,6 +225,7 @@ class TreeHeaderBar extends StatelessWidget {
             ),
             TreeStyleMenu(
               hasBars: summary.barLayers.isNotEmpty,
+              hasAges: summary.hasHeights,
               checkTipFormat: controller.source.tipFormatError,
             ),
             IconButton(
@@ -913,11 +915,15 @@ class TreeStyleMenu extends StatelessWidget {
   const TreeStyleMenu({
     super.key,
     required this.hasBars,
+    this.hasAges = false,
     this.checkTipFormat,
   });
 
   /// Whether the tree has intervals to draw as node bars.
   final bool hasBars;
+
+  /// Whether the tree has node ages, for the geologic timescale.
+  final bool hasAges;
 
   /// Returns the error of an invalid tip format, or null.
   final String? Function(TreeTipFormat format)? checkTipFormat;
@@ -926,7 +932,11 @@ class TreeStyleMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return MenuAnchor(
       menuChildren: [
-        TreeStylePanel(hasBars: hasBars, checkTipFormat: checkTipFormat),
+        TreeStylePanel(
+          hasBars: hasBars,
+          hasAges: hasAges,
+          checkTipFormat: checkTipFormat,
+        ),
       ],
       builder: (context, menu, _) => IconButton(
         tooltip: 'Style',
@@ -944,11 +954,15 @@ class TreeStylePanel extends ConsumerWidget {
   const TreeStylePanel({
     super.key,
     required this.hasBars,
+    this.hasAges = false,
     this.checkTipFormat,
   });
 
   /// Whether the tree has intervals to draw as node bars.
   final bool hasBars;
+
+  /// Whether the tree has node ages, for the geologic timescale.
+  final bool hasAges;
 
   /// Returns the error of an invalid tip format, or null.
   final String? Function(TreeTipFormat format)? checkTipFormat;
@@ -1104,6 +1118,7 @@ class TreeStylePanel extends ConsumerWidget {
                     notifier.update(style.copyWith(barThickness: v)),
               ),
             ],
+            if (hasAges) const TreeTimescaleSettings(),
             heading('Axis'),
             const SizedBox(height: SeguiSpacing.xs),
             Wrap(

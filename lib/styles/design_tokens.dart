@@ -214,6 +214,9 @@ abstract final class SeguiTreeLayout {
   /// Largest share of the view the tip names take; longer names are cut.
   static const double nameShareMax = 0.5;
   static const double ruler = 24;
+
+  /// Height of one geologic timescale band row.
+  static const double timescaleRow = 18;
   static const double overview = 40;
   static const double overviewCompact = 24;
   static const double sidebar = 200;

@@ -9,6 +9,14 @@ import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 
+/// Timescale columns for tree positions `xMin..xMax` of a tree `treeWidth`
+/// pixels wide: from and to positions, and color.
+typedef TreeShadeBuilder = List<(double, double, Color)> Function(
+  double xMin,
+  double xMax,
+  double treeWidth,
+);
+
 /// Pixel layout of the tree for a viewport [viewportWidth] wide.
 ///
 /// The name column fits the longest tip name ([nameWidth]), up to a share
@@ -123,6 +131,7 @@ class TreeCanvas extends StatefulWidget {
     this.matches = const {},
     this.viewStyle = const TreeViewStyle(),
     this.onRowHeight,
+    this.shades,
   });
 
   final TreeViewController controller;
@@ -140,6 +149,10 @@ class TreeCanvas extends StatefulWidget {
 
   /// Tips matching the find text.
   final Set<int> matches;
+
+  /// Timescale columns behind the tree for positions `xMin..xMax` of a
+  /// tree `treeWidth` pixels wide: from and to positions, and color.
+  final TreeShadeBuilder? shades;
 
   @override
   State<TreeCanvas> createState() => _TreeCanvasState();
@@ -312,6 +325,7 @@ class _TreeCanvasState extends State<TreeCanvas> {
                             viewStyle: widget.viewStyle,
                             matches: widget.matches,
                             textScaler: MediaQuery.textScalerOf(context),
+                            shades: widget.shades,
                           ),
                         ),
                       ),
@@ -542,6 +556,7 @@ class TreePainter extends CustomPainter {
     required this.viewStyle,
     required this.matches,
     required this.textScaler,
+    this.shades,
   }) : super(
           repaint: Listenable.merge([vertical, horizontal, controller.rows]),
         );
@@ -557,6 +572,9 @@ class TreePainter extends CustomPainter {
   final Set<int> matches;
   final TextScaler textScaler;
 
+  /// Timescale columns behind the tree, for the positions in view.
+  final TreeShadeBuilder? shades;
+
   @override
   void paint(Canvas canvas, Size size) {
     final double rowHeight = geometry.rowHeight;
@@ -568,6 +586,25 @@ class TreePainter extends CustomPainter {
         geometry.rowAt(top + viewportHeight).ceil().clamp(0, rowCount - 1);
     final TreeScaleMap scale = geometry.scale;
     final bool hasAxis = !controller.cladogram;
+
+    // Timescale shading, behind everything.
+    final double left = horizontal.hasClients ? horizontal.offset : 0;
+    for (final (double from, double to, Color color) in shades?.call(
+          scale.toValue(left),
+          scale.toValue(left + viewportWidth),
+          geometry.treeWidth,
+        ) ??
+        const <(double, double, Color)>[]) {
+      canvas.drawRect(
+        Rect.fromLTRB(
+          scale.toPixel(from),
+          top,
+          scale.toPixel(to),
+          top + viewportHeight,
+        ),
+        Paint()..color = color,
+      );
+    }
 
     // Grid lines at the axis steps, behind everything.
     if (hasAxis && viewStyle.showGrid) {

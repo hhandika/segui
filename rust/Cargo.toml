@@ -29,6 +29,7 @@ segul-core = { version = "0.25.0", default-features = false, features = [
     "maf",
     "download",
     "tree",
+    "timescale-update",
 ] }
 
 [lints.rust]

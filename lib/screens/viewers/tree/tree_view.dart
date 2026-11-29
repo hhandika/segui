@@ -10,8 +10,12 @@ import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
+import 'package:segui/screens/viewers/tree/tree_timescale.dart';
+import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/viewers/timescale.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -298,6 +302,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                 nameWidth: nameWidth,
                                 matches: _matches,
                                 viewStyle: viewStyle,
+                                shades: _timescaleShades(),
                                 onRowHeight: (height, anchorY) =>
                                     _setRowHeight(height, anchorY: anchorY),
                               ),
@@ -314,6 +319,12 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                 decimals: viewStyle.axisDecimals,
                               ),
                             ],
+                            // Geologic timescale under dated trees.
+                            TreeTimescaleBand(
+                              controller: controller,
+                              horizontal: _horizontal,
+                              nameWidth: nameWidth,
+                            ),
                           ],
                         ),
                 ),
@@ -338,6 +349,26 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         ),
       ],
     );
+  }
+
+  // Timescale columns behind a dated tree, when shading is on.
+  TreeShadeBuilder? _timescaleShades() {
+    // Only dated trees read the timescale.
+    final double? ageTop = treeAgeTop(_controller);
+    if (ageTop == null) return null;
+    final TimescaleChart? chart = ref.watch(timescaleChartProvider).value;
+    final TimescaleSettings settings = ref.watch(timescaleSettingsProvider);
+    if (chart == null || !settings.shading) return null;
+    final Color background = Theme.of(context).colorScheme.surface;
+    return (xMin, xMax, treeWidth) => timescaleShades(
+          chart: chart,
+          settings: settings,
+          ageTop: ageTop,
+          xMin: xMin,
+          xMax: xMax,
+          treeWidth: treeWidth,
+          background: background,
+        );
   }
 
   Map<ShortcutActivator, VoidCallback> _shortcuts() {

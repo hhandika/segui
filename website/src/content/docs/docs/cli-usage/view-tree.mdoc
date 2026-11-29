@@ -74,6 +74,22 @@ Press `F4` (or `Ctrl+K` `S`) to switch between branch lengths, node heights, and
 
 Press `r` to root the tree on the middle of the branch above the cursor, or `R` to root it at the midpoint of the longest path between two tips, which needs branch lengths. `Ctrl+R` goes back to the root from the file. `Ctrl+K` `R`, `M`, and `O` do the same. Support values and annotations stay with their branches. Press `t` to rotate the clade at the cursor, flipping the order of its child clades; ladderizing again with `Ctrl+K` `Z` drops rotations. The file itself is not changed.
 
+### Geologic timescale
+
+Dated trees drawn on node heights show the geologic timescale under the tree: the International Chronostratigraphic Chart from the International Commission on Stratigraphy (ICS), one colored band per division. Press `Ctrl+G` to open the timescale menu. It turns the bands and faint shading behind the tree on and off, picks the divisions (eon, era, period, sub-period, epoch, and age, or automatic, which fits the two finest that have room), the colors, and the unit of node ages. The colors are ICS colorblind friendly (the ICS colors, adjusted so neighboring intervals stay distinct with color vision deficiencies), ICS standard, greyscale, or SEGUL colorblind friendly. The menu also shows the chart version, source, license, and citation; press `Y` to copy the citation. The status bar shows the chart version.
+
+Node ages are read as millions of years (Ma). Use `--age-unit ka` or `years` for trees dated in other units, and `--tip-age` for trees whose youngest tip is not at the present, such as a tree of extinct taxa.
+
+A copy of the chart comes with SEGUL, so the timescale works offline. With `--timescale auto` (the default), the viewer checks the ICS for a newer chart at most once a week and uses it from then on. `--timescale bundled` always uses the bundled chart, `--timescale off` hides the bands, and a path uses a chart file. `segul tree timescale` manages the chart:
+
+```bash
+segul tree timescale info       # version, source, and license
+segul tree timescale cite       # citation, ready to paste
+segul tree timescale update     # download the latest chart
+segul tree timescale validate -i chart.json
+segul tree timescale export -o ics-chart.json
+```
+
 ### Finding and copying
 
 Press `Ctrl+F` and type part of a tip name. The viewer moves to the first match as you type, unfolding clades that hide it. Press `Enter` or `F3` for the next match. `Ctrl+C` copies the subtree under the cursor as Newick, using the terminal's clipboard support (OSC 52).
@@ -113,6 +129,7 @@ Press `F1` or `?` in the viewer to see them.
 | `Ctrl+K` `F` / `U` / `I`  | `Ctrl+K` `F` / `U` / `I`  | Names: replace / spaces / italic     |
 | `Ctrl+K` `N` / `X`        | `Ctrl+K` `N` / `X`        | Bold names / aligned names           |
 | `Ctrl+B`, `Ctrl+K` `T`    | `Ctrl+B`, `Ctrl+K` `T`    | Show the sidebar, switch its list    |
+| `Ctrl+G`                  | `Ctrl+G`                  | Geologic timescale and citation      |
 | `<` / `>`                 | `<` / `>`                 | Narrow / widen the tip names         |
 | `Ctrl+C`                  | `Ctrl+C`                  | Copy the subtree as Newick           |
 | `Ctrl+PgUp` / `Ctrl+PgDn` | `Ctrl+fn+↑` / `Ctrl+fn+↓` | Previous / next file                 |
@@ -129,3 +146,8 @@ Press `F1` or `?` in the viewer to see them.
 | `-f`, `--input-format` | Input format: `auto` (default), `newick`, `enewick`, `nexus`, `phyloxml`, `nexml` |
 | `--theme`              | Colors for a `dark` (default) or `light` terminal                              |
 | `--colormap`           | Colormap for coloring branches by a layer. Default: `viridis`                  |
+| `--timescale`          | Geologic timescale: `auto` (default, checks for updates), `bundled`, `off`, or a chart file |
+| `--timescale-theme`    | Timescale colors: `ics-accessible` (default), `ics`, `greyscale`, `segul`       |
+| `--timescale-ranks`    | Divisions: `auto` (default) or a list of `supereon`, `eon`, `era`, `period`, `subperiod`, `epoch`, `age` |
+| `--age-unit`           | Units of node ages: `ma` (default), `ka`, `years`                              |
+| `--tip-age`            | Age of the youngest tip in Ma. Default: 0                                      |

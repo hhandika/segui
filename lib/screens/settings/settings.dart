@@ -9,6 +9,7 @@ import 'package:segui/screens/settings/folder_access.dart';
 import 'package:segui/screens/settings/logs.dart';
 import 'package:segui/screens/settings/reproducibility.dart';
 import 'package:segui/screens/settings/themes.dart';
+import 'package:segui/screens/settings/timescale.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -112,6 +113,7 @@ enum SettingsPage {
   logs('Logs', Icons.list_alt_outlined, Icons.list_alt_rounded),
   theme('Theme', Icons.brightness_6_outlined, Icons.brightness_6_rounded),
   colors('Colors', Icons.palette_outlined, Icons.palette_rounded),
+  timescale('Timescale', Icons.landscape_outlined, Icons.landscape_rounded),
   dataUsage('Data usage', Icons.data_usage_outlined, Icons.data_usage_rounded),
   databases(
     'Databases',
@@ -189,6 +191,7 @@ class LargeScreenSettingsState extends ConsumerState<LargeScreenSettings> {
                 SettingsPage.logs => const LogListView(),
                 SettingsPage.theme => const ThemeSettingView(),
                 SettingsPage.colors => const ColorSettingView(),
+                SettingsPage.timescale => const TimescaleSettingsView(),
                 SettingsPage.dataUsage => const DataUsageView(),
                 SettingsPage.databases => const DatabaseSettingsView(),
                 SettingsPage.reproducibility =>
@@ -315,6 +318,20 @@ class MainSettings extends ConsumerWidget {
                 context,
                 MaterialPageRoute(
                   builder: (context) => const ColorSettings(),
+                ),
+              );
+            },
+          ),
+          const CommonDivider(),
+          SettingTile(
+            title: 'Timescale',
+            subtitle: 'Geologic chart version and citation',
+            icon: Icons.landscape_outlined,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const TimescaleSettingsScreen(),
                 ),
               );
             },
