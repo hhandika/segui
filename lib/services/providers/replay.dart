@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/services/home_features.dart';
@@ -191,7 +192,8 @@ HomeTool? toolForTaskKind(String taskKind) {
   }
 }
 
-XTypeGroup _primaryTypeGroupFor(String taskKind) {
+@visibleForTesting
+XTypeGroup primaryTypeGroupFor(String taskKind) {
   switch (taskKind) {
     case 'read.summary':
       return genomicRawReadTypeGroup;
@@ -203,6 +205,7 @@ XTypeGroup _primaryTypeGroupFor(String taskKind) {
     case 'partition.convert':
       return partitionTypeGroup;
     case 'tree.convert':
+    case 'tree.rename':
     case 'tree.summary':
       return treeTypeGroup;
     default:
@@ -262,7 +265,7 @@ Future<String?> loadReportIntoTool(WidgetRef ref, String reportPath) async {
   if (existingInputs.isNotEmpty) {
     await ref.read(fileInputProvider.notifier).addFiles(
       [for (final path in existingInputs) XFile(path)],
-      _primaryTypeGroupFor(spec.kind),
+      primaryTypeGroupFor(spec.kind),
     );
   }
   if (spec.kind == 'maf.convert') {

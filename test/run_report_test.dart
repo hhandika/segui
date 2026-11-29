@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/services/io/file.dart';
 import 'package:segui/services/providers/replay.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/viewers/inspector.dart';
@@ -78,11 +79,16 @@ void main() {
         'sequence.transpose',
         'tree.convert',
         'tree.infer',
+        'tree.rename',
         'tree.summary',
       ];
       for (final kind in allKinds) {
         expect(toolForTaskKind(kind), isNotNull, reason: 'Missing $kind');
       }
+      expect(primaryTypeGroupFor('tree.convert'), treeTypeGroup);
+      expect(primaryTypeGroupFor('tree.rename'), treeTypeGroup);
+      expect(primaryTypeGroupFor('tree.summary'), treeTypeGroup);
+      expect(primaryTypeGroupFor('tree.infer'), sequenceTypeGroup);
       expect(toolForTaskKind('unknown.task'), isNull);
     });
 

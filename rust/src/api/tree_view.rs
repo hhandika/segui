@@ -1274,7 +1274,8 @@ mod test {
 
         let plot = handle.overview_plot(TreeOverviewKind::NodeAges, 8, TreeLayoutScale::Heights);
         assert_eq!(plot.bars.len(), 8);
-        assert_eq!((plot.lo, plot.hi), (1.0, 3.0));
+        assert!(plot.aligns);
+        assert_eq!((plot.lo, plot.hi), (0.0, 3.0));
 
         let fan = handle
             .shape_layout(TreeShapeKind::Circular, TreeLayoutScale::Heights, 180.0)

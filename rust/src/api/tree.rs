@@ -191,12 +191,7 @@ impl TreeRenamingServices {
         match &self.params {
             TreeRenamingParams::RenameId(path) => {
                 let path = PathBuf::from(path);
-                // The parser panics on other files, so check first.
-                let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-                if !matches!(ext, "csv" | "tsv") {
-                    anyhow::bail!("Name file must be a .csv or .tsv file");
-                }
-                let names = delimited::parse_delimited_text(&path);
+                let names = delimited::try_parse_delimited_text(&path)?;
                 Ok((
                     TreeRenameParameters::Map(names),
                     vec![(String::from("rename_map"), path)],
@@ -597,6 +592,10 @@ mod test {
             .is_err());
         let params = TreeRenamingParams::RenameId(fixture("simple.nwk"));
         assert!(renaming("simple.nwk", &output, params)
+            .rename(&RunMonitor::new())
+            .is_err());
+        let missing = TreeRenamingParams::RenameId(fixture("missing_map.csv"));
+        assert!(renaming("simple.nwk", &output, missing)
             .rename(&RunMonitor::new())
             .is_err());
         let _ = fs::remove_dir_all(&output);

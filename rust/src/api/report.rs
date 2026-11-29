@@ -409,6 +409,9 @@ fn extract_prefix(params: Option<segul_core::report::TaskParameters>) -> Option<
         MafSummary(p) => p.prefix,
         MafConvert(p) => p.prefix,
         SequenceId(p) => p.prefix,
+        TreeInfer(p) => p.prefix,
+        TreeSummary(p) => p.prefix,
+        TreeDistance(p) => p.prefix,
         _ => None,
     }
 }
@@ -476,5 +479,70 @@ mod test {
                 .unwrap();
         assert!(md.contains("SEGUL"));
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_extract_prefix_includes_tree_tasks() {
+        use segul_core::report::spec::{TreeDistanceParams, TreeInferParams, TreeSummaryParams};
+        use segul_core::report::TaskParameters;
+
+        let infer = TaskParameters::TreeInfer(TreeInferParams {
+            input_format: String::from("fasta"),
+            datatype: String::from("dna"),
+            method: String::from("nj"),
+            model: Some(String::from("jc69")),
+            parsimony_search: None,
+            swap: None,
+            replicates: None,
+            gap_mode: None,
+            mp_branch_lengths: None,
+            bootstrap: 0,
+            seed: 42,
+            rooting: String::from("none"),
+            outgroup: None,
+            output_format: String::from("newick"),
+            single_file: false,
+            translate: true,
+            gzip: false,
+            prefix: Some(String::from("infer_run")),
+        });
+        assert_eq!(extract_prefix(Some(infer)).as_deref(), Some("infer_run"));
+
+        let summary = TaskParameters::TreeSummary(TreeSummaryParams {
+            input_format: String::from("auto"),
+            method: String::from("mcc"),
+            burnin: String::from("0"),
+            min_clade_prob: 0.0,
+            rooted_mode: String::from("auto"),
+            mcc_scoring: String::from("log-product"),
+            branch_lengths: String::from("mean"),
+            support_format: String::from("proportion"),
+            support_placement: String::from("auto"),
+            hpd_level: 0.95,
+            summarize_annotations: true,
+            allow_partial_taxa: false,
+            rooting: String::from("none"),
+            outgroup: None,
+            output_format: String::from("newick"),
+            translate: true,
+            strip_annotations: false,
+            gzip: false,
+            prefix: Some(String::from("sum_run")),
+        });
+        assert_eq!(extract_prefix(Some(summary)).as_deref(), Some("sum_run"));
+
+        let distance = TaskParameters::TreeDistance(TreeDistanceParams {
+            input_format: String::from("auto"),
+            mode: String::from("all-vs-all"),
+            metrics: vec![String::from("rf")],
+            burnin: String::from("0"),
+            rooted_mode: String::from("auto"),
+            allow_partial_taxa: false,
+            triangle: String::from("full"),
+            diagonal: String::from("zero"),
+            long_format: false,
+            prefix: Some(String::from("dist_run")),
+        });
+        assert_eq!(extract_prefix(Some(distance)).as_deref(), Some("dist_run"));
     }
 }
