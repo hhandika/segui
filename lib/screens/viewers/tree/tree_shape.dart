@@ -943,20 +943,18 @@ class ShapeTimescale {
     }
     for (final (double inner, double outer, TimescaleBand _, Color color)
         in rings) {
-      final Path ring = Path()
-        ..arcTo(
-          Rect.fromCircle(center: center, radius: outer),
-          startAngle,
-          sweep,
-          true,
-        )
-        ..arcTo(
-          Rect.fromCircle(center: center, radius: inner),
-          startAngle + sweep,
-          -sweep,
-          false,
-        )
-        ..close();
+      final Rect outerRect = Rect.fromCircle(center: center, radius: outer);
+      final Rect innerRect = Rect.fromCircle(center: center, radius: inner);
+      // A full turn of arcTo draws nothing, so full rings are two circles.
+      final Path ring = sweep >= 2 * math.pi - 1e-9
+          ? (Path()
+            ..fillType = PathFillType.evenOdd
+            ..addOval(outerRect)
+            ..addOval(innerRect))
+          : (Path()
+            ..arcTo(outerRect, startAngle, sweep, true)
+            ..arcTo(innerRect, startAngle + sweep, -sweep, false)
+            ..close());
       canvas.drawPath(ring, Paint()..color = color);
     }
     final Offset direction = Offset(math.cos(labelAngle), math.sin(labelAngle));
@@ -985,14 +983,15 @@ class ShapeTimescale {
     return Rect.fromLTRB(left, math.min(a, b), right, math.max(a, b));
   }
 
-  // A band color faded into the background: lighter for shading, stronger
-  // for rings, which are the only bands a circular tree has.
+  // A band color faded into the background for shading. Rings are the only
+  // bands a circular tree has, so they keep their full color on light
+  // backgrounds and fade less on dark ones, where branches are light.
   static Color _fade(TimescaleBand band, Color background,
       {required bool isRing}) {
     final bool isDark = background.computeLuminance() < 0.5;
     final double alpha = switch ((isRing, isDark)) {
-      (true, true) => 0.32,
-      (true, false) => 0.55,
+      (true, true) => 0.45,
+      (true, false) => 1.0,
       (false, true) => 0.22,
       (false, false) => 0.4,
     };

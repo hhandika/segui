@@ -14,7 +14,7 @@
 
 ### Improvements
 
-- The tree viewer shows the geologic timescale (ICS International Chronostratigraphic Chart) under dated trees, with optional shading behind the tree. The Style panel picks the divisions (automatic, or any of eon to age), the colors (ICS colorblind friendly by default, ICS standard, greyscale, or SEGUL colorblind friendly), and the unit of node ages. Tap a band to see its name and ages. The chart version, license, and citation are one tap away, with a copy button.
+- The tree viewer shows the geologic timescale (ICS International Chronostratigraphic Chart) for dated trees: bands under rectangular trees, columns beside vertical trees, and rings behind circular trees, with optional shading behind the tree. The Style panel picks the divisions (automatic, or any of eon to age), the colors (ICS colorblind friendly by default, ICS standard, greyscale, or SEGUL colorblind friendly), and the unit of node ages. Tap a band to see its name and ages. The chart version, license, and citation are one tap away, with a copy button.
 - New Timescale settings page shows the chart in use, checks the ICS for updates, checks or uses a chart file, and goes back to the bundled chart.
 - The tree viewer rotates the selected branch from the Root menu or with `T`, and clicking anywhere on a branch selects it. A new vertical shape puts the root at the bottom, and vertical, circular, and unrooted trees now show the scale bar, running beside vertical trees.
 - The tree viewer opens with a ruler above the tree and a scale bar centered below it, with its length under the bar, instead of rulers above and below. The Style panel turns the top and bottom rulers on and off on their own.
