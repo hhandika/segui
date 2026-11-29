@@ -188,7 +188,6 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         _controller.setTipFormat(next.tipFormat);
       }
     });
-    final bool hasRulers = viewStyle.showRulers;
     final Widget header = Container(
       decoration: getContainerDecoration(context),
       padding: EdgeInsets.all(isCompact ? SeguiSpacing.md : SeguiSpacing.lg),
@@ -208,6 +207,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             onFindNext: () => controller.findNext(_find.text),
             onCopy: _copySubtree,
             onRoot: _root,
+            onRotate: _rotate,
             rowHeight: viewStyle.rowHeight,
             onRowStep: (step) =>
                 _setRowHeight(viewStyle.rowHeight + step * treeRowHeightStep),
@@ -278,7 +278,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             // Rulers come and go with the axis style.
-                            if (hasRulers) ...[
+                            if (viewStyle.showTopRuler) ...[
                               TreeRuler(
                                 controller: controller,
                                 horizontal: _horizontal,
@@ -303,7 +303,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                               ),
                             ),
                             // Cladograms have no lengths to measure.
-                            if (hasRulers && !controller.cladogram) ...[
+                            if (viewStyle.showBottomRuler &&
+                                !controller.cladogram) ...[
                               const Divider(height: SeguiStroke.thin),
                               TreeRuler(
                                 controller: controller,
@@ -390,6 +391,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           _root(TreeRootAction.original),
       const SingleActivator(LogicalKeyboardKey.keyR, meta: true): () =>
           _root(TreeRootAction.original),
+      const SingleActivator(LogicalKeyboardKey.keyT): _rotate,
       const SingleActivator(LogicalKeyboardKey.bracketLeft): () =>
           _openTree(widget.data.index - 1),
       const SingleActivator(LogicalKeyboardKey.bracketRight): () =>
@@ -507,6 +509,13 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   void _root(TreeRootAction action) {
     final String? error = _controller.root(action);
+    if (error == null) return;
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(error)));
+  }
+
+  void _rotate() {
+    final String? error = _controller.rotate();
     if (error == null) return;
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(error)));

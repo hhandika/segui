@@ -14,6 +14,9 @@
 
 ### Improvements
 
+- The tree viewer rotates the selected branch from the Root menu or with `T`, and clicking anywhere on a branch selects it. A new vertical shape puts the root at the bottom, and vertical, circular, and unrooted trees now show the scale bar, running beside vertical trees.
+- The tree viewer opens with a ruler above the tree and a scale bar centered below it, with its length under the bar, instead of rulers above and below. The Style panel turns the top and bottom rulers on and off on their own.
+- The "Build a phylogenomic supermatrix" workflow ends with tree inference on the concatenated alignment. The workflow note now names aligning sequences and maximum likelihood trees as steps outside SEGUI.
 - The alignment viewer shows the partitions of concatenated alignments as a track above the ruler, lists them beside the grid, and steps between them.
 - The alignment viewer's Go to field takes a site, partition, partition:site, or taxon, and suggests matching partitions. The Page option is removed.
 - Data usage shows storage by data type, with a searchable file tree and multi-select.

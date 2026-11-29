@@ -534,9 +534,14 @@ const List<HomeTool> homeTools = [
 const List<HomeWorkflow> homeWorkflows = [
   HomeWorkflow(
     title: 'Build a phylogenomic supermatrix',
-    description: 'Check loci, drop poorly sampled ones, then concatenate '
-        'them with a partition file.',
-    steps: [alignmentSummaryTool, filterTool, concatenationTool],
+    description: 'Check loci, drop poorly sampled ones, concatenate them '
+        'with a partition file, then infer a quick tree.',
+    steps: [
+      alignmentSummaryTool,
+      filterTool,
+      concatenationTool,
+      treeInferenceTool,
+    ],
   ),
   HomeWorkflow(
     title: 'Check a sequencing run',

@@ -67,6 +67,11 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// clade. Returns the new number of `node`.
   int rootOn({required int node});
 
+  /// Reverses the order of the clades below `node`, swapping them when
+  /// there are two. Returns whether anything changed: tips have nothing to
+  /// rotate. Node numbers stay; ladderizing again drops rotations.
+  bool rotate({required int node});
+
   /// Rows in the current layout.
   int rowCount();
 

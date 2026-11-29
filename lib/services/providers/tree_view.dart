@@ -55,6 +55,9 @@ enum TreeViewShape {
   /// Root at the top, tips along the bottom.
   vertical,
 
+  /// Root at the bottom, tips along the top.
+  verticalUp,
+
   /// Straight diagonal branches.
   slanted,
 
@@ -68,7 +71,14 @@ enum TreeViewShape {
   unrooted;
 
   /// Whether the shape draws the whole tree at once instead of in rows.
-  bool get isWhole => this == vertical || this == circular || this == unrooted;
+  bool get isWhole =>
+      this == vertical ||
+      this == verticalUp ||
+      this == circular ||
+      this == unrooted;
+
+  /// Whether depth runs up or down the view instead of across it.
+  bool get isVertical => this == vertical || this == verticalUp;
 }
 
 /// Where the scale bar sits across the view.
@@ -97,14 +107,15 @@ class TreeViewStyle {
     this.barColor = TreeBarColor.primary,
     this.barOpacity = 0.28,
     this.barThickness = 0.6,
-    this.showRulers = true,
+    this.showTopRuler = true,
+    this.showBottomRuler = false,
     this.showGrid = false,
-    this.showScaleBar = false,
+    this.showScaleBar = true,
     this.scaleBarEnds = false,
-    this.scaleBarLabel = TreeScaleBarLabel.right,
+    this.scaleBarLabel = TreeScaleBarLabel.below,
     this.scaleBarLength,
     this.scaleBarTop = false,
-    this.scaleBarAlign = TreeScaleBarAlign.left,
+    this.scaleBarAlign = TreeScaleBarAlign.center,
     this.shape = TreeViewShape.rectangular,
     this.openAngle = 360,
     this.overview = TreeOverviewKind.profile,
@@ -139,7 +150,8 @@ class TreeViewStyle {
   /// Axis parts, each shown or hidden: rulers above and below the tree,
   /// faint lines through the tree at each step, and a scale bar at the
   /// bottom left.
-  final bool showRulers;
+  final bool showTopRuler;
+  final bool showBottomRuler;
   final bool showGrid;
   final bool showScaleBar;
 
@@ -214,7 +226,8 @@ class TreeViewStyle {
     TreeBarColor? barColor,
     double? barOpacity,
     double? barThickness,
-    bool? showRulers,
+    bool? showTopRuler,
+    bool? showBottomRuler,
     bool? showGrid,
     bool? showScaleBar,
     bool? scaleBarEnds,
@@ -249,7 +262,8 @@ class TreeViewStyle {
       barColor: barColor ?? this.barColor,
       barOpacity: barOpacity ?? this.barOpacity,
       barThickness: barThickness ?? this.barThickness,
-      showRulers: showRulers ?? this.showRulers,
+      showTopRuler: showTopRuler ?? this.showTopRuler,
+      showBottomRuler: showBottomRuler ?? this.showBottomRuler,
       showGrid: showGrid ?? this.showGrid,
       showScaleBar: showScaleBar ?? this.showScaleBar,
       scaleBarEnds: scaleBarEnds ?? this.scaleBarEnds,

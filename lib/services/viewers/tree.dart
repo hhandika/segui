@@ -101,6 +101,10 @@ abstract class TreeSource {
   /// Orders sister clades by size, or back to the file order.
   void ladderize(TreeLadder order);
 
+  /// Reverses the order of the clades below [node]. Returns false for tips,
+  /// which have nothing to rotate. Ladderizing again drops rotations.
+  bool rotate(int node);
+
   /// Positions across that the node bars of [layer] reach in [scale].
   TreeSpan? barExtent(int layer, TreeLayoutScale scale);
 
@@ -225,6 +229,9 @@ class RustTreeSource implements TreeSource {
 
   @override
   void ladderize(TreeLadder order) => _handle.ladderize(order: order);
+
+  @override
+  bool rotate(int node) => _handle.rotate(node: node);
 
   @override
   TreeSpan? barExtent(int layer, TreeLayoutScale scale) =>
@@ -613,11 +620,27 @@ class MemoryTreeSource implements TreeSource {
   // Children of each node as given, kept once the tree is ladderized.
   List<List<int>>? _fileOrder;
 
+  List<List<int>> _keepFileOrder() => _fileOrder ??= [
+        for (final List<int> children in _children) [...children],
+      ];
+
+  @override
+  bool rotate(int node) {
+    if (node < 0 || node >= _children.length || _children[node].length < 2) {
+      return false;
+    }
+    _keepFileOrder();
+    final List<int> reversed = _children[node].reversed.toList();
+    _children[node]
+      ..clear()
+      ..addAll(reversed);
+    _layout();
+    return true;
+  }
+
   @override
   void ladderize(TreeLadder order) {
-    final List<List<int>> file = _fileOrder ??= [
-      for (final List<int> children in _children) [...children],
-    ];
+    final List<List<int>> file = _keepFileOrder();
     for (int i = 0; i < _children.length; i++) {
       final List<int> children = [...file[i]];
       switch (order) {
@@ -1101,14 +1124,31 @@ class TreeViewController extends ChangeNotifier {
   /// Zoom times tree width: how much wider than fitted the tree is.
   double get stretch => zoom * widthFactor;
 
-  /// Orders sister clades by size, or back to the file order.
+  /// Whether a clade was rotated since the tree was last ladderized.
+  bool isRotated = false;
+
+  /// Orders sister clades by size, or back to the file order. Drops
+  /// rotations, even for the current order.
   void setLadder(TreeLadder order) {
-    if (order == ladder) return;
+    if (order == ladder && !isRotated) return;
     ladder = order;
+    isRotated = false;
     source.ladderize(order);
     revealVersion++;
     _relayout();
     notifyListeners();
+  }
+
+  /// Reverses the order of the clades below the selected node. Returns an
+  /// error message, or null when it worked.
+  String? rotate() {
+    if (!isSelected) return 'Select a node first';
+    if (!source.rotate(cursor)) return 'Tips have no clades to rotate';
+    isRotated = true;
+    revealVersion++;
+    _relayout();
+    notifyListeners();
+    return null;
   }
 
   /// Roots the tree by [action] and moves to the rooted node. Returns an
@@ -1137,6 +1177,7 @@ class TreeViewController extends ChangeNotifier {
     if (!canUseScale(summary, scale)) scale = defaultTreeScale(summary);
     // A rerooted tree is in its new file order.
     ladder = TreeLadder.fileOrder;
+    isRotated = false;
     _relayout();
     notifyListeners();
     return null;

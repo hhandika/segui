@@ -10,8 +10,9 @@ import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// The whole tree drawn at once as a vertical, circular, or unrooted tree,
-/// fit to the view. Ctrl or Cmd with the wheel zooms, the wheel and drags
-/// pan, and pinching zooms. Clicking selects the nearest node.
+/// fit to the view, with a scale bar along its depth. Ctrl or Cmd with the
+/// wheel zooms, the wheel and drags pan, and pinching zooms. Clicking
+/// selects the nearest branch.
 class TreeShapeView extends StatefulWidget {
   const TreeShapeView({
     super.key,
@@ -27,7 +28,8 @@ class TreeShapeView extends StatefulWidget {
 
   final TreeViewController controller;
 
-  /// One of the whole-tree shapes: vertical, circular, or unrooted.
+  /// One of the whole-tree shapes: vertical (down or up), circular, or
+  /// unrooted.
   final TreeViewShape shape;
 
   /// Room for the longest tip name.
@@ -146,16 +148,20 @@ class _TreeShapeViewState extends State<TreeShapeView> {
     if (points == null) return const Center(child: CircularProgressIndicator());
     final TreeCanvasStyle style =
         TreeCanvasStyle.of(Theme.of(context)).withTips(widget.viewStyle);
+    final TextScaler textScaler = MediaQuery.textScalerOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final Size size = constraints.biggest;
-        final TreeShapeFit fit = TreeShapeFit(
+        final TreeShapeFit fit = TreeShapeFit.withScaleBar(
           points: points,
           shape: widget.shape,
           size: size,
           margin: widget.nameWidth,
           zoom: _zoom,
           pan: _pan,
+          viewStyle: controller.cladogram ? null : widget.viewStyle,
+          style: style,
+          textScaler: textScaler,
         );
         return Listener(
           onPointerSignal: _onSignal,
@@ -179,7 +185,8 @@ class _TreeShapeViewState extends State<TreeShapeView> {
                 style: style,
                 branchWidth: widget.branchWidth,
                 showSelection: widget.showSelection,
-                textScaler: MediaQuery.textScalerOf(context),
+                viewStyle: widget.viewStyle,
+                textScaler: textScaler,
               ),
             ),
           ),
@@ -210,17 +217,10 @@ class _TreeShapeViewState extends State<TreeShapeView> {
     });
   }
 
-  // Selects the node nearest the tap; tapping the selected clade folds it.
+  // Selects the node whose branch is nearest the tap; tapping the selected
+  // clade folds it.
   void _tap(TreeShapeFit fit, Offset position) {
-    int? nearest;
-    double best = SeguiTreeLayout.shapeTapRadius;
-    for (final TreeShapePoint p in fit.points) {
-      final double distance = (fit.toScreen(p) - position).distance;
-      if (distance < best) {
-        best = distance;
-        nearest = p.node;
-      }
-    }
+    final int? nearest = fit.nodeAt(position);
     if (nearest == null) {
       controller.clearSelection();
       return;
@@ -235,7 +235,8 @@ class _TreeShapeViewState extends State<TreeShapeView> {
 }
 
 /// Places the points of a whole-tree layout on screen: fitted to [size]
-/// with [margin] for tip names, then zoomed and panned.
+/// with [margin] for tip names and [reserve] for the scale bar, then zoomed
+/// and panned.
 class TreeShapeFit {
   TreeShapeFit({
     required this.points,
@@ -244,6 +245,7 @@ class TreeShapeFit {
     required double margin,
     required this.zoom,
     required this.pan,
+    this.reserve = EdgeInsets.zero,
   }) {
     double minX = double.infinity, maxX = -double.infinity;
     double minY = double.infinity, maxY = -double.infinity;
@@ -256,14 +258,21 @@ class TreeShapeFit {
     if (points.isEmpty) {
       minX = maxX = minY = maxY = 0;
     }
-    // Vertical trees put names below the tips; the others all around.
-    final bool isVertical = shape == TreeViewShape.vertical;
+    // Vertical trees put names past the tips; the others all around.
+    final bool isVertical = shape.isVertical;
+    final bool isUp = shape == TreeViewShape.verticalUp;
     const double pad = SeguiTreeLayout.inset;
-    final double left = pad + (isVertical ? 0 : margin);
-    final double top = pad + (isVertical ? 0 : margin);
-    final double width =
-        math.max(1, size.width - left - pad - (isVertical ? 0 : margin));
-    final double height = math.max(1, size.height - top - pad - margin);
+    final double left = pad + reserve.left + (isVertical ? 0 : margin);
+    final double top = pad + reserve.top + (isVertical && !isUp ? 0 : margin);
+    final double width = math.max(
+      1,
+      size.width - left - pad - reserve.right - (isVertical ? 0 : margin),
+    );
+    final double bottomMargin = isUp ? 0 : margin;
+    final double height = math.max(
+      1,
+      size.height - top - pad - reserve.bottom - bottomMargin,
+    );
     final double spanX = math.max(maxX - minX, 1e-9);
     final double spanY = math.max(maxY - minY, 1e-9);
     if (isVertical) {
@@ -273,9 +282,66 @@ class TreeShapeFit {
     } else {
       _scaleX = _scaleY = math.min(width / spanX, height / spanY);
     }
+    // Upward trees mirror depth, so the root sits at the bottom.
+    _flipY = isUp ? minY + maxY : null;
+    _depthTop = minY;
+    _depthBottom = maxY;
     _origin = Offset(
       left + (width - spanX * _scaleX) / 2 - minX * _scaleX,
       top + (isVertical ? 0 : (height - spanY * _scaleY) / 2) - minY * _scaleY,
+    );
+  }
+
+  /// A fit that leaves room for the scale bar of [viewStyle], or none when
+  /// [viewStyle] is null or hides it: below or above circular and unrooted
+  /// trees, and in a side gutter for vertical ones.
+  factory TreeShapeFit.withScaleBar({
+    required List<TreeShapePoint> points,
+    required TreeViewShape shape,
+    required Size size,
+    required double margin,
+    required double zoom,
+    required Offset pan,
+    required TreeViewStyle? viewStyle,
+    required TreeCanvasStyle style,
+    required TextScaler textScaler,
+  }) {
+    TreeShapeFit fit({EdgeInsets reserve = EdgeInsets.zero, double z = 1}) =>
+        TreeShapeFit(
+          points: points,
+          shape: shape,
+          size: size,
+          margin: margin,
+          zoom: z,
+          pan: z == 1 ? Offset.zero : pan,
+          reserve: reserve,
+        );
+    if (viewStyle == null || !viewStyle.showScaleBar) {
+      return fit(z: zoom);
+    }
+    if (!shape.isVertical) {
+      final double space = scaleBarSpace(viewStyle, style, textScaler);
+      return fit(
+        reserve: viewStyle.scaleBarTop
+            ? EdgeInsets.only(top: space)
+            : EdgeInsets.only(bottom: space),
+        z: zoom,
+      );
+    }
+    // The gutter fits the bar's length at the fitted zoom, so it holds still
+    // while zooming. Depth runs down the view, so the gutter leaves it as is.
+    final TreeShapeFit fitted = fit();
+    final ShapeScaleBar? bar =
+        fitted.scaleBar(size, viewStyle, style, textScaler);
+    if (bar == null) return fit(z: zoom);
+    final double gutter = verticalScaleBarGutter(bar.label.size);
+    bar.label.dispose();
+    final bool isRight = viewStyle.scaleBarAlign == TreeScaleBarAlign.right;
+    return fit(
+      reserve: isRight
+          ? EdgeInsets.only(right: gutter)
+          : EdgeInsets.only(left: gutter),
+      z: zoom,
     );
   }
 
@@ -283,18 +349,217 @@ class TreeShapeFit {
   final TreeViewShape shape;
   final double zoom;
   final Offset pan;
+
+  /// Room kept for the scale bar on each side.
+  final EdgeInsets reserve;
   late final double _scaleX;
   late final double _scaleY;
   late final Offset _origin;
+  late final double? _flipY;
+  late final double _depthTop;
+  late final double _depthBottom;
 
   /// Screen position of tree position ([x], [y]).
-  Offset toScreenXY(double x, double y) =>
-      Offset(_origin.dx + x * _scaleX, _origin.dy + y * _scaleY) * zoom + pan;
+  Offset toScreenXY(double x, double y) {
+    final double? flip = _flipY;
+    final double shown = flip == null ? y : flip - y;
+    return Offset(_origin.dx + x * _scaleX, _origin.dy + shown * _scaleY) *
+            zoom +
+        pan;
+  }
 
   Offset toScreen(TreeShapePoint p) => toScreenXY(p.x, p.y);
 
   /// Screen length of [length] tree units, for circle radii.
   double toLength(double length) => length * _scaleX * zoom;
+
+  /// Screen pixels per tree unit along the depth of the tree.
+  double get depthPixels => (shape.isVertical ? _scaleY : _scaleX) * zoom;
+
+  /// Screen y of the root and the deepest tip of a vertical tree, smallest
+  /// first.
+  (double, double) get depthRange {
+    final double a = toScreenXY(0, _depthTop).dy;
+    final double b = toScreenXY(0, _depthBottom).dy;
+    return (math.min(a, b), math.max(a, b));
+  }
+
+  /// The node whose drawn branch is nearest [position] within a tap radius,
+  /// or null. Branches lead to the node they end at; lines joining clades,
+  /// such as circular arcs, pick their parent.
+  int? nodeAt(Offset position) {
+    int? nearest;
+    double best = SeguiTreeLayout.shapeTapRadius;
+    // Ties keep the first, so nodes win over the branches meeting there.
+    void consider(int node, double distance) {
+      if (distance < best || (nearest == null && distance <= best)) {
+        best = distance;
+        nearest = node;
+      }
+    }
+
+    for (final TreeShapePoint p in points) {
+      consider(p.node, (toScreen(p) - position).distance);
+    }
+    final Offset center = toScreenXY(0, 0);
+    for (final TreeShapePoint p in points) {
+      final int? parentIndex = p.parent;
+      final Offset at = toScreen(p);
+      if (parentIndex != null) {
+        final TreeShapePoint parent = points[parentIndex];
+        final Offset from = toScreen(parent);
+        switch (shape) {
+          case TreeViewShape.vertical || TreeViewShape.verticalUp:
+            final Offset corner = Offset(at.dx, from.dy);
+            consider(p.node, segmentDistance(position, corner, at));
+            consider(parent.node, segmentDistance(position, from, corner));
+          case TreeViewShape.circular:
+            final Offset start = center +
+                Offset(math.cos(p.angle), math.sin(p.angle)) *
+                    toLength(parent.depth);
+            consider(p.node, segmentDistance(position, start, at));
+          default:
+            consider(p.node, segmentDistance(position, from, at));
+        }
+      }
+      final double? arcFrom = p.arcFrom;
+      final double? arcTo = p.arcTo;
+      if (shape == TreeViewShape.circular &&
+          arcFrom != null &&
+          arcTo != null &&
+          arcTo > arcFrom) {
+        final Offset d = position - center;
+        final double angle =
+            arcFrom + (math.atan2(d.dy, d.dx) - arcFrom) % (2 * math.pi);
+        if (angle <= arcTo) {
+          consider(p.node, (d.distance - toLength(p.depth)).abs());
+        }
+      }
+    }
+    return nearest;
+  }
+
+  /// The scale bar for this fit in a view of [size], or null when the tree
+  /// has no depth to measure. The caller disposes of its label.
+  ShapeScaleBar? scaleBar(
+    Size size,
+    TreeViewStyle viewStyle,
+    TreeCanvasStyle style,
+    TextScaler textScaler,
+  ) {
+    final double perUnit = depthPixels;
+    if (!perUnit.isFinite || perUnit <= 0 || points.length < 2) return null;
+    final bool isVertical = shape.isVertical;
+    final double view = isVertical ? size.height : size.width;
+    final double length =
+        viewStyle.scaleBarLength ?? niceStep(view / perUnit / 5);
+    if (!length.isFinite || length <= 0) return null;
+    final int decimals = viewStyle.axisDecimals ?? treeLengthDecimals(length);
+    final TextPainter label = TextPainter(
+      text: TextSpan(
+        text: length.toStringAsFixed(decimals),
+        style: style.valueStyle.copyWith(color: style.branch),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: textScaler,
+      maxLines: 1,
+    )..layout();
+    final double pixels = length * perUnit;
+    if (!isVertical) {
+      final double left = scaleBarLeft(
+        viewLeft: 0,
+        viewWidth: size.width,
+        pixels: pixels,
+        label: label.size,
+        style: viewStyle,
+      );
+      final ({double lineY, Offset label}) at = scaleBarLayout(
+        left: left,
+        bottom: viewStyle.scaleBarTop
+            ? reserve.top - SeguiSpacing.sm + SeguiSpacing.md
+            : size.height,
+        pixels: pixels,
+        label: label.size,
+        position: viewStyle.scaleBarLabel,
+      );
+      return ShapeScaleBar(
+        start: Offset(left, at.lineY),
+        end: Offset(left + pixels, at.lineY),
+        labelAt: at.label,
+        label: label,
+      );
+    }
+    final (double rootTop, double tipBottom) = depthRange;
+    final ({Offset start, Offset end, Offset label}) at =
+        verticalScaleBarLayout(
+      viewSize: size,
+      pixels: pixels,
+      label: label.size,
+      style: viewStyle,
+      top: viewStyle.scaleBarTop ? rootTop : tipBottom - pixels,
+    );
+    return ShapeScaleBar(
+      start: at.start,
+      end: at.end,
+      labelAt: at.label,
+      label: label,
+    );
+  }
+}
+
+/// A scale bar placed on screen, from [start] to [end], with its length
+/// [label] painted at [labelAt].
+class ShapeScaleBar {
+  const ShapeScaleBar({
+    required this.start,
+    required this.end,
+    required this.labelAt,
+    required this.label,
+  });
+
+  final Offset start;
+  final Offset end;
+  final Offset labelAt;
+  final TextPainter label;
+
+  /// Whether the bar runs up and down the view.
+  bool get isVertical => start.dx == end.dx;
+}
+
+/// Width of the side gutter a vertical scale bar with a [label] takes.
+double verticalScaleBarGutter(Size label) =>
+    label.width + SeguiSpacing.sm + scaleBarEnd + SeguiTreeLayout.inset;
+
+/// Where a vertical scale bar [pixels] tall with a [label] goes in a view
+/// of [viewSize]: in a gutter on the left, or on the right when aligned
+/// right, starting at [top] but kept in view. The length sits beside the
+/// bar: outside it when placed above, inside it otherwise.
+({Offset start, Offset end, Offset label}) verticalScaleBarLayout({
+  required Size viewSize,
+  required double pixels,
+  required Size label,
+  required TreeViewStyle style,
+  required double top,
+}) {
+  const double inset = SeguiTreeLayout.inset;
+  final bool isRight = style.scaleBarAlign == TreeScaleBarAlign.right;
+  final bool isOuter = style.scaleBarLabel == TreeScaleBarLabel.above;
+  const double gap = SeguiSpacing.sm;
+  // Bar x within the gutter, measured from the view edge it sits on.
+  final double fromEdge =
+      isOuter ? inset + label.width + gap : inset + scaleBarEnd;
+  final double x = isRight ? viewSize.width - fromEdge : fromEdge;
+  final double maxTop = math.max(inset, viewSize.height - inset - pixels);
+  final double y = top.clamp(inset, maxTop).toDouble();
+  // Label on the side away from the edge when inside, toward it when
+  // outside.
+  final bool labelLeft = isRight != isOuter;
+  final double labelX = labelLeft ? x - gap - label.width : x + gap;
+  return (
+    start: Offset(x, y),
+    end: Offset(x, y + pixels),
+    label: Offset(labelX, y + (pixels - label.height) / 2),
+  );
 }
 
 /// Draws a whole-tree layout: elbows for vertical trees, rays and arcs for
@@ -307,6 +572,7 @@ class TreeShapePainter extends CustomPainter {
     required this.branchWidth,
     required this.textScaler,
     this.showSelection = true,
+    this.viewStyle = const TreeViewStyle(),
   });
 
   final TreeShapeFit fit;
@@ -315,6 +581,9 @@ class TreeShapePainter extends CustomPainter {
   final double branchWidth;
   final TextScaler textScaler;
   final bool showSelection;
+
+  /// Scale bar settings.
+  final TreeViewStyle viewStyle;
 
   // The selected node, or -1 when none is shown.
   int get _cursor =>
@@ -340,7 +609,7 @@ class TreeShapePainter extends CustomPainter {
       final TreeShapePoint parent = points[parentIndex];
       final Offset from = fit.toScreen(parent);
       switch (fit.shape) {
-        case TreeViewShape.vertical:
+        case TreeViewShape.vertical || TreeViewShape.verticalUp:
           final Path path = Path()
             ..moveTo(from.dx, from.dy)
             ..lineTo(at.dx, from.dy)
@@ -373,6 +642,29 @@ class TreeShapePainter extends CustomPainter {
       }
     }
     _paintNames(canvas, points);
+    if (viewStyle.showScaleBar && !controller.cladogram) {
+      _paintScaleBar(canvas, size);
+    }
+  }
+
+  void _paintScaleBar(Canvas canvas, Size size) {
+    final ShapeScaleBar? bar = fit.scaleBar(size, viewStyle, style, textScaler);
+    if (bar == null) return;
+    final Paint line = Paint()
+      ..color = style.branch
+      ..strokeWidth = branchWidth;
+    canvas.drawLine(bar.start, bar.end, line);
+    if (viewStyle.scaleBarEnds) {
+      // Ticks across the bar at both ends.
+      final Offset tick = bar.isVertical
+          ? const Offset(scaleBarEnd, 0)
+          : const Offset(0, scaleBarEnd);
+      for (final Offset end in [bar.start, bar.end]) {
+        canvas.drawLine(end - tick, end + tick, line);
+      }
+    }
+    bar.label.paint(canvas, bar.labelAt);
+    bar.label.dispose();
   }
 
   // Tip names: below vertical tips, turned 90 degrees; along the angle in
@@ -396,8 +688,12 @@ class TreeShapePainter extends CustomPainter {
         maxLines: 1,
       )..layout();
       final Offset at = fit.toScreen(p);
-      final double angle =
-          fit.shape == TreeViewShape.vertical ? math.pi / 2 : p.angle;
+      // Down past the tips of vertical trees, up past those of upward ones.
+      final double angle = switch (fit.shape) {
+        TreeViewShape.vertical => math.pi / 2,
+        TreeViewShape.verticalUp => -math.pi / 2,
+        _ => p.angle,
+      };
       final bool isFlipped = math.cos(angle) < -1e-9;
       canvas
         ..save()

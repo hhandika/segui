@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/gestures.dart';
@@ -373,7 +374,7 @@ void main() {
       expect(below.label.dy + label.height, lessThanOrEqualTo(100));
       expect(
         scaleBarSpace(
-          const TreeViewStyle(),
+          const TreeViewStyle(showScaleBar: false),
           TreeCanvasStyle.of(SeguiTheme.lightTheme()),
           TextScaler.noScaling,
         ),
@@ -446,6 +447,23 @@ void main() {
       c.dispose();
     });
 
+    test('Rotate flips clades and a ladder pick drops it', () {
+      final TreeViewController c = TreeViewController(_simple());
+      String? first() => c.source.nodeInfo(c.source.rowNode(0)!)!.label;
+      expect(c.rotate(), 'Tips have no clades to rotate');
+      c.select(0);
+      final int version = c.layoutVersion;
+      expect(c.rotate(), isNull);
+      expect(first(), 'Taxon_C');
+      expect(c.layoutVersion, greaterThan(version));
+      // Picking the current order again still drops the rotation.
+      c.setLadder(TreeLadder.fileOrder);
+      expect(first(), 'Taxon_A');
+      c.clearSelection();
+      expect(c.rotate(), 'Select a node first');
+      c.dispose();
+    });
+
     test('Node bars widen the axis past the root', () {
       final TreeViewController c = TreeViewController(_TimeTreeSource());
       expect(c.xRange, (-0.2, 0.9));
@@ -500,6 +518,109 @@ void main() {
       expect(cache.pageAt(0), isNull);
       expect(notified, greaterThanOrEqualTo(3));
       cache.dispose();
+    });
+  });
+
+  group('Whole shapes', () {
+    const Size size = Size(600, 400);
+    final TreeCanvasStyle style = TreeCanvasStyle.of(SeguiTheme.lightTheme());
+
+    Future<TreeShapeFit> fitOf(
+      TreeViewShape shape, {
+      TreeViewStyle? viewStyle,
+    }) async {
+      final List<TreeShapePoint> points = await _simple().shapeLayout(
+        shape == TreeViewShape.circular
+            ? TreeShapeKind.circular
+            : TreeShapeKind.vertical,
+        TreeLayoutScale.lengths,
+        360,
+      );
+      return TreeShapeFit.withScaleBar(
+        points: points,
+        shape: shape,
+        size: size,
+        margin: 60,
+        zoom: 1,
+        pan: Offset.zero,
+        viewStyle: viewStyle,
+        style: style,
+        textScaler: TextScaler.noScaling,
+      );
+    }
+
+    test('Upward trees put the root below the tips', () async {
+      final TreeShapeFit down = await fitOf(TreeViewShape.vertical);
+      final TreeShapeFit up = await fitOf(TreeViewShape.verticalUp);
+      TreeShapePoint node(TreeShapeFit fit, int id) =>
+          fit.points.firstWhere((p) => p.node == id);
+      expect(down.toScreen(node(down, 0)).dy,
+          lessThan(down.toScreen(node(down, 2)).dy));
+      expect(up.toScreen(node(up, 0)).dy,
+          greaterThan(up.toScreen(node(up, 2)).dy));
+      // Names get room above the tips.
+      expect(up.toScreen(node(up, 7)).dy, greaterThanOrEqualTo(60));
+    });
+
+    test('Taps on a branch pick the node it leads to', () async {
+      for (final TreeViewShape shape in [
+        TreeViewShape.vertical,
+        TreeViewShape.verticalUp,
+        TreeViewShape.circular,
+      ]) {
+        final TreeShapeFit fit = await fitOf(shape);
+        // Taxon_B hangs off the clade at node 1, 0.34 long.
+        final TreeShapePoint tip = fit.points.firstWhere((p) => p.node == 3);
+        final TreeShapePoint parent = fit.points[tip.parent!];
+        final Offset at = fit.toScreen(tip);
+        final Offset start = switch (shape) {
+          TreeViewShape.circular => fit.toScreenXY(0, 0) +
+              Offset(math.cos(tip.angle), math.sin(tip.angle)) *
+                  fit.toLength(parent.depth),
+          _ => Offset(at.dx, fit.toScreen(parent).dy),
+        };
+        expect(fit.nodeAt((start + at) / 2), 3, reason: shape.name);
+        expect(fit.nodeAt(const Offset(-200, -200)), isNull);
+      }
+    });
+
+    test('Scale bar follows the shape', () async {
+      const TreeViewStyle viewStyle = TreeViewStyle();
+      final TreeShapeFit circular =
+          await fitOf(TreeViewShape.circular, viewStyle: viewStyle);
+      expect(circular.reserve.bottom, greaterThan(0));
+      final ShapeScaleBar flat =
+          circular.scaleBar(size, viewStyle, style, TextScaler.noScaling)!;
+      expect(flat.isVertical, isFalse);
+      expect(
+          flat.end.dx - flat.start.dx,
+          closeTo(
+              double.parse(flat.label.plainText) * circular.depthPixels, 1e-6));
+
+      final TreeShapeFit vertical =
+          await fitOf(TreeViewShape.vertical, viewStyle: viewStyle);
+      expect(vertical.reserve.left, greaterThan(0));
+      final ShapeScaleBar bar =
+          vertical.scaleBar(size, viewStyle, style, TextScaler.noScaling)!;
+      expect(bar.isVertical, isTrue);
+      expect(bar.start.dx, lessThan(vertical.reserve.left));
+      // Below the tree by default, so it ends at the tips.
+      expect(bar.end.dy, closeTo(vertical.depthRange.$2, 1e-6));
+
+      const TreeViewStyle right = TreeViewStyle(
+        scaleBarAlign: TreeScaleBarAlign.right,
+        scaleBarTop: true,
+      );
+      final TreeShapeFit onRight =
+          await fitOf(TreeViewShape.verticalUp, viewStyle: right);
+      expect(onRight.reserve.right, greaterThan(0));
+      final ShapeScaleBar top =
+          onRight.scaleBar(size, right, style, TextScaler.noScaling)!;
+      expect(top.start.dx, greaterThan(size.width - onRight.reserve.right));
+      expect(top.start.dy, closeTo(onRight.depthRange.$1, 1e-6));
+      // Without a scale bar, no room is kept.
+      final TreeShapeFit none = await fitOf(TreeViewShape.vertical);
+      expect(none.reserve, EdgeInsets.zero);
     });
   });
 
@@ -630,9 +751,17 @@ void main() {
       expect(find.text('1'), findsOneWidget);
     });
 
-    testWidgets('Rulers sit above and below the tree', (tester) async {
+    testWidgets('A ruler sits above the tree and a scale bar below',
+        (tester) async {
       await pumpExplorer(tester);
-      expect(find.byType(TreeRuler), findsNWidgets(2));
+      expect(find.byType(TreeRuler), findsOneWidget);
+      expect(find.byType(TreeRuler).evaluate().single.widget,
+          isA<TreeRuler>().having((r) => r.edge, 'edge', TreeRulerEdge.top));
+      expect(
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)))
+              .read(treeViewStyleProvider)
+              .showScaleBar,
+          isTrue);
       expect(find.byTooltip('Fit to window'), findsOneWidget);
       expect(find.text('1×'), findsOneWidget);
     });
@@ -696,7 +825,7 @@ void main() {
       final SegmentedButton<TreeLayoutScale> scales =
           tester.widget(find.byType(SegmentedButton<TreeLayoutScale>));
       expect(scales.selected, {TreeLayoutScale.heights});
-      expect(find.byType(TreeRuler), findsNWidgets(2));
+      expect(find.byType(TreeRuler), findsOneWidget);
       expect(find.text('Node bars'), findsOneWidget);
       expect(
         find.descendant(
@@ -738,7 +867,7 @@ void main() {
       expect(find.text('Tip names'), findsOneWidget);
       await tester.tap(find.text('Bold'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Align'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Align'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('_ as space'));
       await tester.pumpAndSettle();
@@ -790,13 +919,18 @@ void main() {
       expect(find.text('Branches'), findsOneWidget);
       // The memory tree has no intervals, so no bar settings.
       expect(find.text('Node bars'), findsNothing);
-      // Scale bar options show only once the bar is on.
+      // The scale bar starts on, with its options; they hide with the bar.
+      expect(container.read(treeViewStyleProvider).showScaleBar, isTrue);
+      expect(find.text('End marks'), findsOneWidget);
+      await tester.tap(find.text('Scale bar'));
+      await tester.pumpAndSettle();
       expect(find.text('End marks'), findsNothing);
       await tester.tap(find.text('Scale bar'));
       await tester.pumpAndSettle();
-      expect(container.read(treeViewStyleProvider).showScaleBar, isTrue);
       expect(find.text('End marks'), findsOneWidget);
-      // Rulers and the scale bar show together.
+      // Both rulers and the scale bar show together.
+      await tester.tap(find.text('Bottom ruler'));
+      await tester.pumpAndSettle();
       expect(find.byType(TreeRuler), findsNWidgets(2));
       await tester.tap(find.text('Above'));
       await tester.pumpAndSettle();
@@ -804,6 +938,7 @@ void main() {
         container.read(treeViewStyleProvider).scaleBarLabel,
         TreeScaleBarLabel.above,
       );
+      expect(const TreeViewStyle().scaleBarLabel, TreeScaleBarLabel.below);
       // End marks start off.
       expect(container.read(treeViewStyleProvider).scaleBarEnds, isFalse);
       await tester.tap(find.text('End marks'));
@@ -823,17 +958,24 @@ void main() {
       await tester.pump();
       expect(find.text('Above 0'), findsOneWidget);
       expect(container.read(treeViewStyleProvider).scaleBarLength, 0.25);
+      await tester.ensureVisible(find.byTooltip('Auto length'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Auto length'));
       await tester.pump();
       expect(container.read(treeViewStyleProvider).scaleBarLength, isNull);
       await tester.tap(find.text('Top'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Center'));
+      // The bar starts centered below the tree, with its length below it.
+      expect(container.read(treeViewStyleProvider).scaleBarAlign,
+          TreeScaleBarAlign.center);
+      await tester.tap(find.text('Left'));
       await tester.pumpAndSettle();
       final TreeViewStyle placed = container.read(treeViewStyleProvider);
       expect(placed.scaleBarTop, isTrue);
-      expect(placed.scaleBarAlign, TreeScaleBarAlign.center);
-      await tester.tap(find.text('Rulers'));
+      expect(placed.scaleBarAlign, TreeScaleBarAlign.left);
+      await tester.tap(find.text('Top ruler'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bottom ruler'));
       await tester.pumpAndSettle();
       expect(find.byType(TreeRuler), findsNothing);
       await tester.ensureVisible(find.byTooltip('More Value decimals'));

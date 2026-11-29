@@ -53,6 +53,21 @@ void main() {
     expect(isPartitionFile(File(p.join('out', 'concat.nex'))), false);
   });
 
+  test('Concatenation suggests inferring a tree from the supermatrix', () {
+    final WorkbenchSuggestions suggestions = WorkbenchSuggestions.after(
+      tool: concatenationTool,
+      inputFiles: writeFiles(['a.fas', 'b.fas']),
+      outputFiles: writeFiles(['concat.nex', 'concat_partition.nex']),
+    );
+
+    final WorkflowProgress supermatrix = suggestions.workflows.firstWhere(
+        (progress) => progress.workflow.title.contains('supermatrix'));
+    expect(supermatrix.stepIndex, 2);
+    expect(supermatrix.next!.tool, treeInferenceTool);
+    expect(supermatrix.next!.isFromOutput, true);
+    expect(names(supermatrix.next!.inputs.single.files), ['concat.nex']);
+  });
+
   test('Filter suggests the next workflow step with its output', () {
     final WorkbenchSuggestions suggestions = WorkbenchSuggestions.after(
       tool: filterTool,

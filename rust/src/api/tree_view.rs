@@ -562,6 +562,17 @@ impl TreeHandle {
         });
     }
 
+    /// Reverses the order of the clades below `node`, swapping them when
+    /// there are two. Returns whether anything changed: tips have nothing to
+    /// rotate. Node numbers stay; ladderizing again drops rotations.
+    #[frb(sync)]
+    pub fn rotate(&mut self, node: u32) -> bool {
+        match self.node(node) {
+            Some(id) => self.view.rotate(id),
+            None => false,
+        }
+    }
+
     /// Positions across that the node bars of `layer` reach in `scale`.
     #[frb(sync)]
     pub fn bar_extent(&self, layer: u32, scale: TreeLayoutScale) -> Option<TreeSpan> {
@@ -1042,6 +1053,13 @@ mod test {
         // The clade of A and B comes first in the file; C is smaller.
         handle.ladderize(TreeLadder::SmallerFirst);
         assert_ne!(handle.row_node(0), Some(first));
+        handle.ladderize(TreeLadder::FileOrder);
+        assert_eq!(handle.row_node(0), Some(first));
+        // Nothing to restore, so this gives the root.
+        let root = handle.restore_root();
+        assert!(handle.rotate(root));
+        assert_ne!(handle.row_node(0), Some(first));
+        assert!(!handle.rotate(first));
         handle.ladderize(TreeLadder::FileOrder);
         assert_eq!(handle.row_node(0), Some(first));
 

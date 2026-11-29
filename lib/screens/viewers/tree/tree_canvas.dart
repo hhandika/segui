@@ -330,7 +330,12 @@ class _TreeCanvasState extends State<TreeCanvas> {
   // again folds or unfolds it; tapping away from every node clears the
   // selection.
   void _tap(TreeGeometry geometry, Offset position) {
-    final int? node = nodeAt(controller, geometry, position);
+    final int? node = nodeAt(
+      controller,
+      geometry,
+      position,
+      shape: widget.viewStyle.shape,
+    );
     if (node == null) {
       controller.clearSelection();
       return;
@@ -344,35 +349,88 @@ class _TreeCanvasState extends State<TreeCanvas> {
   }
 }
 
-/// Node drawn nearest [position] within half a row and a tap radius of it,
-/// or null when none is that close or the row has not loaded. A tap on a
-/// tip's name picks the tip.
+/// Node whose branch is drawn nearest [position], within a tap radius,
+/// or null when none is that close or the rows have not loaded. A tap on a
+/// branch picks the node it leads to, one on the line joining clades picks
+/// their parent, and one on a tip's name picks the tip.
 int? nodeAt(
   TreeViewController controller,
   TreeGeometry geometry,
-  Offset position,
-) {
+  Offset position, {
+  TreeViewShape shape = TreeViewShape.rectangular,
+}) {
   final int row = geometry.rowAt(position.dy).floor();
   if (row < 0 || row >= controller.rowCount) return null;
-  final TreeRowPage? page =
-      controller.rows.pageAt(row ~/ TreeRowCache.pageRows);
-  if (page == null) return null;
-  // Height of the tap in rows, matching `TreeBranch.y`.
-  final double y = geometry.rowAt(position.dy) - 0.5;
-  final Set<int> tips = {for (final TreeRowItem item in page.items) item.node};
+  final int center = row ~/ TreeRowCache.pageRows;
+  // Neighbor pages hold branches that end just past the tapped page.
+  final List<TreeRowPage> pages = [
+    for (int page = math.max(0, center - 1); page <= center + 1; page++)
+      if (controller.rows.pageAt(page) case final TreeRowPage rows) rows,
+  ];
+  if (pages.isEmpty) return null;
+  final bool isAngled =
+      shape == TreeViewShape.slanted || shape == TreeViewShape.curved;
+  final TreeScaleMap scale = geometry.scale;
   int? nearest;
-  double best = double.infinity;
-  for (final TreeBranch branch in page.branches) {
-    if ((branch.y - y).abs() > 0.5) continue;
-    final double x = geometry.scale.toPixel(branch.to);
-    final bool isOnName = tips.contains(branch.node) && position.dx > x;
-    final double distance = isOnName ? 0 : (position.dx - x).abs();
-    if (distance < best && distance <= SeguiTreeLayout.shapeTapRadius) {
-      best = distance;
-      nearest = branch.node;
+  double best = SeguiTreeLayout.shapeTapRadius;
+  double bestEnd = double.infinity;
+  // Ties go to the node drawn nearest, so a tap on a node picks it rather
+  // than the branches starting there.
+  void consider(int node, double distance, Offset end) {
+    final double toEnd = (position - end).distance;
+    final bool isTie = (distance - best).abs() < 0.5;
+    if (distance > best + 0.5 || (isTie && toEnd >= bestEnd)) return;
+    if (distance > SeguiTreeLayout.shapeTapRadius) return;
+    best = math.min(best, distance);
+    bestEnd = toEnd;
+    nearest = node;
+  }
+
+  for (final TreeRowPage page in pages) {
+    final Set<int> tips = {
+      for (final TreeRowItem item in page.items) item.node
+    };
+    for (final TreeBranch branch in page.branches) {
+      final double y = geometry.yCenter(branch.y);
+      final double x2 = scale.toPixel(branch.to);
+      final double x1 = branch.isRoot
+          ? x2 - SeguiTreeLayout.inset / 2
+          : scale.toPixel(branch.from);
+      final double? parentY = branch.parentY;
+      final Offset start = isAngled && parentY != null
+          ? Offset(x1, geometry.yCenter(parentY))
+          : Offset(x1, y);
+      final bool isOnName = tips.contains(branch.node) &&
+          position.dx > x2 &&
+          (position.dy - y).abs() <= geometry.rowHeight / 2;
+      final Offset end = Offset(x2, y);
+      consider(
+        branch.node,
+        isOnName ? 0 : segmentDistance(position, start, end),
+        isOnName ? position : end,
+      );
+    }
+    if (isAngled) continue;
+    for (final TreeConnector c in page.connectors) {
+      final double x = scale.toPixel(c.x);
+      final Offset top = Offset(x, geometry.yCenter(c.topY));
+      final Offset bottom = Offset(x, geometry.yCenter(c.bottomY));
+      // The connector's node sits midway along it.
+      consider(
+          c.node, segmentDistance(position, top, bottom), (top + bottom) / 2);
     }
   }
   return nearest;
+}
+
+/// Distance from [point] to the line segment from [a] to [b].
+double segmentDistance(Offset point, Offset a, Offset b) {
+  final Offset ab = b - a;
+  final double length = ab.distanceSquared;
+  if (length == 0) return (point - a).distance;
+  final Offset ap = point - a;
+  final double t = ((ap.dx * ab.dx + ap.dy * ab.dy) / length).clamp(0.0, 1.0);
+  return (point - (a + ab * t)).distance;
 }
 
 /// Tip name [spans] in [style], with italic runs.

@@ -65,8 +65,8 @@ class SharedInfoForm extends StatelessWidget {
 
 /// Note that some workflow steps happen outside SEGUI.
 const String workflowExternalStepsNote =
-    'Some workflows may need steps outside SEGUI, such as alignment or '
-    'tree inference.';
+    'Some workflows may need steps outside SEGUI, such as aligning '
+    'sequences or inferring maximum likelihood trees.';
 
 /// Info icon that shows [workflowExternalStepsNote] on hover or tap.
 class WorkflowNoteIcon extends StatelessWidget {

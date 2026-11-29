@@ -36,7 +36,7 @@ Press `Ctrl+B` to show the sidebar. It lists the trees in the file, and `Ctrl+K`
 
 ### Moving and folding
 
-`↑` and `↓` move between rows. `←` moves to the parent node and `→` to its first child, so you can walk the tree. Press `Space` or `Enter` to fold the clade at the cursor into one row, or to unfold it. On a tip, it folds the tip's clade. Press `*` to unfold everything. Click a node to move the cursor there, and click it again to fold it. Click empty space or press `Esc` to clear the selection, and an arrow key to bring it back; with nothing selected, `Esc` quits.
+`↑` and `↓` move between rows. `←` moves to the parent node and `→` to its first child, so you can walk the tree. Press `Space` or `Enter` to fold the clade at the cursor into one row, or to unfold it. On a tip, it folds the tip's clade. Press `*` to unfold everything. Click a node, or anywhere on the branch leading to it, to move the cursor there, and click it again to fold it. Clicking the line joining sister clades selects their parent. Click empty space or press `Esc` to clear the selection, and an arrow key to bring it back; with nothing selected, `Esc` quits.
 
 ### Several trees
 
@@ -58,7 +58,7 @@ Press `Ctrl+K` `D` to switch the overview between tip depth along the rows, line
 
 ### Row spacing and style
 
-Press `Ctrl+K` `H` to give each tip one, two, or three lines, which spreads a dense tree out. `Ctrl+K` `W` draws branches with heavy lines, and the axis parts turn on and off on their own: `Ctrl+K` `A` for the rulers, `Ctrl+K` `G` for grid lines through the tree, and `Ctrl+K` `L` for a short scale bar below the tree. `Ctrl+K` `E` draws the scale bar with or without end marks, and `Ctrl+K` `P` puts its length on the right or centered above or below it. `Ctrl+K` `V` moves the scale bar above or below the tree, and `Ctrl+K` `J` aligns it left, center, or right. `Ctrl+K` `+` and `-` step its length through round values such as 0.2, 0.5, and 1, and `Ctrl+K` `0` picks one from the zoom again. `Ctrl+K` `.` steps the decimals of layer values and `Ctrl+K` `,` those of axis labels, from automatic through 0 to 6.
+Press `Ctrl+K` `H` to give each tip one, two, or three lines, which spreads a dense tree out. `Ctrl+K` `W` draws branches with heavy lines, and the axis parts turn on and off on their own: `Ctrl+K` `A` steps the rulers from one above the tree, to one above and one below, to none, `Ctrl+K` `G` turns grid lines through the tree on and off, and `Ctrl+K` `L` the short scale bar below the tree. The viewer opens with a ruler above the tree and a centered scale bar below it, with its length under the bar. `Ctrl+K` `E` draws the scale bar with or without end marks, and `Ctrl+K` `P` puts its length on the right or centered above or below it. `Ctrl+K` `V` moves the scale bar above or below the tree, and `Ctrl+K` `J` aligns it left, center, or right. `Ctrl+K` `+` and `-` step its length through round values such as 0.2, 0.5, and 1, and `Ctrl+K` `0` picks one from the zoom again. `Ctrl+K` `.` steps the decimals of layer values and `Ctrl+K` `,` those of axis labels, from automatic through 0 to 6.
 
 Tip names can be styled for reading and figures. `Ctrl+K` `X` lines them up after the farthest tip, with dotted leaders. `Ctrl+K` `U` shows underscores as spaces, and `Ctrl+K` `N` makes names bold. `Ctrl+K` `I` italicizes the genus and species, as in *Rattus rattus* MZB1234, then the genus, species, and subspecies, then the first two words, then text matching a regex you type, then nothing. `Ctrl+K` `F` finds and replaces text in names, as `segul sequence rename` does: `Tab` switches between the two fields, `Ctrl+R` turns regex on, and `Ctrl+A` replaces every match or only the first. A regex replacement can use captures, such as `$1`. Names change as you type; `Enter` keeps the change and `Esc` goes back. Renaming changes only what the viewer shows. Search, the status bar, and copied subtrees keep the names in the file.
 
@@ -72,7 +72,7 @@ Press `F4` (or `Ctrl+K` `S`) to switch between branch lengths, node heights, and
 
 ### Rooting
 
-Press `r` to root the tree on the middle of the branch above the cursor, or `R` to root it at the midpoint of the longest path between two tips, which needs branch lengths. `Ctrl+R` goes back to the root from the file. `Ctrl+K` `R`, `M`, and `O` do the same. Support values and annotations stay with their branches. The file itself is not changed.
+Press `r` to root the tree on the middle of the branch above the cursor, or `R` to root it at the midpoint of the longest path between two tips, which needs branch lengths. `Ctrl+R` goes back to the root from the file. `Ctrl+K` `R`, `M`, and `O` do the same. Support values and annotations stay with their branches. Press `t` to rotate the clade at the cursor, flipping the order of its child clades; ladderizing again with `Ctrl+K` `Z` drops rotations. The file itself is not changed.
 
 ### Finding and copying
 
@@ -93,6 +93,7 @@ Press `F1` or `?` in the viewer to see them.
 | `+` / `-`, `Ctrl`+wheel   | `+` / `-`, `Option`+wheel | Zoom in / out                        |
 | `0`                       | `0`                       | Fit the whole tree                   |
 | `r` / `R` / `Ctrl+R`      | `r` / `R` / `Ctrl+R`      | Root on branch / midpoint / original |
+| `t`                       | `t`                       | Rotate the selected clade            |
 | `[` / `]`                 | `[` / `]`                 | Previous / next tree in the file     |
 | `Ctrl+F`, `F3`            | `Ctrl+F`, `fn+F3`         | Find a tip, next match               |
 | `1` to `9`                | `1` to `9`                | Show or hide a layer                 |
@@ -101,7 +102,7 @@ Press `F1` or `?` in the viewer to see them.
 | `F5` or `Ctrl+K` `B`      | `Ctrl+K` `B`              | Node bars, such as 95% HPD           |
 | `Ctrl+K` `H`              | `Ctrl+K` `H`              | One, two, or three lines per row     |
 | `Ctrl+K` `W`              | `Ctrl+K` `W`              | Light or heavy branch lines          |
-| `Ctrl+K` `A` / `G` / `L`  | `Ctrl+K` `A` / `G` / `L`  | Rulers / grid lines / scale bar      |
+| `Ctrl+K` `A` / `G` / `L`  | `Ctrl+K` `A` / `G` / `L`  | Top, both, or no rulers / grid lines / scale bar |
 | `Ctrl+K` `E` / `P`        | `Ctrl+K` `E` / `P`        | Scale bar end marks / length place   |
 | `Ctrl+K` `V` / `J`        | `Ctrl+K` `V` / `J`        | Scale bar top or bottom / alignment  |
 | `Ctrl+K` `+` / `-` / `0`  | `Ctrl+K` `+` / `-` / `0`  | Longer / shorter / auto scale bar    |

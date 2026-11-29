@@ -28,6 +28,7 @@ class TreeHeaderBar extends StatelessWidget {
     required this.onFindNext,
     required this.onCopy,
     required this.onRoot,
+    required this.onRotate,
     required this.rowHeight,
     required this.onRowStep,
     required this.onFitHeight,
@@ -51,6 +52,9 @@ class TreeHeaderBar extends StatelessWidget {
   final VoidCallback onFindNext;
   final VoidCallback onCopy;
   final ValueChanged<TreeRootAction> onRoot;
+
+  /// Rotates the selected branch.
+  final VoidCallback onRotate;
 
   /// Height of one tip row, to turn off the row buttons at their limits.
   final double rowHeight;
@@ -212,8 +216,12 @@ class TreeHeaderBar extends StatelessWidget {
                   : null,
             ),
             const TreeShapeMenu(),
-            const TreeLadderMenu(),
-            _RootMenu(controller: controller, onRoot: onRoot),
+            TreeLadderMenu(controller: controller),
+            _RootMenu(
+              controller: controller,
+              onRoot: onRoot,
+              onRotate: onRotate,
+            ),
             TreeStyleMenu(
               hasBars: summary.barLayers.isNotEmpty,
               checkTipFormat: controller.source.tipFormatError,
@@ -289,10 +297,15 @@ class TreeHeaderBar extends StatelessWidget {
 
 /// Menu of ways to root the tree.
 class _RootMenu extends StatelessWidget {
-  const _RootMenu({required this.controller, required this.onRoot});
+  const _RootMenu({
+    required this.controller,
+    required this.onRoot,
+    required this.onRotate,
+  });
 
   final TreeViewController controller;
   final ValueChanged<TreeRootAction> onRoot;
+  final VoidCallback onRotate;
 
   @override
   Widget build(BuildContext context) {
@@ -318,6 +331,13 @@ class _RootMenu extends StatelessWidget {
           onPressed:
               summary.isRerooted ? () => onRoot(TreeRootAction.original) : null,
           child: const Text('Restore original root'),
+        ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.swap_vert_rounded),
+          onPressed: info == null || info.isLeaf || !controller.isSelected
+              ? null
+              : onRotate,
+          child: const Text('Rotate selected branch'),
         ),
       ],
       builder: (context, menu, _) => IconButton(
@@ -1091,11 +1111,18 @@ class TreeStylePanel extends ConsumerWidget {
               runSpacing: SeguiSpacing.xs,
               children: [
                 FilterChip(
-                  label: const Text('Rulers'),
+                  label: const Text('Top ruler'),
                   visualDensity: VisualDensity.compact,
-                  selected: style.showRulers,
+                  selected: style.showTopRuler,
                   onSelected: (v) =>
-                      notifier.update(style.copyWith(showRulers: v)),
+                      notifier.update(style.copyWith(showTopRuler: v)),
+                ),
+                FilterChip(
+                  label: const Text('Bottom ruler'),
+                  visualDensity: VisualDensity.compact,
+                  selected: style.showBottomRuler,
+                  onSelected: (v) =>
+                      notifier.update(style.copyWith(showBottomRuler: v)),
                 ),
                 FilterChip(
                   label: const Text('Grid'),
@@ -1592,6 +1619,7 @@ class _TreeScaleBarLengthFieldState extends State<TreeScaleBarLengthField> {
 const Map<TreeViewShape, String> treeShapeNames = {
   TreeViewShape.rectangular: 'Rectangular',
   TreeViewShape.vertical: 'Vertical',
+  TreeViewShape.verticalUp: 'Vertical, root at bottom',
   TreeViewShape.slanted: 'Slanted',
   TreeViewShape.curved: 'Curved',
   TreeViewShape.circular: 'Circular',
@@ -1623,7 +1651,10 @@ class TreeShapeMenu extends ConsumerWidget {
 
 /// Orders sister clades by size, or back to the file order.
 class TreeLadderMenu extends ConsumerWidget {
-  const TreeLadderMenu({super.key});
+  const TreeLadderMenu({super.key, required this.controller});
+
+  /// Applies the order, even when it is already picked, to drop rotations.
+  final TreeViewController controller;
 
   static const Map<TreeLadder, String> _names = {
     TreeLadder.fileOrder: 'File order',
@@ -1638,9 +1669,12 @@ class TreeLadderMenu extends ConsumerWidget {
       tooltip: 'Ladderize: ${_names[style.ladder]}',
       icon: const Icon(Icons.sort_rounded),
       initialValue: style.ladder,
-      onSelected: (ladder) => ref
-          .read(treeViewStyleProvider.notifier)
-          .update(style.copyWith(ladder: ladder)),
+      onSelected: (ladder) {
+        ref
+            .read(treeViewStyleProvider.notifier)
+            .update(style.copyWith(ladder: ladder));
+        controller.setLadder(ladder);
+      },
       itemBuilder: (context) => [
         for (final MapEntry<TreeLadder, String> order in _names.entries)
           PopupMenuItem(value: order.key, child: Text(order.value)),
