@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/providers/tree_view.dart';
@@ -195,8 +195,29 @@ class TreeHeaderBar extends StatelessWidget {
               icon: const Icon(Icons.height_rounded),
               onPressed: onFitHeight,
             ),
+            IconButton(
+              tooltip: 'Narrower tree',
+              visualDensity: density,
+              icon: const Icon(Icons.width_normal_rounded),
+              onPressed: controller.widthFactor > treeWidthMin
+                  ? () => controller.stepWidth(-1)
+                  : null,
+            ),
+            IconButton(
+              tooltip: 'Wider tree',
+              visualDensity: density,
+              icon: const Icon(Icons.width_wide_rounded),
+              onPressed: controller.widthFactor < treeWidthMax
+                  ? () => controller.stepWidth(1)
+                  : null,
+            ),
+            const TreeShapeMenu(),
+            const TreeLadderMenu(),
             _RootMenu(controller: controller, onRoot: onRoot),
-            TreeStyleMenu(hasBars: summary.barLayers.isNotEmpty),
+            TreeStyleMenu(
+              hasBars: summary.barLayers.isNotEmpty,
+              checkTipFormat: controller.source.tipFormatError,
+            ),
             IconButton(
               tooltip: 'Unfold all',
               visualDensity: density,
@@ -281,7 +302,7 @@ class _RootMenu extends StatelessWidget {
       menuChildren: [
         MenuItemButton(
           leadingIcon: const Icon(Icons.call_split_rounded),
-          onPressed: info == null || info.isRoot
+          onPressed: info == null || info.isRoot || !controller.isSelected
               ? null
               : () => onRoot(TreeRootAction.branch),
           child: const Text('Root on selected branch'),
@@ -397,7 +418,20 @@ class TreeLayerBar extends StatelessWidget {
 
 /// Mean tip distance from the root along the rows, with the rows in view
 /// marked. Tap or drag to jump.
-class TreeOverview extends StatefulWidget {
+/// Names of overview plots.
+const Map<TreeOverviewKind, String> treeOverviewNames = {
+  TreeOverviewKind.profile: 'Tip depth along rows',
+  TreeOverviewKind.lineages: 'Lineages through time',
+  TreeOverviewKind.tipDepths: 'Tip depth density',
+  TreeOverviewKind.branchLengths: 'Branch lengths',
+  TreeOverviewKind.support: 'Support',
+  TreeOverviewKind.nodeAges: 'Node age density',
+};
+
+/// A plot of the whole tree above the canvas: tip depth along the rows,
+/// with the rows in view marked (tap or drag to jump), or a summary such as
+/// lineages through time, picked from the menu.
+class TreeOverview extends ConsumerStatefulWidget {
   const TreeOverview({
     super.key,
     required this.controller,
@@ -414,52 +448,110 @@ class TreeOverview extends StatefulWidget {
   final double rowHeight;
 
   @override
-  State<TreeOverview> createState() => _TreeOverviewState();
+  ConsumerState<TreeOverview> createState() => _TreeOverviewState();
 }
 
-class _TreeOverviewState extends State<TreeOverview> {
-  List<double> _bins = const [];
-  (int, int, TreeLayoutScale)? _loadedFor;
+class _TreeOverviewState extends ConsumerState<TreeOverview> {
+  TreeOverviewPlot? _plot;
+  (int, int, TreeLayoutScale, TreeOverviewKind)? _loadedFor;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: widget.height,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          _load(constraints.maxWidth);
-          return GestureDetector(
-            onTapDown: (d) => _jump(d.localPosition.dx, constraints.maxWidth),
-            onHorizontalDragUpdate: (d) =>
-                _jump(d.localPosition.dx, constraints.maxWidth),
-            child: CustomPaint(
-              size: Size(constraints.maxWidth, widget.height),
-              painter: _OverviewPainter(
-                bins: _bins,
-                rowCount: widget.controller.rowCount,
-                rowHeight: widget.rowHeight,
-                vertical: widget.vertical,
-                bar: scheme.primary.withValues(alpha: 0.45),
-                window: scheme.primary,
-              ),
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final TreeViewController controller = widget.controller;
+    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    final List<TreeOverviewKind> kinds = controller.summary.overviews;
+    final TreeOverviewKind kind = kinds.contains(style.overview)
+        ? style.overview
+        : TreeOverviewKind.profile;
+    final bool isProfile = kind == TreeOverviewKind.profile;
+    final double height = isProfile
+        ? widget.height
+        : widget.height + SeguiTreeLayout.overviewLabels;
+    final TextStyle labelStyle = theme.textTheme.labelSmall!.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(right: SeguiSpacing.sm),
+          child: PopupMenuButton<TreeOverviewKind>(
+            tooltip: 'Overview: ${treeOverviewNames[kind]}',
+            icon: const Icon(Icons.bar_chart_rounded),
+            initialValue: kind,
+            onSelected: (value) => ref
+                .read(treeViewStyleProvider.notifier)
+                .update(style.copyWith(overview: value)),
+            itemBuilder: (context) => [
+              for (final TreeOverviewKind option in kinds)
+                PopupMenuItem(
+                  value: option,
+                  child: Text(treeOverviewNames[option] ?? option.name),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: SizedBox(
+            height: height,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                _load(constraints.maxWidth, kind);
+                if (!isProfile) {
+                  return CustomPaint(
+                    size: Size(constraints.maxWidth, height),
+                    painter: _PlotPainter(
+                      plot: _plot,
+                      kind: kind,
+                      title: treeOverviewNames[kind] ?? '',
+                      ageTop: kind == TreeOverviewKind.lineages ||
+                              kind == TreeOverviewKind.tipDepths
+                          ? treeAgeTopOf(controller)
+                          : null,
+                      bar: scheme.primary.withValues(alpha: 0.45),
+                      second: scheme.primary,
+                      labelStyle: labelStyle,
+                      textScaler: MediaQuery.textScalerOf(context),
+                    ),
+                  );
+                }
+                return GestureDetector(
+                  onTapDown: (d) =>
+                      _jump(d.localPosition.dx, constraints.maxWidth),
+                  onHorizontalDragUpdate: (d) =>
+                      _jump(d.localPosition.dx, constraints.maxWidth),
+                  child: CustomPaint(
+                    size: Size(constraints.maxWidth, height),
+                    painter: _OverviewPainter(
+                      bins: _plot?.bars ?? const [],
+                      rowCount: controller.rowCount,
+                      rowHeight: widget.rowHeight,
+                      vertical: widget.vertical,
+                      bar: scheme.primary.withValues(alpha: 0.45),
+                      window: scheme.primary,
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
+          ),
+        ),
+      ],
     );
   }
 
-  // One bin per two pixels, reloaded when the rows or the scale change.
-  void _load(double width) {
+  // One bar per two pixels, reloaded when the rows, scale, or plot change.
+  void _load(double width, TreeOverviewKind kind) {
     final TreeViewController controller = widget.controller;
     final int bins = math.max(1, width ~/ 2);
-    final (int, int, TreeLayoutScale) key =
-        (bins, controller.layoutVersion, controller.scale);
+    final (int, int, TreeLayoutScale, TreeOverviewKind) key =
+        (bins, controller.layoutVersion, controller.scale, kind);
     if (key == _loadedFor) return;
     _loadedFor = key;
-    controller.source.overview(bins, scale: controller.scale).then((bins) {
-      if (mounted && _loadedFor == key) setState(() => _bins = bins);
+    controller.source.overviewPlot(kind, bins, controller.scale).then((plot) {
+      if (mounted && _loadedFor == key) setState(() => _plot = plot);
     }).catchError((_) {});
   }
 
@@ -473,6 +565,116 @@ class _TreeOverviewState extends State<TreeOverview> {
             position.viewportDimension / 2;
     vertical.jumpTo(target.clamp(0, position.maxScrollExtent));
   }
+}
+
+/// Root age when [controller] shows node heights, so positions across read
+/// as ages; null otherwise.
+double? treeAgeTopOf(TreeViewController controller) =>
+    controller.scale == TreeLayoutScale.heights && controller.summary.hasHeights
+        ? controller.summary.heightTop
+        : null;
+
+// Bars or a filled curve over the plot's range, with the range at both ends
+// and the name and note between them.
+class _PlotPainter extends CustomPainter {
+  _PlotPainter({
+    required this.plot,
+    required this.kind,
+    required this.title,
+    required this.ageTop,
+    required this.bar,
+    required this.second,
+    required this.labelStyle,
+    required this.textScaler,
+  });
+
+  final TreeOverviewPlot? plot;
+  final TreeOverviewKind kind;
+  final String title;
+
+  /// Root age, so positions across show ages; null for plain values.
+  final double? ageTop;
+  final Color bar;
+  final Color second;
+  final TextStyle labelStyle;
+  final TextScaler textScaler;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final TreeOverviewPlot? data = plot;
+    if (data == null || data.bars.isEmpty) return;
+    final double plotHeight = size.height - SeguiTreeLayout.overviewLabels;
+    final double width = size.width / data.bars.length;
+    final bool isCurve = kind == TreeOverviewKind.lineages ||
+        kind == TreeOverviewKind.tipDepths ||
+        kind == TreeOverviewKind.nodeAges;
+    if (isCurve) {
+      final Path path = Path()..moveTo(0, plotHeight);
+      for (int i = 0; i < data.bars.length; i++) {
+        final double y = plotHeight * (1 - data.bars[i]);
+        if (kind == TreeOverviewKind.lineages) {
+          // Lineage counts change in steps.
+          path
+            ..lineTo(i * width, y)
+            ..lineTo((i + 1) * width, y);
+        } else {
+          path.lineTo((i + 0.5) * width, y);
+        }
+      }
+      path
+        ..lineTo(size.width, plotHeight)
+        ..close();
+      canvas.drawPath(path, Paint()..color = bar);
+    } else {
+      void bars(List<double> values, Color color) {
+        final Paint paint = Paint()..color = color;
+        for (int i = 0; i < values.length; i++) {
+          final double h = values[i] * plotHeight;
+          if (h <= 0) continue;
+          canvas.drawRect(
+            Rect.fromLTWH(i * width, plotHeight - h, width, h),
+            paint,
+          );
+        }
+      }
+
+      bars(data.bars, bar);
+      // Internal branches over all branches.
+      bars(data.second, second);
+    }
+    _paintLabels(canvas, size, data);
+  }
+
+  void _paintLabels(Canvas canvas, Size size, TreeOverviewPlot data) {
+    final double? top = ageTop;
+    String format(double value) {
+      final double v = top == null ? value : top - value;
+      final int digits = v.abs() >= 100 ? 0 : (v.abs() >= 1 ? 2 : 3);
+      return v.toStringAsFixed(digits);
+    }
+
+    TextPainter text(String value) => TextPainter(
+          text: TextSpan(text: value, style: labelStyle),
+          textDirection: TextDirection.ltr,
+          textScaler: textScaler,
+          maxLines: 1,
+          ellipsis: '…',
+        );
+    final double y = size.height - SeguiTreeLayout.overviewLabels;
+    final TextPainter left = text(format(data.lo))..layout();
+    final TextPainter right = text(format(data.hi))..layout();
+    left.paint(canvas, Offset(0, y));
+    right.paint(canvas, Offset(size.width - right.width, y));
+    final String name = data.note.isEmpty ? title : '$title · ${data.note}';
+    final double room =
+        math.max(0, size.width - left.width - right.width - SeguiSpacing.lg);
+    final TextPainter middle = text(name)..layout(maxWidth: room);
+    middle.paint(canvas, Offset((size.width - middle.width) / 2, y));
+  }
+
+  @override
+  bool shouldRepaint(_PlotPainter oldDelegate) =>
+      !identical(oldDelegate.plot, plot) || oldDelegate.kind != kind;
 }
 
 class _OverviewPainter extends CustomPainter {
@@ -644,7 +846,11 @@ class TreeStatusBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Text(
-      treeNodeStatus(controller.cursorInfo, isTouch: isTouch),
+      // Without a selection, the hint shows how to select.
+      treeNodeStatus(
+        controller.isSelected ? controller.cursorInfo : null,
+        isTouch: isTouch,
+      ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: theme.textTheme.bodySmall!.copyWith(
@@ -657,8 +863,9 @@ class TreeStatusBar extends StatelessWidget {
 /// Status line for [info], such as `Clade · 12 tips · Support 98`.
 String treeNodeStatus(TreeNodeInfo? info, {bool isTouch = false}) {
   final String hint = isTouch
-      ? 'Tap a clade twice to fold it'
-      : 'Click a clade twice to fold it · ${PlatformKeys.primaryLabel}+F finds tips';
+      ? 'Tap a node to select it, twice to fold a clade'
+      : 'Click a node to select it, twice to fold a clade · '
+          '${PlatformKeys.primaryLabel}+F finds tips';
   if (info == null) return hint;
   final List<String> parts = [];
   final String? label =
@@ -683,15 +890,24 @@ String treeNodeStatus(TreeNodeInfo? info, {bool isTouch = false}) {
 
 /// Opens the [TreeStylePanel] from the header.
 class TreeStyleMenu extends StatelessWidget {
-  const TreeStyleMenu({super.key, required this.hasBars});
+  const TreeStyleMenu({
+    super.key,
+    required this.hasBars,
+    this.checkTipFormat,
+  });
 
   /// Whether the tree has intervals to draw as node bars.
   final bool hasBars;
 
+  /// Returns the error of an invalid tip format, or null.
+  final String? Function(TreeTipFormat format)? checkTipFormat;
+
   @override
   Widget build(BuildContext context) {
     return MenuAnchor(
-      menuChildren: [TreeStylePanel(hasBars: hasBars)],
+      menuChildren: [
+        TreeStylePanel(hasBars: hasBars, checkTipFormat: checkTipFormat),
+      ],
       builder: (context, menu, _) => IconButton(
         tooltip: 'Style',
         visualDensity: controlDensity(context),
@@ -702,12 +918,28 @@ class TreeStyleMenu extends StatelessWidget {
   }
 }
 
-/// Branch width, node bars, axis, and decimals of the tree viewer.
+/// Tip names, branch width, node bars, axis, and decimals of the tree
+/// viewer.
 class TreeStylePanel extends ConsumerWidget {
-  const TreeStylePanel({super.key, required this.hasBars});
+  const TreeStylePanel({
+    super.key,
+    required this.hasBars,
+    this.checkTipFormat,
+  });
 
   /// Whether the tree has intervals to draw as node bars.
   final bool hasBars;
+
+  /// Returns the error of an invalid tip format, or null.
+  final String? Function(TreeTipFormat format)? checkTipFormat;
+
+  static const Map<TreeItalicRule, String> _italicRules = {
+    TreeItalicRule.off: 'Off',
+    TreeItalicRule.genusSpecies: 'Genus species',
+    TreeItalicRule.withSubspecies: 'With subspecies',
+    TreeItalicRule.firstWords: 'First words',
+    TreeItalicRule.pattern: 'Regex',
+  };
 
   static const Map<TreeBarColor, String> _barColors = {
     TreeBarColor.primary: 'Primary',
@@ -771,6 +1003,31 @@ class TreeStylePanel extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (style.shape == TreeViewShape.circular) ...[
+              heading('Circular tree'),
+              slider(
+                label: 'Opening',
+                value: style.openAngle,
+                min: 30,
+                max: 360,
+                divisions: 11,
+                shown: '${style.openAngle.round()}°',
+                onChanged: (v) => notifier.update(style.copyWith(openAngle: v)),
+              ),
+            ],
+            heading('Selection'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text('Show selection', style: text.bodySmall),
+              subtitle: Text(
+                'Off draws the selected node like the others.',
+                style: text.bodySmall,
+              ),
+              value: style.showSelection,
+              onChanged: (v) =>
+                  notifier.update(style.copyWith(showSelection: v)),
+            ),
             heading('Branches'),
             slider(
               label: 'Width',
@@ -780,6 +1037,14 @@ class TreeStylePanel extends ConsumerWidget {
               divisions: 14,
               shown: style.branchWidth.toStringAsFixed(2),
               onChanged: (v) => notifier.update(style.copyWith(branchWidth: v)),
+            ),
+            ..._tipNames(
+              context,
+              style,
+              notifier,
+              heading,
+              slider,
+              checkTipFormat ?? (_) => null,
             ),
             if (hasBars) ...[
               heading('Node bars'),
@@ -964,6 +1229,222 @@ class TreeStylePanel extends ConsumerWidget {
   }
 }
 
+// Tip name size, weight, alignment, renaming, and italics.
+List<Widget> _tipNames(
+  BuildContext context,
+  TreeViewStyle style,
+  TreeViewStyleNotifier notifier,
+  Widget Function(String) heading,
+  Widget Function({
+    required String label,
+    required double value,
+    required double min,
+    required double max,
+    required int divisions,
+    required String shown,
+    required ValueChanged<double> onChanged,
+  }) slider,
+  String? Function(TreeTipFormat format) check,
+) {
+  final TextTheme text = Theme.of(context).textTheme;
+  final double themeSize = text.bodySmall?.fontSize ?? 12;
+  // Errors of the rename and the italic pattern, checked apart.
+  final String? renameError =
+      check(style.copyWith(italicRule: TreeItalicRule.off).tipFormat);
+  final String? italicError = style.italicRule == TreeItalicRule.pattern
+      ? check(style.copyWith(tipFind: '').tipFormat)
+      : null;
+  Widget chip(String label, bool selected, ValueChanged<bool> onSelected) =>
+      FilterChip(
+        label: Text(label),
+        visualDensity: VisualDensity.compact,
+        selected: selected,
+        onSelected: onSelected,
+      );
+  return [
+    heading('Tip names'),
+    slider(
+      label: 'Size',
+      value: style.tipFontSize ?? themeSize,
+      min: treeTipFontMin,
+      max: treeTipFontMax,
+      divisions: (treeTipFontMax - treeTipFontMin).round(),
+      shown: '${(style.tipFontSize ?? themeSize).round()}',
+      // Rows grow to fit larger names.
+      onChanged: (v) => notifier.update(style.copyWith(
+        tipFontSize: () => v,
+        rowHeight: math.max(style.rowHeight, v + SeguiSpacing.sm),
+      )),
+    ),
+    Wrap(
+      spacing: SeguiSpacing.xs,
+      runSpacing: SeguiSpacing.xs,
+      children: [
+        chip('Bold', style.boldTips,
+            (v) => notifier.update(style.copyWith(boldTips: v))),
+        chip('Align', style.alignTips,
+            (v) => notifier.update(style.copyWith(alignTips: v))),
+        chip('_ as space', style.tipSpaces,
+            (v) => notifier.update(style.copyWith(tipSpaces: v))),
+      ],
+    ),
+    const SizedBox(height: SeguiSpacing.sm),
+    Text('Italic', style: text.bodySmall),
+    const SizedBox(height: SeguiSpacing.xxs),
+    Wrap(
+      spacing: SeguiSpacing.xs,
+      runSpacing: SeguiSpacing.xs,
+      children: [
+        for (final MapEntry<TreeItalicRule, String> rule
+            in TreeStylePanel._italicRules.entries)
+          ChoiceChip(
+            label: Text(rule.value),
+            visualDensity: VisualDensity.compact,
+            selected: style.italicRule == rule.key,
+            onSelected: (_) =>
+                notifier.update(style.copyWith(italicRule: rule.key)),
+          ),
+      ],
+    ),
+    if (style.italicRule == TreeItalicRule.firstWords)
+      Row(
+        children: [
+          Expanded(child: Text('Words', style: text.bodySmall)),
+          IconButton(
+            tooltip: 'Fewer words',
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.remove_rounded),
+            onPressed: style.italicWords > 1
+                ? () => notifier
+                    .update(style.copyWith(italicWords: style.italicWords - 1))
+                : null,
+          ),
+          SizedBox(
+            width: SeguiSpacing.xxxl,
+            child: Text(
+              '${style.italicWords}',
+              textAlign: TextAlign.center,
+              style: text.labelMedium,
+            ),
+          ),
+          IconButton(
+            tooltip: 'More words',
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.add_rounded),
+            onPressed: () => notifier
+                .update(style.copyWith(italicWords: style.italicWords + 1)),
+          ),
+        ],
+      ),
+    if (style.italicRule == TreeItalicRule.pattern)
+      TreeTipTextField(
+        fieldKey: const ValueKey('tree-italic-pattern'),
+        label: 'Italic regex',
+        value: style.italicPattern,
+        errorText: italicError == null ? null : 'Invalid regex',
+        onChanged: (v) => notifier.update(style.copyWith(italicPattern: v)),
+      ),
+    TreeTipTextField(
+      fieldKey: const ValueKey('tree-tip-find'),
+      label: 'Find',
+      value: style.tipFind,
+      errorText: renameError == null ? null : 'Invalid regex',
+      onChanged: (v) => notifier.update(style.copyWith(tipFind: v)),
+    ),
+    TreeTipTextField(
+      fieldKey: const ValueKey('tree-tip-replace'),
+      label: 'Replace',
+      value: style.tipReplace,
+      hint: style.tipRegex ? r'Text or $1' : 'Text',
+      onChanged: (v) => notifier.update(style.copyWith(tipReplace: v)),
+    ),
+    const SizedBox(height: SeguiSpacing.xs),
+    Wrap(
+      spacing: SeguiSpacing.xs,
+      runSpacing: SeguiSpacing.xs,
+      children: [
+        chip('Regex', style.tipRegex,
+            (v) => notifier.update(style.copyWith(tipRegex: v))),
+        if (style.tipRegex)
+          chip('All matches', style.tipAllMatches,
+              (v) => notifier.update(style.copyWith(tipAllMatches: v))),
+      ],
+    ),
+  ];
+}
+
+/// A labeled text field for tip name settings, following changes made
+/// elsewhere without fighting typing.
+class TreeTipTextField extends StatefulWidget {
+  const TreeTipTextField({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.fieldKey,
+    this.hint,
+    this.errorText,
+  });
+
+  final String label;
+  final String value;
+  final ValueChanged<String> onChanged;
+  final Key? fieldKey;
+  final String? hint;
+  final String? errorText;
+
+  @override
+  State<TreeTipTextField> createState() => _TreeTipTextFieldState();
+}
+
+class _TreeTipTextFieldState extends State<TreeTipTextField> {
+  late final TextEditingController _text =
+      TextEditingController(text: widget.value);
+
+  @override
+  void didUpdateWidget(TreeTipTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != _text.text) _text.text = widget.value;
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: SeguiSpacing.sm),
+      child: TextField(
+        key: widget.fieldKey,
+        controller: _text,
+        style: Theme.of(context).textTheme.bodySmall,
+        decoration: InputDecoration(
+          isDense: true,
+          labelText: widget.label,
+          hintText: widget.hint,
+          errorText: widget.errorText,
+          border: const OutlineInputBorder(),
+          suffixIcon: widget.value.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () {
+                    _text.clear();
+                    widget.onChanged('');
+                  },
+                ),
+        ),
+        onChanged: widget.onChanged,
+      ),
+    );
+  }
+}
+
 /// Steps decimals from Auto through 0 to [treeDecimalsMax].
 class TreeDecimalsField extends StatelessWidget {
   const TreeDecimalsField({
@@ -1103,6 +1584,67 @@ class _TreeScaleBarLengthFieldState extends State<TreeScaleBarLengthField> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Names of tree shapes.
+const Map<TreeViewShape, String> treeShapeNames = {
+  TreeViewShape.rectangular: 'Rectangular',
+  TreeViewShape.vertical: 'Vertical',
+  TreeViewShape.slanted: 'Slanted',
+  TreeViewShape.curved: 'Curved',
+  TreeViewShape.circular: 'Circular',
+  TreeViewShape.unrooted: 'Unrooted',
+};
+
+/// Picks how the tree is drawn.
+class TreeShapeMenu extends ConsumerWidget {
+  const TreeShapeMenu({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    return PopupMenuButton<TreeViewShape>(
+      tooltip: 'Shape: ${treeShapeNames[style.shape]}',
+      icon: const Icon(Icons.account_tree_rounded),
+      initialValue: style.shape,
+      onSelected: (shape) => ref
+          .read(treeViewStyleProvider.notifier)
+          .update(style.copyWith(shape: shape)),
+      itemBuilder: (context) => [
+        for (final MapEntry<TreeViewShape, String> shape
+            in treeShapeNames.entries)
+          PopupMenuItem(value: shape.key, child: Text(shape.value)),
+      ],
+    );
+  }
+}
+
+/// Orders sister clades by size, or back to the file order.
+class TreeLadderMenu extends ConsumerWidget {
+  const TreeLadderMenu({super.key});
+
+  static const Map<TreeLadder, String> _names = {
+    TreeLadder.fileOrder: 'File order',
+    TreeLadder.largerFirst: 'Larger clades first',
+    TreeLadder.smallerFirst: 'Smaller clades first',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    return PopupMenuButton<TreeLadder>(
+      tooltip: 'Ladderize: ${_names[style.ladder]}',
+      icon: const Icon(Icons.sort_rounded),
+      initialValue: style.ladder,
+      onSelected: (ladder) => ref
+          .read(treeViewStyleProvider.notifier)
+          .update(style.copyWith(ladder: ladder)),
+      itemBuilder: (context) => [
+        for (final MapEntry<TreeLadder, String> order in _names.entries)
+          PopupMenuItem(value: order.key, child: Text(order.value)),
+      ],
     );
   }
 }

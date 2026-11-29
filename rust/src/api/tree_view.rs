@@ -10,9 +10,12 @@
 use std::path::Path;
 
 use flutter_rust_bridge::frb;
+use segul_core::core::tree::overview::{overview_kinds, overview_plot, OverviewKind};
+use segul_core::core::tree::shape::{shape_layout, TreeShape};
+use segul_core::core::tree::tip_label::{ItalicRule, TipFormat, TipRename};
 use segul_core::core::tree::view::{
     annotation_keys, count_trees, read_tree_at, tip_values_vary, AnnotationLayer,
-    BranchLengthLayer, LayerValue, Segment, SupportLayer, TreeLayer, TreeScale, TreeView,
+    BranchLengthLayer, Ladder, LayerValue, Segment, SupportLayer, TreeLayer, TreeScale, TreeView,
 };
 use segul_core::parser::tree::{NodeId, Rootedness, TreeFmt};
 
@@ -24,6 +27,78 @@ pub enum TreeLayoutScale {
     Heights,
     /// Equal steps per node, with tips aligned on the right.
     Cladogram,
+}
+
+/// Order of sister clades.
+pub enum TreeLadder {
+    /// As in the file.
+    FileOrder,
+    /// Larger clades first.
+    LargerFirst,
+    /// Smaller clades first.
+    SmallerFirst,
+}
+
+/// What the overview plots.
+pub enum TreeOverviewKind {
+    /// Mean tip depth along the rows.
+    Profile,
+    /// Lineages through time, on a log scale.
+    Lineages,
+    /// Density of tip distances from the root.
+    TipDepths,
+    /// Histogram of branch lengths.
+    BranchLengths,
+    /// Histogram of support values.
+    Support,
+    /// Density of node ages in time trees.
+    NodeAges,
+}
+
+/// An overview ready to draw: bar heights from 0 to 1 over `lo..hi`.
+pub struct TreeOverviewPlot {
+    pub bars: Vec<f64>,
+    /// Internal branches for branch lengths, on the same scale; empty
+    /// otherwise.
+    pub second: Vec<f64>,
+    pub lo: f64,
+    pub hi: f64,
+    pub note: String,
+}
+
+/// A whole-tree shape.
+pub enum TreeShapeKind {
+    /// Root at the top, tips along the bottom.
+    Vertical,
+    /// Root in the middle, tips around a circle or fan.
+    Circular,
+    /// Equal-angle layout without a root direction.
+    Unrooted,
+}
+
+/// A node placed in a whole-tree shape, in tree units.
+pub struct TreeShapePoint {
+    pub node: u32,
+    /// Index of the parent point; none for the root.
+    pub parent: Option<u32>,
+    pub x: f64,
+    pub y: f64,
+    /// Direction in radians, of the tip (circular) or branch (unrooted).
+    pub angle: f64,
+    /// Distance from the root, the radius in circular trees.
+    pub depth: f64,
+    /// Angles of the first and last child, which an arc joins, in circular
+    /// trees.
+    pub arc_from: Option<f64>,
+    pub arc_to: Option<f64>,
+    /// A tip or folded clade.
+    pub is_leaf: bool,
+}
+
+/// Positions across that node bars reach.
+pub struct TreeSpan {
+    pub from: f64,
+    pub to: f64,
 }
 
 /// Shape of an open tree.
@@ -55,6 +130,8 @@ pub struct TreeSummary {
     pub height_top: f64,
     /// Layers with intervals, such as 95% HPDs, that can draw node bars.
     pub bar_layers: Vec<u32>,
+    /// Overview plots the tree has data for.
+    pub overviews: Vec<TreeOverviewKind>,
 }
 
 /// Horizontal branch on `row` from the parent (`from`) to the node (`to`).
@@ -64,6 +141,9 @@ pub struct TreeBranch {
     /// Exact height in rows: internal nodes sit midway between their first
     /// and last child, so they may fall between rows.
     pub y: f64,
+    /// Exact height of the parent in rows, for slanted and curved branches;
+    /// none for the root.
+    pub parent_y: Option<f64>,
     pub from: f64,
     pub to: f64,
     pub is_root: bool,
@@ -153,6 +233,76 @@ pub struct TreeClade {
     pub tips: u32,
 }
 
+/// Which part of tip names is italic.
+pub enum TreeItalicRule {
+    Off,
+    /// A leading genus and species, such as *Rattus rattus*.
+    GenusSpecies,
+    /// Genus, species, and subspecies.
+    WithSubspecies,
+    /// The first `italic_words` words.
+    FirstWords,
+    /// Text matching `italic_pattern`.
+    Pattern,
+}
+
+/// How tip names are shown. The tree keeps its names.
+pub struct TreeTipFormat {
+    /// Text or regex to find; empty leaves names as they are.
+    pub find: String,
+    /// Replacement, with `$1` style captures for a regex; empty removes.
+    pub replace: String,
+    pub is_regex: bool,
+    /// A regex replaces every match, not only the first.
+    pub is_all: bool,
+    /// Shows underscores as spaces.
+    pub spaces: bool,
+    pub italic: TreeItalicRule,
+    pub italic_words: u32,
+    pub italic_pattern: String,
+}
+
+/// A run of tip name text in one style.
+pub struct TreeTipSpan {
+    pub text: String,
+    pub is_italic: bool,
+}
+
+/// The error of an invalid tip format, such as a bad regex, or none.
+#[frb(sync)]
+pub fn tip_format_error(format: TreeTipFormat) -> Option<String> {
+    to_tip_format(format).err().map(|e| format!("{e:#}"))
+}
+
+fn to_tip_format(format: TreeTipFormat) -> anyhow::Result<TipFormat> {
+    let TreeTipFormat {
+        find,
+        replace,
+        is_regex,
+        is_all,
+        spaces,
+        italic,
+        italic_words,
+        italic_pattern,
+    } = format;
+    let rename = match (find.is_empty(), is_regex, replace.is_empty()) {
+        (true, _, _) => TipRename::None,
+        (_, true, true) => TipRename::RemoveRegex(find, is_all),
+        (_, true, false) => TipRename::ReplaceRegex(find, replace, is_all),
+        (_, false, true) => TipRename::Remove(find),
+        (_, false, false) => TipRename::Replace(find, replace),
+    };
+    let italic = match italic {
+        TreeItalicRule::Off => ItalicRule::Off,
+        TreeItalicRule::GenusSpecies => ItalicRule::GenusSpecies,
+        TreeItalicRule::WithSubspecies => ItalicRule::WithSubspecies,
+        TreeItalicRule::FirstWords => ItalicRule::FirstWords(italic_words as usize),
+        TreeItalicRule::Pattern if italic_pattern.is_empty() => ItalicRule::Off,
+        TreeItalicRule::Pattern => ItalicRule::Pattern(italic_pattern),
+    };
+    TipFormat::new(rename, spaces, italic)
+}
+
 /// An open tree. Rows are laid out on request.
 #[frb(opaque)]
 pub struct TreeHandle {
@@ -160,6 +310,7 @@ pub struct TreeHandle {
     layers: Vec<Box<dyn TreeLayer>>,
     // Per layer, whether tips differ; others are left off tip labels.
     tip_varies: Vec<bool>,
+    tip_format: TipFormat,
 }
 
 impl TreeHandle {
@@ -179,6 +330,7 @@ impl TreeHandle {
             view: TreeView::new(tree),
             layers,
             tip_varies: Vec::new(),
+            tip_format: TipFormat::default(),
         };
         handle.refresh_tip_varies();
         Ok(handle)
@@ -208,14 +360,40 @@ impl TreeHandle {
             has_heights: view.has_heights(),
             height_top: view.age_at(0.0),
             bar_layers: self.bar_layers(),
+            overviews: overview_kinds(view)
+                .into_iter()
+                .map(from_overview)
+                .collect(),
             longest_tip: view
                 .tree()
                 .leaves()
                 .filter_map(|id| view.label(id))
-                .max_by_key(|label| label.chars().count())
+                .map(|label| self.tip_format.display(label))
+                .max_by_key(|name| name.chars().count())
                 .unwrap_or_default()
-                .to_string(),
+                .into_owned(),
         }
+    }
+
+    /// Shows tip names with `format`. Fails on an invalid regex, keeping
+    /// the last format.
+    #[frb(sync)]
+    pub fn set_tip_format(&mut self, format: TreeTipFormat) -> anyhow::Result<()> {
+        self.tip_format = to_tip_format(format)?;
+        Ok(())
+    }
+
+    /// `label` as shown, in italic and regular runs.
+    #[frb(sync)]
+    pub fn tip_spans(&self, label: String) -> Vec<TreeTipSpan> {
+        self.tip_format
+            .spans(&label)
+            .into_iter()
+            .map(|span| TreeTipSpan {
+                text: span.text,
+                is_italic: span.is_italic,
+            })
+            .collect()
     }
 
     /// Rows in the current layout.
@@ -270,6 +448,7 @@ impl TreeHandle {
                         node: to_u32(node.index()),
                         row: to_u32(row),
                         y,
+                        parent_y: tree.parent(node).and_then(|p| view.y(p)),
                         from,
                         to,
                         is_root: tree.is_root(node),
@@ -370,6 +549,80 @@ impl TreeHandle {
         self.view.restore_root();
         self.refresh_tip_varies();
         to_u32(self.view.tree().root().index())
+    }
+
+    /// Orders sister clades by size, or back to the file order. Node
+    /// numbers stay.
+    #[frb(sync)]
+    pub fn ladderize(&mut self, order: TreeLadder) {
+        self.view.ladderize(match order {
+            TreeLadder::FileOrder => Ladder::None,
+            TreeLadder::LargerFirst => Ladder::Decreasing,
+            TreeLadder::SmallerFirst => Ladder::Increasing,
+        });
+    }
+
+    /// Positions across that the node bars of `layer` reach in `scale`.
+    #[frb(sync)]
+    pub fn bar_extent(&self, layer: u32, scale: TreeLayoutScale) -> Option<TreeSpan> {
+        let layer = self.layers.get(layer as usize)?;
+        self.view
+            .interval_extent(layer.as_ref(), to_scale(scale))
+            .map(|(from, to)| TreeSpan { from, to })
+    }
+
+    /// Overview `kind` in `bins` bars, with positions along `scale`.
+    pub fn overview_plot(
+        &self,
+        kind: TreeOverviewKind,
+        bins: u32,
+        scale: TreeLayoutScale,
+    ) -> TreeOverviewPlot {
+        let plot = overview_plot(
+            &self.view,
+            to_overview(kind),
+            bins as usize,
+            to_scale(scale),
+        );
+        TreeOverviewPlot {
+            bars: plot.bars,
+            second: plot.second,
+            lo: plot.lo,
+            hi: plot.hi,
+            note: plot.note,
+        }
+    }
+
+    /// Every visible node placed in a whole-tree `shape`. `open_angle` in
+    /// degrees sets how far a circular tree goes around. Fails for trees
+    /// with too many rows; fold clades to draw them.
+    pub fn shape_layout(
+        &self,
+        shape: TreeShapeKind,
+        scale: TreeLayoutScale,
+        open_angle: f64,
+    ) -> anyhow::Result<Vec<TreeShapePoint>> {
+        let shape = match shape {
+            TreeShapeKind::Vertical => TreeShape::Vertical,
+            TreeShapeKind::Circular => TreeShape::Circular,
+            TreeShapeKind::Unrooted => TreeShape::Unrooted,
+        };
+        let layout = shape_layout(&self.view, to_scale(scale), shape, open_angle)?;
+        Ok(layout
+            .points
+            .into_iter()
+            .map(|p| TreeShapePoint {
+                node: to_u32(p.node.index()),
+                parent: p.parent.map(to_u32),
+                x: p.x,
+                y: p.y,
+                angle: p.angle,
+                depth: p.depth,
+                arc_from: p.child_angles.map(|a| a.0),
+                arc_to: p.child_angles.map(|a| a.1),
+                is_leaf: p.is_leaf,
+            })
+            .collect())
     }
 
     /// Tip or folded clade on `row`.
@@ -520,6 +773,28 @@ pub fn count_tree_file(path: String) -> anyhow::Result<u32> {
     Ok(to_u32(count_trees(Path::new(&path), TreeFmt::Auto)?))
 }
 
+fn to_overview(kind: TreeOverviewKind) -> OverviewKind {
+    match kind {
+        TreeOverviewKind::Profile => OverviewKind::Profile,
+        TreeOverviewKind::Lineages => OverviewKind::Lineages,
+        TreeOverviewKind::TipDepths => OverviewKind::TipDepths,
+        TreeOverviewKind::BranchLengths => OverviewKind::BranchLengths,
+        TreeOverviewKind::Support => OverviewKind::Support,
+        TreeOverviewKind::NodeAges => OverviewKind::NodeAges,
+    }
+}
+
+fn from_overview(kind: OverviewKind) -> TreeOverviewKind {
+    match kind {
+        OverviewKind::Profile => TreeOverviewKind::Profile,
+        OverviewKind::Lineages => TreeOverviewKind::Lineages,
+        OverviewKind::TipDepths => TreeOverviewKind::TipDepths,
+        OverviewKind::BranchLengths => TreeOverviewKind::BranchLengths,
+        OverviewKind::Support => TreeOverviewKind::Support,
+        OverviewKind::NodeAges => TreeOverviewKind::NodeAges,
+    }
+}
+
 fn to_scale(scale: TreeLayoutScale) -> TreeScale {
     match scale {
         TreeLayoutScale::Lengths => TreeScale::Length,
@@ -545,6 +820,40 @@ mod test {
             .join(name)
             .to_string_lossy()
             .into_owned()
+    }
+
+    fn tip_format(find: &str, replace: &str, is_regex: bool) -> TreeTipFormat {
+        TreeTipFormat {
+            find: find.to_string(),
+            replace: replace.to_string(),
+            is_regex,
+            is_all: true,
+            spaces: true,
+            italic: TreeItalicRule::GenusSpecies,
+            italic_words: 2,
+            italic_pattern: String::new(),
+        }
+    }
+
+    #[test]
+    fn test_tip_format() {
+        let mut handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
+        handle
+            .set_tip_format(tip_format(r"^Taxon_(\w)$", "Rattus_rattus_$1", true))
+            .expect("Failed setting tip format");
+        let spans = handle.tip_spans(String::from("Taxon_A"));
+        assert_eq!(spans.len(), 2);
+        assert_eq!(spans[0].text, "Rattus rattus");
+        assert!(spans[0].is_italic);
+        assert_eq!(spans[1].text, " A");
+        assert_eq!(handle.summary().longest_tip.len(), "Rattus rattus A".len());
+
+        let bad = tip_format("(", "", true);
+        assert!(tip_format_error(tip_format("(", "", true)).is_some());
+        assert!(handle.set_tip_format(bad).is_err());
+        // The last good format stays.
+        assert_eq!(handle.tip_spans(String::from("Taxon_B"))[1].text, " B");
+        assert!(tip_format_error(tip_format("Taxon", "", false)).is_none());
     }
 
     #[test]
@@ -712,5 +1021,38 @@ mod test {
             .unwrap();
         let info = handle.node_info(clade, Some(1)).unwrap();
         assert!(info.values.iter().any(|v| v.value == "{0.8,1.4}"));
+    }
+
+    #[test]
+    fn test_ladder_extent_plots_and_shapes() {
+        let mut handle =
+            TreeHandle::open(fixture("time_tree.nwk"), 0).expect("Failed opening tree");
+        let summary = handle.summary();
+        assert!(summary.overviews.len() >= 5);
+        let hpd = summary
+            .layers
+            .iter()
+            .position(|l| l == "height_95%_HPD")
+            .unwrap() as u32;
+        let span = handle.bar_extent(hpd, TreeLayoutScale::Heights).unwrap();
+        // The root's HPD reaches age 3.6, left of the root at 0.
+        assert!((span.from - -0.6).abs() < 1e-9);
+
+        let first = handle.row_node(0).unwrap();
+        // The clade of A and B comes first in the file; C is smaller.
+        handle.ladderize(TreeLadder::SmallerFirst);
+        assert_ne!(handle.row_node(0), Some(first));
+        handle.ladderize(TreeLadder::FileOrder);
+        assert_eq!(handle.row_node(0), Some(first));
+
+        let plot = handle.overview_plot(TreeOverviewKind::NodeAges, 8, TreeLayoutScale::Heights);
+        assert_eq!(plot.bars.len(), 8);
+        assert_eq!((plot.lo, plot.hi), (1.0, 3.0));
+
+        let fan = handle
+            .shape_layout(TreeShapeKind::Circular, TreeLayoutScale::Heights, 180.0)
+            .unwrap();
+        assert_eq!(fan.len(), 5);
+        assert!(fan[0].parent.is_none() && fan[0].arc_from.is_some());
     }
 }

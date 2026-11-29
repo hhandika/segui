@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -45,6 +47,30 @@ enum TreeScaleBarLabel {
   below,
 }
 
+/// How the tree is drawn.
+enum TreeViewShape {
+  /// Root on the left, tips in rows on the right.
+  rectangular,
+
+  /// Root at the top, tips along the bottom.
+  vertical,
+
+  /// Straight diagonal branches.
+  slanted,
+
+  /// Smooth curved branches.
+  curved,
+
+  /// Root in the middle, tips around a circle or fan.
+  circular,
+
+  /// Equal-angle layout without a root direction.
+  unrooted;
+
+  /// Whether the shape draws the whole tree at once instead of in rows.
+  bool get isWhole => this == vertical || this == circular || this == unrooted;
+}
+
 /// Where the scale bar sits across the view.
 enum TreeScaleBarAlign { left, center, right }
 
@@ -58,6 +84,10 @@ const double treeRowHeightStep = 4;
 /// Most decimals the viewer offers for values and axis labels.
 const int treeDecimalsMax = 6;
 
+/// Tip name font sizes the viewer offers.
+const double treeTipFontMin = 8;
+const double treeTipFontMax = 24;
+
 /// How the tree viewer draws a tree. It carries over when the viewer opens
 /// another tree or file.
 class TreeViewStyle {
@@ -70,13 +100,29 @@ class TreeViewStyle {
     this.showRulers = true,
     this.showGrid = false,
     this.showScaleBar = false,
-    this.scaleBarEnds = true,
+    this.scaleBarEnds = false,
     this.scaleBarLabel = TreeScaleBarLabel.right,
     this.scaleBarLength,
     this.scaleBarTop = false,
     this.scaleBarAlign = TreeScaleBarAlign.left,
+    this.shape = TreeViewShape.rectangular,
+    this.openAngle = 360,
+    this.overview = TreeOverviewKind.profile,
+    this.ladder = TreeLadder.fileOrder,
+    this.showSelection = true,
     this.labelDecimals,
     this.axisDecimals,
+    this.tipFontSize,
+    this.boldTips = false,
+    this.alignTips = false,
+    this.tipSpaces = false,
+    this.italicRule = TreeItalicRule.off,
+    this.italicWords = 2,
+    this.italicPattern = '',
+    this.tipFind = '',
+    this.tipReplace = '',
+    this.tipRegex = false,
+    this.tipAllMatches = true,
   });
 
   /// Height of one tip row.
@@ -107,10 +153,60 @@ class TreeViewStyle {
   /// Scale bar at the top of the view instead of the bottom.
   final bool scaleBarTop;
   final TreeScaleBarAlign scaleBarAlign;
+  final TreeViewShape shape;
+
+  /// How far a circular tree goes around, in degrees: 360 for a circle,
+  /// less for a fan.
+  final double openAngle;
+
+  /// What the overview plots, when the tree has data for it.
+  final TreeOverviewKind overview;
+
+  /// Order of sister clades.
+  final TreeLadder ladder;
+
+  /// Draws the selected node highlighted. Off, it looks like any other
+  /// node, for clean figures, while keys still move the selection.
+  final bool showSelection;
 
   /// Decimals of layer values and of axis labels; null picks them.
   final int? labelDecimals;
   final int? axisDecimals;
+
+  /// Tip name size; null uses the theme size.
+  final double? tipFontSize;
+  final bool boldTips;
+
+  /// Lines up tip names after the farthest tip, with dotted leaders.
+  final bool alignTips;
+
+  /// Shows underscores in tip names as spaces.
+  final bool tipSpaces;
+
+  /// Which part of tip names is italic: [italicWords] words for
+  /// [TreeItalicRule.firstWords], [italicPattern] for a regex.
+  final TreeItalicRule italicRule;
+  final int italicWords;
+  final String italicPattern;
+
+  /// Find and replace in shown tip names, as text or a regex that replaces
+  /// every match or only the first. The tree keeps its names.
+  final String tipFind;
+  final String tipReplace;
+  final bool tipRegex;
+  final bool tipAllMatches;
+
+  /// Rename and italic settings for the tree in Rust.
+  TreeTipFormat get tipFormat => TreeTipFormat(
+        find: tipFind,
+        replace: tipReplace,
+        isRegex: tipRegex,
+        isAll: tipAllMatches,
+        spaces: tipSpaces,
+        italic: italicRule,
+        italicWords: italicWords,
+        italicPattern: italicPattern,
+      );
 
   TreeViewStyle copyWith({
     double? rowHeight,
@@ -126,8 +222,24 @@ class TreeViewStyle {
     double? Function()? scaleBarLength,
     bool? scaleBarTop,
     TreeScaleBarAlign? scaleBarAlign,
+    TreeViewShape? shape,
+    double? openAngle,
+    TreeOverviewKind? overview,
+    TreeLadder? ladder,
+    bool? showSelection,
     int? Function()? labelDecimals,
     int? Function()? axisDecimals,
+    double? Function()? tipFontSize,
+    bool? boldTips,
+    bool? alignTips,
+    bool? tipSpaces,
+    TreeItalicRule? italicRule,
+    int? italicWords,
+    String? italicPattern,
+    String? tipFind,
+    String? tipReplace,
+    bool? tipRegex,
+    bool? tipAllMatches,
   }) {
     return TreeViewStyle(
       rowHeight: (rowHeight ?? this.rowHeight)
@@ -146,9 +258,27 @@ class TreeViewStyle {
           scaleBarLength == null ? this.scaleBarLength : scaleBarLength(),
       scaleBarTop: scaleBarTop ?? this.scaleBarTop,
       scaleBarAlign: scaleBarAlign ?? this.scaleBarAlign,
+      shape: shape ?? this.shape,
+      openAngle: (openAngle ?? this.openAngle).clamp(30, 360).toDouble(),
+      overview: overview ?? this.overview,
+      ladder: ladder ?? this.ladder,
+      showSelection: showSelection ?? this.showSelection,
       labelDecimals:
           labelDecimals == null ? this.labelDecimals : labelDecimals(),
       axisDecimals: axisDecimals == null ? this.axisDecimals : axisDecimals(),
+      tipFontSize: tipFontSize == null
+          ? this.tipFontSize
+          : tipFontSize()?.clamp(treeTipFontMin, treeTipFontMax).toDouble(),
+      boldTips: boldTips ?? this.boldTips,
+      alignTips: alignTips ?? this.alignTips,
+      tipSpaces: tipSpaces ?? this.tipSpaces,
+      italicRule: italicRule ?? this.italicRule,
+      italicWords: math.max(1, italicWords ?? this.italicWords),
+      italicPattern: italicPattern ?? this.italicPattern,
+      tipFind: tipFind ?? this.tipFind,
+      tipReplace: tipReplace ?? this.tipReplace,
+      tipRegex: tipRegex ?? this.tipRegex,
+      tipAllMatches: tipAllMatches ?? this.tipAllMatches,
     );
   }
 }

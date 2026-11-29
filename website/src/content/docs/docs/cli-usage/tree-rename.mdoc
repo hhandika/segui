@@ -1,0 +1,96 @@
+---
+title: Tree Tip Renaming
+sidebar:
+  order: 20.8
+---
+
+{% commandanatomy
+   command="tree"
+   subcommand="rename"
+   input="--input species.nwk"
+   inputSub="file"
+   option="--replace-id names.csv"
+   optionSub="new names" /%}
+
+SEGUL renames tip labels in tree files with the same options as [sequence ID renaming](/docs/cli-usage/sequence-rename/): a table of new names, or removing or replacing text and regular expression matches. Only tips are renamed. Internal labels, such as support values, branch lengths, and annotations, stay the same. Each input file becomes one output file in any tree format.
+
+## Quick example
+
+Assume we have a Newick file named `species.nwk`:
+
+```plaintext
+((Taxon_A:0.12,Taxon_B:0.34)98:0.56,(Taxon_C:0.1,Taxon_D:0.2,Taxon_E:0.3)85:0.4);
+```
+
+To replace `Taxon_` with `T`, run:
+
+```bash
+segul tree rename --input species.nwk --replace-from="Taxon_" --replace-to="T"
+```
+
+SEGUL writes `Tree-Rename/species.nwk`:
+
+```plaintext
+((TA:0.12,TB:0.34)98:0.56,(TC:0.1,TD:0.2,TE:0.3)85:0.4);
+```
+
+## Renaming with a table
+
+Write the original and new names in a comma-delimited (`.csv`) or tab-delimited (`.tsv`) file with a header row. The first column holds the original names and the second the new ones:
+
+| Original_names | New_names     |
+| -------------- | ------------- |
+| Taxon_A        | Rattus_rattus |
+| Taxon_B        | Mus_musculus  |
+
+Then use `--replace-id`:
+
+```bash
+segul tree rename --dir trees/ --replace-id names.csv
+```
+
+Tips not in the table keep their names.
+
+## Checking first
+
+Use `--dry-run` to list the new names without writing files:
+
+```bash
+segul tree rename --dir trees/ --replace-id names.csv --dry-run
+```
+
+## Renaming options
+
+Choose one:
+
+| Option                  | Description                                            |
+| ----------------------- | ------------------------------------------------------ |
+| `--replace-id`          | Rename using a `.csv` or `.tsv` table                  |
+| `--remove`              | Remove matching text                                   |
+| `--remove-re`           | Remove the first regular expression match              |
+| `--remove-re-all`       | Remove all regular expression matches                  |
+| `--replace-from`        | Replace matching text with `--replace-to`              |
+| `--replace-from-re`     | Replace the first regular expression match with `--replace-to` |
+| `--replace-from-re-all` | Replace all regular expression matches with `--replace-to` |
+
+Regular expression replacements can use captures. For example, to keep only the genus and species of names such as `Rattus_rattus_MZB1234`:
+
+```bash
+segul tree rename --dir trees/ --replace-from-re="^([A-Za-z]+_[a-z]+)_.*" --replace-to='$1'
+```
+
+If two tips in a tree end up with the same name, SEGUL warns and still writes the tree.
+
+## Other options
+
+| Option                   | Description                                                     |
+| ------------------------ | --------------------------------------------------------------- |
+| `--input-format` or `-f` | Input format. Default: `auto`                                   |
+| `--output-format` or `-F`| Output format: `newick`, `enewick`, `nexus`, `phyloxml`, or `nexml`. Default: `newick` |
+| `--output` or `-o`       | Output directory. Default: `Tree-Rename`                        |
+| `--no-translate`         | Write NEXUS trees with taxon names instead of a TRANSLATE block |
+| `--strip-annotations`    | Drop bracket annotations and comments from the trees            |
+| `--gzip`                 | Write gzipped output files                                      |
+| `--force`                | Overwrite an existing output directory                          |
+
+To rename tips only on screen, use find and replace in the [tree viewer](/docs/cli-usage/view-tree/).

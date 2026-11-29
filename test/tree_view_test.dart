@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
+import 'package:segui/screens/viewers/tree/tree_shape.dart';
 import 'package:segui/screens/viewers/tree/tree_view.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
@@ -29,8 +30,26 @@ MemoryTreeSource _simple() => MemoryTreeSource(const [
 String? _label(TreeViewController c) => c.cursorInfo?.label;
 
 /// A time tree: node heights and a 95% HPD layer, as from BEAST.
+/// A tree too big for whole-tree shapes.
+class _HugeSource extends MemoryTreeSource {
+  _HugeSource() : super(_simple().nodes);
+
+  @override
+  Future<List<TreeShapePoint>> shapeLayout(
+    TreeShapeKind shape,
+    TreeLayoutScale scale,
+    double openAngle,
+  ) =>
+      Future.error(StateError('Too many rows'));
+}
+
 class _TimeTreeSource extends MemoryTreeSource {
   _TimeTreeSource() : super(_simple().nodes);
+
+  // The root's HPD reaches older than the root, left of it.
+  @override
+  TreeSpan? barExtent(int layer, TreeLayoutScale scale) =>
+      const TreeSpan(from: -0.2, to: 0.9);
 
   @override
   TreeSummary get summary {
@@ -50,6 +69,10 @@ class _TimeTreeSource extends MemoryTreeSource {
       hasHeights: true,
       heightTop: 0.9,
       barLayers: Uint32List.fromList([3]),
+      overviews: const [
+        TreeOverviewKind.profile,
+        TreeOverviewKind.nodeAges,
+      ],
     );
   }
 }
@@ -199,7 +222,8 @@ void main() {
     test('Time trees open on node heights with age bars', () {
       final TreeViewController c = TreeViewController(_TimeTreeSource());
       expect(c.scale, TreeLayoutScale.heights);
-      expect(c.xRange, (0.0, 0.9));
+      // The age bars reach past the root.
+      expect(c.xRange, (-0.2, 0.9));
       expect(c.ageAt(0.9), 0);
       expect(c.barLayer, 3);
       final int layout = c.layoutVersion;
@@ -241,6 +265,45 @@ void main() {
       const TreeViewStyle style = TreeViewStyle(labelDecimals: 2);
       expect(style.copyWith().labelDecimals, 2);
       expect(style.copyWith(labelDecimals: () => null).labelDecimals, isNull);
+    });
+
+    test('Tip name settings carry into the tip format', () {
+      const TreeViewStyle style = TreeViewStyle();
+      expect(style.tipFormat.italic, TreeItalicRule.off);
+      final TreeViewStyle styled = style.copyWith(
+        tipFontSize: () => 100,
+        tipFind: 'Taxon',
+        tipRegex: true,
+        tipSpaces: true,
+        italicRule: TreeItalicRule.firstWords,
+        italicWords: 0,
+      );
+      expect(styled.tipFontSize, treeTipFontMax);
+      expect(styled.italicWords, 1);
+      expect(styled.tipFormat.find, 'Taxon');
+      expect(styled.tipFormat.isRegex, isTrue);
+      expect(styled.copyWith(tipFontSize: () => null).tipFontSize, isNull);
+      // Unchanged settings make an equal format, so the tree is not
+      // reformatted.
+      expect(styled.copyWith(boldTips: true).tipFormat, styled.tipFormat);
+
+      final TreeViewController c = TreeViewController(_simple());
+      expect(c.source.tipSpans('Taxon_A').single.text, 'Taxon_A');
+      expect(c.setTipFormat(styled.tipFormat), isNull);
+      expect(c.source.tipSpans('Taxon_A').single.text, 'Taxon A');
+      expect(c.source.tipSpans(''), isEmpty);
+      expect(
+        c.source.tipFormatError(style
+            .copyWith(
+              tipFind: '(',
+              tipRegex: true,
+            )
+            .tipFormat),
+        isNotNull,
+      );
+      // Names line up after the farthest tip.
+      expect(c.tipX, closeTo(0.9, 1e-9));
+      c.dispose();
     });
 
     test('Rows take the styled height', () {
@@ -354,6 +417,49 @@ void main() {
       expect(ages.first, (3.0, '0'));
       expect(ages.last, (0.0, '3'));
       expect(treeAxisTicks(scale, decimals: 2).first.$2, '0.00');
+    });
+  });
+
+  group('Width, ladder, and bars', () {
+    test('Tree width stretches with the zoom and resets with Fit', () {
+      final TreeViewController c = TreeViewController(_simple());
+      TreeGeometry geometry() =>
+          TreeGeometry(controller: c, viewportWidth: 1000, nameWidth: 100);
+      final double fitted = geometry().treeWidth;
+      c.stepWidth(2);
+      expect(c.widthFactor, 1.5);
+      c.zoomBy(1);
+      expect(geometry().treeWidth, closeTo(fitted * 3, 1e-9));
+      c.stepWidth(-10);
+      expect(c.widthFactor, treeWidthMin);
+      c.fit();
+      expect((c.zoom, c.widthFactor), (treeZoomMin, 1.0));
+      c.dispose();
+    });
+
+    test('Ladderize moves larger clades first and back', () {
+      final TreeViewController c = TreeViewController(_simple());
+      c.setLadder(TreeLadder.largerFirst);
+      expect(c.source.nodeInfo(c.source.rowNode(0)!)!.label, 'Taxon_C');
+      c.setLadder(TreeLadder.fileOrder);
+      expect(c.source.nodeInfo(c.source.rowNode(0)!)!.label, 'Taxon_A');
+      c.dispose();
+    });
+
+    test('Node bars widen the axis past the root', () {
+      final TreeViewController c = TreeViewController(_TimeTreeSource());
+      expect(c.xRange, (-0.2, 0.9));
+      c.setBarLayer(null);
+      expect(c.xRange, (0.0, 0.9));
+      c.dispose();
+    });
+
+    test('Style keeps the opening angle in range', () {
+      const TreeViewStyle style = TreeViewStyle();
+      expect(style.shape, TreeViewShape.rectangular);
+      expect(style.copyWith(openAngle: 5).openAngle, 30);
+      expect(TreeViewShape.circular.isWhole, isTrue);
+      expect(TreeViewShape.slanted.isWhole, isFalse);
     });
   });
 
@@ -622,6 +728,59 @@ void main() {
       container.read(treeViewStyleProvider.notifier).setRowHeight(20);
     });
 
+    testWidgets('Style panel styles and renames tip names', (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      TreeViewStyle style() => container.read(treeViewStyleProvider);
+      await tester.tap(find.byTooltip('Style'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tip names'), findsOneWidget);
+      await tester.tap(find.text('Bold'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Align'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('_ as space'));
+      await tester.pumpAndSettle();
+      expect(style().boldTips, isTrue);
+      expect(style().alignTips, isTrue);
+      expect(style().tipSpaces, isTrue);
+      await tester.tap(find.text('Genus species'));
+      await tester.pumpAndSettle();
+      expect(style().italicRule, TreeItalicRule.genusSpecies);
+      await tester.tap(find.text('First words'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('More words'));
+      await tester.pumpAndSettle();
+      expect(style().italicWords, 3);
+
+      await tester.tap(find.widgetWithText(FilterChip, 'Regex'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('tree-tip-find')),
+        '(',
+      );
+      await tester.pump();
+      expect(find.text('Invalid regex'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('tree-tip-find')),
+        'Taxon_',
+      );
+      await tester.pump();
+      expect(find.text('Invalid regex'), findsNothing);
+      expect(style().tipFind, 'Taxon_');
+      await tester.enterText(
+        find.byKey(const ValueKey('tree-tip-replace')),
+        'T',
+      );
+      await tester.pump();
+      expect(style().tipReplace, 'T');
+      expect(tester.takeException(), isNull);
+      container.read(treeViewStyleProvider.notifier).update(
+            const TreeViewStyle(),
+          );
+    });
+
     testWidgets('Style panel sets the axis to a scale bar', (tester) async {
       await pumpExplorer(tester);
       final ProviderContainer container =
@@ -645,9 +804,11 @@ void main() {
         container.read(treeViewStyleProvider).scaleBarLabel,
         TreeScaleBarLabel.above,
       );
+      // End marks start off.
+      expect(container.read(treeViewStyleProvider).scaleBarEnds, isFalse);
       await tester.tap(find.text('End marks'));
       await tester.pumpAndSettle();
-      expect(container.read(treeViewStyleProvider).scaleBarEnds, isFalse);
+      expect(container.read(treeViewStyleProvider).scaleBarEnds, isTrue);
       // A set length, then back to a picked one.
       await tester.enterText(
         find.byKey(const ValueKey('tree-scale-bar-length')),
@@ -675,6 +836,8 @@ void main() {
       await tester.tap(find.text('Rulers'));
       await tester.pumpAndSettle();
       expect(find.byType(TreeRuler), findsNothing);
+      await tester.ensureVisible(find.byTooltip('More Value decimals'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('More Value decimals'));
       await tester.pumpAndSettle();
       expect(container.read(treeViewStyleProvider).labelDecimals, 0);
@@ -707,6 +870,139 @@ void main() {
       expect(style.rowHeight * 60, lessThanOrEqualTo(view - space + 1e-6));
       expect(style.rowHeight * 60, greaterThan(view - space - 60));
       notifier.update(const TreeViewStyle());
+    });
+
+    testWidgets('Shapes draw in rows or as a whole tree', (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      final TreeViewStyleNotifier notifier =
+          container.read(treeViewStyleProvider.notifier);
+      notifier.update(const TreeViewStyle(shape: TreeViewShape.slanted));
+      await tester.pump();
+      expect(find.byType(TreeCanvas), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      notifier.update(const TreeViewStyle(shape: TreeViewShape.circular));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeShapeView), findsOneWidget);
+      expect(find.byType(TreeRuler), findsNothing);
+      // Tapping a tip selects it.
+      final TreeShapeView view = tester.widget(find.byType(TreeShapeView));
+      final List<TreeShapePoint> points = await view.controller.source
+          .shapeLayout(TreeShapeKind.circular, view.controller.scale, 360);
+      final Size size = tester.getSize(find.byType(TreeShapeView));
+      final TreeShapeFit fit = TreeShapeFit(
+        points: points,
+        shape: TreeViewShape.circular,
+        size: size,
+        margin: view.nameWidth,
+        zoom: 1,
+        pan: Offset.zero,
+      );
+      final TreeShapePoint tip = points.firstWhere((p) => p.node == 6);
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(TreeShapeView)) + fit.toScreen(tip),
+      );
+      await tester.pump();
+      expect(find.text('Taxon_D · Lengths 0.2'), findsOneWidget);
+      notifier.update(const TreeViewStyle());
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Big trees ask to fold clades for whole shapes',
+        (tester) async {
+      await pumpExplorer(tester, source: _HugeSource());
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      container
+          .read(treeViewStyleProvider.notifier)
+          .update(const TreeViewStyle(shape: TreeViewShape.unrooted));
+      await tester.pumpAndSettle();
+      expect(find.text('Fold clades to draw this shape'), findsOneWidget);
+      await tester.tap(find.text('Show rectangular tree'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeCanvas), findsOneWidget);
+    });
+
+    testWidgets('Overview switches to a plot', (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      await tester.tap(find.byTooltip('Overview: Tip depth along rows'));
+      await tester.pumpAndSettle();
+      // The memory tree offers the profile and lineages through time.
+      expect(find.text('Tip depth density'), findsNothing);
+      await tester.tap(find.text('Lineages through time').last);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(treeViewStyleProvider).overview,
+        TreeOverviewKind.lineages,
+      );
+      expect(find.byTooltip('Overview: Lineages through time'), findsOneWidget);
+      container
+          .read(treeViewStyleProvider.notifier)
+          .update(const TreeViewStyle());
+    });
+
+    testWidgets('Empty clicks and Esc clear the selection', (tester) async {
+      await pumpExplorer(tester);
+      final Offset origin = tester.getTopLeft(find.byType(TreeCanvas));
+      // Below the last row, nothing is near.
+      await tester.tapAt(origin + const Offset(400, 300));
+      await tester.pump();
+      expect(find.textContaining('Click a node to select it'), findsOneWidget);
+      // The first arrow selects the same node again without moving.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(find.text('Taxon_A · Lengths 0.12'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(find.text('Taxon_B · Lengths 0.34'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.textContaining('Click a node to select it'), findsOneWidget);
+      // A click on a name selects again.
+      await tester.tapAt(origin + const Offset(1100, 3 * 20 + 10));
+      await tester.pump();
+      expect(find.text('Taxon_D · Lengths 0.2'), findsOneWidget);
+    });
+
+    testWidgets('Copy and rooting need a selection', (tester) async {
+      await pumpExplorer(tester);
+      final TreeCanvas canvas = tester.widget(find.byType(TreeCanvas));
+      final TreeViewController c = canvas.controller;
+      c.clearSelection();
+      expect(c.root(TreeRootAction.branch), 'Select a node first');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Root'));
+      await tester.pumpAndSettle();
+      final MenuItemButton branch = tester.widget(
+        find.widgetWithText(MenuItemButton, 'Root on selected branch'),
+      );
+      expect(branch.onPressed, isNull);
+    });
+
+    testWidgets('Show selection off keeps keys moving', (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      container
+          .read(treeViewStyleProvider.notifier)
+          .update(const TreeViewStyle(showSelection: false));
+      await tester.pump();
+      final CustomPaint paint = tester.widget(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is TreePainter,
+        ),
+      );
+      expect((paint.painter! as TreePainter).viewStyle.showSelection, isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(find.text('Taxon_B · Lengths 0.34'), findsOneWidget);
+      container
+          .read(treeViewStyleProvider.notifier)
+          .update(const TreeViewStyle());
     });
 
     testWidgets('Cladogram turns off the length ruler', (tester) async {

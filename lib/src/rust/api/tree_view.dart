@@ -6,7 +6,11 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `mark`, `node`, `refresh_tip_varies`, `to_scale`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `from_overview`, `mark`, `node`, `refresh_tip_varies`, `to_overview`, `to_scale`, `to_tip_format`, `to_u32`
+
+/// The error of an invalid tip format, such as a bad regex, or none.
+String? tipFormatError({required TreeTipFormat format}) =>
+    RustLib.instance.api.crateApiTreeViewTipFormatError(format: format);
 
 /// Trees in a file, counted without building them.
 Future<int> countTreeFile({required String path}) =>
@@ -14,8 +18,15 @@ Future<int> countTreeFile({required String path}) =>
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TreeHandle>>
 abstract class TreeHandle implements RustOpaqueInterface {
+  /// Positions across that the node bars of `layer` reach in `scale`.
+  TreeSpan? barExtent({required int layer, required TreeLayoutScale scale});
+
   /// Tips whose names contain `query`, ignoring case, in row order.
   Future<Uint32List> findTips({required String query});
+
+  /// Orders sister clades by size, or back to the file order. Node
+  /// numbers stay.
+  void ladderize({required TreeLadder order});
 
   /// Smallest and largest number in layer `layer`, or none without numbers.
   Future<TreeColorBy?> layerRange({required int layer});
@@ -35,6 +46,12 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Mean tip distance from the root for `bins` runs of rows, from 0 to 1.
   Future<Float64List> overview(
       {required int bins, required TreeLayoutScale scale});
+
+  /// Overview `kind` in `bins` bars, with positions along `scale`.
+  Future<TreeOverviewPlot> overviewPlot(
+      {required TreeOverviewKind kind,
+      required int bins,
+      required TreeLayoutScale scale});
 
   /// Goes back to the root from the file. Returns the root.
   int restoreRoot();
@@ -69,10 +86,25 @@ abstract class TreeHandle implements RustOpaqueInterface {
       int? barLayer,
       int? decimals});
 
+  /// Shows tip names with `format`. Fails on an invalid regex, keeping
+  /// the last format.
+  void setTipFormat({required TreeTipFormat format});
+
+  /// Every visible node placed in a whole-tree `shape`. `open_angle` in
+  /// degrees sets how far a circular tree goes around. Fails for trees
+  /// with too many rows; fold clades to draw them.
+  Future<List<TreeShapePoint>> shapeLayout(
+      {required TreeShapeKind shape,
+      required TreeLayoutScale scale,
+      required double openAngle});
+
   /// The subtree of `node` in Newick format.
   Future<String?> subtreeNewick({required int node});
 
   TreeSummary summary();
+
+  /// `label` as shown, in italic and regular runs.
+  List<TreeTipSpan> tipSpans({required String label});
 
   /// Folds or unfolds the clade of `node`. Returns whether anything changed.
   bool toggleFold({required int node});
@@ -88,6 +120,10 @@ class TreeBranch {
   /// Exact height in rows: internal nodes sit midway between their first
   /// and last child, so they may fall between rows.
   final double y;
+
+  /// Exact height of the parent in rows, for slanted and curved branches;
+  /// none for the root.
+  final double? parentY;
   final double from;
   final double to;
   final bool isRoot;
@@ -96,6 +132,7 @@ class TreeBranch {
     required this.node,
     required this.row,
     required this.y,
+    this.parentY,
     required this.from,
     required this.to,
     required this.isRoot,
@@ -106,6 +143,7 @@ class TreeBranch {
       node.hashCode ^
       row.hashCode ^
       y.hashCode ^
+      parentY.hashCode ^
       from.hashCode ^
       to.hashCode ^
       isRoot.hashCode;
@@ -118,6 +156,7 @@ class TreeBranch {
           node == other.node &&
           row == other.row &&
           y == other.y &&
+          parentY == other.parentY &&
           from == other.from &&
           to == other.to &&
           isRoot == other.isRoot;
@@ -214,6 +253,37 @@ class TreeConnector {
           bottom == other.bottom &&
           topY == other.topY &&
           bottomY == other.bottomY;
+}
+
+/// Which part of tip names is italic.
+enum TreeItalicRule {
+  off,
+
+  /// A leading genus and species, such as *Rattus rattus*.
+  genusSpecies,
+
+  /// Genus, species, and subspecies.
+  withSubspecies,
+
+  /// The first `italic_words` words.
+  firstWords,
+
+  /// Text matching `italic_pattern`.
+  pattern,
+  ;
+}
+
+/// Order of sister clades.
+enum TreeLadder {
+  /// As in the file.
+  fileOrder,
+
+  /// Larger clades first.
+  largerFirst,
+
+  /// Smaller clades first.
+  smallerFirst,
+  ;
 }
 
 /// A layer value of a node.
@@ -363,6 +433,67 @@ class TreeNodeMark {
           barTo == other.barTo;
 }
 
+/// What the overview plots.
+enum TreeOverviewKind {
+  /// Mean tip depth along the rows.
+  profile,
+
+  /// Lineages through time, on a log scale.
+  lineages,
+
+  /// Density of tip distances from the root.
+  tipDepths,
+
+  /// Histogram of branch lengths.
+  branchLengths,
+
+  /// Histogram of support values.
+  support,
+
+  /// Density of node ages in time trees.
+  nodeAges,
+  ;
+}
+
+/// An overview ready to draw: bar heights from 0 to 1 over `lo..hi`.
+class TreeOverviewPlot {
+  final Float64List bars;
+
+  /// Internal branches for branch lengths, on the same scale; empty
+  /// otherwise.
+  final Float64List second;
+  final double lo;
+  final double hi;
+  final String note;
+
+  const TreeOverviewPlot({
+    required this.bars,
+    required this.second,
+    required this.lo,
+    required this.hi,
+    required this.note,
+  });
+
+  @override
+  int get hashCode =>
+      bars.hashCode ^
+      second.hashCode ^
+      lo.hashCode ^
+      hi.hashCode ^
+      note.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeOverviewPlot &&
+          runtimeType == other.runtimeType &&
+          bars == other.bars &&
+          second == other.second &&
+          lo == other.lo &&
+          hi == other.hi &&
+          note == other.note;
+}
+
 /// A tip or folded clade and its row.
 class TreeRowItem {
   final int row;
@@ -445,6 +576,104 @@ class TreeRowPage {
           marks == other.marks;
 }
 
+/// A whole-tree shape.
+enum TreeShapeKind {
+  /// Root at the top, tips along the bottom.
+  vertical,
+
+  /// Root in the middle, tips around a circle or fan.
+  circular,
+
+  /// Equal-angle layout without a root direction.
+  unrooted,
+  ;
+}
+
+/// A node placed in a whole-tree shape, in tree units.
+class TreeShapePoint {
+  final int node;
+
+  /// Index of the parent point; none for the root.
+  final int? parent;
+  final double x;
+  final double y;
+
+  /// Direction in radians, of the tip (circular) or branch (unrooted).
+  final double angle;
+
+  /// Distance from the root, the radius in circular trees.
+  final double depth;
+
+  /// Angles of the first and last child, which an arc joins, in circular
+  /// trees.
+  final double? arcFrom;
+  final double? arcTo;
+
+  /// A tip or folded clade.
+  final bool isLeaf;
+
+  const TreeShapePoint({
+    required this.node,
+    this.parent,
+    required this.x,
+    required this.y,
+    required this.angle,
+    required this.depth,
+    this.arcFrom,
+    this.arcTo,
+    required this.isLeaf,
+  });
+
+  @override
+  int get hashCode =>
+      node.hashCode ^
+      parent.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      angle.hashCode ^
+      depth.hashCode ^
+      arcFrom.hashCode ^
+      arcTo.hashCode ^
+      isLeaf.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeShapePoint &&
+          runtimeType == other.runtimeType &&
+          node == other.node &&
+          parent == other.parent &&
+          x == other.x &&
+          y == other.y &&
+          angle == other.angle &&
+          depth == other.depth &&
+          arcFrom == other.arcFrom &&
+          arcTo == other.arcTo &&
+          isLeaf == other.isLeaf;
+}
+
+/// Positions across that node bars reach.
+class TreeSpan {
+  final double from;
+  final double to;
+
+  const TreeSpan({
+    required this.from,
+    required this.to,
+  });
+
+  @override
+  int get hashCode => from.hashCode ^ to.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeSpan &&
+          runtimeType == other.runtimeType &&
+          from == other.from &&
+          to == other.to;
+}
+
 /// Shape of an open tree.
 class TreeSummary {
   final int tips;
@@ -487,6 +716,9 @@ class TreeSummary {
   /// Layers with intervals, such as 95% HPDs, that can draw node bars.
   final Uint32List barLayers;
 
+  /// Overview plots the tree has data for.
+  final List<TreeOverviewKind> overviews;
+
   const TreeSummary({
     required this.tips,
     required this.rows,
@@ -503,6 +735,7 @@ class TreeSummary {
     required this.hasHeights,
     required this.heightTop,
     required this.barLayers,
+    required this.overviews,
   });
 
   @override
@@ -521,7 +754,8 @@ class TreeSummary {
       longestTip.hashCode ^
       hasHeights.hashCode ^
       heightTop.hashCode ^
-      barLayers.hashCode;
+      barLayers.hashCode ^
+      overviews.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -542,5 +776,83 @@ class TreeSummary {
           longestTip == other.longestTip &&
           hasHeights == other.hasHeights &&
           heightTop == other.heightTop &&
-          barLayers == other.barLayers;
+          barLayers == other.barLayers &&
+          overviews == other.overviews;
+}
+
+/// How tip names are shown. The tree keeps its names.
+class TreeTipFormat {
+  /// Text or regex to find; empty leaves names as they are.
+  final String find;
+
+  /// Replacement, with `$1` style captures for a regex; empty removes.
+  final String replace;
+  final bool isRegex;
+
+  /// A regex replaces every match, not only the first.
+  final bool isAll;
+
+  /// Shows underscores as spaces.
+  final bool spaces;
+  final TreeItalicRule italic;
+  final int italicWords;
+  final String italicPattern;
+
+  const TreeTipFormat({
+    required this.find,
+    required this.replace,
+    required this.isRegex,
+    required this.isAll,
+    required this.spaces,
+    required this.italic,
+    required this.italicWords,
+    required this.italicPattern,
+  });
+
+  @override
+  int get hashCode =>
+      find.hashCode ^
+      replace.hashCode ^
+      isRegex.hashCode ^
+      isAll.hashCode ^
+      spaces.hashCode ^
+      italic.hashCode ^
+      italicWords.hashCode ^
+      italicPattern.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeTipFormat &&
+          runtimeType == other.runtimeType &&
+          find == other.find &&
+          replace == other.replace &&
+          isRegex == other.isRegex &&
+          isAll == other.isAll &&
+          spaces == other.spaces &&
+          italic == other.italic &&
+          italicWords == other.italicWords &&
+          italicPattern == other.italicPattern;
+}
+
+/// A run of tip name text in one style.
+class TreeTipSpan {
+  final String text;
+  final bool isItalic;
+
+  const TreeTipSpan({
+    required this.text,
+    required this.isItalic,
+  });
+
+  @override
+  int get hashCode => text.hashCode ^ isItalic.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeTipSpan &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          isItalic == other.isItalic;
 }

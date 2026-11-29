@@ -41,7 +41,7 @@ class TreeGeometry {
               0.0,
               viewportWidth - namesWidth - SeguiTreeLayout.inset * 2,
             ) *
-            controller.zoom,
+            controller.stretch,
         rowCount = controller.rowCount {
     final (double min, double max) = controller.xRange;
     scale = TreeScaleMap(
@@ -83,12 +83,23 @@ class TreeGeometry {
 
 /// Room for the longest tip name of [summary] in bold, as at the cursor,
 /// with the gap after the tip and the padding before the edge.
-double treeNameWidth(BuildContext context, TreeSummary summary) {
-  final TreeCanvasStyle style = TreeCanvasStyle.of(Theme.of(context));
+double treeNameWidth(
+  BuildContext context,
+  TreeSummary summary, [
+  TreeViewStyle viewStyle = const TreeViewStyle(),
+]) {
+  final TreeCanvasStyle style =
+      TreeCanvasStyle.of(Theme.of(context)).withTips(viewStyle);
   final TextPainter painter = TextPainter(
     text: TextSpan(
       text: summary.longestTip,
-      style: style.labelStyle.copyWith(fontWeight: FontWeight.bold),
+      // Italic text can run a little wider.
+      style: style.labelStyle.copyWith(
+        fontWeight: FontWeight.bold,
+        fontStyle: viewStyle.italicRule == TreeItalicRule.off
+            ? null
+            : FontStyle.italic,
+      ),
     ),
     textDirection: TextDirection.ltr,
     textScaler: MediaQuery.textScalerOf(context),
@@ -222,7 +233,8 @@ class _TreeCanvasState extends State<TreeCanvas> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final TreeCanvasStyle style = TreeCanvasStyle.of(theme);
+    final TreeCanvasStyle style =
+        TreeCanvasStyle.of(theme).withTips(widget.viewStyle);
     return LayoutBuilder(
       builder: (context, constraints) {
         final double barSpace = controller.cladogram
@@ -314,12 +326,16 @@ class _TreeCanvasState extends State<TreeCanvas> {
     );
   }
 
-  // Selects the node nearest the tap on its row. Tapping the cursor again
-  // folds or unfolds it.
+  // Selects the node nearest the tap on its row. Tapping the selected node
+  // again folds or unfolds it; tapping away from every node clears the
+  // selection.
   void _tap(TreeGeometry geometry, Offset position) {
     final int? node = nodeAt(controller, geometry, position);
-    if (node == null) return;
-    if (node == controller.cursor) {
+    if (node == null) {
+      controller.clearSelection();
+      return;
+    }
+    if (node == controller.cursor && controller.isSelected) {
       final TreeNodeInfo? info = controller.cursorInfo;
       if (info != null && !info.isLeaf) controller.toggleFold(node);
     } else {
@@ -328,8 +344,9 @@ class _TreeCanvasState extends State<TreeCanvas> {
   }
 }
 
-/// Node drawn nearest [position] within half a row of it, or null when the
-/// row has not loaded. A tap on a tip's name picks the tip.
+/// Node drawn nearest [position] within half a row and a tap radius of it,
+/// or null when none is that close or the row has not loaded. A tap on a
+/// tip's name picks the tip.
 int? nodeAt(
   TreeViewController controller,
   TreeGeometry geometry,
@@ -350,13 +367,27 @@ int? nodeAt(
     final double x = geometry.scale.toPixel(branch.to);
     final bool isOnName = tips.contains(branch.node) && position.dx > x;
     final double distance = isOnName ? 0 : (position.dx - x).abs();
-    if (distance < best) {
+    if (distance < best && distance <= SeguiTreeLayout.shapeTapRadius) {
       best = distance;
       nearest = branch.node;
     }
   }
   return nearest;
 }
+
+/// Tip name [spans] in [style], with italic runs.
+TextSpan tipTextSpan(List<TreeTipSpan> spans, TextStyle style) => TextSpan(
+      style: style,
+      children: [
+        for (final TreeTipSpan span in spans)
+          TextSpan(
+            text: span.text,
+            style: span.isItalic
+                ? const TextStyle(fontStyle: FontStyle.italic)
+                : null,
+          ),
+      ],
+    );
 
 /// Colors for drawing a tree, from the theme.
 class TreeCanvasStyle {
@@ -405,6 +436,24 @@ class TreeCanvasStyle {
   final SeguiColors colors;
   final TextStyle labelStyle;
   final TextStyle valueStyle;
+
+  /// The same colors with tip names sized and weighted by [viewStyle].
+  TreeCanvasStyle withTips(TreeViewStyle viewStyle) => TreeCanvasStyle(
+        branch: branch,
+        cursor: cursor,
+        cursorRow: cursorRow,
+        layerText: layerText,
+        text: text,
+        folded: folded,
+        match: match,
+        scheme: scheme,
+        colors: colors,
+        labelStyle: labelStyle.copyWith(
+          fontSize: viewStyle.tipFontSize,
+          fontWeight: viewStyle.boldTips ? FontWeight.bold : null,
+        ),
+        valueStyle: valueStyle,
+      );
 
   /// Branch color for a layer value from 0 to 1.
   Color branchColor(double t) =>
@@ -481,7 +530,9 @@ class TreePainter extends CustomPainter {
     }
 
     // Centered on the cursor node, which may sit between rows.
-    final double? cursorY = controller.cursorInfo?.y;
+    // Selection highlights only while a node is selected and shown.
+    final bool showCursor = controller.isSelected && viewStyle.showSelection;
+    final double? cursorY = showCursor ? controller.cursorInfo?.y : null;
     if (cursorY != null && cursorY >= first - 1 && cursorY <= last + 1) {
       canvas.drawRect(
         Rect.fromLTWH(
@@ -505,7 +556,7 @@ class TreePainter extends CustomPainter {
         for (final TreeNodeMark mark in page.marks) mark.node: mark,
     };
     Paint paintFor(int node) {
-      final bool isCursor = node == controller.cursor;
+      final bool isCursor = showCursor && node == controller.cursor;
       final double? t = marks[node]?.color;
       return Paint()
         ..color = isCursor
@@ -544,7 +595,10 @@ class TreePainter extends CustomPainter {
     // Connectors may reach far past the view; draw only the visible part.
     final double clipTop = geometry.yCenter(first - 1.5);
     final double clipBottom = geometry.yCenter(last + 1.5);
-    for (final TreeRowPage page in pages) {
+    // Slanted and curved trees join each node to its parent directly.
+    final bool isAngled = viewStyle.shape == TreeViewShape.slanted ||
+        viewStyle.shape == TreeViewShape.curved;
+    for (final TreeRowPage page in isAngled ? const <TreeRowPage>[] : pages) {
       for (final TreeConnector c in page.connectors) {
         final double x = scale.toPixel(c.x);
         final double y1 = math.max(geometry.yCenter(c.topY), clipTop);
@@ -556,12 +610,29 @@ class TreePainter extends CustomPainter {
     }
     for (final TreeRowPage page in pages) {
       for (final TreeBranch b in page.branches) {
-        if (b.row < first || b.row > last) continue;
+        // An angled branch from a row in view can start far above or below.
+        if (!isAngled && (b.row < first || b.row > last)) continue;
         final double y = geometry.yCenter(b.y);
         final double x2 = scale.toPixel(b.to);
         final double x1 =
             b.isRoot ? x2 - SeguiTreeLayout.inset / 2 : scale.toPixel(b.from);
-        canvas.drawLine(Offset(x1, y), Offset(x2, y), paintFor(b.node));
+        final double? parentY = b.parentY;
+        if (isAngled && parentY != null) {
+          final double y1 = geometry.yCenter(parentY);
+          final Path path = Path()..moveTo(x1, y1);
+          if (viewStyle.shape == TreeViewShape.curved) {
+            // Leaves the parent upright and bends into the branch.
+            path.quadraticBezierTo(x1, y, x2, y);
+          } else {
+            path.lineTo(x2, y);
+          }
+          canvas.drawPath(
+            path,
+            paintFor(b.node)..style = PaintingStyle.stroke,
+          );
+        } else {
+          canvas.drawLine(Offset(x1, y), Offset(x2, y), paintFor(b.node));
+        }
         final String? text = marks[b.node]?.text;
         final bool isTip = page.items.any((i) => i.node == b.node);
         if (text != null && !isTip) {
@@ -578,12 +649,19 @@ class TreePainter extends CustomPainter {
     }
     // Labels stop short of the right edge, cut with an ellipsis.
     final double right = size.width - SeguiSpacing.xs;
+    // Aligned names start after the farthest tip, with dotted leaders.
+    final double? alignedX = viewStyle.alignTips
+        ? scale.toPixel(controller.tipX) + SeguiSpacing.xs
+        : null;
+    final Paint leader = Paint()
+      ..color = style.branch.withValues(alpha: 0.5)
+      ..strokeWidth = SeguiStroke.thin;
     for (final TreeRowPage page in pages) {
       for (final TreeRowItem item in page.items) {
         if (item.row < first || item.row > last) continue;
         final double y = geometry.rowCenter(item.row);
         double x = scale.toPixel(item.x) + SeguiSpacing.xs;
-        final bool isCursor = item.node == controller.cursor;
+        final bool isCursor = showCursor && item.node == controller.cursor;
         TextStyle labelStyle = style.labelStyle;
         if (isCursor) {
           labelStyle = labelStyle.copyWith(
@@ -607,13 +685,23 @@ class TreePainter extends CustomPainter {
           labelStyle = labelStyle.copyWith(color: style.folded);
           final String text =
               item.label.isEmpty ? tips : '${item.label} · $tips';
-          _label(canvas, text, labelStyle, x, y, right, false);
+          _label(
+            canvas,
+            TextSpan(text: text, style: labelStyle),
+            x,
+            y,
+            right,
+            false,
+          );
           continue;
+        }
+        if (alignedX != null && x < alignedX) {
+          _dottedLine(canvas, x, alignedX - SeguiSpacing.xs, y, leader);
+          x = alignedX;
         }
         final double end = _label(
           canvas,
-          item.label,
-          labelStyle,
+          tipTextSpan(controller.source.tipSpans(item.label), labelStyle),
           x,
           y,
           right,
@@ -683,19 +771,24 @@ class TreePainter extends CustomPainter {
     label.paint(canvas, at.label);
   }
 
-  // Paints [text] centered on [y] from [x], cut to end by [right]; returns
+  // Paints [span] centered on [y] from [x], cut to end by [right]; returns
   // where it ends.
   double _label(
     Canvas canvas,
-    String text,
-    TextStyle textStyle,
+    InlineSpan span,
     double x,
     double y,
     double right,
     bool isMatch,
   ) {
     if (x >= right) return x;
-    final TextPainter painter = _text(text, textStyle, maxWidth: right - x);
+    final TextPainter painter = TextPainter(
+      text: span,
+      textDirection: TextDirection.ltr,
+      textScaler: textScaler,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: right - x);
     final Offset at = Offset(x, y - painter.height / 2);
     if (isMatch) {
       canvas.drawRect(
@@ -705,6 +798,15 @@ class TreePainter extends CustomPainter {
     }
     painter.paint(canvas, at);
     return x + painter.width;
+  }
+
+  // Short dashes from [from] to [to] at [y].
+  void _dottedLine(Canvas canvas, double from, double to, double y, Paint p) {
+    const double dash = 2;
+    const double gap = 3;
+    for (double x = from; x < to; x += dash + gap) {
+      canvas.drawLine(Offset(x, y), Offset(math.min(x + dash, to), y), p);
+    }
   }
 
   TextPainter _text(

@@ -205,6 +205,12 @@ abstract final class SeguiTreeLayout {
   static const double styleLabel = 72;
   static const double styleLengthField = 96;
 
+  /// How far a tap may land from a node in whole-tree shapes.
+  static const double shapeTapRadius = 24;
+
+  /// Height of the labels under an overview plot.
+  static const double overviewLabels = 16;
+
   /// Largest share of the view the tip names take; longer names are cut.
   static const double nameShareMax = 0.5;
   static const double ruler = 24;

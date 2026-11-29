@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:segui/src/rust/api/tree_view.dart';
+import 'package:segui/src/rust/api/tree_view.dart' as rust show tipFormatError;
 
 /// Opens tree [index] (zero-based) of the file at [path]. The tree stays in
 /// Rust and its rows are laid out as the viewer shows them. Call
@@ -76,6 +77,16 @@ abstract class TreeSource {
 
   Future<String?> subtreeNewick(int node);
 
+  /// Shows tip names with [format]. Throws on an invalid regex, keeping the
+  /// last format.
+  void setTipFormat(TreeTipFormat format);
+
+  /// [label] as shown, in italic and regular runs.
+  List<TreeTipSpan> tipSpans(String label);
+
+  /// The error of an invalid [format], such as a bad regex, or null.
+  String? tipFormatError(TreeTipFormat format);
+
   /// Roots on the middle of the branch above [node], unfolding every clade.
   /// Returns the new number of [node]. Throws when it cannot be rooted.
   int rootOn(int node);
@@ -86,6 +97,27 @@ abstract class TreeSource {
 
   /// Goes back to the root from the file. Returns the root.
   int restoreRoot();
+
+  /// Orders sister clades by size, or back to the file order.
+  void ladderize(TreeLadder order);
+
+  /// Positions across that the node bars of [layer] reach in [scale].
+  TreeSpan? barExtent(int layer, TreeLayoutScale scale);
+
+  /// Overview [kind] in [bins] bars, with positions along [scale].
+  Future<TreeOverviewPlot> overviewPlot(
+    TreeOverviewKind kind,
+    int bins,
+    TreeLayoutScale scale,
+  );
+
+  /// Every visible node placed in a whole-tree [shape]. Throws for trees
+  /// with too many rows.
+  Future<List<TreeShapePoint>> shapeLayout(
+    TreeShapeKind shape,
+    TreeLayoutScale scale,
+    double openAngle,
+  );
 
   void dispose();
 }
@@ -157,6 +189,25 @@ class RustTreeSource implements TreeSource {
   @override
   Future<String?> subtreeNewick(int node) => _handle.subtreeNewick(node: node);
 
+  // Shown names, kept until the format changes.
+  final Map<String, List<TreeTipSpan>> _spans = {};
+
+  @override
+  void setTipFormat(TreeTipFormat format) {
+    _handle.setTipFormat(format: format);
+    _spans.clear();
+    // The longest shown name sizes the name column.
+    summary = _handle.summary();
+  }
+
+  @override
+  List<TreeTipSpan> tipSpans(String label) =>
+      _spans[label] ??= _handle.tipSpans(label: label);
+
+  @override
+  String? tipFormatError(TreeTipFormat format) =>
+      rust.tipFormatError(format: format);
+
   @override
   int rootOn(int node) => _refresh(_handle.rootOn(node: node));
 
@@ -171,6 +222,29 @@ class RustTreeSource implements TreeSource {
     summary = _handle.summary();
     return node;
   }
+
+  @override
+  void ladderize(TreeLadder order) => _handle.ladderize(order: order);
+
+  @override
+  TreeSpan? barExtent(int layer, TreeLayoutScale scale) =>
+      _handle.barExtent(layer: layer, scale: scale);
+
+  @override
+  Future<TreeOverviewPlot> overviewPlot(
+    TreeOverviewKind kind,
+    int bins,
+    TreeLayoutScale scale,
+  ) =>
+      _handle.overviewPlot(kind: kind, bins: bins, scale: scale);
+
+  @override
+  Future<List<TreeShapePoint>> shapeLayout(
+    TreeShapeKind shape,
+    TreeLayoutScale scale,
+    double openAngle,
+  ) =>
+      _handle.shapeLayout(shape: shape, scale: scale, openAngle: openAngle);
 
   @override
   void dispose() => _handle.dispose();
@@ -210,6 +284,7 @@ class MemoryTreeSource implements TreeSource {
 
   @override
   int? labelDecimals;
+  TreeTipFormat? _tipFormat;
   List<int> _rows = const [];
   Map<int, int> _nodeRows = const {};
   Map<int, double> _nodeYs = const {};
@@ -232,6 +307,7 @@ class MemoryTreeSource implements TreeSource {
         hasHeights: false,
         heightTop: 0,
         barLayers: Uint32List(0),
+        overviews: const [TreeOverviewKind.profile, TreeOverviewKind.lineages],
         longestTip: [
           for (int i = 0; i < nodes.length; i++)
             if (_isLeaf(i)) nodes[i].label,
@@ -330,6 +406,7 @@ class MemoryTreeSource implements TreeSource {
           node: node,
           row: row,
           y: _nodeYs[node]!,
+          parentY: parent == null ? null : _nodeYs[parent],
           from: parent == null ? x : _x(parent, scale),
           to: x,
           isRoot: parent == null,
@@ -496,6 +573,34 @@ class MemoryTreeSource implements TreeSource {
     return '${write(node)};';
   }
 
+  // Memory trees only show underscores as spaces, in regular text.
+  @override
+  void setTipFormat(TreeTipFormat format) => _tipFormat = format;
+
+  @override
+  List<TreeTipSpan> tipSpans(String label) {
+    final String text =
+        _tipFormat?.spaces == true ? label.replaceAll('_', ' ') : label;
+    return [if (text.isNotEmpty) TreeTipSpan(text: text, isItalic: false)];
+  }
+
+  // Dart regexes stand in for Rust ones in memory trees.
+  @override
+  String? tipFormatError(TreeTipFormat format) {
+    for (final (bool isRegex, String pattern) in [
+      (format.isRegex && format.find.isNotEmpty, format.find),
+      (format.italic == TreeItalicRule.pattern, format.italicPattern),
+    ]) {
+      if (!isRegex) continue;
+      try {
+        RegExp(pattern);
+      } on FormatException catch (e) {
+        return e.message;
+      }
+    }
+    return null;
+  }
+
   @override
   int rootOn(int node) => throw UnsupportedError('Rooting needs the Rust tree');
 
@@ -504,6 +609,89 @@ class MemoryTreeSource implements TreeSource {
 
   @override
   int restoreRoot() => 0;
+
+  // Children of each node as given, kept once the tree is ladderized.
+  List<List<int>>? _fileOrder;
+
+  @override
+  void ladderize(TreeLadder order) {
+    final List<List<int>> file = _fileOrder ??= [
+      for (final List<int> children in _children) [...children],
+    ];
+    for (int i = 0; i < _children.length; i++) {
+      final List<int> children = [...file[i]];
+      switch (order) {
+        case TreeLadder.fileOrder:
+          break;
+        case TreeLadder.largerFirst:
+          mergeSort(children, compare: (a, b) => _tips(b).compareTo(_tips(a)));
+        case TreeLadder.smallerFirst:
+          mergeSort(children, compare: (a, b) => _tips(a).compareTo(_tips(b)));
+      }
+      _children[i]
+        ..clear()
+        ..addAll(children);
+    }
+    _layout();
+  }
+
+  @override
+  TreeSpan? barExtent(int layer, TreeLayoutScale scale) => null;
+
+  @override
+  Future<TreeOverviewPlot> overviewPlot(
+    TreeOverviewKind kind,
+    int bins,
+    TreeLayoutScale scale,
+  ) async {
+    final List<double> bars = kind == TreeOverviewKind.profile
+        ? await overview(bins, scale: scale)
+        : List<double>.generate(bins, (i) => (i + 1) / bins);
+    return TreeOverviewPlot(
+      bars: Float64List.fromList(bars),
+      second: Float64List(0),
+      lo: 0,
+      hi: summary.lengthMax,
+      note: kind == TreeOverviewKind.profile ? '' : 'test plot',
+    );
+  }
+
+  // Vertical: rows across, depth down. Circular and unrooted: rows around a
+  // circle, with depth as the radius, enough for tests.
+  @override
+  Future<List<TreeShapePoint>> shapeLayout(
+    TreeShapeKind shape,
+    TreeLayoutScale scale,
+    double openAngle,
+  ) async {
+    final List<TreeShapePoint> points = [];
+    final Map<int, int> index = {};
+    final int rows = math.max(1, _rows.length);
+    void place(int node, int? parent) {
+      index[node] = points.length;
+      final double row = (_nodeRows[node] ?? 0).toDouble();
+      final double depth = _x(node, scale);
+      final double angle = row / rows * openAngle * math.pi / 180;
+      final bool isVertical = shape == TreeShapeKind.vertical;
+      final bool isLeaf = _isLeaf(node) || _folded.contains(node);
+      points.add(TreeShapePoint(
+        node: node,
+        parent: parent,
+        x: isVertical ? row : depth * math.cos(angle),
+        y: isVertical ? depth : depth * math.sin(angle),
+        angle: isVertical ? 0 : angle,
+        depth: depth,
+        isLeaf: isLeaf,
+      ));
+      if (isLeaf) return;
+      for (final int child in _children[node]) {
+        place(child, index[node]);
+      }
+    }
+
+    place(0, null);
+    return points;
+  }
 
   @override
   void dispose() {}
@@ -616,6 +804,12 @@ int? defaultBarLayer(TreeSummary summary) {
       named((name) => name.startsWith('height'));
 }
 
+/// Narrowest and widest tree width, as shares of the fitted width, and the
+/// step between them.
+const double treeWidthMin = 0.5;
+const double treeWidthMax = 3;
+const double treeWidthStep = 0.25;
+
 /// Narrowest and widest zoom, as multiples of the width that fits the
 /// tree in view.
 const double treeZoomMin = 1;
@@ -661,6 +855,15 @@ class TreeViewController extends ChangeNotifier {
   int? barLayer;
   double zoom = treeZoomMin;
 
+  /// Tree width as a share of the fitted width, times the zoom.
+  double widthFactor = 1;
+
+  /// Order of sister clades.
+  TreeLadder ladder = TreeLadder.fileOrder;
+
+  // Positions across that node bars reach, which can lie past the tree.
+  TreeSpan? _barExtent;
+
   /// Viewport x to hold in place for the last zoom, or null to hold the
   /// middle of the view.
   double? zoomAnchorX;
@@ -686,20 +889,40 @@ class TreeViewController extends ChangeNotifier {
   TreeNodeInfo? get cursorInfo => source.nodeInfo(cursor);
   int get cursorRow => cursorInfo?.row ?? 0;
 
-  /// Smallest and largest horizontal position.
-  (double, double) get xRange => switch (scale) {
+  // Smallest and largest horizontal position of the tree itself.
+  (double, double) get _treeRange => switch (scale) {
         TreeLayoutScale.cladogram => (0, summary.cladogramMax),
         TreeLayoutScale.heights when summary.hasHeights => (
             0,
-            summary.heightTop
+            summary.heightTop,
           ),
         _ => (summary.lengthMin, summary.lengthMax),
       };
+
+  /// Position of the farthest tip, where aligned names start.
+  double get tipX => _treeRange.$2;
+
+  /// Smallest and largest horizontal position, widened to node bars that
+  /// reach past the tree, such as a root HPD older than the root.
+  (double, double) get xRange {
+    final (double, double) tree = _treeRange;
+    final TreeSpan? bars = _barExtent;
+    if (bars == null || cladogram) return tree;
+    return (math.min(tree.$1, bars.from), math.max(tree.$2, bars.to));
+  }
+
+  // Finds how far node bars reach for the bar layer and scale.
+  void _refreshBarExtent() {
+    final int? layer = barLayer;
+    _barExtent =
+        layer == null || cladogram ? null : source.barExtent(layer, scale);
+  }
 
   /// Age at horizontal position [x] in the Heights scale.
   double ageAt(double x) => summary.heightTop - x;
 
   void _resetRows() {
+    _refreshBarExtent();
     rows.reset(
       scale: scale,
       barLayer: barLayer,
@@ -716,27 +939,49 @@ class TreeViewController extends ChangeNotifier {
     _resetRows();
   }
 
+  /// Whether the cursor node is selected and drawn highlighted. Clearing
+  /// keeps the cursor, so the next move starts from it.
+  bool isSelected = true;
+
+  /// Hides the selection; the cursor stays for the next move.
+  void clearSelection() {
+    if (!isSelected) return;
+    isSelected = false;
+    notifyListeners();
+  }
+
+  // Selects the cursor again after the selection was cleared, without
+  // moving. Returns whether it did.
+  bool _reselect() {
+    if (isSelected) return false;
+    select(cursor);
+    return true;
+  }
+
   /// Moves the cursor to [node], scrolling it into view when [reveal].
   void select(int node, {bool reveal = true}) {
     cursor = node;
+    isSelected = true;
     if (reveal) revealVersion++;
     notifyListeners();
   }
 
   void moveRow(int delta) {
-    if (rowCount == 0) return;
+    if (rowCount == 0 || _reselect()) return;
     final int row = (cursorRow + delta).clamp(0, rowCount - 1);
     final int? node = source.rowNode(row);
     if (node != null) select(node);
   }
 
   void goParent() {
+    if (_reselect()) return;
     final int? parent = cursorInfo?.parent;
     if (parent != null) select(parent);
   }
 
   /// Opens a folded clade, or moves to the first child.
   void goChild() {
+    if (_reselect()) return;
     final TreeNodeInfo? info = cursorInfo;
     if (info == null) return;
     if (info.isFolded) {
@@ -754,6 +999,7 @@ class TreeViewController extends ChangeNotifier {
     final int? target = info.isLeaf ? info.parent : info.node;
     if (target == null || !source.toggleFold(target)) return;
     cursor = target;
+    isSelected = true;
     revealVersion++;
     _relayout();
     notifyListeners();
@@ -797,6 +1043,18 @@ class TreeViewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Shows tip names with [format]. Returns the error of an invalid one,
+  /// keeping the last format.
+  String? setTipFormat(TreeTipFormat format) {
+    try {
+      source.setTipFormat(format);
+    } on AnyhowException catch (e) {
+      return e.message;
+    }
+    notifyListeners();
+    return null;
+  }
+
   /// Draws [layer] as node bars, or none with null.
   void setBarLayer(int? layer) {
     if (layer == barLayer) return;
@@ -820,11 +1078,45 @@ class TreeViewController extends ChangeNotifier {
       setZoom(zoom * math.pow(2, step), anchorX: anchorX);
 
   /// Shows the whole tree width.
-  void fit() => setZoom(treeZoomMin);
+  void fit() {
+    widthFactor = 1;
+    zoomAnchorX = null;
+    setZoom(treeZoomMin);
+    notifyListeners();
+  }
+
+  /// Makes the tree [steps] quarters of the fitted width wider, or narrower
+  /// with a negative number, from half to three times its fitted width.
+  void stepWidth(int steps) {
+    final double next = (widthFactor + steps * treeWidthStep)
+        .clamp(treeWidthMin, treeWidthMax)
+        .toDouble();
+    if (next == widthFactor) return;
+    // The view keeps its middle in place, as for a zoom.
+    widthFactor = next;
+    zoomAnchorX = null;
+    notifyListeners();
+  }
+
+  /// Zoom times tree width: how much wider than fitted the tree is.
+  double get stretch => zoom * widthFactor;
+
+  /// Orders sister clades by size, or back to the file order.
+  void setLadder(TreeLadder order) {
+    if (order == ladder) return;
+    ladder = order;
+    source.ladderize(order);
+    revealVersion++;
+    _relayout();
+    notifyListeners();
+  }
 
   /// Roots the tree by [action] and moves to the rooted node. Returns an
   /// error message, or null when it worked.
   String? root(TreeRootAction action) {
+    if (action == TreeRootAction.branch && !isSelected) {
+      return 'Select a node first';
+    }
     final int node;
     try {
       node = switch (action) {
@@ -838,10 +1130,13 @@ class TreeViewController extends ChangeNotifier {
       return e.message ?? 'Rooting is not available';
     }
     cursor = node;
+    isSelected = true;
     rootVersion++;
     revealVersion++;
     // A rerooted tree has no node heights.
     if (!canUseScale(summary, scale)) scale = defaultTreeScale(summary);
+    // A rerooted tree is in its new file order.
+    ladder = TreeLadder.fileOrder;
     _relayout();
     notifyListeners();
     return null;

@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
+import 'package:segui/screens/viewers/tree/tree_shape.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -126,7 +127,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   int? _matchCount;
   bool _showSidebar = false;
   int _revealed = 0;
-  late double _shownZoom = _controller.zoom;
+  late double _shownZoom = _controller.stretch;
 
   @override
   void initState() {
@@ -134,11 +135,16 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     _controller.addListener(_onChanged);
   }
 
-  // A controller for the open tree, showing values with the chosen decimals.
+  // A controller for the open tree, with the chosen decimals and clade
+  // order.
   TreeViewController _newController() {
-    widget.data.source.labelDecimals =
-        ref.read(treeViewStyleProvider).labelDecimals;
-    return TreeViewController(widget.data.source);
+    final TreeViewStyle style = ref.read(treeViewStyleProvider);
+    widget.data.source.labelDecimals = style.labelDecimals;
+    final TreeViewController controller = TreeViewController(widget.data.source)
+      ..setLadder(style.ladder);
+    // An invalid format keeps names as they are.
+    controller.setTipFormat(style.tipFormat);
+    return controller;
   }
 
   @override
@@ -150,7 +156,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       _controller = _newController()..addListener(_onChanged);
       _matches = const {};
       _matchCount = null;
-      _shownZoom = _controller.zoom;
+      _shownZoom = _controller.stretch;
     }
   }
 
@@ -170,11 +176,16 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   Widget build(BuildContext context) {
     final bool isCompact = isPhoneScreen(context);
     final TreeViewController controller = _controller;
-    final double nameWidth = treeNameWidth(context, controller.summary);
     final TreeViewStyle viewStyle = ref.watch(treeViewStyleProvider);
+    final double nameWidth =
+        treeNameWidth(context, controller.summary, viewStyle);
     ref.listen<TreeViewStyle>(treeViewStyleProvider, (previous, next) {
       if (previous?.labelDecimals != next.labelDecimals) {
         _controller.setLabelDecimals(next.labelDecimals);
+      }
+      if (previous?.ladder != next.ladder) _controller.setLadder(next.ladder);
+      if (previous?.tipFormat != next.tipFormat) {
+        _controller.setTipFormat(next.tipFormat);
       }
     });
     final bool hasRulers = viewStyle.showRulers;
@@ -247,47 +258,63 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                 child: Listener(
                   // Clicks give the canvas the keyboard back from the field.
                   onPointerDown: (_) => _canvasFocus.requestFocus(),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Rulers come and go with the axis style.
-                      if (hasRulers) ...[
-                        TreeRuler(
+                  child: viewStyle.shape.isWhole
+                      ? TreeShapeView(
                           controller: controller,
-                          horizontal: _horizontal,
+                          shape: viewStyle.shape,
                           nameWidth: nameWidth,
-                          decimals: viewStyle.axisDecimals,
-                        ),
-                        const Divider(height: SeguiStroke.thin),
-                      ],
-                      // Keyed, so the canvas and its scroll views stay when
-                      // the rulers around it come and go.
-                      Expanded(
-                        key: const ValueKey('tree-canvas'),
-                        child: TreeCanvas(
-                          controller: controller,
-                          vertical: _vertical,
-                          horizontal: _horizontal,
-                          nameWidth: nameWidth,
-                          matches: _matches,
+                          openAngle: viewStyle.openAngle,
+                          branchWidth: viewStyle.branchWidth,
+                          showSelection: viewStyle.showSelection,
                           viewStyle: viewStyle,
-                          onRowHeight: (height, anchorY) =>
-                              _setRowHeight(height, anchorY: anchorY),
+                          onRectangular: () =>
+                              ref.read(treeViewStyleProvider.notifier).update(
+                                    viewStyle.copyWith(
+                                      shape: TreeViewShape.rectangular,
+                                    ),
+                                  ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Rulers come and go with the axis style.
+                            if (hasRulers) ...[
+                              TreeRuler(
+                                controller: controller,
+                                horizontal: _horizontal,
+                                nameWidth: nameWidth,
+                                decimals: viewStyle.axisDecimals,
+                              ),
+                              const Divider(height: SeguiStroke.thin),
+                            ],
+                            // Keyed, so the canvas and its scroll views stay when
+                            // the rulers around it come and go.
+                            Expanded(
+                              key: const ValueKey('tree-canvas'),
+                              child: TreeCanvas(
+                                controller: controller,
+                                vertical: _vertical,
+                                horizontal: _horizontal,
+                                nameWidth: nameWidth,
+                                matches: _matches,
+                                viewStyle: viewStyle,
+                                onRowHeight: (height, anchorY) =>
+                                    _setRowHeight(height, anchorY: anchorY),
+                              ),
+                            ),
+                            // Cladograms have no lengths to measure.
+                            if (hasRulers && !controller.cladogram) ...[
+                              const Divider(height: SeguiStroke.thin),
+                              TreeRuler(
+                                controller: controller,
+                                horizontal: _horizontal,
+                                nameWidth: nameWidth,
+                                edge: TreeRulerEdge.bottom,
+                                decimals: viewStyle.axisDecimals,
+                              ),
+                            ],
+                          ],
                         ),
-                      ),
-                      // Cladograms have no lengths to measure.
-                      if (hasRulers && !controller.cladogram) ...[
-                        const Divider(height: SeguiStroke.thin),
-                        TreeRuler(
-                          controller: controller,
-                          horizontal: _horizontal,
-                          nameWidth: nameWidth,
-                          edge: TreeRulerEdge.bottom,
-                          decimals: viewStyle.axisDecimals,
-                        ),
-                      ],
-                    ],
-                  ),
                 ),
               ),
             ),
@@ -321,6 +348,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           )
         : 10;
     return {
+      const SingleActivator(LogicalKeyboardKey.escape): c.clearSelection,
       const SingleActivator(LogicalKeyboardKey.arrowUp): () => c.moveRow(-1),
       const SingleActivator(LogicalKeyboardKey.arrowDown): () => c.moveRow(1),
       const SingleActivator(LogicalKeyboardKey.arrowLeft): c.goParent,
@@ -382,12 +410,13 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   void _onChanged() {
     setState(() {});
-    if (_controller.zoom != _shownZoom) {
+    // Zoom and tree width both stretch the tree; hold its anchor in place.
+    if (_controller.stretch != _shownZoom) {
       final double from = _shownZoom;
       final double? anchorX = _controller.zoomAnchorX;
       // Read now: zooming out clamps the offset during the next layout.
       final double pixels = _horizontal.hasClients ? _horizontal.offset : 0;
-      _shownZoom = _controller.zoom;
+      _shownZoom = _controller.stretch;
       SchedulerBinding.instance.addPostFrameCallback(
         (_) => _holdZoomAnchor(from, pixels, anchorX),
       );
@@ -429,7 +458,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     final double x = anchorX ?? position.viewportDimension / 2;
     const double inset = SeguiTreeLayout.inset;
     final double content = pixels + x;
-    final double moved = inset + (content - inset) * _controller.zoom / from;
+    final double moved = inset + (content - inset) * _controller.stretch / from;
     _horizontal.jumpTo((moved - x).clamp(0, position.maxScrollExtent));
   }
 
@@ -500,6 +529,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   }
 
   Future<void> _copySubtree() async {
+    if (!_controller.isSelected) return;
     final ScaffoldMessengerState? messenger =
         ScaffoldMessenger.maybeOf(context);
     final TreeNodeInfo? info = _controller.cursorInfo;
