@@ -106,7 +106,7 @@ class TreeViewStyle {
     this.branchWidth = SeguiTreeLayout.branch,
     this.barColor = TreeBarColor.primary,
     this.barOpacity = 0.28,
-    this.barThickness = 0.6,
+    this.barThickness = 0.2,
     this.showTopRuler = true,
     this.showBottomRuler = false,
     this.showGrid = false,
