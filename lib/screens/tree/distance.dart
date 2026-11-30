@@ -23,6 +23,7 @@ import 'package:segui/src/rust/api/progress.dart';
 const SupportedTask task = SupportedTask.treeDistance;
 
 const String _defaultBurnin = '0';
+const String _defaultSubsampleCount = '1000';
 
 class TreeDistanceView extends StatelessWidget {
   const TreeDistanceView({super.key});
@@ -45,6 +46,7 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
   final IOController _ctr = IOController.empty();
   String _inputFormat = treeInputFormat.keys.first;
   String _rootedMode = treeRootedModes.keys.first;
+  String _subsampleMode = treeSubsampleModes.keys.first;
   String _mode = treeDistanceModes.keys.first;
   String _triangle = distanceMatrixTriangles.keys.first;
   String _diagonal = distanceMatrixDiagonals.keys.first;
@@ -55,6 +57,8 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
   bool _isLongFormat = false;
   final TextEditingController _burnin =
       TextEditingController(text: _defaultBurnin);
+  final TextEditingController _subsampleCount =
+      TextEditingController(text: _defaultSubsampleCount);
 
   @override
   bool get wantKeepAlive => true;
@@ -73,6 +77,7 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
   void dispose() {
     _ctr.dispose();
     _burnin.dispose();
+    _subsampleCount.dispose();
     super.dispose();
   }
 
@@ -115,6 +120,29 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
                 'like 10%.',
             onChanged: (_) => setState(() {}),
           ),
+          SharedMapDropdownField(
+            key: ValueKey('tree-distance-subsample-$_subsampleMode'),
+            value: _subsampleMode,
+            label: 'Keep',
+            items: treeSubsampleModes,
+            helper: 'Trees to keep from each file after burn-in.',
+            onChanged: (String? value) {
+              if (value != null) {
+                setState(() => _subsampleMode = value);
+              }
+            },
+          ),
+          if (_subsampleMode != 'none')
+            SharedTextField(
+              controller: _subsampleCount,
+              label: _subsampleMode == 'thin' ? 'Interval' : 'Trees to keep',
+              hint: _defaultSubsampleCount,
+              helper: _subsampleMode == 'thin'
+                  ? 'Keep every N-th tree.'
+                  : 'Trees per file, spread evenly.',
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+            ),
           SharedMapDropdownField(
             key: ValueKey('tree-distance-rooted-$_rootedMode'),
             value: _rootedMode,
@@ -281,6 +309,8 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
     return _ctr.isValid &&
         value.any((e) => e.type == SegulType.phylogeneticTree) &&
         isValidBurnin(_burnin.text) &&
+        (_subsampleMode == 'none' ||
+            isValidSubsampleCount(_subsampleCount.text)) &&
         _metrics.isNotEmpty &&
         (_mode != 'target' || _targetTree != null) &&
         (_mode != 'against' || _againstFiles.isNotEmpty);
@@ -290,6 +320,12 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
   List<RunParameter> get _parameters => [
         RunParameter('Input format', treeInputFormat[_inputFormat] ?? ''),
         RunParameter('Burn-in', _burnin.text),
+        RunParameter('Keep', treeSubsampleModes[_subsampleMode] ?? ''),
+        if (_subsampleMode != 'none')
+          RunParameter(
+            _subsampleMode == 'thin' ? 'Interval' : 'Trees to keep',
+            _subsampleCount.text,
+          ),
         RunParameter('Read trees as', treeRootedModes[_rootedMode] ?? ''),
         RunParameter('Compare trees with', treeDistanceModes[_mode] ?? ''),
         if (_mode == 'target' && _targetTree != null)
@@ -332,6 +368,13 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
       final String? burnin = replay.stringParam('burnin');
       if (burnin != null) {
         _burnin.text = burnin;
+      }
+      final (String, String)? subsample =
+          parseTreeSubsample(replay.stringParam('subsample') ?? '');
+      if (subsample != null) {
+        _subsampleMode = subsample.$1;
+        _subsampleCount.text =
+            subsample.$1 == 'none' ? _defaultSubsampleCount : subsample.$2;
       }
       final Object? metrics = replay.parameters['metrics'];
       if (metrics is List) {
@@ -411,6 +454,8 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
         targetTree: _mode == 'target' ? _targetTree : null,
         againstFiles: _mode == 'against' ? _againstFiles : const [],
         burnin: _burnin.text,
+        subsampleMode: _subsampleMode,
+        subsampleCount: _subsampleCount.text,
         rootedMode: _rootedMode,
         isPartialTaxaAllowed: _isPartialTaxaAllowed,
         triangle: _triangle,
@@ -440,6 +485,8 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
       _isPartialTaxaAllowed = false;
       _isLongFormat = false;
       _burnin.text = _defaultBurnin;
+      _subsampleMode = treeSubsampleModes.keys.first;
+      _subsampleCount.text = _defaultSubsampleCount;
       _ctr.isSuccess = false;
       ref.invalidate(fileInputProvider);
       ref.invalidate(fileOutputProvider);

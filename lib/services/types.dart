@@ -148,6 +148,13 @@ bool isConsensusSummary(String method) =>
 bool isSelectedTreeSummary(String method) => method == 'mcc' || method == 'map';
 
 /// Whether input trees are read as rooted, keyed by the SEGUL name.
+/// Which trees to keep from each file after burn-in, keyed by the SEGUL name.
+const Map<String, String> treeSubsampleModes = {
+  'none': 'All trees',
+  'sample': 'Evenly spaced',
+  'thin': 'Every N-th tree',
+};
+
 const Map<String, String> treeRootedModes = {
   'auto': 'Detect from trees',
   'rooted': 'Rooted',

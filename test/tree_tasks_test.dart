@@ -243,6 +243,23 @@ void main() {
     }
   });
 
+  test('Tree subsample uses SEGUL names', () {
+    expect(treeSubsampleModes.keys, ['none', 'sample', 'thin']);
+    expect(treeSubsampleSpec('none', '50'), 'none');
+    expect(treeSubsampleSpec('thin', ' 100 '), 'thin:100');
+    expect(treeSubsampleSpec('sample', '2000'), 'sample:2000');
+    expect(parseTreeSubsample('thin:100'), ('thin', '100'));
+    expect(parseTreeSubsample('sample:2000'), ('sample', '2000'));
+    expect(parseTreeSubsample('none'), ('none', ''));
+    expect(parseTreeSubsample(''), ('none', ''));
+    for (final String invalid in ['thin:0', 'sample:x', 'none:3', 'keep:5']) {
+      expect(parseTreeSubsample(invalid), isNull, reason: invalid);
+    }
+    expect(isValidSubsampleCount('1'), isTrue);
+    expect(isValidSubsampleCount('0'), isFalse);
+    expect(isValidSubsampleCount('2.5'), isFalse);
+  });
+
   test('Tree summary rejects empty input', () {
     expect(
       () => TreeSummaryRunner(

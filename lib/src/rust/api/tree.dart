@@ -74,6 +74,7 @@ class TreeDistanceServices {
   final String? targetTree;
   final List<String> againstFiles;
   final String burnin;
+  final String subsample;
   final String rootedMode;
   final bool allowPartialTaxa;
   final String triangle;
@@ -89,6 +90,7 @@ class TreeDistanceServices {
     this.targetTree,
     required this.againstFiles,
     required this.burnin,
+    required this.subsample,
     required this.rootedMode,
     required this.allowPartialTaxa,
     required this.triangle,
@@ -118,6 +120,7 @@ class TreeDistanceServices {
       targetTree.hashCode ^
       againstFiles.hashCode ^
       burnin.hashCode ^
+      subsample.hashCode ^
       rootedMode.hashCode ^
       allowPartialTaxa.hashCode ^
       triangle.hashCode ^
@@ -137,6 +140,7 @@ class TreeDistanceServices {
           targetTree == other.targetTree &&
           againstFiles == other.againstFiles &&
           burnin == other.burnin &&
+          subsample == other.subsample &&
           rootedMode == other.rootedMode &&
           allowPartialTaxa == other.allowPartialTaxa &&
           triangle == other.triangle &&

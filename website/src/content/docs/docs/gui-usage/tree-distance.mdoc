@@ -14,7 +14,7 @@ Compare phylogenetic trees, such as gene trees, bootstrap replicates, or trees f
 1. Select `Trees` in the navigation rail. On phones, open `More`, then select `Trees`.
 2. Open `Compare trees` from the tool picker: the tool list on wide windows, or the tool name at the top of the page on phones.
 3. Add the tree files with `Browse files`, `Browse folder`, or `Open archive`. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select the input format, and set the burn-in for posterior samples.
+4. Select the input format, and set the burn-in for posterior samples. For large posterior samples, choose which trees to keep under `Keep`.
 5. Choose what to compare the trees with. See [Comparison options](#comparison-options).
 6. Turn on the metrics to compute. See [Metrics](#metrics).
 7. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
@@ -25,6 +25,7 @@ Compare phylogenetic trees, such as gene trees, bootstrap replicates, or trees f
 | Option               | Description                                                                  |
 | -------------------- | ---------------------------------------------------------------------------- |
 | Burn-in              | Trees to drop from the start of each file: a count, or a share such as `10%` |
+| Keep                 | All trees, a number of evenly spaced trees, or every N-th tree, per file     |
 | Read trees as        | Detect from the trees, or read them as rooted clades or unrooted splits      |
 | Compare trees with   | Each other, a target tree you choose, or another set of tree files           |
 | Allow different taxa | Compare each pair of trees on the taxa they share                            |

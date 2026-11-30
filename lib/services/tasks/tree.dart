@@ -360,6 +360,8 @@ class TreeDistanceRunner {
     this.targetTree,
     this.againstFiles = const [],
     this.burnin = '0',
+    this.subsampleMode = 'none',
+    this.subsampleCount = '',
     this.rootedMode = 'auto',
     this.isPartialTaxaAllowed = false,
     this.triangle = 'full',
@@ -389,6 +391,13 @@ class TreeDistanceRunner {
   /// as `10%`, or a fraction.
   final String burnin;
 
+  /// A key of [treeSubsampleModes].
+  final String subsampleMode;
+
+  /// Trees to keep, or the interval between kept trees, unless
+  /// [subsampleMode] is `none`.
+  final String subsampleCount;
+
   /// A key of [treeRootedModes].
   final String rootedMode;
   final bool isPartialTaxaAllowed;
@@ -416,6 +425,7 @@ class TreeDistanceRunner {
       targetTree: targetTree,
       againstFiles: againstFiles,
       burnin: burnin.trim().isEmpty ? '0' : burnin.trim(),
+      subsample: treeSubsampleSpec(subsampleMode, subsampleCount),
       rootedMode: rootedMode,
       allowPartialTaxa: isPartialTaxaAllowed,
       triangle: triangle,
@@ -423,6 +433,33 @@ class TreeDistanceRunner {
       longFormat: isLongFormat,
     ).compute(monitor: monitor ?? RunMonitor());
   }
+}
+
+/// The subsample SEGUL reads: `none`, `thin:<n>`, or `sample:<n>`.
+String treeSubsampleSpec(String mode, String count) {
+  return mode == 'none' ? 'none' : '$mode:${count.trim()}';
+}
+
+/// The mode and count in a SEGUL subsample such as `thin:100`, or null when
+/// [spec] is not one.
+(String, String)? parseTreeSubsample(String spec) {
+  final String value = spec.trim();
+  if (value.isEmpty || value == 'none') {
+    return ('none', '');
+  }
+  final List<String> parts = value.split(':');
+  if (parts.length != 2 ||
+      !['sample', 'thin'].contains(parts.first) ||
+      !isValidSubsampleCount(parts.last)) {
+    return null;
+  }
+  return (parts.first, parts.last.trim());
+}
+
+/// Whether [text] is a whole number of at least 1.
+bool isValidSubsampleCount(String text) {
+  final int? count = int.tryParse(text.trim());
+  return count != null && count >= 1;
 }
 
 /// Whether [text] is a burn-in SEGUL reads: a whole count, a percentage

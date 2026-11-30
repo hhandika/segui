@@ -12,7 +12,7 @@ use segul_core::core::tree::estimate::{
 use segul_core::core::tree::rename::{TipRename, TreeRenameParameters, TreeRenaming};
 use segul_core::core::tree::summary::{
     BranchLengthStrategy, BurninSpec, MccScoring, RootedMode, SummaryMethod, SupportFormat,
-    SupportPlacement, TreeSummarization, TreeSummaryOptions,
+    SupportPlacement, TreeSubsample, TreeSummarization, TreeSummaryOptions,
 };
 use segul_core::helper::logger::AlignSeqLogger;
 use segul_core::helper::types::{DataType, InputFmt};
@@ -490,6 +490,9 @@ pub struct TreeDistanceServices {
     pub against_files: Vec<String>,
     // Trees to discard per file: a count, a percentage like 10%, or a fraction.
     pub burnin: String,
+    // Trees to keep per file after burn-in: none, thin:<n> (every n-th tree),
+    // or sample:<n> (n evenly spaced trees).
+    pub subsample: String,
     // auto, rooted, or unrooted
     pub rooted_mode: String,
     // Prune each pair of trees to their shared taxa.
@@ -519,6 +522,7 @@ impl TreeDistanceServices {
             target_tree: None,
             against_files: Vec::new(),
             burnin: String::from("0"),
+            subsample: String::from("none"),
             rooted_mode: String::from("auto"),
             allow_partial_taxa: false,
             triangle: String::from("full"),
@@ -572,6 +576,7 @@ impl TreeDistanceServices {
             target_tree,
             against_paths,
             burnin: parse::<BurninSpec>(&self.burnin)?,
+            subsample: parse::<TreeSubsample>(&self.subsample)?,
             rooted_mode: parse::<RootedMode>(&self.rooted_mode)?,
             allow_partial_taxa: self.allow_partial_taxa,
             triangle: parse::<MatrixTriangle>(&self.triangle)?,

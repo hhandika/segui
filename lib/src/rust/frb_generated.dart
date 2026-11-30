@@ -8842,8 +8842,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeDistanceServices dco_decode_tree_distance_services(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return TreeDistanceServices(
       inputFiles: dco_decode_list_String(arr[0]),
       inputFmt: dco_decode_String(arr[1]),
@@ -8853,11 +8853,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       targetTree: dco_decode_opt_String(arr[5]),
       againstFiles: dco_decode_list_String(arr[6]),
       burnin: dco_decode_String(arr[7]),
-      rootedMode: dco_decode_String(arr[8]),
-      allowPartialTaxa: dco_decode_bool(arr[9]),
-      triangle: dco_decode_String(arr[10]),
-      diagonal: dco_decode_String(arr[11]),
-      longFormat: dco_decode_bool(arr[12]),
+      subsample: dco_decode_String(arr[8]),
+      rootedMode: dco_decode_String(arr[9]),
+      allowPartialTaxa: dco_decode_bool(arr[10]),
+      triangle: dco_decode_String(arr[11]),
+      diagonal: dco_decode_String(arr[12]),
+      longFormat: dco_decode_bool(arr[13]),
     );
   }
 
@@ -12857,6 +12858,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_targetTree = sse_decode_opt_String(deserializer);
     var var_againstFiles = sse_decode_list_String(deserializer);
     var var_burnin = sse_decode_String(deserializer);
+    var var_subsample = sse_decode_String(deserializer);
     var var_rootedMode = sse_decode_String(deserializer);
     var var_allowPartialTaxa = sse_decode_bool(deserializer);
     var var_triangle = sse_decode_String(deserializer);
@@ -12871,6 +12873,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         targetTree: var_targetTree,
         againstFiles: var_againstFiles,
         burnin: var_burnin,
+        subsample: var_subsample,
         rootedMode: var_rootedMode,
         allowPartialTaxa: var_allowPartialTaxa,
         triangle: var_triangle,
@@ -16166,6 +16169,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.targetTree, serializer);
     sse_encode_list_String(self.againstFiles, serializer);
     sse_encode_String(self.burnin, serializer);
+    sse_encode_String(self.subsample, serializer);
     sse_encode_String(self.rootedMode, serializer);
     sse_encode_bool(self.allowPartialTaxa, serializer);
     sse_encode_String(self.triangle, serializer);

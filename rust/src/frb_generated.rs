@@ -11438,6 +11438,7 @@ impl SseDecode for crate::api::tree::TreeDistanceServices {
         let mut var_targetTree = <Option<String>>::sse_decode(deserializer);
         let mut var_againstFiles = <Vec<String>>::sse_decode(deserializer);
         let mut var_burnin = <String>::sse_decode(deserializer);
+        let mut var_subsample = <String>::sse_decode(deserializer);
         let mut var_rootedMode = <String>::sse_decode(deserializer);
         let mut var_allowPartialTaxa = <bool>::sse_decode(deserializer);
         let mut var_triangle = <String>::sse_decode(deserializer);
@@ -11452,6 +11453,7 @@ impl SseDecode for crate::api::tree::TreeDistanceServices {
             target_tree: var_targetTree,
             against_files: var_againstFiles,
             burnin: var_burnin,
+            subsample: var_subsample,
             rooted_mode: var_rootedMode,
             allow_partial_taxa: var_allowPartialTaxa,
             triangle: var_triangle,
@@ -16134,6 +16136,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree::TreeDistanceServices {
             self.target_tree.into_into_dart().into_dart(),
             self.against_files.into_into_dart().into_dart(),
             self.burnin.into_into_dart().into_dart(),
+            self.subsample.into_into_dart().into_dart(),
             self.rooted_mode.into_into_dart().into_dart(),
             self.allow_partial_taxa.into_into_dart().into_dart(),
             self.triangle.into_into_dart().into_dart(),
@@ -19378,6 +19381,7 @@ impl SseEncode for crate::api::tree::TreeDistanceServices {
         <Option<String>>::sse_encode(self.target_tree, serializer);
         <Vec<String>>::sse_encode(self.against_files, serializer);
         <String>::sse_encode(self.burnin, serializer);
+        <String>::sse_encode(self.subsample, serializer);
         <String>::sse_encode(self.rooted_mode, serializer);
         <bool>::sse_encode(self.allow_partial_taxa, serializer);
         <String>::sse_encode(self.triangle, serializer);

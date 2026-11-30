@@ -536,6 +536,7 @@ mod test {
             mode: String::from("all-vs-all"),
             metrics: vec![String::from("rf")],
             burnin: String::from("0"),
+            subsample: String::from("none"),
             rooted_mode: String::from("auto"),
             allow_partial_taxa: false,
             triangle: String::from("full"),
