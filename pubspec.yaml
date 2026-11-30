@@ -112,6 +112,7 @@ flutter:
     - assets/images/
     - assets/images/files/
     - assets/images/greeting/
+    - assets/images/report/
     - assets/images/features/
     - assets/images/tools/
     - assets/launcher/icon.png

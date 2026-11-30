@@ -21,6 +21,7 @@ import 'api/report.dart';
 import 'api/sequence.dart';
 import 'api/timescale.dart';
 import 'api/tree.dart';
+import 'api/tree_report.dart';
 import 'api/tree_view.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -86,7 +87,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1191569042;
+  int get rustContentHash => -866481954;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -664,6 +665,13 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiTreeTreeRenamingServicesRename(
       {required TreeRenamingServices that, required RunMonitor monitor});
+
+  Future<TreeReportServices> crateApiTreeReportTreeReportServicesDefault();
+
+  Future<TreeReportData> crateApiTreeReportTreeReportServicesLoad(
+      {required TreeReportServices that});
+
+  Future<TreeReportServices> crateApiTreeReportTreeReportServicesNew();
 
   Future<TreeSummaryServices> crateApiTreeTreeSummaryServicesDefault();
 
@@ -5768,12 +5776,86 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<TreeSummaryServices> crateApiTreeTreeSummaryServicesDefault() {
+  Future<TreeReportServices> crateApiTreeReportTreeReportServicesDefault() {
     return handler.executeNormal(NormalTask(
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
             funcId: 189, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_tree_report_services,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiTreeReportTreeReportServicesDefaultConstMeta,
+      argValues: [],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiTreeReportTreeReportServicesDefaultConstMeta =>
+      const TaskConstMeta(
+        debugName: "tree_report_services_default",
+        argNames: [],
+      );
+
+  @override
+  Future<TreeReportData> crateApiTreeReportTreeReportServicesLoad(
+      {required TreeReportServices that}) {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        sse_encode_box_autoadd_tree_report_services(that, serializer);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 190, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_tree_report_data,
+        decodeErrorData: sse_decode_AnyhowException,
+      ),
+      constMeta: kCrateApiTreeReportTreeReportServicesLoadConstMeta,
+      argValues: [that],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiTreeReportTreeReportServicesLoadConstMeta =>
+      const TaskConstMeta(
+        debugName: "tree_report_services_load",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<TreeReportServices> crateApiTreeReportTreeReportServicesNew() {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 191, port: port_);
+      },
+      codec: SseCodec(
+        decodeSuccessData: sse_decode_tree_report_services,
+        decodeErrorData: null,
+      ),
+      constMeta: kCrateApiTreeReportTreeReportServicesNewConstMeta,
+      argValues: [],
+      apiImpl: this,
+    ));
+  }
+
+  TaskConstMeta get kCrateApiTreeReportTreeReportServicesNewConstMeta =>
+      const TaskConstMeta(
+        debugName: "tree_report_services_new",
+        argNames: [],
+      );
+
+  @override
+  Future<TreeSummaryServices> crateApiTreeTreeSummaryServicesDefault() {
+    return handler.executeNormal(NormalTask(
+      callFfi: (port_) {
+        final serializer = SseSerializer(generalizedFrbRustBinding);
+        pdeCallFfi(generalizedFrbRustBinding, serializer,
+            funcId: 192, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_tree_summary_services,
@@ -5797,7 +5879,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 190, port: port_);
+            funcId: 193, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_tree_summary_services,
@@ -5825,7 +5907,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
             monitor, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 191, port: port_);
+            funcId: 194, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -5849,7 +5931,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 192, port: port_);
+            funcId: 195, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unalignment_services,
@@ -5873,7 +5955,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: (port_) {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 193, port: port_);
+            funcId: 196, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unalignment_services,
@@ -5899,7 +5981,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_box_autoadd_unalignment_services(that, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 194, port: port_);
+            funcId: 197, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_unit,
@@ -5926,7 +6008,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(cacheDir, serializer);
         sse_encode_bool(force, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
-            funcId: 195, port: port_);
+            funcId: 198, port: port_);
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_timescale_update,
@@ -5950,7 +6032,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       callFfi: () {
         final serializer = SseSerializer(generalizedFrbRustBinding);
         sse_encode_String(path, serializer);
-        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 196)!;
+        return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 199)!;
       },
       codec: SseCodec(
         decodeSuccessData: sse_decode_opt_String,
@@ -6548,6 +6630,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  HistogramData dco_decode_box_autoadd_histogram_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_histogram_data(raw);
+  }
+
+  @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_i_64(raw);
@@ -6658,6 +6746,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TaskCountsDto dco_decode_box_autoadd_task_counts_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_task_counts_dto(raw);
+  }
+
+  @protected
   TimescaleAges dco_decode_box_autoadd_timescale_ages(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_timescale_ages(raw);
@@ -6683,10 +6777,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeDistanceReportData dco_decode_box_autoadd_tree_distance_report_data(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_tree_distance_report_data(raw);
+  }
+
+  @protected
   TreeDistanceServices dco_decode_box_autoadd_tree_distance_services(
       dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_tree_distance_services(raw);
+  }
+
+  @protected
+  TreeInferReportData dco_decode_box_autoadd_tree_infer_report_data(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_tree_infer_report_data(raw);
   }
 
   @protected
@@ -6716,9 +6824,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeReportServices dco_decode_box_autoadd_tree_report_services(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_tree_report_services(raw);
+  }
+
+  @protected
   TreeSpan dco_decode_box_autoadd_tree_span(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_tree_span(raw);
+  }
+
+  @protected
+  TreeSummaryReportData dco_decode_box_autoadd_tree_summary_report_data(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_tree_summary_report_data(raw);
   }
 
   @protected
@@ -7370,6 +7491,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  HistogramData dco_decode_histogram_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return HistogramData(
+      start: dco_decode_f_64(arr[0]),
+      binWidth: dco_decode_f_64(arr[1]),
+      counts: dco_decode_list_prim_f_64_strict(arr[2]),
+    );
+  }
+
+  @protected
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -7421,6 +7555,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return (raw as List<dynamic>)
         .map(dco_decode_alignment_window_stat)
         .toList();
+  }
+
+  @protected
+  List<bool> dco_decode_list_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_bool).toList();
   }
 
   @protected
@@ -7633,6 +7773,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TreeDistanceMetricData> dco_decode_list_tree_distance_metric_data(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_tree_distance_metric_data)
+        .toList();
+  }
+
+  @protected
   List<TreeLayerValue> dco_decode_list_tree_layer_value(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_tree_layer_value).toList();
@@ -7751,6 +7900,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  HistogramData? dco_decode_opt_box_autoadd_histogram_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_histogram_data(raw);
+  }
+
+  @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
@@ -7772,9 +7927,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TaskCountsDto? dco_decode_opt_box_autoadd_task_counts_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_task_counts_dto(raw);
+  }
+
+  @protected
   TreeColorBy? dco_decode_opt_box_autoadd_tree_color_by(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_tree_color_by(raw);
+  }
+
+  @protected
+  TreeDistanceReportData? dco_decode_opt_box_autoadd_tree_distance_report_data(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_tree_distance_report_data(raw);
+  }
+
+  @protected
+  TreeInferReportData? dco_decode_opt_box_autoadd_tree_infer_report_data(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_tree_infer_report_data(raw);
   }
 
   @protected
@@ -7787,6 +7966,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeSpan? dco_decode_opt_box_autoadd_tree_span(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_tree_span(raw);
+  }
+
+  @protected
+  TreeSummaryReportData? dco_decode_opt_box_autoadd_tree_summary_report_data(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_tree_summary_report_data(raw);
   }
 
   @protected
@@ -8346,7 +8534,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RunReportServices dco_decode_run_report_services(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.isNotEmpty)
+    if (arr.length != 0)
       throw Exception('unexpected arr length: expect 0 but see ${arr.length}');
     return const RunReportServices();
   }
@@ -8355,8 +8543,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RunReportSummary dco_decode_run_report_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 21)
-      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
+    if (arr.length != 22)
+      throw Exception('unexpected arr length: expect 22 but see ${arr.length}');
     return RunReportSummary(
       schemaVersion: dco_decode_u_32(arr[0]),
       kind: dco_decode_String(arr[1]),
@@ -8379,6 +8567,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       parentReports: dco_decode_list_parent_report_dto(arr[18]),
       parametersJson: dco_decode_String(arr[19]),
       hasStatistics: dco_decode_bool(arr[20]),
+      counts: dco_decode_opt_box_autoadd_task_counts_dto(arr[21]),
     );
   }
 
@@ -8637,6 +8826,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TaskCountsDto dco_decode_task_counts_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return TaskCountsDto(
+      filesRead: dco_decode_usize(arr[0]),
+      filesWritten: dco_decode_usize(arr[1]),
+      itemsProcessed: dco_decode_opt_box_autoadd_usize(arr[2]),
+      itemsSkipped: dco_decode_opt_box_autoadd_usize(arr[3]),
+    );
+  }
+
+  @protected
   TaskProgress dco_decode_task_progress(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -8839,6 +9042,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeDistanceMetricData dco_decode_tree_distance_metric_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return TreeDistanceMetricData(
+      metric: dco_decode_String(arr[0]),
+      pairs: dco_decode_f_64(arr[1]),
+      undefinedPairs: dco_decode_f_64(arr[2]),
+      min: dco_decode_f_64(arr[3]),
+      max: dco_decode_f_64(arr[4]),
+      mean: dco_decode_f_64(arr[5]),
+      median: dco_decode_f_64(arr[6]),
+      sd: dco_decode_f_64(arr[7]),
+      histogram: dco_decode_opt_box_autoadd_histogram_data(arr[8]),
+    );
+  }
+
+  @protected
+  TreeDistanceReportData dco_decode_tree_distance_report_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    return TreeDistanceReportData(
+      mode: dco_decode_String(arr[0]),
+      filesA: dco_decode_f_64(arr[1]),
+      filesB: dco_decode_f_64(arr[2]),
+      treesA: dco_decode_f_64(arr[3]),
+      treesB: dco_decode_f_64(arr[4]),
+      treesBurnedIn: dco_decode_f_64(arr[5]),
+      treesThinned: dco_decode_f_64(arr[6]),
+      ntax: dco_decode_f_64(arr[7]),
+      unionNtax: dco_decode_f_64(arr[8]),
+      rooted: dco_decode_bool(arr[9]),
+      allowPartialTaxa: dco_decode_bool(arr[10]),
+      meanSharedTaxa: dco_decode_opt_box_autoadd_f_64(arr[11]),
+      metrics: dco_decode_list_tree_distance_metric_data(arr[12]),
+    );
+  }
+
+  @protected
   TreeDistanceServices dco_decode_tree_distance_services(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -8859,6 +9104,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       triangle: dco_decode_String(arr[11]),
       diagonal: dco_decode_String(arr[12]),
       longFormat: dco_decode_bool(arr[13]),
+    );
+  }
+
+  @protected
+  TreeInferReportData dco_decode_tree_infer_report_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    return TreeInferReportData(
+      method: dco_decode_String(arr[0]),
+      files: dco_decode_f_64(arr[1]),
+      treesWritten: dco_decode_f_64(arr[2]),
+      loci: dco_decode_list_String(arr[3]),
+      ntax: dco_decode_list_prim_f_64_strict(arr[4]),
+      nchar: dco_decode_list_prim_f_64_strict(arr[5]),
+      parsimonyScore: dco_decode_list_prim_f_64_strict(arr[6]),
+      ci: dco_decode_list_prim_f_64_strict(arr[7]),
+      ri: dco_decode_list_prim_f_64_strict(arr[8]),
+      treeLength: dco_decode_list_prim_f_64_strict(arr[9]),
+      bootstrap: dco_decode_list_prim_f_64_strict(arr[10]),
+      undefinedPairs: dco_decode_list_prim_f_64_strict(arr[11]),
+      rooted: dco_decode_list_bool(arr[12]),
     );
   }
 
@@ -9037,6 +9305,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeReportData dco_decode_tree_report_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return TreeReportData(
+      kind: dco_decode_String(arr[0]),
+      kindLabel: dco_decode_String(arr[1]),
+      treePaths: dco_decode_list_String(arr[2]),
+      summary: dco_decode_opt_box_autoadd_tree_summary_report_data(arr[3]),
+      infer: dco_decode_opt_box_autoadd_tree_infer_report_data(arr[4]),
+      distance: dco_decode_opt_box_autoadd_tree_distance_report_data(arr[5]),
+    );
+  }
+
+  @protected
+  TreeReportServices dco_decode_tree_report_services(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return TreeReportServices(
+      path: dco_decode_String(arr[0]),
+    );
+  }
+
+  @protected
   TreeRowItem dco_decode_tree_row_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -9132,6 +9427,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       overviews: dco_decode_list_tree_overview_kind(arr[16]),
       collapsed: dco_decode_u_32(arr[17]),
       collapseCutoff: dco_decode_opt_box_autoadd_f_64(arr[18]),
+    );
+  }
+
+  @protected
+  TreeSummaryReportData dco_decode_tree_summary_report_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 24)
+      throw Exception('unexpected arr length: expect 24 but see ${arr.length}');
+    return TreeSummaryReportData(
+      method: dco_decode_String(arr[0]),
+      files: dco_decode_f_64(arr[1]),
+      treesRead: dco_decode_f_64(arr[2]),
+      treesBurnedIn: dco_decode_f_64(arr[3]),
+      treesSummarized: dco_decode_f_64(arr[4]),
+      uniqueTopologies: dco_decode_f_64(arr[5]),
+      credibleSet95: dco_decode_opt_box_autoadd_f_64(arr[6]),
+      mapFrequency: dco_decode_opt_box_autoadd_f_64(arr[7]),
+      ntax: dco_decode_f_64(arr[8]),
+      unionNtax: dco_decode_f_64(arr[9]),
+      rooted: dco_decode_bool(arr[10]),
+      internalNodes: dco_decode_f_64(arr[11]),
+      meanSupport: dco_decode_opt_box_autoadd_f_64(arr[12]),
+      medianSupport: dco_decode_opt_box_autoadd_f_64(arr[13]),
+      treeLength: dco_decode_opt_box_autoadd_f_64(arr[14]),
+      treeHeight: dco_decode_opt_box_autoadd_f_64(arr[15]),
+      mccLogScore: dco_decode_opt_box_autoadd_f_64(arr[16]),
+      fileNames: dco_decode_list_String(arr[17]),
+      fileRead: dco_decode_list_prim_f_64_strict(arr[18]),
+      fileBurnedIn: dco_decode_list_prim_f_64_strict(arr[19]),
+      fileRetained: dco_decode_list_prim_f_64_strict(arr[20]),
+      support: dco_decode_opt_box_autoadd_histogram_data(arr[21]),
+      topologyFrequency: dco_decode_list_prim_f_64_strict(arr[22]),
+      topologyCumulative: dco_decode_list_prim_f_64_strict(arr[23]),
     );
   }
 
@@ -9934,6 +10263,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  HistogramData sse_decode_box_autoadd_histogram_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_histogram_data(deserializer));
+  }
+
+  @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_i_64(deserializer));
@@ -10053,6 +10389,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TaskCountsDto sse_decode_box_autoadd_task_counts_dto(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_task_counts_dto(deserializer));
+  }
+
+  @protected
   TimescaleAges sse_decode_box_autoadd_timescale_ages(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -10081,10 +10424,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeDistanceReportData sse_decode_box_autoadd_tree_distance_report_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_tree_distance_report_data(deserializer));
+  }
+
+  @protected
   TreeDistanceServices sse_decode_box_autoadd_tree_distance_services(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_tree_distance_services(deserializer));
+  }
+
+  @protected
+  TreeInferReportData sse_decode_box_autoadd_tree_infer_report_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_tree_infer_report_data(deserializer));
   }
 
   @protected
@@ -10116,9 +10473,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeReportServices sse_decode_box_autoadd_tree_report_services(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_tree_report_services(deserializer));
+  }
+
+  @protected
   TreeSpan sse_decode_box_autoadd_tree_span(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_tree_span(deserializer));
+  }
+
+  @protected
+  TreeSummaryReportData sse_decode_box_autoadd_tree_summary_report_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_tree_summary_report_data(deserializer));
   }
 
   @protected
@@ -10823,6 +11194,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  HistogramData sse_decode_histogram_data(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_start = sse_decode_f_64(deserializer);
+    var var_binWidth = sse_decode_f_64(deserializer);
+    var var_counts = sse_decode_list_prim_f_64_strict(deserializer);
+    return HistogramData(
+        start: var_start, binWidth: var_binWidth, counts: var_counts);
+  }
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
@@ -10900,6 +11281,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <AlignmentWindowStat>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_alignment_window_stat(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<bool> sse_decode_list_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <bool>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_bool(deserializer));
     }
     return ans_;
   }
@@ -11294,6 +11687,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TreeDistanceMetricData> sse_decode_list_tree_distance_metric_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TreeDistanceMetricData>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_tree_distance_metric_data(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<TreeLayerValue> sse_decode_list_tree_layer_value(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -11491,6 +11897,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  HistogramData? sse_decode_opt_box_autoadd_histogram_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_histogram_data(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -11526,12 +11944,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TaskCountsDto? sse_decode_opt_box_autoadd_task_counts_dto(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_task_counts_dto(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   TreeColorBy? sse_decode_opt_box_autoadd_tree_color_by(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_tree_color_by(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  TreeDistanceReportData? sse_decode_opt_box_autoadd_tree_distance_report_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_tree_distance_report_data(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  TreeInferReportData? sse_decode_opt_box_autoadd_tree_infer_report_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_tree_infer_report_data(deserializer));
     } else {
       return null;
     }
@@ -11555,6 +12009,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_tree_span(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  TreeSummaryReportData? sse_decode_opt_box_autoadd_tree_summary_report_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_tree_summary_report_data(deserializer));
     } else {
       return null;
     }
@@ -12313,6 +12779,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_parentReports = sse_decode_list_parent_report_dto(deserializer);
     var var_parametersJson = sse_decode_String(deserializer);
     var var_hasStatistics = sse_decode_bool(deserializer);
+    var var_counts = sse_decode_opt_box_autoadd_task_counts_dto(deserializer);
     return RunReportSummary(
         schemaVersion: var_schemaVersion,
         kind: var_kind,
@@ -12334,7 +12801,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         outputs: var_outputs,
         parentReports: var_parentReports,
         parametersJson: var_parametersJson,
-        hasStatistics: var_hasStatistics);
+        hasStatistics: var_hasStatistics,
+        counts: var_counts);
   }
 
   @protected
@@ -12624,6 +13092,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TaskCountsDto sse_decode_task_counts_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_filesRead = sse_decode_usize(deserializer);
+    var var_filesWritten = sse_decode_usize(deserializer);
+    var var_itemsProcessed = sse_decode_opt_box_autoadd_usize(deserializer);
+    var var_itemsSkipped = sse_decode_opt_box_autoadd_usize(deserializer);
+    return TaskCountsDto(
+        filesRead: var_filesRead,
+        filesWritten: var_filesWritten,
+        itemsProcessed: var_itemsProcessed,
+        itemsSkipped: var_itemsSkipped);
+  }
+
+  @protected
   TaskProgress sse_decode_task_progress(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_done = sse_decode_u_32(deserializer);
@@ -12847,6 +13329,64 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeDistanceMetricData sse_decode_tree_distance_metric_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_metric = sse_decode_String(deserializer);
+    var var_pairs = sse_decode_f_64(deserializer);
+    var var_undefinedPairs = sse_decode_f_64(deserializer);
+    var var_min = sse_decode_f_64(deserializer);
+    var var_max = sse_decode_f_64(deserializer);
+    var var_mean = sse_decode_f_64(deserializer);
+    var var_median = sse_decode_f_64(deserializer);
+    var var_sd = sse_decode_f_64(deserializer);
+    var var_histogram = sse_decode_opt_box_autoadd_histogram_data(deserializer);
+    return TreeDistanceMetricData(
+        metric: var_metric,
+        pairs: var_pairs,
+        undefinedPairs: var_undefinedPairs,
+        min: var_min,
+        max: var_max,
+        mean: var_mean,
+        median: var_median,
+        sd: var_sd,
+        histogram: var_histogram);
+  }
+
+  @protected
+  TreeDistanceReportData sse_decode_tree_distance_report_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_mode = sse_decode_String(deserializer);
+    var var_filesA = sse_decode_f_64(deserializer);
+    var var_filesB = sse_decode_f_64(deserializer);
+    var var_treesA = sse_decode_f_64(deserializer);
+    var var_treesB = sse_decode_f_64(deserializer);
+    var var_treesBurnedIn = sse_decode_f_64(deserializer);
+    var var_treesThinned = sse_decode_f_64(deserializer);
+    var var_ntax = sse_decode_f_64(deserializer);
+    var var_unionNtax = sse_decode_f_64(deserializer);
+    var var_rooted = sse_decode_bool(deserializer);
+    var var_allowPartialTaxa = sse_decode_bool(deserializer);
+    var var_meanSharedTaxa = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_metrics = sse_decode_list_tree_distance_metric_data(deserializer);
+    return TreeDistanceReportData(
+        mode: var_mode,
+        filesA: var_filesA,
+        filesB: var_filesB,
+        treesA: var_treesA,
+        treesB: var_treesB,
+        treesBurnedIn: var_treesBurnedIn,
+        treesThinned: var_treesThinned,
+        ntax: var_ntax,
+        unionNtax: var_unionNtax,
+        rooted: var_rooted,
+        allowPartialTaxa: var_allowPartialTaxa,
+        meanSharedTaxa: var_meanSharedTaxa,
+        metrics: var_metrics);
+  }
+
+  @protected
   TreeDistanceServices sse_decode_tree_distance_services(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -12879,6 +13419,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         triangle: var_triangle,
         diagonal: var_diagonal,
         longFormat: var_longFormat);
+  }
+
+  @protected
+  TreeInferReportData sse_decode_tree_infer_report_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_method = sse_decode_String(deserializer);
+    var var_files = sse_decode_f_64(deserializer);
+    var var_treesWritten = sse_decode_f_64(deserializer);
+    var var_loci = sse_decode_list_String(deserializer);
+    var var_ntax = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_nchar = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_parsimonyScore = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_ci = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_ri = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_treeLength = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_bootstrap = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_undefinedPairs = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_rooted = sse_decode_list_bool(deserializer);
+    return TreeInferReportData(
+        method: var_method,
+        files: var_files,
+        treesWritten: var_treesWritten,
+        loci: var_loci,
+        ntax: var_ntax,
+        nchar: var_nchar,
+        parsimonyScore: var_parsimonyScore,
+        ci: var_ci,
+        ri: var_ri,
+        treeLength: var_treeLength,
+        bootstrap: var_bootstrap,
+        undefinedPairs: var_undefinedPairs,
+        rooted: var_rooted);
   }
 
   @protected
@@ -13093,6 +13666,35 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeReportData sse_decode_tree_report_data(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_kindLabel = sse_decode_String(deserializer);
+    var var_treePaths = sse_decode_list_String(deserializer);
+    var var_summary =
+        sse_decode_opt_box_autoadd_tree_summary_report_data(deserializer);
+    var var_infer =
+        sse_decode_opt_box_autoadd_tree_infer_report_data(deserializer);
+    var var_distance =
+        sse_decode_opt_box_autoadd_tree_distance_report_data(deserializer);
+    return TreeReportData(
+        kind: var_kind,
+        kindLabel: var_kindLabel,
+        treePaths: var_treePaths,
+        summary: var_summary,
+        infer: var_infer,
+        distance: var_distance);
+  }
+
+  @protected
+  TreeReportServices sse_decode_tree_report_services(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    return TreeReportServices(path: var_path);
+  }
+
+  @protected
   TreeRowItem sse_decode_tree_row_item(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_row = sse_decode_u_32(deserializer);
@@ -13212,6 +13814,61 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         overviews: var_overviews,
         collapsed: var_collapsed,
         collapseCutoff: var_collapseCutoff);
+  }
+
+  @protected
+  TreeSummaryReportData sse_decode_tree_summary_report_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_method = sse_decode_String(deserializer);
+    var var_files = sse_decode_f_64(deserializer);
+    var var_treesRead = sse_decode_f_64(deserializer);
+    var var_treesBurnedIn = sse_decode_f_64(deserializer);
+    var var_treesSummarized = sse_decode_f_64(deserializer);
+    var var_uniqueTopologies = sse_decode_f_64(deserializer);
+    var var_credibleSet95 = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_mapFrequency = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_ntax = sse_decode_f_64(deserializer);
+    var var_unionNtax = sse_decode_f_64(deserializer);
+    var var_rooted = sse_decode_bool(deserializer);
+    var var_internalNodes = sse_decode_f_64(deserializer);
+    var var_meanSupport = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_medianSupport = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_treeLength = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_treeHeight = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_mccLogScore = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_fileNames = sse_decode_list_String(deserializer);
+    var var_fileRead = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_fileBurnedIn = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_fileRetained = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_support = sse_decode_opt_box_autoadd_histogram_data(deserializer);
+    var var_topologyFrequency = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_topologyCumulative = sse_decode_list_prim_f_64_strict(deserializer);
+    return TreeSummaryReportData(
+        method: var_method,
+        files: var_files,
+        treesRead: var_treesRead,
+        treesBurnedIn: var_treesBurnedIn,
+        treesSummarized: var_treesSummarized,
+        uniqueTopologies: var_uniqueTopologies,
+        credibleSet95: var_credibleSet95,
+        mapFrequency: var_mapFrequency,
+        ntax: var_ntax,
+        unionNtax: var_unionNtax,
+        rooted: var_rooted,
+        internalNodes: var_internalNodes,
+        meanSupport: var_meanSupport,
+        medianSupport: var_medianSupport,
+        treeLength: var_treeLength,
+        treeHeight: var_treeHeight,
+        mccLogScore: var_mccLogScore,
+        fileNames: var_fileNames,
+        fileRead: var_fileRead,
+        fileBurnedIn: var_fileBurnedIn,
+        fileRetained: var_fileRetained,
+        support: var_support,
+        topologyFrequency: var_topologyFrequency,
+        topologyCumulative: var_topologyCumulative);
   }
 
   @protected
@@ -13982,6 +14639,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_histogram_data(
+      HistogramData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_histogram_data(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_i_64(
       PlatformInt64 self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -14101,6 +14765,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_task_counts_dto(
+      TaskCountsDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_task_counts_dto(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_timescale_ages(
       TimescaleAges self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -14129,10 +14800,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_tree_distance_report_data(
+      TreeDistanceReportData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tree_distance_report_data(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_tree_distance_services(
       TreeDistanceServices self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_tree_distance_services(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_tree_infer_report_data(
+      TreeInferReportData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tree_infer_report_data(self, serializer);
   }
 
   @protected
@@ -14164,10 +14849,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_tree_report_services(
+      TreeReportServices self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tree_report_services(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_tree_span(
       TreeSpan self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_tree_span(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_tree_summary_report_data(
+      TreeSummaryReportData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tree_summary_report_data(self, serializer);
   }
 
   @protected
@@ -14699,6 +15398,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_histogram_data(HistogramData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.start, serializer);
+    sse_encode_f_64(self.binWidth, serializer);
+    sse_encode_list_prim_f_64_strict(self.counts, serializer);
+  }
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
@@ -14758,6 +15465,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_alignment_window_stat(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_bool(List<bool> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_bool(item, serializer);
     }
   }
 
@@ -15075,6 +15791,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_tree_distance_metric_data(
+      List<TreeDistanceMetricData> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_tree_distance_metric_data(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_tree_layer_value(
       List<TreeLayerValue> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -15227,6 +15953,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_histogram_data(
+      HistogramData? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_histogram_data(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_i_64(
       PlatformInt64? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -15260,6 +15997,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_task_counts_dto(
+      TaskCountsDto? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_task_counts_dto(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_tree_color_by(
       TreeColorBy? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -15267,6 +16015,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_tree_color_by(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_distance_report_data(
+      TreeDistanceReportData? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_tree_distance_report_data(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_infer_report_data(
+      TreeInferReportData? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_tree_infer_report_data(self, serializer);
     }
   }
 
@@ -15289,6 +16059,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_tree_span(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_summary_report_data(
+      TreeSummaryReportData? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_tree_summary_report_data(self, serializer);
     }
   }
 
@@ -15796,6 +16577,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_parent_report_dto(self.parentReports, serializer);
     sse_encode_String(self.parametersJson, serializer);
     sse_encode_bool(self.hasStatistics, serializer);
+    sse_encode_opt_box_autoadd_task_counts_dto(self.counts, serializer);
   }
 
   @protected
@@ -16005,6 +16787,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_task_counts_dto(
+      TaskCountsDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(self.filesRead, serializer);
+    sse_encode_usize(self.filesWritten, serializer);
+    sse_encode_opt_box_autoadd_usize(self.itemsProcessed, serializer);
+    sse_encode_opt_box_autoadd_usize(self.itemsSkipped, serializer);
+  }
+
+  @protected
   void sse_encode_task_progress(TaskProgress self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.done, serializer);
@@ -16158,6 +16950,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_tree_distance_metric_data(
+      TreeDistanceMetricData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.metric, serializer);
+    sse_encode_f_64(self.pairs, serializer);
+    sse_encode_f_64(self.undefinedPairs, serializer);
+    sse_encode_f_64(self.min, serializer);
+    sse_encode_f_64(self.max, serializer);
+    sse_encode_f_64(self.mean, serializer);
+    sse_encode_f_64(self.median, serializer);
+    sse_encode_f_64(self.sd, serializer);
+    sse_encode_opt_box_autoadd_histogram_data(self.histogram, serializer);
+  }
+
+  @protected
+  void sse_encode_tree_distance_report_data(
+      TreeDistanceReportData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.mode, serializer);
+    sse_encode_f_64(self.filesA, serializer);
+    sse_encode_f_64(self.filesB, serializer);
+    sse_encode_f_64(self.treesA, serializer);
+    sse_encode_f_64(self.treesB, serializer);
+    sse_encode_f_64(self.treesBurnedIn, serializer);
+    sse_encode_f_64(self.treesThinned, serializer);
+    sse_encode_f_64(self.ntax, serializer);
+    sse_encode_f_64(self.unionNtax, serializer);
+    sse_encode_bool(self.rooted, serializer);
+    sse_encode_bool(self.allowPartialTaxa, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.meanSharedTaxa, serializer);
+    sse_encode_list_tree_distance_metric_data(self.metrics, serializer);
+  }
+
+  @protected
   void sse_encode_tree_distance_services(
       TreeDistanceServices self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16175,6 +17001,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.triangle, serializer);
     sse_encode_String(self.diagonal, serializer);
     sse_encode_bool(self.longFormat, serializer);
+  }
+
+  @protected
+  void sse_encode_tree_infer_report_data(
+      TreeInferReportData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.method, serializer);
+    sse_encode_f_64(self.files, serializer);
+    sse_encode_f_64(self.treesWritten, serializer);
+    sse_encode_list_String(self.loci, serializer);
+    sse_encode_list_prim_f_64_strict(self.ntax, serializer);
+    sse_encode_list_prim_f_64_strict(self.nchar, serializer);
+    sse_encode_list_prim_f_64_strict(self.parsimonyScore, serializer);
+    sse_encode_list_prim_f_64_strict(self.ci, serializer);
+    sse_encode_list_prim_f_64_strict(self.ri, serializer);
+    sse_encode_list_prim_f_64_strict(self.treeLength, serializer);
+    sse_encode_list_prim_f_64_strict(self.bootstrap, serializer);
+    sse_encode_list_prim_f_64_strict(self.undefinedPairs, serializer);
+    sse_encode_list_bool(self.rooted, serializer);
   }
 
   @protected
@@ -16333,6 +17178,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_tree_report_data(
+      TreeReportData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.kindLabel, serializer);
+    sse_encode_list_String(self.treePaths, serializer);
+    sse_encode_opt_box_autoadd_tree_summary_report_data(
+        self.summary, serializer);
+    sse_encode_opt_box_autoadd_tree_infer_report_data(self.infer, serializer);
+    sse_encode_opt_box_autoadd_tree_distance_report_data(
+        self.distance, serializer);
+  }
+
+  @protected
+  void sse_encode_tree_report_services(
+      TreeReportServices self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+  }
+
+  @protected
   void sse_encode_tree_row_item(TreeRowItem self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.row, serializer);
@@ -16406,6 +17272,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_tree_overview_kind(self.overviews, serializer);
     sse_encode_u_32(self.collapsed, serializer);
     sse_encode_opt_box_autoadd_f_64(self.collapseCutoff, serializer);
+  }
+
+  @protected
+  void sse_encode_tree_summary_report_data(
+      TreeSummaryReportData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.method, serializer);
+    sse_encode_f_64(self.files, serializer);
+    sse_encode_f_64(self.treesRead, serializer);
+    sse_encode_f_64(self.treesBurnedIn, serializer);
+    sse_encode_f_64(self.treesSummarized, serializer);
+    sse_encode_f_64(self.uniqueTopologies, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.credibleSet95, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.mapFrequency, serializer);
+    sse_encode_f_64(self.ntax, serializer);
+    sse_encode_f_64(self.unionNtax, serializer);
+    sse_encode_bool(self.rooted, serializer);
+    sse_encode_f_64(self.internalNodes, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.meanSupport, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.medianSupport, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.treeLength, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.treeHeight, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.mccLogScore, serializer);
+    sse_encode_list_String(self.fileNames, serializer);
+    sse_encode_list_prim_f_64_strict(self.fileRead, serializer);
+    sse_encode_list_prim_f_64_strict(self.fileBurnedIn, serializer);
+    sse_encode_list_prim_f_64_strict(self.fileRetained, serializer);
+    sse_encode_opt_box_autoadd_histogram_data(self.support, serializer);
+    sse_encode_list_prim_f_64_strict(self.topologyFrequency, serializer);
+    sse_encode_list_prim_f_64_strict(self.topologyCumulative, serializer);
   }
 
   @protected

@@ -21,6 +21,7 @@ import 'api/report.dart';
 import 'api/sequence.dart';
 import 'api/timescale.dart';
 import 'api/tree.dart';
+import 'api/tree_report.dart';
 import 'api/tree_view.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -274,6 +275,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FrbDownloadRequest dco_decode_box_autoadd_frb_download_request(dynamic raw);
 
   @protected
+  HistogramData dco_decode_box_autoadd_histogram_data(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
 
   @protected
@@ -332,6 +336,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  TaskCountsDto dco_decode_box_autoadd_task_counts_dto(dynamic raw);
+
+  @protected
   TimescaleAges dco_decode_box_autoadd_timescale_ages(dynamic raw);
 
   @protected
@@ -345,7 +352,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  TreeDistanceReportData dco_decode_box_autoadd_tree_distance_report_data(
+      dynamic raw);
+
+  @protected
   TreeDistanceServices dco_decode_box_autoadd_tree_distance_services(
+      dynamic raw);
+
+  @protected
+  TreeInferReportData dco_decode_box_autoadd_tree_infer_report_data(
       dynamic raw);
 
   @protected
@@ -363,7 +378,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  TreeReportServices dco_decode_box_autoadd_tree_report_services(dynamic raw);
+
+  @protected
   TreeSpan dco_decode_box_autoadd_tree_span(dynamic raw);
+
+  @protected
+  TreeSummaryReportData dco_decode_box_autoadd_tree_summary_report_data(
+      dynamic raw);
 
   @protected
   TreeSummaryServices dco_decode_box_autoadd_tree_summary_services(dynamic raw);
@@ -519,6 +541,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FrbSequenceNaming dco_decode_frb_sequence_naming(dynamic raw);
 
   @protected
+  HistogramData dco_decode_histogram_data(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -538,6 +563,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AlignmentWindowStat> dco_decode_list_alignment_window_stat(dynamic raw);
+
+  @protected
+  List<bool> dco_decode_list_bool(dynamic raw);
 
   @protected
   List<ColorOption> dco_decode_list_color_option(dynamic raw);
@@ -640,6 +668,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeConnector> dco_decode_list_tree_connector(dynamic raw);
 
   @protected
+  List<TreeDistanceMetricData> dco_decode_list_tree_distance_metric_data(
+      dynamic raw);
+
+  @protected
   List<TreeLayerValue> dco_decode_list_tree_layer_value(dynamic raw);
 
   @protected
@@ -685,6 +717,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
 
   @protected
+  HistogramData? dco_decode_opt_box_autoadd_histogram_data(dynamic raw);
+
+  @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
@@ -695,13 +730,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  TaskCountsDto? dco_decode_opt_box_autoadd_task_counts_dto(dynamic raw);
+
+  @protected
   TreeColorBy? dco_decode_opt_box_autoadd_tree_color_by(dynamic raw);
+
+  @protected
+  TreeDistanceReportData? dco_decode_opt_box_autoadd_tree_distance_report_data(
+      dynamic raw);
+
+  @protected
+  TreeInferReportData? dco_decode_opt_box_autoadd_tree_infer_report_data(
+      dynamic raw);
 
   @protected
   TreeNodeInfo? dco_decode_opt_box_autoadd_tree_node_info(dynamic raw);
 
   @protected
   TreeSpan? dco_decode_opt_box_autoadd_tree_span(dynamic raw);
+
+  @protected
+  TreeSummaryReportData? dco_decode_opt_box_autoadd_tree_summary_report_data(
+      dynamic raw);
 
   @protected
   TreeSupportClass? dco_decode_opt_box_autoadd_tree_support_class(dynamic raw);
@@ -856,6 +906,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StatusColorsData dco_decode_status_colors_data(dynamic raw);
 
   @protected
+  TaskCountsDto dco_decode_task_counts_dto(dynamic raw);
+
+  @protected
   TaskProgress dco_decode_task_progress(dynamic raw);
 
   @protected
@@ -901,7 +954,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeConversionServices dco_decode_tree_conversion_services(dynamic raw);
 
   @protected
+  TreeDistanceMetricData dco_decode_tree_distance_metric_data(dynamic raw);
+
+  @protected
+  TreeDistanceReportData dco_decode_tree_distance_report_data(dynamic raw);
+
+  @protected
   TreeDistanceServices dco_decode_tree_distance_services(dynamic raw);
+
+  @protected
+  TreeInferReportData dco_decode_tree_infer_report_data(dynamic raw);
 
   @protected
   TreeInferenceServices dco_decode_tree_inference_services(dynamic raw);
@@ -937,6 +999,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeRenamingServices dco_decode_tree_renaming_services(dynamic raw);
 
   @protected
+  TreeReportData dco_decode_tree_report_data(dynamic raw);
+
+  @protected
+  TreeReportServices dco_decode_tree_report_services(dynamic raw);
+
+  @protected
   TreeRowItem dco_decode_tree_row_item(dynamic raw);
 
   @protected
@@ -953,6 +1021,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeSummary dco_decode_tree_summary(dynamic raw);
+
+  @protected
+  TreeSummaryReportData dco_decode_tree_summary_report_data(dynamic raw);
 
   @protected
   TreeSummaryServices dco_decode_tree_summary_services(dynamic raw);
@@ -1238,6 +1309,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  HistogramData sse_decode_box_autoadd_histogram_data(
+      SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
@@ -1306,6 +1381,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TaskCountsDto sse_decode_box_autoadd_task_counts_dto(
+      SseDeserializer deserializer);
+
+  @protected
   TimescaleAges sse_decode_box_autoadd_timescale_ages(
       SseDeserializer deserializer);
 
@@ -1322,7 +1401,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeDistanceReportData sse_decode_box_autoadd_tree_distance_report_data(
+      SseDeserializer deserializer);
+
+  @protected
   TreeDistanceServices sse_decode_box_autoadd_tree_distance_services(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeInferReportData sse_decode_box_autoadd_tree_infer_report_data(
       SseDeserializer deserializer);
 
   @protected
@@ -1342,7 +1429,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeReportServices sse_decode_box_autoadd_tree_report_services(
+      SseDeserializer deserializer);
+
+  @protected
   TreeSpan sse_decode_box_autoadd_tree_span(SseDeserializer deserializer);
+
+  @protected
+  TreeSummaryReportData sse_decode_box_autoadd_tree_summary_report_data(
+      SseDeserializer deserializer);
 
   @protected
   TreeSummaryServices sse_decode_box_autoadd_tree_summary_services(
@@ -1529,6 +1624,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  HistogramData sse_decode_histogram_data(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -1552,6 +1650,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   List<AlignmentWindowStat> sse_decode_list_alignment_window_stat(
       SseDeserializer deserializer);
+
+  @protected
+  List<bool> sse_decode_list_bool(SseDeserializer deserializer);
 
   @protected
   List<ColorOption> sse_decode_list_color_option(SseDeserializer deserializer);
@@ -1675,6 +1776,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<TreeDistanceMetricData> sse_decode_list_tree_distance_metric_data(
+      SseDeserializer deserializer);
+
+  @protected
   List<TreeLayerValue> sse_decode_list_tree_layer_value(
       SseDeserializer deserializer);
 
@@ -1727,6 +1832,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
+  HistogramData? sse_decode_opt_box_autoadd_histogram_data(
+      SseDeserializer deserializer);
+
+  @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
@@ -1738,7 +1847,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TaskCountsDto? sse_decode_opt_box_autoadd_task_counts_dto(
+      SseDeserializer deserializer);
+
+  @protected
   TreeColorBy? sse_decode_opt_box_autoadd_tree_color_by(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeDistanceReportData? sse_decode_opt_box_autoadd_tree_distance_report_data(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeInferReportData? sse_decode_opt_box_autoadd_tree_infer_report_data(
       SseDeserializer deserializer);
 
   @protected
@@ -1747,6 +1868,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeSpan? sse_decode_opt_box_autoadd_tree_span(SseDeserializer deserializer);
+
+  @protected
+  TreeSummaryReportData? sse_decode_opt_box_autoadd_tree_summary_report_data(
+      SseDeserializer deserializer);
 
   @protected
   TreeSupportClass? sse_decode_opt_box_autoadd_tree_support_class(
@@ -1922,6 +2047,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   StatusColorsData sse_decode_status_colors_data(SseDeserializer deserializer);
 
   @protected
+  TaskCountsDto sse_decode_task_counts_dto(SseDeserializer deserializer);
+
+  @protected
   TaskProgress sse_decode_task_progress(SseDeserializer deserializer);
 
   @protected
@@ -1970,7 +2098,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeDistanceMetricData sse_decode_tree_distance_metric_data(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeDistanceReportData sse_decode_tree_distance_report_data(
+      SseDeserializer deserializer);
+
+  @protected
   TreeDistanceServices sse_decode_tree_distance_services(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeInferReportData sse_decode_tree_infer_report_data(
       SseDeserializer deserializer);
 
   @protected
@@ -2010,6 +2150,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeReportData sse_decode_tree_report_data(SseDeserializer deserializer);
+
+  @protected
+  TreeReportServices sse_decode_tree_report_services(
+      SseDeserializer deserializer);
+
+  @protected
   TreeRowItem sse_decode_tree_row_item(SseDeserializer deserializer);
 
   @protected
@@ -2026,6 +2173,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeSummary sse_decode_tree_summary(SseDeserializer deserializer);
+
+  @protected
+  TreeSummaryReportData sse_decode_tree_summary_report_data(
+      SseDeserializer deserializer);
 
   @protected
   TreeSummaryServices sse_decode_tree_summary_services(
@@ -2318,6 +2469,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       FrbDownloadRequest self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_histogram_data(
+      HistogramData self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_i_64(
       PlatformInt64 self, SseSerializer serializer);
 
@@ -2386,6 +2541,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SplitAlignmentServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_task_counts_dto(
+      TaskCountsDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_timescale_ages(
       TimescaleAges self, SseSerializer serializer);
 
@@ -2402,8 +2561,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeConversionServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_tree_distance_report_data(
+      TreeDistanceReportData self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_tree_distance_services(
       TreeDistanceServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_infer_report_data(
+      TreeInferReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_inference_services(
@@ -2422,8 +2589,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeRenamingServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_tree_report_services(
+      TreeReportServices self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_tree_span(
       TreeSpan self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_summary_report_data(
+      TreeSummaryReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_summary_services(
@@ -2621,6 +2796,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       FrbSequenceNaming self, SseSerializer serializer);
 
   @protected
+  void sse_encode_histogram_data(HistogramData self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -2644,6 +2822,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_alignment_window_stat(
       List<AlignmentWindowStat> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_color_option(
@@ -2774,6 +2955,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeConnector> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_distance_metric_data(
+      List<TreeDistanceMetricData> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_layer_value(
       List<TreeLayerValue> self, SseSerializer serializer);
 
@@ -2828,6 +3013,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_histogram_data(
+      HistogramData? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_i_64(
       PlatformInt64? self, SseSerializer serializer);
 
@@ -2840,8 +3029,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       ReadDuplicationData? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_task_counts_dto(
+      TaskCountsDto? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_tree_color_by(
       TreeColorBy? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_distance_report_data(
+      TreeDistanceReportData? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_infer_report_data(
+      TreeInferReportData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_node_info(
@@ -2850,6 +3051,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_tree_span(
       TreeSpan? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_summary_report_data(
+      TreeSummaryReportData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_support_class(
@@ -3040,6 +3245,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       StatusColorsData self, SseSerializer serializer);
 
   @protected
+  void sse_encode_task_counts_dto(TaskCountsDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_task_progress(TaskProgress self, SseSerializer serializer);
 
   @protected
@@ -3091,8 +3299,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeConversionServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_distance_metric_data(
+      TreeDistanceMetricData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_distance_report_data(
+      TreeDistanceReportData self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_distance_services(
       TreeDistanceServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_infer_report_data(
+      TreeInferReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_inference_services(
@@ -3136,6 +3356,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeRenamingServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_report_data(
+      TreeReportData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_report_services(
+      TreeReportServices self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_row_item(TreeRowItem self, SseSerializer serializer);
 
   @protected
@@ -3153,6 +3381,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tree_summary(TreeSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_summary_report_data(
+      TreeSummaryReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_summary_services(

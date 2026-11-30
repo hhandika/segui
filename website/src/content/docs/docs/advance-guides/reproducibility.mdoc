@@ -80,7 +80,7 @@ Select a mode in any interface:
 Check that files on disk still match the byte sizes and SHA-256 digests recorded in `report.json`:
 
 - **CLI:** `segul report verify Align-Summary/report.json` (use `--scope inputs` or `--scope outputs`, `--input-dir`, `--output-dir`, and `--json`; exits `0` on pass and `1` on mismatch or missing file).
-- **SEGUI:** Open any `report.json` in **Viewer** or select **Provenance & verify** on the Workbench **Report** card (or the verify button in a summary viewer's top bar), then select **Verify checksums**.
+- **SEGUI:** Open any `report.json` in **Viewer** (the **Run** tab of a summary report) or select **Run details** on the Workbench **Report** card, then select **Check files**.
 - **PySEGUL:** Call `pysegul.verify_report(path, scope='all', input_dir=None, output_dir=None)`.
 
 Each verified file reports one of five statuses:

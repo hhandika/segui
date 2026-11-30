@@ -36,6 +36,7 @@ enum FileContentKind {
   alignmentReport('Alignment report'),
   distanceReport('Distance report'),
   contigReport('Contig report'),
+  treeReport('Tree report'),
   runReport('Run report'),
   tree('Tree'),
   text('Text'),
@@ -145,6 +146,12 @@ Future<FileContentKind> contentKindOf(File file) async {
       RunReportSummaryKind.readSummary => v2.hasStatistics
           ? FileContentKind.readReport
           : FileContentKind.runReport,
+      RunReportSummaryKind.treeSummary ||
+      RunReportSummaryKind.treeInfer ||
+      RunReportSummaryKind.treeDistance =>
+        v2.hasStatistics
+            ? FileContentKind.treeReport
+            : FileContentKind.runReport,
       RunReportSummaryKind.other => FileContentKind.runReport,
     };
   }
@@ -407,6 +414,19 @@ class FileInspector {
               _countFormat.format(summary['contigs'] as num? ?? 0),
             ),
           ],
+        ];
+      case FileContentKind.treeReport:
+        final RunReportHeader? header = readRunReportHeader(file);
+        final Map<String, dynamic>? stats = header?.statistics;
+        final num? trees = (stats?['trees_summarized'] ??
+            stats?['trees_written'] ??
+            stats?['trees_a']) as num?;
+        return [
+          if (header != null) InspectionDetail('Task', header.kind),
+          if (trees != null)
+            InspectionDetail('Trees', _countFormat.format(trees)),
+          if (stats?['method'] is String)
+            InspectionDetail('Method', stats!['method'] as String),
         ];
       case FileContentKind.runReport:
         final RunReportHeader? header = readRunReportHeader(file);

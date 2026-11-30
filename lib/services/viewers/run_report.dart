@@ -8,6 +8,9 @@ enum RunReportSummaryKind {
   alignDistance,
   contigSummary,
   readSummary,
+  treeSummary,
+  treeInfer,
+  treeDistance,
   other,
 }
 
@@ -110,6 +113,9 @@ RunReportHeader? _parseRunReportHeader(File file) {
       'align.distance' => RunReportSummaryKind.alignDistance,
       'contig.summary' => RunReportSummaryKind.contigSummary,
       'read.summary' => RunReportSummaryKind.readSummary,
+      'tree.summary' => RunReportSummaryKind.treeSummary,
+      'tree.infer' => RunReportSummaryKind.treeInfer,
+      'tree.distance' => RunReportSummaryKind.treeDistance,
       _ => RunReportSummaryKind.other,
     };
 
@@ -146,4 +152,110 @@ Future<Map<String, dynamic>?> readReportStatisticsOrLegacy(File file) async {
     return decoded['statistics'] as Map<String, dynamic>;
   }
   return decoded;
+}
+
+/// A byte count in B, KB, MB, or GB with one decimal above bytes.
+String formatBytes(BigInt bytes) {
+  const List<String> units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  double value = bytes.toDouble();
+  int unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return unit == 0
+      ? '${bytes.toInt()} B'
+      : '${value.toStringAsFixed(1)} ${units[unit]}';
+}
+
+/// Run time from [ms] milliseconds in ms, seconds, or minutes.
+String formatRuntime(BigInt ms) {
+  final int value = ms.toInt();
+  if (value < 1000) {
+    return '$value ms';
+  }
+  if (value < 60000) {
+    return '${(value / 1000).toStringAsFixed(1)} s';
+  }
+  return '${value ~/ 60000} min ${(value % 60000) ~/ 1000} s';
+}
+
+/// A recorded parameter value as short text: Yes or No for booleans,
+/// comma-separated lists, and compact JSON for maps.
+String formatParameter(Object? value) {
+  return switch (value) {
+    null => '–',
+    true => 'Yes',
+    false => 'No',
+    String() when value.isEmpty => '–',
+    List() when value.isEmpty => '–',
+    List() when value.every((v) => v is! Map && v is! List) => value.join(', '),
+    Map() || List() => jsonEncode(value),
+    _ => value.toString(),
+  };
+}
+
+/// Whether a verification [status] means the file does not match.
+bool isVerifyProblem(String status) => status != 'ok' && status != 'unchecked';
+
+/// Short label of a verification [status].
+String verifyStatusLabel(String status) {
+  return switch (status) {
+    'ok' => 'Match',
+    'unchecked' => 'Size matches',
+    'missing' => 'Missing',
+    'size_mismatch' => 'Size differs',
+    'mismatch' => 'Checksum differs',
+    _ => status,
+  };
+}
+
+/// Counts of verification results in one manifest section.
+class VerifyCounts {
+  const VerifyCounts({
+    this.ok = 0,
+    this.unchecked = 0,
+    this.problems = 0,
+  });
+
+  final int ok;
+  final int unchecked;
+  final int problems;
+
+  /// Counts of [statuses], ignoring nulls for files not verified.
+  factory VerifyCounts.of(Iterable<String?> statuses) {
+    int ok = 0;
+    int unchecked = 0;
+    int problems = 0;
+    for (final String? status in statuses) {
+      if (status == null) continue;
+      if (status == 'ok') {
+        ok++;
+      } else if (status == 'unchecked') {
+        unchecked++;
+      } else {
+        problems++;
+      }
+    }
+    return VerifyCounts(ok: ok, unchecked: unchecked, problems: problems);
+  }
+
+  bool get isEmpty => ok + unchecked + problems == 0;
+}
+
+/// Recorded parameters of a run, or an empty map when [jsonText] is not a
+/// JSON object.
+Map<String, dynamic> parseReportParameters(String jsonText) {
+  if (jsonText.trim().isEmpty) {
+    return const <String, dynamic>{};
+  }
+  try {
+    final Object? decoded = jsonDecode(jsonText);
+    if (decoded is Map) {
+      return decoded.map((k, v) => MapEntry(k.toString(), v));
+    }
+  } on FormatException {
+    // Not JSON; show no parameters.
+  }
+  return const <String, dynamic>{};
 }

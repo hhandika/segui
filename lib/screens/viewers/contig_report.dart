@@ -7,14 +7,15 @@ import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/pages.dart';
-import 'package:segui/screens/viewers/run_report.dart';
 import 'package:segui/screens/viewers/alignment_report.dart';
 import 'package:segui/screens/viewers/alignment_report/items.dart';
 import 'package:segui/screens/viewers/read_report/charts.dart';
 import 'package:segui/screens/viewers/report/layout.dart';
+import 'package:segui/screens/viewers/run_report.dart';
 import 'package:segui/services/providers/contig_report.dart';
 import 'package:segui/services/viewers/alignment_report.dart';
 import 'package:segui/services/viewers/contig_report.dart';
+import 'package:segui/services/viewers/run_report.dart';
 import 'package:segui/src/rust/api/contig_report.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -39,25 +40,34 @@ class ContigReportView extends StatelessWidget {
         title: Text(p.basename(file.path)),
         backgroundColor: getSEGULBackgroundColor(context),
         actions: [
-          RunReportActionButton(file: file),
           InfoButton(file: file),
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
-      body: SafeArea(child: ContigReportBody(path: file.path)),
+      body: SafeArea(
+          child: ContigReportBody(
+        path: file.path,
+        runReport: isRunReportFile(file) ? file : null,
+      )),
     );
   }
 }
 
 class ContigReportBody extends ConsumerWidget {
-  const ContigReportBody({super.key, required this.path});
+  const ContigReportBody({super.key, required this.path, this.runReport});
 
   final String path;
+
+  /// The v2 report, for the Run tab.
+  final File? runReport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(contigReportProvider(path)).when(
-          data: (report) => ContigReportContent(report: report),
+          data: (report) => ContigReportContent(
+            report: report,
+            runReport: runReport,
+          ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => EmptyScreen(
             title: 'Failed to read the report.',
@@ -70,9 +80,12 @@ class ContigReportBody extends ConsumerWidget {
 /// The report in tabs: an overview of the assemblies, every sample, and
 /// contig lengths per sample.
 class ContigReportContent extends StatefulWidget {
-  const ContigReportContent({super.key, required this.report});
+  const ContigReportContent({super.key, required this.report, this.runReport});
 
   final ContigReportData report;
+
+  /// The v2 report, for the Run tab.
+  final File? runReport;
 
   @override
   State<ContigReportContent> createState() => _ContigReportContentState();
@@ -144,6 +157,7 @@ class _ContigReportContentState extends State<ContigReportContent> {
           ),
         ),
       ]),
+      if (widget.runReport != null) RunReportTab(file: widget.runReport!),
     ];
   }
 

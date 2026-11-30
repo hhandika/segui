@@ -379,7 +379,7 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('Report'), findsOneWidget);
+    expect(find.text('Report ready'), findsOneWidget);
     expect(find.text('a_long_prefix_read-report.json'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'View report'), findsOneWidget);
     expect(tester.takeException(), isNull);

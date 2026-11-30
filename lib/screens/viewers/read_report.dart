@@ -19,6 +19,7 @@ import 'package:segui/screens/viewers/report/paged_table.dart';
 import 'package:segui/screens/viewers/run_report.dart';
 import 'package:segui/services/providers/read_report.dart';
 import 'package:segui/services/viewers/read_report.dart';
+import 'package:segui/services/viewers/run_report.dart';
 import 'package:segui/src/rust/api/reads.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -42,25 +43,34 @@ class ReadReportView extends StatelessWidget {
         title: Text(p.basename(file.path)),
         backgroundColor: getSEGULBackgroundColor(context),
         actions: [
-          RunReportActionButton(file: file),
           InfoButton(file: file),
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
-      body: SafeArea(child: ReadReportBody(path: file.path)),
+      body: SafeArea(
+          child: ReadReportBody(
+        path: file.path,
+        runReport: isRunReportFile(file) ? file : null,
+      )),
     );
   }
 }
 
 class ReadReportBody extends ConsumerWidget {
-  const ReadReportBody({super.key, required this.path});
+  const ReadReportBody({super.key, required this.path, this.runReport});
 
   final String path;
+
+  /// The v2 report, for the Run tab.
+  final File? runReport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(readReportProvider(path)).when(
-          data: (report) => ReadReportContent(report: report),
+          data: (report) => ReadReportContent(
+            report: report,
+            runReport: runReport,
+          ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => EmptyScreen(
             title: 'Failed to read the report.',
@@ -73,9 +83,12 @@ class ReadReportBody extends ConsumerWidget {
 /// The report of one open sample, with a sample list beside it and a
 /// switcher above it, like the file list of the alignment viewer.
 class ReadReportContent extends ConsumerStatefulWidget {
-  const ReadReportContent({super.key, required this.report});
+  const ReadReportContent({super.key, required this.report, this.runReport});
 
   final ReadReportData report;
+
+  /// The v2 report, for the Run tab.
+  final File? runReport;
 
   @override
   ConsumerState<ReadReportContent> createState() => _ReadReportContentState();
@@ -397,6 +410,7 @@ class _ReadReportContentState extends ConsumerState<ReadReportContent> {
               child: CohortOutliersTable(outliers: cohort.outliers),
             ),
         ]),
+      if (widget.runReport != null) RunReportTab(file: widget.runReport!),
     ];
   }
 

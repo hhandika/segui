@@ -6,6 +6,7 @@ use flutter_rust_bridge::frb;
 use segul_core::report::methods::{render_methods_from_path, MethodsFormat};
 use segul_core::report::paths::resolve_portable_path;
 use segul_core::report::replay::{replay_report, replay_workflow, ReplayOptions};
+use segul_core::report::stats::ReportStatistics;
 use segul_core::report::verify::{verify_report, FileVerifyResult, FileVerifyStatus, VerifyScope};
 use segul_core::report::workflow::WorkflowRecipe;
 use segul_core::report::{ChecksumMode, FrontendInfo, ReportContext, RunReport};
@@ -64,6 +65,16 @@ pub struct RunReportSummary {
     pub parent_reports: Vec<ParentReportDto>,
     pub parameters_json: String,
     pub has_statistics: bool,
+    /// File and item counts, for tasks that record only counts.
+    pub counts: Option<TaskCountsDto>,
+}
+
+/// Files and items a transform or utility task handled.
+pub struct TaskCountsDto {
+    pub files_read: usize,
+    pub files_written: usize,
+    pub items_processed: Option<usize>,
+    pub items_skipped: Option<usize>,
 }
 
 /// Input file entry recorded inside `report.json`.
@@ -142,6 +153,15 @@ impl RunReportServices {
     /// Inspect a v2 `report.json` file and return its provenance, manifests, and parameters.
     pub fn inspect(report_path: String) -> anyhow::Result<RunReportSummary> {
         let report = RunReport::from_path(Path::new(&report_path))?;
+        let counts = match report.typed_statistics() {
+            Ok(Some(ReportStatistics::Counts(c))) => Some(TaskCountsDto {
+                files_read: c.files_read,
+                files_written: c.files_written,
+                items_processed: c.items_processed,
+                items_skipped: c.items_skipped,
+            }),
+            _ => None,
+        };
         let parameters_json = serde_json::to_string_pretty(&report.parameters)?;
         let source_mode = serde_json::to_value(report.inputs.source_mode)?
             .as_str()
@@ -208,6 +228,7 @@ impl RunReportServices {
                 .collect(),
             parameters_json,
             has_statistics: report.statistics.is_some(),
+            counts,
         })
     }
 

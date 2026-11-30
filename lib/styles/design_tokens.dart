@@ -72,6 +72,9 @@ abstract final class SeguiControlSize {
   /// Height of the mascot art on the about sheet.
   static const double aboutArt = 128;
 
+  /// Height of the line that shows a metric's spread in a tree report.
+  static const double rangeStripHeight = 28;
+
   /// Tallest tool search suggestions view on larger screens.
   static const double searchViewMax = 520;
 

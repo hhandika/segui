@@ -275,6 +275,9 @@ class RunReportSummary {
   final String parametersJson;
   final bool hasStatistics;
 
+  /// File and item counts, for tasks that record only counts.
+  final TaskCountsDto? counts;
+
   const RunReportSummary({
     required this.schemaVersion,
     required this.kind,
@@ -297,6 +300,7 @@ class RunReportSummary {
     required this.parentReports,
     required this.parametersJson,
     required this.hasStatistics,
+    this.counts,
   });
 
   @override
@@ -321,7 +325,8 @@ class RunReportSummary {
       outputs.hashCode ^
       parentReports.hashCode ^
       parametersJson.hashCode ^
-      hasStatistics.hashCode;
+      hasStatistics.hashCode ^
+      counts.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -348,7 +353,40 @@ class RunReportSummary {
           outputs == other.outputs &&
           parentReports == other.parentReports &&
           parametersJson == other.parametersJson &&
-          hasStatistics == other.hasStatistics;
+          hasStatistics == other.hasStatistics &&
+          counts == other.counts;
+}
+
+/// Files and items a transform or utility task handled.
+class TaskCountsDto {
+  final BigInt filesRead;
+  final BigInt filesWritten;
+  final BigInt? itemsProcessed;
+  final BigInt? itemsSkipped;
+
+  const TaskCountsDto({
+    required this.filesRead,
+    required this.filesWritten,
+    this.itemsProcessed,
+    this.itemsSkipped,
+  });
+
+  @override
+  int get hashCode =>
+      filesRead.hashCode ^
+      filesWritten.hashCode ^
+      itemsProcessed.hashCode ^
+      itemsSkipped.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TaskCountsDto &&
+          runtimeType == other.runtimeType &&
+          filesRead == other.filesRead &&
+          filesWritten == other.filesWritten &&
+          itemsProcessed == other.itemsProcessed &&
+          itemsSkipped == other.itemsSkipped;
 }
 
 /// Verification outcome for a single recorded file.

@@ -44,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1191569042;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -866481954;
 
 // Section: executor
 
@@ -7627,6 +7627,109 @@ fn wire__crate__api__tree__tree_renaming_services_rename_impl(
         },
     )
 }
+fn wire__crate__api__tree_report__tree_report_services_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "tree_report_services_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::tree_report::TreeReportServices::default())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__tree_report__tree_report_services_load_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "tree_report_services_load",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that =
+                <crate::api::tree_report::TreeReportServices>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::tree_report::TreeReportServices::load(&api_that)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__tree_report__tree_report_services_new_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "tree_report_services_new",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::tree_report::TreeReportServices::new())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__tree__tree_summary_services_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -9203,6 +9306,20 @@ impl SseDecode for crate::api::download::FrbSequenceNaming {
     }
 }
 
+impl SseDecode for crate::api::tree_report::HistogramData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_start = <f64>::sse_decode(deserializer);
+        let mut var_binWidth = <f64>::sse_decode(deserializer);
+        let mut var_counts = <Vec<f64>>::sse_decode(deserializer);
+        return crate::api::tree_report::HistogramData {
+            start: var_start,
+            bin_width: var_binWidth,
+            counts: var_counts,
+        };
+    }
+}
+
 impl SseDecode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9282,6 +9399,18 @@ impl SseDecode for Vec<crate::api::alignment_view::AlignmentWindowStat> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::alignment_view::AlignmentWindowStat>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<bool>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -9703,6 +9832,18 @@ impl SseDecode for Vec<crate::api::tree_view::TreeConnector> {
     }
 }
 
+impl SseDecode for Vec<crate::api::tree_report::TreeDistanceMetricData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::tree_report::TreeDistanceMetricData>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::tree_view::TreeLayerValue> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9912,6 +10053,19 @@ impl SseDecode for Option<f64> {
     }
 }
 
+impl SseDecode for Option<crate::api::tree_report::HistogramData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::tree_report::HistogramData>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<i64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9949,11 +10103,50 @@ impl SseDecode for Option<crate::api::reads::ReadDuplicationData> {
     }
 }
 
+impl SseDecode for Option<crate::api::report::TaskCountsDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::report::TaskCountsDto>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::tree_view::TreeColorBy> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::tree_view::TreeColorBy>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::tree_report::TreeDistanceReportData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(
+                <crate::api::tree_report::TreeDistanceReportData>::sse_decode(deserializer),
+            );
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::tree_report::TreeInferReportData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::tree_report::TreeInferReportData>::sse_decode(
                 deserializer,
             ));
         } else {
@@ -9980,6 +10173,19 @@ impl SseDecode for Option<crate::api::tree_view::TreeSpan> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::tree_view::TreeSpan>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::tree_report::TreeSummaryReportData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(
+                <crate::api::tree_report::TreeSummaryReportData>::sse_decode(deserializer),
+            );
         } else {
             return None;
         }
@@ -10799,6 +11005,7 @@ impl SseDecode for crate::api::report::RunReportSummary {
             <Vec<crate::api::report::ParentReportDto>>::sse_decode(deserializer);
         let mut var_parametersJson = <String>::sse_decode(deserializer);
         let mut var_hasStatistics = <bool>::sse_decode(deserializer);
+        let mut var_counts = <Option<crate::api::report::TaskCountsDto>>::sse_decode(deserializer);
         return crate::api::report::RunReportSummary {
             schema_version: var_schemaVersion,
             kind: var_kind,
@@ -10821,6 +11028,7 @@ impl SseDecode for crate::api::report::RunReportSummary {
             parent_reports: var_parentReports,
             parameters_json: var_parametersJson,
             has_statistics: var_hasStatistics,
+            counts: var_counts,
         };
     }
 }
@@ -11147,6 +11355,22 @@ impl SseDecode for crate::api::colors::StatusColorsData {
     }
 }
 
+impl SseDecode for crate::api::report::TaskCountsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_filesRead = <usize>::sse_decode(deserializer);
+        let mut var_filesWritten = <usize>::sse_decode(deserializer);
+        let mut var_itemsProcessed = <Option<usize>>::sse_decode(deserializer);
+        let mut var_itemsSkipped = <Option<usize>>::sse_decode(deserializer);
+        return crate::api::report::TaskCountsDto {
+            files_read: var_filesRead,
+            files_written: var_filesWritten,
+            items_processed: var_itemsProcessed,
+            items_skipped: var_itemsSkipped,
+        };
+    }
+}
+
 impl SseDecode for crate::api::progress::TaskProgress {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11427,6 +11651,68 @@ impl SseDecode for crate::api::tree::TreeConversionServices {
     }
 }
 
+impl SseDecode for crate::api::tree_report::TreeDistanceMetricData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_metric = <String>::sse_decode(deserializer);
+        let mut var_pairs = <f64>::sse_decode(deserializer);
+        let mut var_undefinedPairs = <f64>::sse_decode(deserializer);
+        let mut var_min = <f64>::sse_decode(deserializer);
+        let mut var_max = <f64>::sse_decode(deserializer);
+        let mut var_mean = <f64>::sse_decode(deserializer);
+        let mut var_median = <f64>::sse_decode(deserializer);
+        let mut var_sd = <f64>::sse_decode(deserializer);
+        let mut var_histogram =
+            <Option<crate::api::tree_report::HistogramData>>::sse_decode(deserializer);
+        return crate::api::tree_report::TreeDistanceMetricData {
+            metric: var_metric,
+            pairs: var_pairs,
+            undefined_pairs: var_undefinedPairs,
+            min: var_min,
+            max: var_max,
+            mean: var_mean,
+            median: var_median,
+            sd: var_sd,
+            histogram: var_histogram,
+        };
+    }
+}
+
+impl SseDecode for crate::api::tree_report::TreeDistanceReportData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_mode = <String>::sse_decode(deserializer);
+        let mut var_filesA = <f64>::sse_decode(deserializer);
+        let mut var_filesB = <f64>::sse_decode(deserializer);
+        let mut var_treesA = <f64>::sse_decode(deserializer);
+        let mut var_treesB = <f64>::sse_decode(deserializer);
+        let mut var_treesBurnedIn = <f64>::sse_decode(deserializer);
+        let mut var_treesThinned = <f64>::sse_decode(deserializer);
+        let mut var_ntax = <f64>::sse_decode(deserializer);
+        let mut var_unionNtax = <f64>::sse_decode(deserializer);
+        let mut var_rooted = <bool>::sse_decode(deserializer);
+        let mut var_allowPartialTaxa = <bool>::sse_decode(deserializer);
+        let mut var_meanSharedTaxa = <Option<f64>>::sse_decode(deserializer);
+        let mut var_metrics =
+            <Vec<crate::api::tree_report::TreeDistanceMetricData>>::sse_decode(deserializer);
+        return crate::api::tree_report::TreeDistanceReportData {
+            mode: var_mode,
+            files_a: var_filesA,
+            files_b: var_filesB,
+            trees_a: var_treesA,
+            trees_b: var_treesB,
+            trees_burned_in: var_treesBurnedIn,
+            trees_thinned: var_treesThinned,
+            ntax: var_ntax,
+            union_ntax: var_unionNtax,
+            rooted: var_rooted,
+            allow_partial_taxa: var_allowPartialTaxa,
+            mean_shared_taxa: var_meanSharedTaxa,
+            metrics: var_metrics,
+        };
+    }
+}
+
 impl SseDecode for crate::api::tree::TreeDistanceServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11459,6 +11745,40 @@ impl SseDecode for crate::api::tree::TreeDistanceServices {
             triangle: var_triangle,
             diagonal: var_diagonal,
             long_format: var_longFormat,
+        };
+    }
+}
+
+impl SseDecode for crate::api::tree_report::TreeInferReportData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_method = <String>::sse_decode(deserializer);
+        let mut var_files = <f64>::sse_decode(deserializer);
+        let mut var_treesWritten = <f64>::sse_decode(deserializer);
+        let mut var_loci = <Vec<String>>::sse_decode(deserializer);
+        let mut var_ntax = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_nchar = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_parsimonyScore = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_ci = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_ri = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_treeLength = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_bootstrap = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_undefinedPairs = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_rooted = <Vec<bool>>::sse_decode(deserializer);
+        return crate::api::tree_report::TreeInferReportData {
+            method: var_method,
+            files: var_files,
+            trees_written: var_treesWritten,
+            loci: var_loci,
+            ntax: var_ntax,
+            nchar: var_nchar,
+            parsimony_score: var_parsimonyScore,
+            ci: var_ci,
+            ri: var_ri,
+            tree_length: var_treeLength,
+            bootstrap: var_bootstrap,
+            undefined_pairs: var_undefinedPairs,
+            rooted: var_rooted,
         };
     }
 }
@@ -11721,6 +12041,37 @@ impl SseDecode for crate::api::tree::TreeRenamingServices {
     }
 }
 
+impl SseDecode for crate::api::tree_report::TreeReportData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_kindLabel = <String>::sse_decode(deserializer);
+        let mut var_treePaths = <Vec<String>>::sse_decode(deserializer);
+        let mut var_summary =
+            <Option<crate::api::tree_report::TreeSummaryReportData>>::sse_decode(deserializer);
+        let mut var_infer =
+            <Option<crate::api::tree_report::TreeInferReportData>>::sse_decode(deserializer);
+        let mut var_distance =
+            <Option<crate::api::tree_report::TreeDistanceReportData>>::sse_decode(deserializer);
+        return crate::api::tree_report::TreeReportData {
+            kind: var_kind,
+            kind_label: var_kindLabel,
+            tree_paths: var_treePaths,
+            summary: var_summary,
+            infer: var_infer,
+            distance: var_distance,
+        };
+    }
+}
+
+impl SseDecode for crate::api::tree_report::TreeReportServices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_path = <String>::sse_decode(deserializer);
+        return crate::api::tree_report::TreeReportServices { path: var_path };
+    }
+}
+
 impl SseDecode for crate::api::tree_view::TreeRowItem {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11859,6 +12210,63 @@ impl SseDecode for crate::api::tree_view::TreeSummary {
             overviews: var_overviews,
             collapsed: var_collapsed,
             collapse_cutoff: var_collapseCutoff,
+        };
+    }
+}
+
+impl SseDecode for crate::api::tree_report::TreeSummaryReportData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_method = <String>::sse_decode(deserializer);
+        let mut var_files = <f64>::sse_decode(deserializer);
+        let mut var_treesRead = <f64>::sse_decode(deserializer);
+        let mut var_treesBurnedIn = <f64>::sse_decode(deserializer);
+        let mut var_treesSummarized = <f64>::sse_decode(deserializer);
+        let mut var_uniqueTopologies = <f64>::sse_decode(deserializer);
+        let mut var_credibleSet95 = <Option<f64>>::sse_decode(deserializer);
+        let mut var_mapFrequency = <Option<f64>>::sse_decode(deserializer);
+        let mut var_ntax = <f64>::sse_decode(deserializer);
+        let mut var_unionNtax = <f64>::sse_decode(deserializer);
+        let mut var_rooted = <bool>::sse_decode(deserializer);
+        let mut var_internalNodes = <f64>::sse_decode(deserializer);
+        let mut var_meanSupport = <Option<f64>>::sse_decode(deserializer);
+        let mut var_medianSupport = <Option<f64>>::sse_decode(deserializer);
+        let mut var_treeLength = <Option<f64>>::sse_decode(deserializer);
+        let mut var_treeHeight = <Option<f64>>::sse_decode(deserializer);
+        let mut var_mccLogScore = <Option<f64>>::sse_decode(deserializer);
+        let mut var_fileNames = <Vec<String>>::sse_decode(deserializer);
+        let mut var_fileRead = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_fileBurnedIn = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_fileRetained = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_support =
+            <Option<crate::api::tree_report::HistogramData>>::sse_decode(deserializer);
+        let mut var_topologyFrequency = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_topologyCumulative = <Vec<f64>>::sse_decode(deserializer);
+        return crate::api::tree_report::TreeSummaryReportData {
+            method: var_method,
+            files: var_files,
+            trees_read: var_treesRead,
+            trees_burned_in: var_treesBurnedIn,
+            trees_summarized: var_treesSummarized,
+            unique_topologies: var_uniqueTopologies,
+            credible_set_95: var_credibleSet95,
+            map_frequency: var_mapFrequency,
+            ntax: var_ntax,
+            union_ntax: var_unionNtax,
+            rooted: var_rooted,
+            internal_nodes: var_internalNodes,
+            mean_support: var_meanSupport,
+            median_support: var_medianSupport,
+            tree_length: var_treeLength,
+            tree_height: var_treeHeight,
+            mcc_log_score: var_mccLogScore,
+            file_names: var_fileNames,
+            file_read: var_fileRead,
+            file_burned_in: var_fileBurnedIn,
+            file_retained: var_fileRetained,
+            support: var_support,
+            topology_frequency: var_topologyFrequency,
+            topology_cumulative: var_topologyCumulative,
         };
     }
 }
@@ -12869,43 +13277,61 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        189 => wire__crate__api__tree__tree_summary_services_default_impl(
+        189 => wire__crate__api__tree_report__tree_report_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        190 => wire__crate__api__tree__tree_summary_services_new_impl(
+        190 => wire__crate__api__tree_report__tree_report_services_load_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        191 => wire__crate__api__tree__tree_summary_services_summarize_impl(
+        191 => wire__crate__api__tree_report__tree_report_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        192 => wire__crate__api__sequence__unalignment_services_default_impl(
+        192 => wire__crate__api__tree__tree_summary_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        193 => wire__crate__api__sequence__unalignment_services_new_impl(
+        193 => wire__crate__api__tree__tree_summary_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        194 => wire__crate__api__sequence__unalignment_services_unalign_impl(
+        194 => wire__crate__api__tree__tree_summary_services_summarize_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        195 => {
+        195 => wire__crate__api__sequence__unalignment_services_default_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        196 => wire__crate__api__sequence__unalignment_services_new_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        197 => wire__crate__api__sequence__unalignment_services_unalign_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        198 => {
             wire__crate__api__timescale__update_timescale_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -13024,7 +13450,7 @@ fn pde_ffi_dispatcher_sync_impl(
         171 => wire__crate__api__timescale__timescale_rank_label_impl(ptr, rust_vec_len, data_len),
         172 => wire__crate__api__timescale__timescale_theme_label_impl(ptr, rust_vec_len, data_len),
         173 => wire__crate__api__tree_view__tip_format_error_impl(ptr, rust_vec_len, data_len),
-        196 => {
+        199 => {
             wire__crate__api__timescale__validate_timescale_file_impl(ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -14502,6 +14928,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::download::FrbSequenceNaming>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::tree_report::HistogramData {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.start.into_into_dart().into_dart(),
+            self.bin_width.into_into_dart().into_dart(),
+            self.counts.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::tree_report::HistogramData
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_report::HistogramData>
+    for crate::api::tree_report::HistogramData
+{
+    fn into_into_dart(self) -> crate::api::tree_report::HistogramData {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::sequence::IDExtractionServices {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -15371,6 +15819,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::report::RunReportSummary {
             self.parent_reports.into_into_dart().into_dart(),
             self.parameters_json.into_into_dart().into_dart(),
             self.has_statistics.into_into_dart().into_dart(),
+            self.counts.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -15756,6 +16205,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::colors::StatusColorsData>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::report::TaskCountsDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.files_read.into_into_dart().into_dart(),
+            self.files_written.into_into_dart().into_dart(),
+            self.items_processed.into_into_dart().into_dart(),
+            self.items_skipped.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::report::TaskCountsDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::report::TaskCountsDto>
+    for crate::api::report::TaskCountsDto
+{
+    fn into_into_dart(self) -> crate::api::report::TaskCountsDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::progress::TaskProgress {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -16125,6 +16597,66 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::tree::TreeConversionServices>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::tree_report::TreeDistanceMetricData {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.metric.into_into_dart().into_dart(),
+            self.pairs.into_into_dart().into_dart(),
+            self.undefined_pairs.into_into_dart().into_dart(),
+            self.min.into_into_dart().into_dart(),
+            self.max.into_into_dart().into_dart(),
+            self.mean.into_into_dart().into_dart(),
+            self.median.into_into_dart().into_dart(),
+            self.sd.into_into_dart().into_dart(),
+            self.histogram.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::tree_report::TreeDistanceMetricData
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_report::TreeDistanceMetricData>
+    for crate::api::tree_report::TreeDistanceMetricData
+{
+    fn into_into_dart(self) -> crate::api::tree_report::TreeDistanceMetricData {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::tree_report::TreeDistanceReportData {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.mode.into_into_dart().into_dart(),
+            self.files_a.into_into_dart().into_dart(),
+            self.files_b.into_into_dart().into_dart(),
+            self.trees_a.into_into_dart().into_dart(),
+            self.trees_b.into_into_dart().into_dart(),
+            self.trees_burned_in.into_into_dart().into_dart(),
+            self.trees_thinned.into_into_dart().into_dart(),
+            self.ntax.into_into_dart().into_dart(),
+            self.union_ntax.into_into_dart().into_dart(),
+            self.rooted.into_into_dart().into_dart(),
+            self.allow_partial_taxa.into_into_dart().into_dart(),
+            self.mean_shared_taxa.into_into_dart().into_dart(),
+            self.metrics.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::tree_report::TreeDistanceReportData
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_report::TreeDistanceReportData>
+    for crate::api::tree_report::TreeDistanceReportData
+{
+    fn into_into_dart(self) -> crate::api::tree_report::TreeDistanceReportData {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::tree::TreeDistanceServices {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -16154,6 +16686,38 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::tree::TreeDistanceServices>
     for crate::api::tree::TreeDistanceServices
 {
     fn into_into_dart(self) -> crate::api::tree::TreeDistanceServices {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::tree_report::TreeInferReportData {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.method.into_into_dart().into_dart(),
+            self.files.into_into_dart().into_dart(),
+            self.trees_written.into_into_dart().into_dart(),
+            self.loci.into_into_dart().into_dart(),
+            self.ntax.into_into_dart().into_dart(),
+            self.nchar.into_into_dart().into_dart(),
+            self.parsimony_score.into_into_dart().into_dart(),
+            self.ci.into_into_dart().into_dart(),
+            self.ri.into_into_dart().into_dart(),
+            self.tree_length.into_into_dart().into_dart(),
+            self.bootstrap.into_into_dart().into_dart(),
+            self.undefined_pairs.into_into_dart().into_dart(),
+            self.rooted.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::tree_report::TreeInferReportData
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_report::TreeInferReportData>
+    for crate::api::tree_report::TreeInferReportData
+{
+    fn into_into_dart(self) -> crate::api::tree_report::TreeInferReportData {
         self
     }
 }
@@ -16468,6 +17032,48 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::tree::TreeRenamingServices>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::tree_report::TreeReportData {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.kind_label.into_into_dart().into_dart(),
+            self.tree_paths.into_into_dart().into_dart(),
+            self.summary.into_into_dart().into_dart(),
+            self.infer.into_into_dart().into_dart(),
+            self.distance.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::tree_report::TreeReportData
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_report::TreeReportData>
+    for crate::api::tree_report::TreeReportData
+{
+    fn into_into_dart(self) -> crate::api::tree_report::TreeReportData {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::tree_report::TreeReportServices {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [self.path.into_into_dart().into_dart()].into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::tree_report::TreeReportServices
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_report::TreeReportServices>
+    for crate::api::tree_report::TreeReportServices
+{
+    fn into_into_dart(self) -> crate::api::tree_report::TreeReportServices {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeRowItem {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -16624,6 +17230,49 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_view::TreeSummary>
     for crate::api::tree_view::TreeSummary
 {
     fn into_into_dart(self) -> crate::api::tree_view::TreeSummary {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::tree_report::TreeSummaryReportData {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.method.into_into_dart().into_dart(),
+            self.files.into_into_dart().into_dart(),
+            self.trees_read.into_into_dart().into_dart(),
+            self.trees_burned_in.into_into_dart().into_dart(),
+            self.trees_summarized.into_into_dart().into_dart(),
+            self.unique_topologies.into_into_dart().into_dart(),
+            self.credible_set_95.into_into_dart().into_dart(),
+            self.map_frequency.into_into_dart().into_dart(),
+            self.ntax.into_into_dart().into_dart(),
+            self.union_ntax.into_into_dart().into_dart(),
+            self.rooted.into_into_dart().into_dart(),
+            self.internal_nodes.into_into_dart().into_dart(),
+            self.mean_support.into_into_dart().into_dart(),
+            self.median_support.into_into_dart().into_dart(),
+            self.tree_length.into_into_dart().into_dart(),
+            self.tree_height.into_into_dart().into_dart(),
+            self.mcc_log_score.into_into_dart().into_dart(),
+            self.file_names.into_into_dart().into_dart(),
+            self.file_read.into_into_dart().into_dart(),
+            self.file_burned_in.into_into_dart().into_dart(),
+            self.file_retained.into_into_dart().into_dart(),
+            self.support.into_into_dart().into_dart(),
+            self.topology_frequency.into_into_dart().into_dart(),
+            self.topology_cumulative.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::tree_report::TreeSummaryReportData
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_report::TreeSummaryReportData>
+    for crate::api::tree_report::TreeSummaryReportData
+{
+    fn into_into_dart(self) -> crate::api::tree_report::TreeSummaryReportData {
         self
     }
 }
@@ -17836,6 +18485,15 @@ impl SseEncode for crate::api::download::FrbSequenceNaming {
     }
 }
 
+impl SseEncode for crate::api::tree_report::HistogramData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.start, serializer);
+        <f64>::sse_encode(self.bin_width, serializer);
+        <Vec<f64>>::sse_encode(self.counts, serializer);
+    }
+}
+
 impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -17898,6 +18556,16 @@ impl SseEncode for Vec<crate::api::alignment_view::AlignmentWindowStat> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::alignment_view::AlignmentWindowStat>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<bool> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <bool>::sse_encode(item, serializer);
         }
     }
 }
@@ -18212,6 +18880,16 @@ impl SseEncode for Vec<crate::api::tree_view::TreeConnector> {
     }
 }
 
+impl SseEncode for Vec<crate::api::tree_report::TreeDistanceMetricData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::tree_report::TreeDistanceMetricData>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::tree_view::TreeLayerValue> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -18361,6 +19039,16 @@ impl SseEncode for Option<f64> {
     }
 }
 
+impl SseEncode for Option<crate::api::tree_report::HistogramData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::tree_report::HistogramData>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<i64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -18391,12 +19079,42 @@ impl SseEncode for Option<crate::api::reads::ReadDuplicationData> {
     }
 }
 
+impl SseEncode for Option<crate::api::report::TaskCountsDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::report::TaskCountsDto>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::tree_view::TreeColorBy> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::tree_view::TreeColorBy>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::tree_report::TreeDistanceReportData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::tree_report::TreeDistanceReportData>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::tree_report::TreeInferReportData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::tree_report::TreeInferReportData>::sse_encode(value, serializer);
         }
     }
 }
@@ -18417,6 +19135,16 @@ impl SseEncode for Option<crate::api::tree_view::TreeSpan> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::tree_view::TreeSpan>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::tree_report::TreeSummaryReportData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::tree_report::TreeSummaryReportData>::sse_encode(value, serializer);
         }
     }
 }
@@ -18941,6 +19669,7 @@ impl SseEncode for crate::api::report::RunReportSummary {
         <Vec<crate::api::report::ParentReportDto>>::sse_encode(self.parent_reports, serializer);
         <String>::sse_encode(self.parameters_json, serializer);
         <bool>::sse_encode(self.has_statistics, serializer);
+        <Option<crate::api::report::TaskCountsDto>>::sse_encode(self.counts, serializer);
     }
 }
 
@@ -19164,6 +19893,16 @@ impl SseEncode for crate::api::colors::StatusColorsData {
     }
 }
 
+impl SseEncode for crate::api::report::TaskCountsDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <usize>::sse_encode(self.files_read, serializer);
+        <usize>::sse_encode(self.files_written, serializer);
+        <Option<usize>>::sse_encode(self.items_processed, serializer);
+        <Option<usize>>::sse_encode(self.items_skipped, serializer);
+    }
+}
+
 impl SseEncode for crate::api::progress::TaskProgress {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19370,6 +20109,43 @@ impl SseEncode for crate::api::tree::TreeConversionServices {
     }
 }
 
+impl SseEncode for crate::api::tree_report::TreeDistanceMetricData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.metric, serializer);
+        <f64>::sse_encode(self.pairs, serializer);
+        <f64>::sse_encode(self.undefined_pairs, serializer);
+        <f64>::sse_encode(self.min, serializer);
+        <f64>::sse_encode(self.max, serializer);
+        <f64>::sse_encode(self.mean, serializer);
+        <f64>::sse_encode(self.median, serializer);
+        <f64>::sse_encode(self.sd, serializer);
+        <Option<crate::api::tree_report::HistogramData>>::sse_encode(self.histogram, serializer);
+    }
+}
+
+impl SseEncode for crate::api::tree_report::TreeDistanceReportData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.mode, serializer);
+        <f64>::sse_encode(self.files_a, serializer);
+        <f64>::sse_encode(self.files_b, serializer);
+        <f64>::sse_encode(self.trees_a, serializer);
+        <f64>::sse_encode(self.trees_b, serializer);
+        <f64>::sse_encode(self.trees_burned_in, serializer);
+        <f64>::sse_encode(self.trees_thinned, serializer);
+        <f64>::sse_encode(self.ntax, serializer);
+        <f64>::sse_encode(self.union_ntax, serializer);
+        <bool>::sse_encode(self.rooted, serializer);
+        <bool>::sse_encode(self.allow_partial_taxa, serializer);
+        <Option<f64>>::sse_encode(self.mean_shared_taxa, serializer);
+        <Vec<crate::api::tree_report::TreeDistanceMetricData>>::sse_encode(
+            self.metrics,
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::tree::TreeDistanceServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19387,6 +20163,25 @@ impl SseEncode for crate::api::tree::TreeDistanceServices {
         <String>::sse_encode(self.triangle, serializer);
         <String>::sse_encode(self.diagonal, serializer);
         <bool>::sse_encode(self.long_format, serializer);
+    }
+}
+
+impl SseEncode for crate::api::tree_report::TreeInferReportData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.method, serializer);
+        <f64>::sse_encode(self.files, serializer);
+        <f64>::sse_encode(self.trees_written, serializer);
+        <Vec<String>>::sse_encode(self.loci, serializer);
+        <Vec<f64>>::sse_encode(self.ntax, serializer);
+        <Vec<f64>>::sse_encode(self.nchar, serializer);
+        <Vec<f64>>::sse_encode(self.parsimony_score, serializer);
+        <Vec<f64>>::sse_encode(self.ci, serializer);
+        <Vec<f64>>::sse_encode(self.ri, serializer);
+        <Vec<f64>>::sse_encode(self.tree_length, serializer);
+        <Vec<f64>>::sse_encode(self.bootstrap, serializer);
+        <Vec<f64>>::sse_encode(self.undefined_pairs, serializer);
+        <Vec<bool>>::sse_encode(self.rooted, serializer);
     }
 }
 
@@ -19591,6 +20386,31 @@ impl SseEncode for crate::api::tree::TreeRenamingServices {
     }
 }
 
+impl SseEncode for crate::api::tree_report::TreeReportData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.kind_label, serializer);
+        <Vec<String>>::sse_encode(self.tree_paths, serializer);
+        <Option<crate::api::tree_report::TreeSummaryReportData>>::sse_encode(
+            self.summary,
+            serializer,
+        );
+        <Option<crate::api::tree_report::TreeInferReportData>>::sse_encode(self.infer, serializer);
+        <Option<crate::api::tree_report::TreeDistanceReportData>>::sse_encode(
+            self.distance,
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::tree_report::TreeReportServices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.path, serializer);
+    }
+}
+
 impl SseEncode for crate::api::tree_view::TreeRowItem {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -19678,6 +20498,36 @@ impl SseEncode for crate::api::tree_view::TreeSummary {
         <Vec<crate::api::tree_view::TreeOverviewKind>>::sse_encode(self.overviews, serializer);
         <u32>::sse_encode(self.collapsed, serializer);
         <Option<f64>>::sse_encode(self.collapse_cutoff, serializer);
+    }
+}
+
+impl SseEncode for crate::api::tree_report::TreeSummaryReportData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.method, serializer);
+        <f64>::sse_encode(self.files, serializer);
+        <f64>::sse_encode(self.trees_read, serializer);
+        <f64>::sse_encode(self.trees_burned_in, serializer);
+        <f64>::sse_encode(self.trees_summarized, serializer);
+        <f64>::sse_encode(self.unique_topologies, serializer);
+        <Option<f64>>::sse_encode(self.credible_set_95, serializer);
+        <Option<f64>>::sse_encode(self.map_frequency, serializer);
+        <f64>::sse_encode(self.ntax, serializer);
+        <f64>::sse_encode(self.union_ntax, serializer);
+        <bool>::sse_encode(self.rooted, serializer);
+        <f64>::sse_encode(self.internal_nodes, serializer);
+        <Option<f64>>::sse_encode(self.mean_support, serializer);
+        <Option<f64>>::sse_encode(self.median_support, serializer);
+        <Option<f64>>::sse_encode(self.tree_length, serializer);
+        <Option<f64>>::sse_encode(self.tree_height, serializer);
+        <Option<f64>>::sse_encode(self.mcc_log_score, serializer);
+        <Vec<String>>::sse_encode(self.file_names, serializer);
+        <Vec<f64>>::sse_encode(self.file_read, serializer);
+        <Vec<f64>>::sse_encode(self.file_burned_in, serializer);
+        <Vec<f64>>::sse_encode(self.file_retained, serializer);
+        <Option<crate::api::tree_report::HistogramData>>::sse_encode(self.support, serializer);
+        <Vec<f64>>::sse_encode(self.topology_frequency, serializer);
+        <Vec<f64>>::sse_encode(self.topology_cumulative, serializer);
     }
 }
 
