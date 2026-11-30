@@ -606,6 +606,12 @@ const List<HomeWorkflow> homeWorkflows = [
         'gaps before realigning.',
     steps: [sequenceFilteringTool, unalignmentTool],
   ),
+  HomeWorkflow(
+    title: 'Compare gene trees',
+    description: 'Infer a tree per locus, summarize them into one tree, '
+        'then measure how far each gene tree is from it.',
+    steps: [treeInferenceTool, treeSummaryTool, treeDistanceTool],
+  ),
 ];
 
 /// Tools in [category] that match the search [query].

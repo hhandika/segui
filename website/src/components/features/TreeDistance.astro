@@ -18,7 +18,7 @@ const size = 44;
 
 <Figure
   id="tree-distance"
-  viewBox="0 0 600 210"
+  viewBox="0 0 660 210"
   title="Tree distance"
   desc={`Three trees in gene_trees.nwk are compared pair by pair to give a 3 by 3 matrix of Robinson-Foulds distances. ${ids
     .map((id, i) => `${id}: ${matrix[i].join(", ")}`)
@@ -72,5 +72,5 @@ const size = 44;
       }),
     )
   }
-  <FileCard x={456} y={60} w={136} name="tree_distance_rf.csv" sub="Matrix" accent />
+  <FileCard x={462} y={60} w={190} name="tree_distance_rf.csv" sub="Matrix" accent />
 </Figure>
