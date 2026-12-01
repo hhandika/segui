@@ -11,6 +11,7 @@ import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/run_report.dart';
+import 'package:segui/services/home_features.dart';
 import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/providers/replay.dart';
 import 'package:segui/services/viewers/run_report.dart';
@@ -291,7 +292,7 @@ class RunReportCard extends StatelessWidget {
           const SizedBox(height: SeguiSpacing.md),
           FilledButton.icon(
             onPressed: () => openFileView(context, report),
-            icon: const Icon(Icons.insights_outlined),
+            icon: const Icon(Icons.bar_chart_rounded),
             label: const Text('View report'),
           ),
           if (isRunReport && !hasProviderScope) ...[
@@ -479,7 +480,6 @@ class WorkflowProgressCard extends ConsumerWidget {
     final WorkbenchStep? next = progress.next;
     final int stepCount = progress.workflow.steps.length;
     return WorkbenchCard(
-      isHighlighted: next != null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -538,7 +538,12 @@ class WorkflowProgressCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: SeguiSpacing.md),
                 FilledButton.tonalIcon(
-                  onPressed: () => openWorkbenchStep(context, ref, next),
+                  onPressed: () => openWorkbenchStep(
+                    context,
+                    ref,
+                    next,
+                    workflow: progress.workflow,
+                  ),
                   icon: const Icon(Icons.arrow_forward_rounded),
                   iconAlignment: IconAlignment.end,
                   label: const Text('Continue'),
@@ -786,18 +791,19 @@ String stepInputCaption(WorkbenchStep step) {
   return 'Uses $count $source $files$partition';
 }
 
-/// Opens [step]'s tool with its files, closing the files page on compact
-/// screens.
+/// Opens [step]'s tool with its files, as part of [workflow] when given,
+/// closing the files page on compact screens.
 Future<void> openWorkbenchStep(
   BuildContext context,
   WidgetRef ref,
-  WorkbenchStep step,
-) async {
+  WorkbenchStep step, {
+  HomeWorkflow? workflow,
+}) async {
   // Read first: popping the files page disposes this widget's ref.
   final WorkbenchNavigator workbench = ref.read(workbenchNavigatorProvider);
   final NavigatorState navigator = Navigator.of(context);
   if (navigator.canPop()) {
     navigator.pop();
   }
-  await workbench.open(step);
+  await workbench.open(step, workflow: workflow);
 }

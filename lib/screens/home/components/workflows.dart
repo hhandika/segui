@@ -136,8 +136,9 @@ class WorkflowCard extends ConsumerWidget {
                     avatar: Icon(tool.icon),
                     label: Text(tool.title),
                     tooltip: tool.description,
-                    onPressed: () =>
-                        ref.read(homeToolNavigatorProvider).open(tool),
+                    onPressed: () => ref
+                        .read(homeToolNavigatorProvider)
+                        .open(tool, workflow: workflow),
                   ),
                 ],
               ],

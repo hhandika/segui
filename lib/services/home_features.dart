@@ -642,6 +642,20 @@ List<HomeTool> get sortedHomeTools {
   return [...homeTools]..sort((a, b) => a.title.compareTo(b.title));
 }
 
+final activeWorkflowProvider =
+    NotifierProvider<ActiveWorkflow, HomeWorkflow?>(ActiveWorkflow.new);
+
+/// Workflow the user is following, started from a workflow card or its
+/// Continue button. Null when a tool was opened on its own.
+class ActiveWorkflow extends Notifier<HomeWorkflow?> {
+  @override
+  HomeWorkflow? build() => null;
+
+  void start(HomeWorkflow? workflow) {
+    state = workflow;
+  }
+}
+
 final homeToolNavigatorProvider =
     Provider<HomeToolNavigator>((ref) => HomeToolNavigator(ref));
 
@@ -651,8 +665,11 @@ class HomeToolNavigator {
 
   final Ref _ref;
 
-  /// Switches to the page for [tool] and selects its operation.
-  void open(HomeTool tool) {
+  /// Switches to the page for [tool] and selects its operation. Opening
+  /// it as a step of [workflow] keeps that workflow active; otherwise, no
+  /// workflow is active.
+  void open(HomeTool tool, {HomeWorkflow? workflow}) {
+    _ref.read(activeWorkflowProvider.notifier).start(workflow);
     _ref.read(tabSelectionProvider.notifier).setTab(tool.category.tabIndex);
     final Enum operation = tool.operation;
     if (operation is GenomicOperationType) {
