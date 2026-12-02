@@ -96,7 +96,9 @@ void main() {
   testWidgets('Quick start filters guides and opens a tool', (tester) async {
     final container = await pumpQuickStart(tester, const Size(1400, 1000));
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Genomics (4)'));
+    final genomics = find.widgetWithText(ChoiceChip, 'Genomics (4)');
+    await tester.ensureVisible(genomics);
+    await tester.tap(genomics);
     await tester.pumpAndSettle();
     expect(find.byType(FeatureGuideCard), findsNWidgets(4));
 
@@ -196,4 +198,22 @@ void main() {
       expect(find.byType(BottomSheet), findsNothing);
     });
   }
+
+  testWidgets('Report guide shows every part of a report', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: SeguiTheme.lightTheme(),
+      home: const Scaffold(
+        body: SingleChildScrollView(child: QuickStartReportGuide()),
+      ),
+    ));
+
+    expect(find.text('Reading reports'), findsOneWidget);
+    for (final guideline in reportGuidelines) {
+      expect(find.text(guideline.title), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

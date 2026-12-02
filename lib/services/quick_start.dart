@@ -184,6 +184,58 @@ const String mobileInputTip = 'For more than about 500 files, use a folder '
     'or an archive instead of picking files. Clearing the inputs deletes '
     'the copies SEGUI made.';
 
+/// A part of a run report and how to read it.
+class ReportGuideline {
+  const ReportGuideline({
+    required this.title,
+    required this.description,
+    required this.icon,
+  });
+
+  final String title;
+  final String description;
+  final IconData icon;
+}
+
+/// Where to find the report a run writes.
+const String reportGuideIntro = 'Most tools save a report.json with their '
+    'results. Tap View report on the workbench, or open the file from the '
+    'output list.';
+
+/// Parts of a report viewer, in tab order.
+const List<ReportGuideline> reportGuidelines = [
+  ReportGuideline(
+    title: 'Overview',
+    description: 'Totals for the whole dataset, such as loci, samples, or '
+        'reads. Start here to check the run looks as expected.',
+    icon: Icons.dashboard_outlined,
+  ),
+  ReportGuideline(
+    title: 'Tables',
+    description: 'One row per locus, sample, or file. Sort a column to '
+        'find outliers. Cell colors run from low to high.',
+    icon: Icons.table_rows_outlined,
+  ),
+  ReportGuideline(
+    title: 'Charts',
+    description: 'Show how values spread. A long tail or a separate peak '
+        'marks items worth a closer look.',
+    icon: Icons.bar_chart_rounded,
+  ),
+  ReportGuideline(
+    title: 'Run details',
+    description: 'Parameters, inputs, and outputs of the run. Check files '
+        'tells you if any output changed or went missing since.',
+    icon: Icons.verified_outlined,
+  ),
+  ReportGuideline(
+    title: 'Reuse',
+    description: 'Load into tool repeats the run with the same settings. '
+        'Export methods drafts text for a methods section.',
+    icon: Icons.replay_rounded,
+  ),
+];
+
 /// Tools with a feature guide in [category], or every tool when null,
 /// in home screen order.
 List<HomeTool> featureGuidesFor(ToolCategory? category) {

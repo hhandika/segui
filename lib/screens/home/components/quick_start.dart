@@ -60,6 +60,8 @@ class _QuickStartPageState extends State<QuickStartPage> {
                     platform: widget.inputPlatform ?? InputPlatform.current,
                   ),
                   const SizedBox(height: SeguiSpacing.xxxl),
+                  const QuickStartReportGuide(),
+                  const SizedBox(height: SeguiSpacing.xxxl),
                   Text('Feature guides', style: theme.textTheme.titleMedium),
                   const SizedBox(height: SeguiSpacing.xs),
                   Text(
@@ -284,6 +286,29 @@ class InputGuidelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return GuidelineCard(
+      title: guideline.title,
+      description: guideline.description,
+      icon: guideline.icon,
+    );
+  }
+}
+
+/// Outlined card with an icon, a title, and a short description.
+class GuidelineCard extends StatelessWidget {
+  const GuidelineCard({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.icon,
+  });
+
+  final String title;
+  final String description;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
     return Card.outlined(
@@ -293,12 +318,12 @@ class InputGuidelineCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(guideline.icon, color: colors.primary),
+            Icon(icon, color: colors.primary),
             const SizedBox(height: SeguiSpacing.md),
-            Text(guideline.title, style: theme.textTheme.titleSmall),
+            Text(title, style: theme.textTheme.titleSmall),
             const SizedBox(height: SeguiSpacing.xs),
             Text(
-              guideline.description,
+              description,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
               ),
@@ -306,6 +331,47 @@ class InputGuidelineCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// How to read the report a run writes.
+class QuickStartReportGuide extends StatelessWidget {
+  const QuickStartReportGuide({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Reading reports', style: theme.textTheme.titleMedium),
+        const SizedBox(height: SeguiSpacing.xs),
+        Text(
+          reportGuideIntro,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: SeguiSpacing.lg),
+        LayoutBuilder(builder: (context, constraints) {
+          return EqualHeightGrid(
+            columns: gridColumnCount(
+              constraints.maxWidth,
+              minItemWidth: 200,
+              maxColumns: 3,
+            ),
+            children: [
+              for (final guideline in reportGuidelines)
+                GuidelineCard(
+                  title: guideline.title,
+                  description: guideline.description,
+                  icon: guideline.icon,
+                ),
+            ],
+          );
+        }),
+      ],
     );
   }
 }
