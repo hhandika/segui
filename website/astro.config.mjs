@@ -16,6 +16,7 @@ export default defineConfig({
     "/docs/category/gui-usages": "/docs/gui-usage/intro/",
     "/docs/category/cli-usages": "/docs/cli-usage/intro/",
     "/docs/category/api-usages": "/docs/api-usage/",
+    "/docs/category/agent-usage": "/docs/agent-usage/intro/",
     "/docs/category/python": "/docs/api-usage/python/intro/",
     "/docs/category/advanced-guides": "/docs/advance-guides/architecture/",
     "/docs/category/tutorials": "/docs/tutorials/tutorial-1/",
@@ -96,6 +97,11 @@ export default defineConfig({
             "docs/api-usage/rust-api",
             "docs/api-usage/r-api",
           ],
+        },
+        {
+          label: "Agent Usage",
+          collapsed: true,
+          items: [{ autogenerate: { directory: "docs/agent-usage" } }],
         },
         {
           label: "Advanced Guides",

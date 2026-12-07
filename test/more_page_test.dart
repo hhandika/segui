@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/home/more_page.dart';
 import 'package:segui/screens/run/run_page.dart';
+import 'package:segui/screens/settings/reproducibility.dart';
 import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/viewer.dart';
@@ -46,6 +47,7 @@ void main() {
     expect(find.text('Open files to view'), findsOneWidget);
     expect(find.byType(ReduceMotionTile), findsOneWidget);
     expect(find.text('Data usage'), findsOneWidget);
+    expect(find.text('Reproducibility'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
     // Viewer spans the width like Trees, under it.
     expect(
@@ -83,6 +85,16 @@ void main() {
         .record(const ViewerRecent(path: 'a.fas', isFolder: false));
     await pump(tester);
     expect(find.text('1 recent'), findsOneWidget);
+  });
+
+  testWidgets('Reproducibility opens its settings', (tester) async {
+    await pump(tester);
+    await tester.ensureVisible(find.text('Reproducibility'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reproducibility'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReproducibilitySettings), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Theme changes in place', (tester) async {

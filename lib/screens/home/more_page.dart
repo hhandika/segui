@@ -7,6 +7,7 @@ import 'package:segui/screens/settings/colors.dart';
 import 'package:segui/screens/settings/data_usage.dart';
 import 'package:segui/screens/settings/folder_access.dart';
 import 'package:segui/screens/settings/logs.dart';
+import 'package:segui/screens/settings/reproducibility.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/screens/shared/common.dart';
@@ -244,6 +245,13 @@ class MoreSettingsList extends ConsumerWidget {
             onTap: () {
               _push(context, const DataUsageScreen());
             },
+          ),
+          const CommonDivider(),
+          SettingTile(
+            title: 'Reproducibility',
+            subtitle: 'Report SHA-256 checksums for verification',
+            icon: Icons.verified_outlined,
+            onTap: () => _push(context, const ReproducibilitySettings()),
           ),
           if (FolderAccessChannel.isSupported) ...[
             const CommonDivider(),
