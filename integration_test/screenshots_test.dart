@@ -62,6 +62,7 @@ import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/screens/viewers/read_report.dart';
 import 'package:segui/screens/viewers/viewer_page.dart';
 import 'package:segui/services/io/file.dart';
+import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/services/providers/settings.dart';
@@ -252,7 +253,7 @@ void main() {
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({'themeMode': 'light'});
-    await RustLib.init();
+    await RustLibraryService.init();
     dataDir = await Directory.systemTemp.createTemp('segui-screenshots-');
     inputs = await _writeInputs(dataDir);
     if (_alignmentDir.isNotEmpty) {

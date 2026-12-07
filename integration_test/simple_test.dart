@@ -9,6 +9,7 @@ import 'package:segui/main.dart';
 import 'package:segui/screens/home/components/quick_start.dart';
 import 'package:segui/screens/home/home.dart';
 import 'package:segui/services/io/input.dart';
+import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/tasks/genomics.dart';
@@ -25,7 +26,7 @@ void main() {
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({'themeMode': 'system'});
-    await RustLib.init();
+    await RustLibraryService.init();
   });
 
   tearDownAll(RustLib.dispose);

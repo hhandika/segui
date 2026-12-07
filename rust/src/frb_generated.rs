@@ -4840,12 +4840,12 @@ fn wire__crate__api__common__init_logger_impl(
             let api_log_dir = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::common::init_logger(api_log_dir);
-                    })?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::common::init_logger(api_log_dir)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )

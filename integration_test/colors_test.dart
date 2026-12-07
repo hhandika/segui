@@ -17,6 +17,7 @@ import 'package:segui/screens/home/components/navigation.dart';
 import 'package:segui/screens/settings/colors.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/services/colors.dart';
+import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/src/rust/frb_generated.dart';
 import 'package:segui/styles/themes.dart';
@@ -27,7 +28,9 @@ const String _outputDir = String.fromEnvironment('SCREENSHOT_DIR');
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  setUpAll(() async => RustLib.init());
+  setUpAll(() async => RustLibraryService.init());
+
+  tearDownAll(RustLib.dispose);
 
   testWidgets('Home drawer shows settings and about icons', _captureHomeDrawer);
 
