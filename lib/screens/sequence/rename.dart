@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/replay.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
@@ -48,6 +49,16 @@ class SequenceRenamingPageState extends ConsumerState<SequenceRenamingPage>
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _applyPendingReplay();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _ctr.dispose();
     _paramValueController.dispose();
@@ -58,6 +69,11 @@ class SequenceRenamingPageState extends ConsumerState<SequenceRenamingPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+      if (next != null && next.taskKind == 'sequence.rename') {
+        _applyPendingReplay();
+      }
+    });
     return ToolFormLayout(
       form: [
         const CardTitle(step: 1, title: 'Input'),
@@ -259,6 +275,40 @@ class SequenceRenamingPageState extends ConsumerState<SequenceRenamingPage>
           ),
         RunParameter('Output format', _ctr.outputFormatController ?? ''),
       ];
+
+  void _applyPendingReplay() {
+    final PendingReplay? replay =
+        ref.read(pendingReplayProvider.notifier).consumeFor('sequence.rename');
+    if (replay == null) {
+      return;
+    }
+    setState(() {
+      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final RenamingOptions? option = switch (replay.stringParam('mode')) {
+        'replace_id' => RenamingOptions.renameFile,
+        'remove_str' => RenamingOptions.removeString,
+        'remove_regex' => RenamingOptions.removeRegex,
+        'replace_str' => RenamingOptions.replaceString,
+        'replace_regex' => RenamingOptions.replaceRegex,
+        _ => null,
+      };
+      if (option != null) {
+        _renamingOptionController = option;
+      }
+      final String? from = replay.stringParam('from');
+      if (from != null) {
+        _paramValueController.text = from;
+      }
+      final String? to = replay.stringParam('to');
+      if (to != null) {
+        _paramReplaceWithController.text = to;
+      }
+      final bool? allMatches = replay.boolParam('all_matches');
+      if (allMatches != null) {
+        _isRegexMatchAll = allMatches;
+      }
+    });
+  }
 
   Future<void> _execute(List<SegulInputFile> inputFiles) async {
     if (runningPlatform == PlatformType.isMobile) {

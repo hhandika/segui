@@ -28,6 +28,7 @@ class RunReportHeader {
     required this.outputCount,
     required this.hasStatistics,
     this.statistics,
+    this.timestampUtc,
   });
 
   final int schemaVersion;
@@ -40,6 +41,9 @@ class RunReportHeader {
   final int outputCount;
   final bool hasStatistics;
   final Map<String, dynamic>? statistics;
+
+  /// When the run finished, if recorded.
+  final DateTime? timestampUtc;
 }
 
 /// Most headers kept by [readRunReportHeader].
@@ -130,6 +134,7 @@ RunReportHeader? _parseRunReportHeader(File file) {
       outputCount: outFiles.length,
       hasStatistics: stats != null,
       statistics: stats,
+      timestampUtc: DateTime.tryParse(run['timestamp_utc'] as String? ?? ''),
     );
   } catch (_) {
     return null;
@@ -138,6 +143,43 @@ RunReportHeader? _parseRunReportHeader(File file) {
 
 /// Whether [file] is a unified Schema v2 `report.json`.
 bool isRunReportFile(File file) => readRunReportHeader(file) != null;
+
+/// Name and step count of a `segul-workflow.json` recipe.
+class WorkflowHeader {
+  const WorkflowHeader({required this.name, required this.stepCount});
+
+  final String name;
+  final int stepCount;
+}
+
+/// Reads [file] as a `segul-workflow.json` recipe, or returns null when it
+/// is not one.
+WorkflowHeader? readWorkflowHeader(File file) {
+  if (!file.path.toLowerCase().endsWith('.json') || !file.existsSync()) {
+    return null;
+  }
+  try {
+    final Object? decoded = jsonDecode(file.readAsStringSync());
+    if (decoded is! Map<String, dynamic>) {
+      return null;
+    }
+    final Object? steps = decoded['steps'];
+    if (decoded['schema_version'] is! num ||
+        decoded.containsKey('kind') ||
+        steps is! List) {
+      return null;
+    }
+    return WorkflowHeader(
+      name: decoded['name'] as String? ?? '',
+      stepCount: steps.length,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Whether [file] is a `segul-workflow.json` recipe.
+bool isWorkflowFile(File file) => readWorkflowHeader(file) != null;
 
 /// Reads a JSON report and returns its statistics map, unwrapping Schema v2
 /// envelopes when present and falling back to the root object for legacy v1

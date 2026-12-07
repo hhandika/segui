@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/services/io/directory.dart';
+import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/providers/replay.dart';
 import 'package:segui/services/providers/run_report.dart';
+import 'package:segui/services/tasks/replay.dart';
 import 'package:segui/services/viewers/run_report.dart';
 import 'package:segui/src/rust/api/report.dart';
 import 'package:segui/styles/decoration.dart';
@@ -35,6 +37,18 @@ class RunDetailsPanel extends ConsumerStatefulWidget {
 
 class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
   bool _isReplaying = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Remember opened reports for the Run page. Providers cannot change
+    // while the tree builds, so record after this frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(recentReportsProvider.notifier).record(widget.file.path);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,14 +83,14 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
     }
     setState(() => _isReplaying = true);
     try {
-      final String newReportPath = await RunReportServices.replay(
-        reportPath: widget.file.path,
-        outputDir: outDir.path,
-        verifyInputs: true,
-      );
+      final String newReportPath = await ReportRunner(
+        file: widget.file,
+        outputDir: outDir,
+      ).run();
       if (!mounted) {
         return;
       }
+      ref.read(recentReportsProvider.notifier).record(newReportPath);
       setState(() => _isReplaying = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

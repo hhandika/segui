@@ -96,7 +96,7 @@ Each verified file reports one of five statuses:
 Re-execute a `report.json` produced by any interface on another machine or interface with the exact recorded parameters:
 
 - **CLI:** `segul run Align-Summary/report.json --output rerun-summary --verify-inputs`
-- **SEGUI:** Open a `report.json` and select **Replay** to run immediately into a chosen folder, or **Load into tool** to populate the matching tool form with the saved inputs and parameters so you can review or tweak them before running.
+- **SEGUI:** Open the **Run** page (**More › Run** on phones, or the **Run** button in the navigation rail), pick a `report.json` or `segul-workflow.json` or a recent report, choose an output folder, and select **Run**. The page mirrors `segul run`, with an optional input folder and **Verify inputs**. **Load into tool** fills the matching tool form with the saved inputs and parameters so you can review or tweak them before running. From an open report, **Replay** does the same as **Run**. See [Rerun an analysis](/docs/gui-usage/intro/#rerun-an-analysis).
 - **PySEGUL:** `pysegul.run_report(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)`
 
 ## Multi-step workflow recipes

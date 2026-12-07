@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/replay.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/services/io/file.dart';
@@ -45,6 +46,16 @@ class PartitionConversionPageState
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _applyPendingReplay();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _ctr.dispose();
     super.dispose();
@@ -53,6 +64,11 @@ class PartitionConversionPageState
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+      if (next != null && next.taskKind == 'partition.convert') {
+        _applyPendingReplay();
+      }
+    });
     return ToolFormLayout(
       form: [
         const CardTitle(step: 1, title: 'Input'),
@@ -191,6 +207,44 @@ class PartitionConversionPageState
           _checkPartition ? 'Yes' : 'No',
         ),
       ];
+
+  void _applyPendingReplay() {
+    final PendingReplay? replay = ref
+        .read(pendingReplayProvider.notifier)
+        .consumeFor('partition.convert');
+    if (replay == null) {
+      return;
+    }
+    setState(() {
+      replay.applyIoDefaults(_ctr);
+      final String? inputPart = replay.stringParam('input_partition_format');
+      if (inputPart != null) {
+        final String base = inputPart.toLowerCase().replaceAll('-codon', '');
+        for (final option in partitionFormat) {
+          if (option.toLowerCase() == base) {
+            _partitionFormatController = option;
+            break;
+          }
+        }
+      }
+      final String? outputPart = replay.stringParam('output_partition_format');
+      if (outputPart != null) {
+        final String lower = outputPart.toLowerCase();
+        _isCodonModel = lower.endsWith('-codon');
+        final String base = lower.replaceAll('-codon', '');
+        for (final option in partitionFormat) {
+          if (option.toLowerCase() == base) {
+            _ctr.outputFormatController = option;
+            break;
+          }
+        }
+      }
+      final bool? skipChecking = replay.boolParam('skip_checking');
+      if (skipChecking != null) {
+        _checkPartition = !skipChecking;
+      }
+    });
+  }
 
   Future<void> _execute(List<SegulInputFile> inputFiles) async {
     if (runningPlatform == PlatformType.isMobile) {

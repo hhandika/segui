@@ -9,6 +9,7 @@ import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/io/output.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/viewers/run_report.dart';
 
@@ -205,6 +206,7 @@ class WorkbenchRunHistory extends Notifier<List<File>> {
 
   void add(File report) {
     final String normalized = p.normalize(report.absolute.path);
+    ref.read(recentReportsProvider.notifier).record(normalized);
     if (state.any((item) => p.normalize(item.absolute.path) == normalized)) {
       return;
     }

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/replay.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
@@ -44,8 +45,23 @@ class ExtractSequencePageState extends ConsumerState<ExtractSequencePage>
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _applyPendingReplay();
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+      if (next != null && next.taskKind == 'sequence.extract') {
+        _applyPendingReplay();
+      }
+    });
     return ToolFormLayout(
       form: [
         const CardTitle(step: 1, title: 'Input'),
@@ -187,6 +203,28 @@ class ExtractSequencePageState extends ConsumerState<ExtractSequencePage>
       return isValidInput && hasInputSequences && hasInputText;
     }
     return isValidInput && _idRegexController.text.isNotEmpty;
+  }
+
+  void _applyPendingReplay() {
+    final PendingReplay? replay =
+        ref.read(pendingReplayProvider.notifier).consumeFor('sequence.extract');
+    if (replay == null) {
+      return;
+    }
+    setState(() {
+      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? regex = replay.stringParam('regex');
+      final Object? ids = replay.parameters['ids'];
+      if (replay.stringParam('mode') == 'regex' && regex != null) {
+        _extractionOptionsController = ExtractionOptions.regex;
+        _idRegexController.text = regex;
+      } else if (replay.auxiliaryInputs.containsKey('ids')) {
+        _extractionOptionsController = ExtractionOptions.file;
+      } else if (ids is List && ids.isNotEmpty) {
+        _extractionOptionsController = ExtractionOptions.id;
+        _idRegexController.text = ids.join(';');
+      }
+    });
   }
 
   Future<void> _execute(List<SegulInputFile> inputFiles) async {
