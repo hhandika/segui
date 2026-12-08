@@ -85,6 +85,11 @@ export default defineConfig({
           items: [{ autogenerate: { directory: "docs/cli-usage" } }],
         },
         {
+          label: "Agent Usage",
+          collapsed: true,
+          items: [{ autogenerate: { directory: "docs/agent-usage" } }],
+        },
+        {
           label: "Python Usages",
           collapsed: true,
           items: [{ autogenerate: { directory: "docs/api-usage/python" } }],
@@ -97,11 +102,6 @@ export default defineConfig({
             "docs/api-usage/rust-api",
             "docs/api-usage/r-api",
           ],
-        },
-        {
-          label: "Agent Usage",
-          collapsed: true,
-          items: [{ autogenerate: { directory: "docs/agent-usage" } }],
         },
         {
           label: "Advanced Guides",
@@ -124,6 +124,10 @@ export default defineConfig({
             {
               label: "Python",
               items: ["docs/tutorials/tutorial-5", "docs/tutorials/tutorial-6"],
+            },
+            {
+              label: "AI agent",
+              items: ["docs/tutorials/tutorial-7"],
             },
           ],
         },
