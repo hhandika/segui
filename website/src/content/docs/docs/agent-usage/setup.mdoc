@@ -5,45 +5,63 @@ sidebar:
   order: 2
 ---
 
-The MCP server is compiled into the standard `segul` CLI binary—no separate server binary or Python environment is required.
+The MCP server is built into the standard `segul` CLI binary—no separate server binary, Node.js, or Python environment is required.
 
-## Prerequisites
+{% aside type="caution" title="Do not run segul mcp manually in a terminal" %}
+`segul mcp` is a local `stdio` MCP server: your AI client starts and stops it automatically in the background. Running `segul mcp` directly in a terminal simply waits for JSON-RPC messages on `stdin`. To test your setup from the terminal, use `segul mcp check` instead.
+{% /aside %}
+
+## Step 1: Install `segul` and verify your folders
 
 Install the `segul` CLI using a pre-built binary, Bioconda, or Cargo. See [CLI installation](/docs/installation/install_cli/).
 
-Confirm that MCP support is available:
-
-```bash
-segul mcp --help
-```
-
-{% aside type="note" %}
-On Windows, use `segul.exe` and Windows directory paths in your client configuration. If you build `segul` from source with Cargo and want to omit MCP support, build with `--no-default-features`.
-{% /aside %}
-
-## Configure workspace mounts
-
-`segul mcp` never grants an agent unrestricted access to your filesystem. Instead, you explicitly mount directories at launch under opaque aliases:
+`segul mcp` never gives an AI agent unrestricted access to your disk. You explicitly mount folders under opaque aliases:
 
 - `--mount ALIAS=DIR`: Read-only access (recommended for raw reads, alignments, and trees).
 - `--mount-rw ALIAS=DIR`: Read-write access (for SEGUL output folders, reports, and charts).
 
-The agent references files only by mount alias (such as `loci` or `out`). In `strict`, `blind`, `aggregate`, and `pseudonymized` modes, your real host paths are hidden from `segul_list_mounts` and redacted from error messages. Path traversal (`..`), absolute paths, and symlinks pointing outside a mounted directory are blocked.
+Test your binary and mount paths with `segul mcp check` (leading `~` is expanded automatically, and missing `--mount-rw` folders are checked without being created):
 
-## Register in an MCP client
+```bash
+segul mcp check \
+  --mount loci=~/alignments \
+  --mount-rw out=~/segul_out
+```
 
-Add `segul mcp` as a `stdio` server in your MCP host configuration. Replace the example paths with your own project folders:
+The agent references files only by mount alias (such as `loci` or `out`). In `strict`, `blind`, `aggregate`, and `pseudonymized` modes, your real host paths are hidden from `segul_list_mounts` and redacted from tool errors. Path traversal (`..`), absolute paths, and symlinks pointing outside a mount are blocked.
+
+{% aside type="note" %}
+If you built SEGUL from source under a custom name (such as `segul-dev`) or installed it to `~/.local/bin`, run `segul-dev mcp config ...`—it automatically writes the full executable path so desktop apps find the binary even when they do not inherit your shell `PATH`. On Windows, use `segul.exe` and Windows paths. To compile without MCP support, build with `--no-default-features`.
+{% /aside %}
+
+## Step 2: Generate and register your client config
+
+Use `segul mcp config` to generate a ready-to-paste snippet with your exact binary path and resolved absolute mount paths:
+
+```bash
+segul mcp config --client claude-desktop \
+  --mount loci=~/alignments \
+  --mount-rw out=~/segul_out
+```
+
+Supported `--client` values: `claude-desktop`, `claude-code`, `codex`, `cursor`, `vscode`, and `antigravity`.
+
+Or copy and adapt the snippet for your AI client below:
 
 {% tabs %}
-{% tabitem label="Claude Code / Desktop" %}
+{% tabitem label="Claude Desktop" %}
 
-Add to your Claude MCP configuration (`.mcp.json` for Claude Code or `claude_desktop_config.json` for Claude Desktop):
+Open **Settings → Developer → Edit Config** in Claude Desktop, or edit `claude_desktop_config.json` directly:
+
+- **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+- **Linux:** `~/.config/Claude/claude_desktop_config.json`
 
 ```json
 {
   "mcpServers": {
     "segul": {
-      "command": "segul",
+      "command": "/full/path/to/segul",
       "args": [
         "mcp",
         "--mount", "loci=/path/to/alignments",
@@ -55,19 +73,124 @@ Add to your Claude MCP configuration (`.mcp.json` for Claude Code or `claude_des
 }
 ```
 
-{% /tabitem %}
-{% tabitem label="Cursor / VS Code" %}
+Fully quit and restart Claude Desktop after saving.
 
-Add to `.cursor/mcp.json` (Cursor) or `.vscode/mcp.json` (VS Code):
+{% /tabitem %}
+{% tabitem label="Claude Code" %}
+
+Add to `.mcp.json` in your project root, or register from the terminal:
+
+```bash
+claude mcp add segul -- /full/path/to/segul mcp \
+  --mount loci=/path/to/alignments \
+  --mount-rw out=/path/to/segul_out
+```
+
+Or paste into `.mcp.json`:
 
 ```json
 {
   "mcpServers": {
     "segul": {
-      "command": "segul",
+      "command": "/full/path/to/segul",
+      "args": [
+        "mcp",
+        "--mount", "loci=/path/to/alignments",
+        "--mount-rw", "out=/path/to/segul_out"
+      ]
+    }
+  }
+}
+```
+
+{% /tabitem %}
+{% tabitem label="OpenAI Codex & ChatGPT" %}
+
+**OpenAI Codex (Desktop app, CLI, and IDE extension)** supports local `stdio` MCP servers natively. Add to `~/.codex/config.toml` (global) or `.codex/config.toml` (project), or generate it with `segul mcp config --client codex`:
+
+```toml
+[mcp_servers.segul]
+command = "/full/path/to/segul"
+args = [
+  "mcp",
+  "--mount",
+  "loci=/path/to/alignments",
+  "--mount-rw",
+  "out=/path/to/segul_out",
+]
+```
+
+You can also add it with the Codex CLI:
+
+```bash
+codex mcp add segul -- /full/path/to/segul mcp \
+  --mount loci=/path/to/alignments \
+  --mount-rw out=/path/to/segul_out
+```
+
+Restart the Codex app (or run `/mcp` in Codex CLI) to confirm `segul` is connected.
+
+{% aside type="note" title="About the ChatGPT app and web Connectors" %}
+ChatGPT web and ChatGPT app **Connectors (Developer Mode)** only connect to remote HTTPS MCP servers (Streamable HTTP / SSE endpoints or OpenAI Secure MCP Tunnels)—they cannot directly spawn a local `stdio` binary like `segul mcp`. Because `segul mcp` intentionally stays local and offline with zero open ports, use **OpenAI Codex** (or Claude Desktop / Cursor / VS Code / Antigravity) to work with local genomic files. Connecting `segul mcp` to a ChatGPT web Connector would require running a separate third-party `stdio`-to-HTTP bridge and HTTPS tunnel, which is not recommended for sensitive or unpublished datasets.
+{% /aside %}
+
+{% /tabitem %}
+{% tabitem label="Cursor" %}
+
+Add to `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
+
+```json
+{
+  "mcpServers": {
+    "segul": {
+      "command": "/full/path/to/segul",
       "args": [
         "mcp",
         "--privacy", "blind",
+        "--mount", "loci=/path/to/alignments",
+        "--mount-rw", "out=/path/to/segul_out"
+      ]
+    }
+  }
+}
+```
+
+{% /tabitem %}
+{% tabitem label="VS Code" %}
+
+Add to `.vscode/mcp.json` in your workspace (uses the top-level `"servers"` key):
+
+```json
+{
+  "servers": {
+    "segul": {
+      "type": "stdio",
+      "command": "/full/path/to/segul",
+      "args": [
+        "mcp",
+        "--privacy", "blind",
+        "--mount", "loci=/path/to/alignments",
+        "--mount-rw", "out=/path/to/segul_out"
+      ]
+    }
+  }
+}
+```
+
+*(VS Code also recognizes portable `.mcp.json` files using the `"mcpServers"` root key.)*
+
+{% /tabitem %}
+{% tabitem label="Antigravity" %}
+
+Add to your Antigravity MCP servers JSON configuration (or generate it with `segul mcp config --client antigravity`):
+
+```json
+{
+  "mcpServers": {
+    "segul": {
+      "command": "/full/path/to/segul",
+      "args": [
+        "mcp",
         "--mount", "loci=/path/to/alignments",
         "--mount-rw", "out=/path/to/segul_out"
       ]
@@ -85,7 +208,7 @@ Run with `--privacy strict` and no mounts if you want the agent to validate para
 {
   "mcpServers": {
     "segul": {
-      "command": "segul",
+      "command": "/full/path/to/segul",
       "args": ["mcp", "--privacy", "strict"]
     }
   }
@@ -95,9 +218,21 @@ Run with `--privacy strict` and no mounts if you want the agent to validate para
 {% /tabitem %}
 {% /tabs %}
 
-{% aside type="tip" %}
-If your MCP host does not inherit your shell `PATH`, pass the full path to `segul` (for example `/usr/local/bin/segul` or the path returned by `which segul`).
-{% /aside %}
+## Step 3: Restart your AI app and run a first check
+
+Restart or reload your AI client so it launches `segul mcp` automatically, then ask:
+
+> *"List my configured SEGUL mounts and show what alignment tasks are available."*
+
+If everything is wired correctly, the agent calls `segul_list_mounts` and `segul_list_tasks` and replies with your mount aliases (`loci`, `out`) and active privacy policy (`blind`).
+
+## Troubleshooting (`Startup failed after 0ms`)
+
+If Codex or another desktop app reports `Startup failed after 0ms` or `Tools unavailable`:
+
+- **Use an absolute path for `command`:** Desktop apps often do not inherit your shell `PATH` or expand `~` in `command`. Pass the full path (for example `/Users/you/.local/bin/segul` or the output of `segul mcp config`) and keep `"mcp"` and all `"--mount"` flags inside `args`, never combined into `command`.
+- **Verify mounts and handshake with the exact binary:** Run `/full/path/to/segul mcp check --mount ...` to verify the executable, directory access, and MCP protocol handshake (`2024-11-05` through `2026-07-28`).
+- **Rebuild custom binaries and restart the app:** If you compiled from source (for example as `segul-dev`), rebuild and replace the installed binary before fully quitting and reopening your AI client (or running `codex mcp list`).
 
 ## Server options (`segul mcp`)
 
@@ -105,18 +240,25 @@ If your MCP host does not inherit your shell `PATH`, pass the full path to `segu
 | --- | --- | --- |
 | `--privacy <LEVEL>` | `blind` | Privacy ceiling for normal responses: `strict`, `blind`, `aggregate`, `pseudonymized`, or `standard` |
 | `--max-disclose <SCOPE>` | `methods` | Upper bound for `segul_disclose`: `none`, `aggregate`, `pseudonymized`, `identifiers`, `methods`, or `preview` |
-| `--mount <ALIAS=DIR>` | — | Mount a read-only input directory under an alias (repeatable) |
-| `--mount-rw <ALIAS=DIR>` | — | Mount a read-write output directory under an alias (repeatable) |
-| `--state-dir <DIR>` | OS data dir (`segul/mcp`) | Directory storing `grants.json`, worker scratch files, and default `mcp-audit.jsonl` |
-| `--audit-log <FILE>` | `<state-dir>/mcp-audit.jsonl` | Override path for the append-only JSONL disclosure audit log |
+| `--mount <ALIAS=DIR>` | — | Mount a read-only input directory under an alias (repeatable; expands `~`) |
+| `--mount-rw <ALIAS=DIR>` | — | Mount a read-write output directory under an alias (repeatable; expands `~`) |
+| `--state-dir <DIR>` | OS data dir (`segul/mcp`) | Directory storing `grants.json`, worker scratch files, and default `mcp-audit.jsonl` (expands `~`) |
+| `--audit-log <FILE>` | `<state-dir>/mcp-audit.jsonl` | Override path for the append-only JSONL disclosure audit log (expands `~`) |
 | `--allow-overwrite` | `false` | Allow tasks to write into non-empty output subdirectories |
 | `--timeout-secs <N>` | `1800` | Maximum execution time per isolated worker job in seconds |
 
-## Grant management subcommands
+## Setup and grant subcommands
 
-For MCP hosts that do not support interactive MCP Elicitation, manage local consent grants from your terminal:
+Use these commands from your terminal when setting up mounts or approving disclosures in clients without interactive Elicitation:
 
 ```bash
+# Verify binary path, mounts, and privacy settings without starting the server
+segul mcp check --mount loci=~/alignments --mount-rw out=~/segul_out
+
+# Print ready-to-paste client config (claude-desktop, claude-code, codex, cursor, vscode, antigravity)
+segul mcp config --client claude-desktop --mount loci=~/alignments --mount-rw out=~/segul_out
+
+# Manage local consent grants for non-elicitation MCP clients
 segul mcp grant <RUN_ID> --scope <SCOPE> [--ttl-mins 15] [--reusable] [--state-dir <DIR>]
 segul mcp grants [--state-dir <DIR>]
 segul mcp revoke <GRANT_ID> [--state-dir <DIR>]
