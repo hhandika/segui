@@ -56,6 +56,13 @@ abstract final class SeguiControlSize {
   static const double control = 40;
   static const double touchTarget = 48;
 
+  /// Width and height of a navigation rail item's indicator.
+  static const double railIndicatorWidth = 56;
+  static const double railIndicatorHeight = 32;
+
+  /// Height of a navigation drawer row.
+  static const double drawerTile = 56;
+
   /// Height of the primary run button on tool pages.
   static const double primaryAction = 52;
   static const double prominent = 64;

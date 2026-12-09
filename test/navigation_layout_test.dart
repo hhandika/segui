@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/home/components/navigation.dart';
 import 'package:segui/screens/home/large_screen.dart';
+import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,8 +22,12 @@ void main() {
     container.dispose();
   });
 
-  Future<void> pumpAt(WidgetTester tester, double width) async {
-    tester.view.physicalSize = Size(width, 1000);
+  Future<void> pumpAt(
+    WidgetTester tester,
+    double width, {
+    double height = 1000,
+  }) async {
+    tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -47,6 +52,38 @@ void main() {
     expect(run.dx, viewer.dx);
     expect(run.dy, greaterThan(viewer.dy));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Rail keeps Settings and About below Run', (tester) async {
+    await pumpAt(tester, 1000);
+    expect(find.text('Viewer'), findsOneWidget);
+    expect(find.text('Run'), findsOneWidget);
+    final double run = tester.getBottomLeft(find.byType(RunButton)).dy;
+    final double settings = tester.getTopLeft(find.byType(SettingButtons)).dy;
+    final double about = tester.getTopLeft(find.byType(AboutIconButton)).dy;
+    expect(settings, greaterThan(run));
+    expect(about, greaterThan(settings));
+  });
+
+  testWidgets('Rail fits a short window', (tester) async {
+    await pumpAt(tester, 1000, height: 480);
+    expect(find.byType(SettingButtons), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Drawer groups Viewer and Run apart from Settings',
+      (tester) async {
+    await pumpAt(tester, 1600);
+    final double tools = tester.getTopLeft(find.text('Tools')).dy;
+    final double workspace = tester.getTopLeft(find.text('Workspace')).dy;
+    final double trees = tester.getTopLeft(find.text('Trees')).dy;
+    final double run = tester.getBottomLeft(find.byType(RunMenuTile)).dy;
+    final double settings = tester.getTopLeft(find.byType(SettingMenuTile)).dy;
+    expect(trees, inInclusiveRange(tools, workspace));
+    expect(tester.getTopLeft(find.byType(ViewerMenuTile)).dy,
+        greaterThan(workspace));
+    expect(settings, greaterThan(run));
+    expect(find.byType(AboutMenuTile), findsOneWidget);
   });
 
   testWidgets('Navigation is a drawer on extra-large windows', (tester) async {

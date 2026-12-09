@@ -33,6 +33,94 @@ class DrawerDivider extends StatelessWidget {
   }
 }
 
+/// Short divider between navigation rail groups.
+class RailDivider extends StatelessWidget {
+  const RailDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      width: SeguiControlSize.railIndicatorWidth,
+      child: Divider(
+        thickness: SeguiStroke.regular,
+        height: SeguiSpacing.xl,
+      ),
+    );
+  }
+}
+
+/// Section title inside a navigation drawer, aligned with the row icons.
+class DrawerSectionHeader extends StatelessWidget {
+  const DrawerSectionHeader(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SeguiSpacing.xl + SeguiSpacing.xs,
+        SeguiSpacing.lg,
+        SeguiSpacing.xl,
+        SeguiSpacing.xs,
+      ),
+      child: Text(
+        text,
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// Labeled navigation rail item that opens a page instead of a tab.
+class RailLinkButton extends StatelessWidget {
+  const RailLinkButton({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color color = theme.colorScheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(SeguiRadius.lg),
+        child: Padding(
+          // Spaced like the rail's tool destinations.
+          padding: const EdgeInsets.symmetric(vertical: SeguiSpacing.sm),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: SeguiControlSize.railIndicatorWidth,
+                height: SeguiControlSize.railIndicatorHeight,
+                child: Icon(icon, color: color),
+              ),
+              const SizedBox(height: SeguiSpacing.xs),
+              Text(
+                label,
+                style: theme.textTheme.labelMedium?.copyWith(color: color),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Ellipsized label bounded to the inner width of a navigation drawer row.
 class NavigationDrawerLabel extends StatelessWidget {
   const NavigationDrawerLabel(this.text, {super.key});
@@ -79,12 +167,15 @@ class SecondaryMenuTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Matches the drawer destinations' insets and indicator shape.
     return Padding(
-      padding: const EdgeInsets.only(left: SeguiSpacing.xxs),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SeguiSpacing.xs,
+        vertical: SeguiSpacing.xxs,
+      ),
       child: ListTile(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SeguiRadius.sm),
-        ),
+        shape: getIndicatorShape(context),
+        minTileHeight: SeguiControlSize.drawerTile,
         leading: Icon(icon),
         title: Text(text, style: Theme.of(context).textTheme.labelLarge),
         onTap: onTap,
