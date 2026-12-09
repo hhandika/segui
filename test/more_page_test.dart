@@ -75,7 +75,7 @@ void main() {
     await tester.tap(find.text('Run'));
     await tester.pumpAndSettle();
     expect(find.byType(RunPage), findsOneWidget);
-    expect(find.text('Select report'), findsOneWidget);
+    expect(find.text('Open a report or workflow'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

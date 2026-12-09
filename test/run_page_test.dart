@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/run/run_page.dart';
-import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/screens/shared/panel_page.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/services/providers/recent_reports.dart';
@@ -70,12 +69,30 @@ void main() {
       matching: find.byType(RecentReportTile),
     );
     expect(tile, findsOneWidget);
-    expect(find.byType(PickerSelectionCard), findsNothing);
+    expect(find.byType(ReportDropZone), findsOneWidget);
+    expect(find.byType(RunFolderRow), findsNothing);
 
     await tester.tap(tile);
     await tester.pumpAndSettle();
     expect(container.read(runReportProvider), report);
-    expect(find.byType(PickerSelectionCard), findsOneWidget);
+    expect(find.byType(ReportDropZone), findsNothing);
+    expect(find.byType(ReportSummaryCard), findsOneWidget);
+    expect(find.byType(RunFolderRow), findsNWidgets(2));
+    expect(find.text('Choose folder'), findsNWidgets(2));
+    expect(find.text('Optional, if inputs moved'), findsOneWidget);
+  });
+
+  testWidgets('A file that is not a report shows no run options',
+      (tester) async {
+    final File other = File(p.join(dir.path, 'notes.json'))
+      ..writeAsStringSync(jsonEncode({'hello': 'world'}));
+    container.read(runReportProvider.notifier).select(other.path);
+    await pump(tester, width: 1280);
+    expect(find.text('Not a report'), findsOneWidget);
+    expect(find.byType(RunFolderRow), findsNothing);
+    await tester.tap(find.byTooltip('Clear'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReportDropZone), findsOneWidget);
   });
 
   testWidgets('Compact pages list recent reports below the form',

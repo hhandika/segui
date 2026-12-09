@@ -10,6 +10,8 @@ import 'package:segui/screens/home/components/quick_start.dart';
 import 'package:segui/screens/home/home.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/rust_library.dart';
+import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/replay.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/tasks/genomics.dart';
@@ -416,5 +418,51 @@ void main() {
     final csv = await File(run.summaryPath!).readAsLines();
     expect(csv, hasLength(3));
     expect(csv[1], startsWith('s1,done,1/1'));
+  });
+
+  testWidgets('Load into tool keeps the report inputs and output folder',
+      (tester) async {
+    final directory = await tester.runAsync(
+      () => Directory.systemTemp.createTemp('segui-load-tool-'),
+    );
+    addTearDown(() => directory!.deleteSync(recursive: true));
+    final File input = File(p.join(directory!.path, 'in', 'locus_1.fasta'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('>sample_a\nACGT\n>sample_b\nACGA\n');
+    final String runDir = p.join(directory.path, 'run');
+    await tester.runAsync(
+      () => SequenceConversionServices(
+        inputFiles: [input.path],
+        inputFmt: 'fasta',
+        datatype: 'dna',
+        outputDir: runDir,
+        outputFmt: 'nexus',
+        sort: false,
+      ).convertSequence(),
+    );
+
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    late WidgetRef widgetRef;
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: Consumer(builder: (context, ref, _) {
+        widgetRef = ref;
+        return const SizedBox.shrink();
+      }),
+    ));
+    final String? warning = await tester.runAsync<String?>(
+      () => loadReportIntoTool(widgetRef, p.join(runDir, 'report.json')),
+    );
+    await tester.pump();
+    expect(warning, isNull);
+    // Opening the tool resets the file lists, so it must happen before they
+    // are filled.
+    final inputs = container.read(fileInputProvider).value!;
+    expect(inputs.map((f) => f.file.path), [input.path]);
+    expect(
+      container.read(fileOutputProvider).value!.directory!.path,
+      runDir,
+    );
   });
 }

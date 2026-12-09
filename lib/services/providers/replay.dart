@@ -241,6 +241,9 @@ Future<String?> loadReportIntoTool(WidgetRef ref, String reportPath) async {
   if (tool == null) {
     return 'Unsupported task kind: ${spec.kind}';
   }
+  // Open the tool first: switching tabs resets the input and output
+  // lists, which would drop the files filled in below.
+  ref.read(homeToolNavigatorProvider).open(tool);
 
   final List<String> existingInputs = [
     for (final path in spec.primaryPaths)
@@ -307,7 +310,6 @@ Future<String?> loadReportIntoTool(WidgetRef ref, String reportPath) async {
           parameters: parameters,
         ),
       );
-  ref.read(homeToolNavigatorProvider).open(tool);
 
   if (existingInputs.isEmpty && spec.primaryPaths.isNotEmpty) {
     return 'Original input files were not found on disk; re-select inputs in the tool.';

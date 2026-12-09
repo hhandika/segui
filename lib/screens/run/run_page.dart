@@ -1,11 +1,13 @@
 import 'dart:io';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/forms.dart';
+import 'package:segui/screens/shared/io/file_list.dart';
 import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/screens/shared/panel_page.dart';
@@ -14,6 +16,7 @@ import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/screens/workflow/workflow_page.dart';
 import 'package:segui/services/io/directory.dart';
+import 'package:segui/services/io/drop.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/providers/replay.dart';
@@ -82,107 +85,98 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
     final ReportFileInfo? info = reportPath == null
         ? null
         : ref.watch(reportFileInfoProvider(reportPath)).value;
-    final bool isReport = info != null && info.isValid && !info.isWorkflow;
-    final bool canRun = info != null &&
-        info.isValid &&
-        (isMobile || _outputDir != null) &&
-        !_isRunning;
+    final bool isValid = info != null && info.exists && info.isValid;
+    final bool isReport = isValid && !info.isWorkflow;
+    final bool canRun =
+        isValid && (isMobile || _outputDir != null) && !_isRunning;
     return ListView(
       children: [
-        FormCard(
-          children: [
-            FieldWithHelper(
-              helper: 'Report or workflow to rerun',
-              child: ReportFileField(
-                info: info,
-                onPick: _pickReport,
-                onClear: ref.read(runReportProvider.notifier).clear,
-              ),
-            ),
-            if (isMobile)
-              SharedTextField(
-                label: 'Directory name',
-                hint: 'Enter output directory name',
-                helper: 'Where to save the results',
-                controller: _outputName,
-              )
-            else
-              FieldWithHelper(
-                helper: 'Where to save the results',
-                child: RunFolderField(
-                  title: 'Select output directory',
-                  hint: 'Choose where to save the results.',
-                  label: 'Output directory',
+        if (reportPath == null)
+          ReportDropZone(onPick: _pickReport, onDropped: _selectNew)
+        else
+          ReportSummaryCard(
+            info: info,
+            fileName: p.basename(reportPath),
+            onDetails: isReport ? () => openFileView(context, report!) : null,
+            onChange: _pickReport,
+            onClear: ref.read(runReportProvider.notifier).clear,
+          ),
+        // The rest appears once there is something to run.
+        if (isValid) ...[
+          const SizedBox(height: SeguiSpacing.lg),
+          FormCard(
+            children: [
+              if (isMobile)
+                SharedTextField(
+                  label: 'Output folder name',
+                  hint: defaultRerunDirName,
+                  controller: _outputName,
+                )
+              else
+                RunFolderRow(
+                  label: 'Output folder',
+                  icon: SeguiIcons.outputFolderOutlined,
                   directory: _outputDir,
-                  isOutput: true,
                   onPick: () => _pickFolder(isOutput: true),
                   onClear: () => setState(() => _outputDir = null),
                 ),
-              ),
-            FieldWithHelper(
-              helper: 'Optional. Folder with the original inputs, if moved',
-              child: RunFolderField(
-                title: 'Select input directory',
-                hint: 'Leave empty to use the recorded paths.',
-                label: 'Input directory',
+              RunFolderRow(
+                label: 'Input folder',
+                note: 'Optional, if inputs moved',
+                icon: Icons.folder_open_outlined,
                 directory: _inputDir,
-                isOutput: false,
                 onPick: () => _pickFolder(isOutput: false),
                 onClear: () => setState(() => _inputDir = null),
               ),
-            ),
-            SwitchForm(
-              label: 'Verify inputs',
-              helper: 'Stop if inputs changed since the run',
-              value: _verifyInputs,
-              onPressed: (value) => setState(() => _verifyInputs = value),
-            ),
-          ],
-        ),
-        const SizedBox(height: SeguiSpacing.lg),
-        Wrap(
-          spacing: SeguiSpacing.md,
-          runSpacing: SeguiSpacing.md,
-          alignment: WrapAlignment.end,
-          children: [
-            if (info != null && info.isValid && info.isWorkflow)
-              OutlinedButton.icon(
-                onPressed: () => openWorkflowPage(context, report!.path),
-                icon: const Icon(Icons.account_tree_outlined),
-                label: const Text('Open workflow'),
+              SwitchForm(
+                label: 'Verify inputs',
+                helper: 'Stop if inputs changed since the run',
+                value: _verifyInputs,
+                onPressed: (value) => setState(() => _verifyInputs = value),
               ),
-            if (isReport)
-              TextButton.icon(
-                onPressed: () => openFileView(context, report!),
-                icon: const Icon(Icons.info_outline),
-                label: const Text('Details'),
+            ],
+          ),
+          const SizedBox(height: SeguiSpacing.lg),
+          Wrap(
+            spacing: SeguiSpacing.md,
+            runSpacing: SeguiSpacing.md,
+            alignment: WrapAlignment.end,
+            children: [
+              if (info.isWorkflow)
+                OutlinedButton.icon(
+                  onPressed: () => openWorkflowPage(context, reportPath!),
+                  icon: const Icon(Icons.account_tree_outlined),
+                  label: const Text('Open workflow'),
+                ),
+              if (isReport)
+                OutlinedButton.icon(
+                  onPressed: _isRunning ? null : _editInTool,
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Load into tool'),
+                ),
+              FilledButton.icon(
+                onPressed: canRun ? _run : null,
+                icon: _isRunning
+                    ? const SizedBox.square(
+                        dimension: SeguiControlSize.iconSmall,
+                        child: CircularProgressIndicator(
+                          strokeWidth: SeguiStroke.regular,
+                        ),
+                      )
+                    : const Icon(Icons.play_arrow_rounded),
+                label: Text(_isRunning ? 'Running...' : 'Run'),
               ),
-            if (isReport)
-              OutlinedButton.icon(
-                onPressed: _isRunning ? null : _editInTool,
-                icon: const Icon(Icons.edit_outlined),
-                label: const Text('Load into tool'),
-              ),
-            FilledButton.icon(
-              onPressed: canRun ? _run : null,
-              icon: _isRunning
-                  ? const SizedBox.square(
-                      dimension: SeguiControlSize.iconSmall,
-                      child: CircularProgressIndicator(
-                        strokeWidth: SeguiStroke.regular,
-                      ),
-                    )
-                  : const Icon(Icons.play_arrow_rounded),
-              label: Text(_isRunning ? 'Running...' : 'Run'),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
         // Wide pages list recent reports in the side panel.
-        if (PanelPageScope.isCompactOf(context))
+        if (PanelPageScope.isCompactOf(context)) ...[
+          const SizedBox(height: SeguiSpacing.lg),
           RecentReportsSection(
             selectedPath: reportPath,
             onSelected: _select,
           ),
+        ],
       ],
     );
   }
@@ -196,8 +190,14 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
     if (file == null || !mounted) {
       return;
     }
-    ref.read(recentReportsProvider.notifier).record(file.path);
-    _select(file.path);
+    _selectNew(file.path);
+  }
+
+  /// Selects a report picked or dropped by the user and records it as
+  /// recent.
+  void _selectNew(String path) {
+    ref.read(recentReportsProvider.notifier).record(path);
+    _select(path);
   }
 
   Future<void> _pickFolder({required bool isOutput}) async {
@@ -268,28 +268,26 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
   }
 }
 
-/// Picks the report or workflow to rerun, showing what it holds.
-class ReportFileField extends StatelessWidget {
-  const ReportFileField({
+/// Asks for the report or workflow to rerun. Dropping one on it also
+/// selects it.
+class ReportDropZone extends StatelessWidget {
+  const ReportDropZone({
     super.key,
-    required this.info,
     required this.onPick,
-    required this.onClear,
+    required this.onDropped,
   });
 
-  final ReportFileInfo? info;
   final VoidCallback onPick;
-  final VoidCallback onClear;
+  final ValueChanged<String> onDropped;
 
   @override
   Widget build(BuildContext context) {
-    final ReportFileInfo? current = info;
-    if (current == null) {
-      return PickerDropZone(
-        compact: true,
+    return FileDropTarget(
+      onDropped: (items) => _drop(context, items),
+      builder: (context, isDragging, _) => PickerDropZone(
         icon: Icons.description_outlined,
-        title: 'Select report',
-        hint: 'Choose a report.json or segul-workflow.json.',
+        title: 'Open a report or workflow',
+        isDragging: isDragging,
         actions: [
           PickerAction(
             label: 'Choose file',
@@ -297,29 +295,187 @@ class ReportFileField extends StatelessWidget {
             onSelected: onPick,
           ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _drop(BuildContext context, List<DropItem> items) async {
+    final List<String> paths = await openDroppedItems(items);
+    final String? json = paths
+        .where((path) => p.extension(path).toLowerCase() == '.json')
+        .firstOrNull;
+    if (json != null) {
+      onDropped(json);
+    } else if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Drop a report or workflow file')),
       );
     }
-    return PickerSelectionCard(
-      icon: current.isWorkflow ? Icons.account_tree : Icons.description,
-      title: Text(
-        current.isValid ? current.title : 'Not a report',
-        style: Theme.of(context).textTheme.labelLarge,
-        overflow: TextOverflow.ellipsis,
+  }
+}
+
+/// The picked report or workflow: what it ran and when, with buttons to
+/// see its details, pick another, or clear it.
+class ReportSummaryCard extends StatelessWidget {
+  const ReportSummaryCard({
+    super.key,
+    required this.info,
+    required this.fileName,
+    required this.onChange,
+    required this.onClear,
+    this.onDetails,
+  });
+
+  /// What the file holds, or null while it is read.
+  final ReportFileInfo? info;
+  final String fileName;
+  final VoidCallback onChange;
+  final VoidCallback onClear;
+  final VoidCallback? onDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ReportFileInfo? current = info;
+    final bool isUsable = current != null && current.exists && current.isValid;
+    final String title = current == null
+        ? fileName
+        : !current.exists
+            ? 'File not found'
+            : current.isValid
+                ? current.title
+                : 'Not a report';
+    return Material(
+      color: theme.colorScheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SeguiFormLayout.cardRadius),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
-      subtitle: current.summary,
-      sheetTitle: 'Report',
-      actions: [
-        PickerAction(
-          label: 'Change file',
-          icon: Icons.file_open_outlined,
-          onSelected: onPick,
+      child: Padding(
+        padding: const EdgeInsets.all(SeguiFormLayout.cardPadding),
+        child: Wrap(
+          spacing: SeguiSpacing.md,
+          runSpacing: SeguiSpacing.md,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FileIconTile(
+                  icon: Icon(
+                    current?.isWorkflow ?? false
+                        ? Icons.account_tree_outlined
+                        : Icons.description_outlined,
+                    color: isUsable
+                        ? getIconColor(context)
+                        : theme.colorScheme.error,
+                  ),
+                ),
+                const SizedBox(width: SeguiSpacing.lg),
+                Flexible(
+                  child: PickerText(
+                    title: Text(title),
+                    subtitle:
+                        current?.exists ?? false ? current!.summary : fileName,
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (onDetails != null)
+                  TextButton.icon(
+                    onPressed: onDetails,
+                    icon: const Icon(Icons.info_outline),
+                    label: const Text('Details'),
+                  ),
+                TextButton.icon(
+                  onPressed: onChange,
+                  icon: const Icon(Icons.file_open_outlined),
+                  label: const Text('Change'),
+                ),
+                IconButton(
+                  tooltip: 'Clear',
+                  onPressed: onClear,
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ],
+            ),
+          ],
         ),
-        PickerAction(
-          label: 'Clear file',
-          icon: Icons.clear_rounded,
-          isDestructive: true,
-          onSelected: onClear,
+      ),
+    );
+  }
+}
+
+/// A folder choice for a rerun on one line: its label, the folder picked
+/// or a short [note], and a button to choose, change, or clear it.
+class RunFolderRow extends StatelessWidget {
+  const RunFolderRow({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.directory,
+    required this.onPick,
+    required this.onClear,
+    this.note,
+  });
+
+  final String label;
+  final IconData icon;
+  final Directory? directory;
+  final VoidCallback onPick;
+  final VoidCallback onClear;
+
+  /// Shown below the label while no folder is picked.
+  final String? note;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Directory? current = directory;
+    return Row(
+      children: [
+        Icon(icon, color: getIconColor(context)),
+        const SizedBox(width: SeguiSpacing.lg),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: theme.textTheme.labelLarge),
+              if (current != null)
+                DefaultTextStyle.merge(
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  child: PathTextWithOverflow(path: current.path),
+                )
+              else if (note != null)
+                Text(
+                  note!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
         ),
+        const SizedBox(width: SeguiSpacing.md),
+        if (current == null)
+          FilledButton.tonal(
+            onPressed: onPick,
+            child: const Text('Choose folder'),
+          )
+        else ...[
+          TextButton(onPressed: onPick, child: const Text('Change')),
+          IconButton(
+            tooltip: 'Clear folder',
+            onPressed: onClear,
+            icon: const Icon(Icons.close_rounded),
+          ),
+        ],
       ],
     );
   }

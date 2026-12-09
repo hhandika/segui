@@ -628,7 +628,7 @@ class PickerDropZone extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.hint,
+    this.hint,
     required this.actions,
     this.compact = false,
     this.isDragging = false,
@@ -639,7 +639,9 @@ class PickerDropZone extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String hint;
+
+  /// Short note below the title, left out when the title says enough.
+  final String? hint;
   final List<PickerAction> actions;
   final bool compact;
 
@@ -711,7 +713,7 @@ class PickerDropZoneColumn extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.hint,
+    this.hint,
     required this.isLoading,
     required this.actions,
     this.progress,
@@ -720,7 +722,7 @@ class PickerDropZoneColumn extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String hint;
+  final String? hint;
   final bool isLoading;
   final List<PickerAction> actions;
   final InputCopyProgress? progress;
@@ -743,14 +745,16 @@ class PickerDropZoneColumn extends StatelessWidget {
             style: theme.textTheme.titleSmall,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: SeguiSpacing.xxs),
-          Text(
-            hint,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          if (hint != null) ...[
+            const SizedBox(height: SeguiSpacing.xxs),
+            Text(
+              hint!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
-          ),
+          ],
           const SizedBox(height: SeguiSpacing.lg),
           if (isLoading)
             PickerCopyProgress(progress: progress)
@@ -790,7 +794,7 @@ class PickerDropZoneRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.hint,
+    this.hint,
     required this.isLoading,
     required this.onBrowse,
     this.progress,
@@ -798,7 +802,7 @@ class PickerDropZoneRow extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String hint;
+  final String? hint;
   final bool isLoading;
   final VoidCallback onBrowse;
   final InputCopyProgress? progress;
@@ -931,10 +935,10 @@ class PickerSelectionCard extends StatelessWidget {
 
 /// Title over a muted subtitle in a picker row.
 class PickerText extends StatelessWidget {
-  const PickerText({super.key, required this.title, required this.subtitle});
+  const PickerText({super.key, required this.title, this.subtitle});
 
   final Widget title;
-  final String subtitle;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -949,14 +953,15 @@ class PickerText extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           child: title,
         ),
-        Text(
-          subtitle,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        if (subtitle != null)
+          Text(
+            subtitle!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
       ],
     );
   }
