@@ -40,11 +40,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install clang cmake git ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
           flutter build linux --release
+          test -f build/linux/x64/release/bundle/lib/librust_lib.so
 
       - name: Build Windows
         if: ${{ matrix.os == 'windows-latest' }}
         run: |
           flutter build windows --release
+          if (!(Test-Path build\windows\x64\runner\Release\rust_lib.dll)) { exit 1 }
 
       - name: Compress Linux
         if: ${{ matrix.os == 'ubuntu-latest' }}

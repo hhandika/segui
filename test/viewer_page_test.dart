@@ -177,9 +177,11 @@ void main() {
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
       final Finder trees = find.byType(TreesShortcutTile);
-      final Finder viewer = find.widgetWithText(MoreShortcutTile, 'Viewer');
+      final Finder viewer = find.byType(ViewerShortcutTile);
+      final Finder run = find.widgetWithText(MoreShortcutTile, 'Run');
       expect(tester.getSize(trees).width,
-          greaterThan(tester.getSize(viewer).width * 1.5));
+          greaterThan(tester.getSize(run).width * 1.5));
+      expect(tester.getSize(viewer).width, tester.getSize(trees).width);
       expect(tester.getBottomLeft(trees).dy,
           lessThanOrEqualTo(tester.getTopLeft(viewer).dy));
 

@@ -40,10 +40,20 @@ void main() {
     });
   }
 
+  testWidgets('Rail shows Run below Viewer', (tester) async {
+    await pumpAt(tester, 1000);
+    final Offset viewer = tester.getCenter(find.byType(ViewerButton));
+    final Offset run = tester.getCenter(find.byType(RunButton));
+    expect(run.dx, viewer.dx);
+    expect(run.dy, greaterThan(viewer.dy));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Navigation is a drawer on extra-large windows', (tester) async {
     await pumpAt(tester, 1600);
     expect(find.byType(ExpandedScreenDrawer), findsOneWidget);
     expect(find.byType(MediumScreenRail), findsNothing);
+    expect(find.byType(RunMenuTile), findsOneWidget);
   });
 
   testWidgets('Menu button expands the rail on a large window', (tester) async {

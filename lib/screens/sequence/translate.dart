@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/replay.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
@@ -46,8 +47,23 @@ class TranslatePageState extends ConsumerState<TranslatePage>
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _applyPendingReplay();
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+      if (next != null && next.taskKind == 'sequence.translate') {
+        _applyPendingReplay();
+      }
+    });
     return ToolFormLayout(
       form: [
         const CardTitle(step: 1, title: 'Input'),
@@ -187,6 +203,37 @@ class TranslatePageState extends ConsumerState<TranslatePage>
         ),
         if (!_isAutoFrame) RunParameter('Reading frame', _readingFrame),
       ];
+
+  void _applyPendingReplay() {
+    final PendingReplay? replay = ref
+        .read(pendingReplayProvider.notifier)
+        .consumeFor('sequence.translate');
+    if (replay == null) {
+      return;
+    }
+    setState(() {
+      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? rawOut = replay.stringParam('output_format');
+      if (rawOut != null) {
+        _isInterleave = rawOut.toLowerCase().endsWith('-int');
+      }
+      final String? table = replay.stringParam('table');
+      for (final entry in translationTableMap.entries) {
+        if (entry.value == table) {
+          _tableIndex = entry.key;
+          break;
+        }
+      }
+      final bool? autoFrame = replay.boolParam('auto_frame');
+      if (autoFrame != null) {
+        _isAutoFrame = autoFrame;
+      }
+      final int? frame = replay.intParam('reading_frame');
+      if (frame != null && readingFrame.contains('$frame')) {
+        _readingFrame = '$frame';
+      }
+    });
+  }
 
   Future<void> _execute(List<SegulInputFile> inputFiles) async {
     if (runningPlatform == PlatformType.isMobile) {

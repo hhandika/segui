@@ -4,6 +4,7 @@ import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/home/components/pages.dart';
+import 'package:segui/screens/run/run_page.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/viewers/viewer_page.dart';
 import 'package:segui/styles/decoration.dart';
@@ -100,6 +101,7 @@ class ExpandedScreenDrawer extends ConsumerWidget {
         ...navigationDrawerTargets,
         DrawerDivider(),
         ViewerMenuTile(),
+        RunMenuTile(),
         SettingMenuTile(),
         AboutMenuTile(),
       ],
@@ -136,7 +138,7 @@ class MediumScreenRail extends ConsumerWidget {
           alignment: Alignment.bottomCenter,
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            children: [ViewerButton(), SettingButtons()],
+            children: [ViewerButton(), RunButton(), SettingButtons()],
           ),
         ),
       ),
@@ -189,6 +191,38 @@ class ViewerMenuTile extends StatelessWidget {
       icon: Icons.visibility_outlined,
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (context) => const ViewerPage()),
+      ),
+    );
+  }
+}
+
+/// Drawer entry that opens the Run page.
+class RunMenuTile extends StatelessWidget {
+  const RunMenuTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SecondaryMenuTile(
+      text: 'Run',
+      icon: Icons.replay_outlined,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (context) => const RunPage()),
+      ),
+    );
+  }
+}
+
+/// Rail button that opens the Run page.
+class RunButton extends StatelessWidget {
+  const RunButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'Run',
+      icon: const Icon(Icons.replay_outlined),
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (context) => const RunPage()),
       ),
     );
   }

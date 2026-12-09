@@ -1,0 +1,87 @@
+---
+title: Privacy & Consent
+description: Understand SEGUL MCP privacy tiers, user consent gates, pseudonymization, and local audit logs.
+sidebar:
+  order: 3
+---
+
+Every tool response returned over MCP enters your AI agent's context window. `segul mcp` enforces privacy outside the agent's control so an agent cannot unilaterally read your sequences, taxon names, sample IDs, or host directory paths.
+
+## Privacy tiers (`--privacy`)
+
+Choose a launch-time privacy ceiling when registering `segul mcp`:
+
+| Level | Local execution | What normal tool calls return | Best for |
+| --- | --- | --- | --- |
+| `strict` | Disabled | Task catalog, schemas, parameter validation, and CLI/workflow plans only | Regulated or air-gapped environments |
+| `blind` *(default)* | Enabled | Opaque `run_id`, status, elapsed time, file counts, output mount alias, and local viewer hint | Everyday private-by-default analysis |
+| `aggregate` | Enabled | Dataset-level counts and distributions only (zero names, zero paths, zero sequences) | Parameter tuning without entity exposure |
+| `pseudonymized` | Enabled | Aggregate + per-entity stats with reversible local tokens (`taxon_001`, `sample_001`, `locus_001`, `file_001`) | QC triage and outlier removal without real IDs |
+| `standard` | Enabled | Full report statistics with mount-relative paths (raw sequences still excluded) | Public datasets where full convenience is desired |
+
+## Always-on safeguards
+
+Even when you run tasks or disclose reports, `segul mcp` enforces strict boundaries:
+
+- **Sensitive FASTQ fields stripped:** Sequencing instrument/flowcell metadata (`header`) and raw overrepresented DNA prefixes (`overrepresented`) are omitted from summary disclosures at every tier (only `overrepresented_sequence_count` is kept).
+- **Mount isolation:** Only files inside configured `--mount` and `--mount-rw` directories are accessible; `..` traversal, absolute paths, and symlink escapes are rejected, and host paths are redacted from errors.
+- **Overwrite protection:** Tasks refuse to write into non-empty output subdirectories unless you explicitly launch the server with `--allow-overwrite`.
+- **Isolated worker subprocesses:** Every SEGUL task runs inside a child `segul __mcp-worker` process with `stdout` suppressed and a wall-clock timeout, isolating crashes, progress output, and memory failures from the MCP `stdio` stream.
+
+## Explicit disclosure (`segul_disclose`)
+
+`segul_disclose` is the single chokepoint for revealing run data beyond your launch `--privacy` level. Two rules apply:
+
+1. **Launch ceiling (`--max-disclose`):** Caps the highest scope `segul_disclose` can ever return (`none`, `aggregate`, `pseudonymized`, `identifiers`, `methods`, or `preview`). The default is `methods`, so raw file excerpts (`preview`, capped at 50 lines / 8 KB) remain disabled unless you start the server with `--max-disclose preview`. Pass `--max-disclose none` to disable disclosure completely.
+2. **Human consent:** Whenever the requested scope exceeds `--privacy`, the server requires your explicit approval using one of two mechanisms depending on your MCP host.
+
+### Interactive MCP Elicitation
+
+If your MCP host advertises support for MCP Elicitation (Form Mode), `segul_disclose` pauses and sends an interactive prompt directly to you showing the `run_id`, task kind, requested scope, and reason. You can:
+
+- **Approve** the requested scope.
+- **Downgrade** the scope on the spot (for example, from `identifiers` down to `aggregate` or `pseudonymized`).
+- **Decline or cancel**, returning zero data to the agent.
+
+### Local CLI grants
+
+If your MCP host does not support interactive Elicitation, `segul_disclose` refuses to return data and replies with a `consent_required` notice containing the exact command for you to run in your own terminal:
+
+{% steps %}
+
+1. Ask your agent to inspect a run (for example, *"check per-taxon missing data for `run_001`"*).
+2. The agent calls `segul_disclose` and shows you the local grant command returned by `segul mcp`:
+
+   ```bash
+   segul mcp grant run_001 --scope pseudonymized
+   ```
+
+3. Run that command in your terminal to issue a **single-use** grant (valid for 15 minutes by default).
+4. Tell the agent to retry `segul_disclose`. The server consumes the grant once, logs the event, and returns the sanitized payload.
+
+{% /steps %}
+
+{% aside type="tip" %}
+Use `segul mcp grants` to inspect active, used, or expired grants, and `segul mcp revoke <GRANT_ID>` or `segul mcp revoke --all` to revoke unused grants at any time. If you configured a custom `--state-dir` on `segul mcp`, pass the same `--state-dir` to `segul mcp grant`.
+{% /aside %}
+
+## Reversible pseudonymization
+
+When you disclose a run at the `pseudonymized` scope (or launch with `--privacy pseudonymized`), SEGUL keeps an in-memory local mapping between real identifiers and opaque session tokens (`taxon_001`, `sample_001`, `locus_001`, `group_001`, `species_001`, `file_001`):
+
+1. You run `align.summary` in `blind` mode (`run_001`).
+2. You grant `pseudonymized` disclosure for `run_001`. The agent sees that `taxon_014` has 84% missing data—never the real patient ID, voucher code, or unpublished species name.
+3. You tell the agent to remove `taxon_014`. The agent calls `segul_transform` with `kind: "sequence.remove"` and `ids: ["taxon_014"]`.
+4. `segul mcp` resolves `taxon_014` back to the real taxon name locally before invoking the worker, writes the cleaned alignments to disk, and returns an opaque receipt (`run_002`).
+
+## Local audit log (`mcp-audit.jsonl`)
+
+Every task execution and disclosure decision is appended as one JSON line to `<state-dir>/mcp-audit.jsonl` (or `--audit-log <FILE>`):
+
+```json
+{"timestamp_utc":"2026-12-07T22:15:02Z","event":"task_executed","privacy_level":"blind","run_id":"run_001","task":"align.summary","bytes_disclosed":318}
+{"timestamp_utc":"2026-12-07T22:15:18Z","event":"disclose_consent_required","privacy_level":"blind","run_id":"run_001","scope":"pseudonymized","reason":"No interactive elicitation support and no active local CLI grant"}
+{"timestamp_utc":"2026-12-07T22:15:41Z","event":"disclose_approved","privacy_level":"blind","run_id":"run_001","scope":"pseudonymized","approved_by":"cli_grant:gnt_4a9c1f02b7e1","bytes_disclosed":612}
+```
+
+Events recorded: `task_executed`, `disclose_consent_required`, `disclose_approved`, `disclose_denied`, and `disclose_blocked`. Raw biological data is never written to the audit log.

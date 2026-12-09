@@ -91,6 +91,8 @@ segul --checksum outputs run segul-workflow.json --input-dir /data --output resu
 | `--checksum <MODE>` | Global checksum mode (`none`, `outputs`, `inputs`, or `all`) for newly written reports |
 | `--log <PATH>` | Log file path. Default: `segul.log` |
 
+In SEGUI, the [Run page](/docs/gui-usage/reproducibility/#rerun-an-analysis) does the same, with the output directory, input directory, and **Verify inputs** options. It uses the checksum mode from **Settings › Reproducibility**.
+
 ## Export a workflow recipe
 
 Build a multi-step `segul-workflow.json` recipe from upstream `parent_reports` links or an explicit sequence of report files:

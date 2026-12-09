@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/replay.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/services/io/file.dart';
@@ -44,6 +45,16 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _applyPendingReplay();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _ctr.dispose();
     super.dispose();
@@ -52,6 +63,11 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+      if (next != null && next.taskKind == 'align.split') {
+        _applyPendingReplay();
+      }
+    });
     return ToolFormLayout(
       form: [
         const CardTitle(step: 1, title: 'Input Sequence'),
@@ -183,6 +199,31 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
     final hasOutputFormat = _ctr.outputFormatController != null;
 
     return _ctr.isValid && hasSequence && hasPartition && hasOutputFormat;
+  }
+
+  void _applyPendingReplay() {
+    final PendingReplay? replay =
+        ref.read(pendingReplayProvider.notifier).consumeFor('align.split');
+    if (replay == null) {
+      return;
+    }
+    setState(() {
+      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? rawPart = replay.stringParam('partition_format');
+      if (rawPart != null) {
+        final String base = rawPart.toLowerCase().replaceAll('-codon', '');
+        for (final option in partitionFormat) {
+          if (option.toLowerCase() == base) {
+            _partitionFormatController = option;
+            break;
+          }
+        }
+      }
+      final bool? skipChecking = replay.boolParam('skip_checking');
+      if (skipChecking != null) {
+        _checkPartition = !skipChecking;
+      }
+    });
   }
 
   Future<void> _execute(List<SegulInputFile> inputFile) async {

@@ -36,7 +36,7 @@ Pick a task group from the navigation bar {% ref id="A" /%}. Tasks are grouped i
 [task groups](/docs/features/#task-group). You can also open a tool from the catalog on the home
 screen {% ref id="B" /%}, or find it by name or file format with the tool search {% ref id="C" /%}.
 
-On phones, the navigation bar also has **More**. It has shortcuts to the [Viewer](/docs/gui-usage/viewer/), colors, logs, and this guide; theme and reduce motion switches; and links to the other settings and **About**. On larger screens, the Viewer, **Settings**, and **About** are in the side menu.
+On phones, the navigation bar also has **More**. It has the Trees tools, the [Viewer](/docs/gui-usage/viewer/), and shortcuts to [Run](/docs/gui-usage/reproducibility/#rerun-an-analysis), colors, logs, and this guide; theme and reduce motion switches; and links to the other settings and **About**. On larger screens, the Viewer, **Run**, and **Settings** are at the bottom of the navigation rail, and the side menu adds **About**.
 
 ## File input
 
@@ -178,16 +178,9 @@ After a run finishes, the workbench also lists:
 
 Opening a next step or compatible tool passes the run's output files to it as input, so you can chain analyses without returning to the home screen. Tools that write only summaries, such as `Summarize alignments`, pass on their input files instead. Choose an output folder for each new step.
 
-## Reproducibility settings
+## Reproducibility and reports
 
-To record SHA-256 digests in newly written `report.json` files, open **Settings › Reproducibility** and select a **Report checksums** mode:
-
-- **None** (default): fastest; skips SHA-256 digests and records byte sizes only.
-- **Outputs**: hashes generated output files.
-- **Inputs**: hashes input files only.
-- **All**: hashes both inputs and outputs.
-
-See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/) for cross-frontend verification and replay.
+Each run's `report.json` lets you check its files, rerun it with the same settings on the **Run** page, load it back into its tool, record SHA-256 checksums, and export Methods text or a workflow. See [Reproducibility & Reports](/docs/gui-usage/reproducibility/).
 
 ## Exporting Output
 

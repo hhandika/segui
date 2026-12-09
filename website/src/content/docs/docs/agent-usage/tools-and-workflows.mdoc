@@ -1,0 +1,103 @@
+---
+title: Tools & Workflows
+description: Reference for all 9 SEGUL MCP tools, all 27 supported tasks, and example agent workflows.
+sidebar:
+  order: 4
+---
+
+Rather than exposing 30+ large tool schemas into every prompt, `segul mcp` exposes **9 compact tools** grouped by risk and privacy boundary, covering all **27 SEGUL tasks**.
+
+## MCP tools reference
+
+### Discovery & planning (zero user data)
+
+These read-only tools work in every privacy level, including `strict`:
+
+| Tool | Purpose |
+| --- | --- |
+| `segul_list_tasks` | List all 27 SEGUL tasks, optionally filtered by `category` (`analyze` or `transform`) |
+| `segul_describe_task` | Return the exact JSON parameter schema, valid enum values, auxiliary input roles, and an example payload for a `TaskKind` |
+| `segul_list_mounts` | List configured mount aliases (`writable: true/false`) and active privacy policy |
+| `segul_plan_workflow` | Validate single-task or multi-step parameters against `segul-core` and return equivalent `segul` CLI commands without reading files |
+
+### Local execution (privacy-filtered receipts)
+
+Disabled in `strict` mode; return opaque receipts in `blind` mode:
+
+| Tool | Purpose |
+| --- | --- |
+| `segul_analyze` | Run any of the 8 analysis tasks, or pass `verify_run_id` + `verify_scope` (`all`, `inputs`, `outputs`) to verify SHA-256 checksums of an earlier run |
+| `segul_transform` | Run any of the 19 transform or tree-inference tasks; supports `from_run` chaining and automatic local resolution of pseudonym tokens |
+| `segul_run_workflow` | Execute a multi-step workflow locally across mounted directories, chaining steps via `from_step` |
+| `segul_plot` | Render summary charts (`svg` or `png`) into `<output_subdir>/plots` and record them in `report.json`; image bytes are never returned to the agent |
+
+### Audited disclosure
+
+| Tool | Purpose |
+| --- | --- |
+| `segul_disclose` | Request user-consented disclosure (`aggregate`, `pseudonymized`, `identifiers`, `methods`, or bounded `preview`) for a completed `run_id` |
+
+## Supported tasks (27)
+
+Use `segul_describe_task` for the full parameter schema of any `TaskKind`.
+
+### Analysis tasks (`segul_analyze`)
+
+| `TaskKind` | Description | Auxiliary roles | SEGUI guide |
+| --- | --- | --- | --- |
+| `align.summary` | Locus, taxon, and dataset alignment summary statistics | — | [Alignment summary](/docs/gui-usage/align-summary/) |
+| `align.distance` | Pairwise genetic distances (`p`, `jc69`, `k2p`, `tn93`, `poisson`) | `group_map` | [Genetic distance](/docs/gui-usage/align-distance/) |
+| `contig.summary` | Contig assembly statistics (N50, GC, length bins) | — | [Contig summary](/docs/gui-usage/contig-summary/) |
+| `read.summary` | FASTQ read QC (`minimal`, `basic`, `complete`) | — | [Read summary](/docs/gui-usage/read-summary/) |
+| `maf.summary` | Whole-genome MAF summary across files and species | — | [MAF summary](/docs/gui-usage/maf-summary/) |
+| `sequence.id` | Unique sequence IDs and optional sample distribution map | — | [Sequence ID](/docs/gui-usage/sequence-id/) |
+| `tree.summary` | Consensus and MCC summaries from posterior/bootstrap trees | — | [Tree summary](/docs/gui-usage/tree-summary/) |
+| `tree.distance` | Pairwise, target, or two-set tree distances (`rf`, `nrf`, `wrf`, `kf`) | `target`, `against` | [Tree distance](/docs/gui-usage/tree-distance/) |
+
+### Transform & inference tasks (`segul_transform`)
+
+| `TaskKind` | Description | Auxiliary roles | SEGUI guide |
+| --- | --- | --- | --- |
+| `align.concat` | Concatenate alignments and write a partition file | — | [Concatenation](/docs/gui-usage/align-concat/) |
+| `align.convert` | Convert between FASTA, NEXUS, and PHYLIP | — | [Conversion](/docs/gui-usage/align-convert/) |
+| `align.filter` | Filter alignments by completeness, length, PIS, missing data, or taxa | — | [Filtering](/docs/gui-usage/align-filter/) |
+| `align.split` | Split a concatenated alignment into loci using a partition file | `partition` | [Splitting](/docs/gui-usage/align-split/) |
+| `align.trim` | Trim alignment columns by missing data or informative sites | — | [Trimming](/docs/gui-usage/align-trim/) |
+| `align.unalign` | Strip gaps to create unaligned sequence files | — | [Unalignment](/docs/gui-usage/align-unalign/) |
+| `partition.convert` | Convert partition files (`nexus`, `charset`, `raxml`, codon variants) | — | [Partition conversion](/docs/gui-usage/align-partition/) |
+| `maf.convert` | Extract and filter MAF blocks or BED loci into alignments | `bed` | [MAF conversion](/docs/gui-usage/maf-convert/) |
+| `sequence.add` | Add sequences from source files into destination files | `destination` | [Sequence addition](/docs/gui-usage/sequence-add/) |
+| `sequence.extract` | Extract sequences by IDs, regex, or file list | `id_file` | [Sequence extraction](/docs/gui-usage/sequence-extract/) |
+| `sequence.filter` | Filter individual sequences by length or gap proportion | — | [Sequence filtering](/docs/gui-usage/sequence-filter/) |
+| `sequence.remove` | Remove sequences by IDs, regex, or file list | `id_file` | [Sequence removal](/docs/gui-usage/sequence-remove/) |
+| `sequence.rename` | Rename sequence IDs via map file, string, or regex | `rename_map` | [Sequence renaming](/docs/gui-usage/sequence-rename/) |
+| `sequence.translate` | Translate DNA to amino acids using NCBI genetic codes | — | [Translation](/docs/gui-usage/sequence-translate/) |
+| `sequence.transpose` | Transpose per-locus files into per-taxon files | — | [Transposition](/docs/gui-usage/sequence-transpose/) |
+| `tree.collapse` | Collapse low-support branches below a cutoff | — | — |
+| `tree.convert` | Convert trees between Newick, NEXUS, PhyloXML, and NeXML | — | [Tree conversion](/docs/gui-usage/tree-convert/) |
+| `tree.infer` | Infer NJ, BioNJ, UPGMA, or maximum-parsimony trees | — | [Tree inference](/docs/gui-usage/tree-infer/) |
+| `tree.rename` | Rename tree tip labels via map file, string, or regex | `rename_map` | [Tree renaming](/docs/gui-usage/tree-rename/) |
+
+## Example workflows
+
+### 1. Plan commands with zero data access (`strict` mode)
+
+Launch `segul mcp --privacy strict` and ask your agent:
+
+> *"Build a validated SEGUL workflow to filter DNA alignments to at least 80% taxon completeness, trim columns with more than 50% missing data, and concatenate into NEXUS with RAxML partitions."*
+
+The agent calls `segul_describe_task` and `segul_plan_workflow`, validates every parameter against `segul-core`, and hands you ready-to-run `segul` CLI commands without touching your disk.
+
+### 2. Blind QC with local viewing (`blind` mode)
+
+With `--mount reads=/data/fastq --mount-rw out=/data/results`:
+
+> *"Run a complete FASTQ read summary on `reads`, generate SVG charts in `out/qc`, and verify the output checksums."*
+
+The agent runs `segul_analyze` (`read.summary`), `segul_plot` (`format: "svg"`), and `segul_analyze` (`verify_run_id: "run_001"`). It receives only opaque receipts and pass/fail verification counts. You open `/data/results/qc/report.json` locally in [`segul view summary`](/docs/cli-usage/view-summary/) or the [SEGUI Viewer](/docs/gui-usage/viewer/) to inspect every chart and sample privately, or verify and replay saved runs in [SEGUI Reproducibility & Reports](/docs/gui-usage/reproducibility/).
+
+### 3. Chained pipeline with opt-in pseudonymized triage
+
+> *"Summarize `loci`, then let me review pseudonymized taxon missingness so we can remove any outlier taxon and concatenate the remaining alignments."*
+
+The agent runs `align.summary` (`run_001`), requests `segul_disclose(run_id: "run_001", scope: "pseudonymized")`, waits for your Elicitation approval or `segul mcp grant run_001 --scope pseudonymized`, identifies the outlier token (`taxon_014`), calls `segul_transform` (`sequence.remove` with `ids: ["taxon_014"]`), and chains `from_run: "run_002"` into `align.concat`. Your real taxon names and sequences never enter the agent's context.

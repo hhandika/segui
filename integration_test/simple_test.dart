@@ -9,6 +9,7 @@ import 'package:segui/main.dart';
 import 'package:segui/screens/home/components/quick_start.dart';
 import 'package:segui/screens/home/home.dart';
 import 'package:segui/services/io/input.dart';
+import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/tasks/genomics.dart';
@@ -25,7 +26,7 @@ void main() {
 
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({'themeMode': 'system'});
-    await RustLib.init();
+    await RustLibraryService.init();
   });
 
   tearDownAll(RustLib.dispose);
@@ -96,9 +97,12 @@ void main() {
       sort: false,
     ).convertSequence();
 
-    final files =
-        await output.list(recursive: true).where((e) => e is File).toList();
+    final files = await output
+        .list(recursive: true)
+        .where((e) => e is File && p.basename(e.path) != 'report.json')
+        .toList();
     expect(files, hasLength(1));
+    expect(File(p.join(output.path, 'report.json')).existsSync(), isTrue);
     final content = await File(files.single.path).readAsString();
     expect(content.toUpperCase(), contains('#NEXUS'));
     expect(content, contains('sample_a'));
@@ -150,9 +154,9 @@ void main() {
             'locus_1.csv',
             'locus_2.csv',
             'distance_summary.csv',
-            'distance-report.json',
+            'report.json',
           ]));
-      expect(p.basename(report), 'distance-report.json');
+      expect(p.basename(report), 'report.json');
     });
 
     test('An invalid model surfaces as an error', () async {
@@ -181,8 +185,14 @@ void main() {
         outputDir: output,
         isInterleave: false,
       ).run();
-      expect(await outputNames(output),
-          unorderedEquals(['sample_a.fas', 'sample_b.fas', 'sample_c.fas']));
+      expect(
+          await outputNames(output),
+          unorderedEquals([
+            'sample_a.fas',
+            'sample_b.fas',
+            'sample_c.fas',
+            'report.json',
+          ]));
     });
 
     test('Addition writes sources into matching destinations', () async {
@@ -207,10 +217,11 @@ void main() {
       ).run();
       final files = await output
           .list(recursive: true)
-          .where((e) => e is File)
+          .where((e) => e is File && p.basename(e.path) != 'report.json')
           .cast<File>()
           .toList();
       expect(files, hasLength(1));
+      expect(File(p.join(output.path, 'report.json')).existsSync(), isTrue);
       final content = await files.single.readAsString();
       expect(content, contains('sample_x'));
       expect(content, contains('sample_b'));
@@ -242,8 +253,13 @@ void main() {
         outputFormat: 'FASTA',
         isInterleave: false,
       ).run();
-      expect(await outputNames(output),
-          unorderedEquals(['locus_a-chr1-100-108.fas', 'maf_convert.csv']));
+      expect(
+          await outputNames(output),
+          unorderedEquals([
+            'locus_a-chr1-100-108.fas',
+            'maf_convert.csv',
+            'report.json',
+          ]));
       final locus = await File(p.join(output.path, 'locus_a-chr1-100-108.fas'))
           .readAsString();
       expect(locus, contains('>ref'));
@@ -262,7 +278,10 @@ void main() {
         outputFormat: 'NEXUS',
         isInterleave: false,
       ).run();
-      expect(await outputNames(output), ['chr1-100-108.nex']);
+      expect(
+        await outputNames(output),
+        unorderedEquals(['chr1-100-108.nex', 'report.json']),
+      );
     });
 
     test('MAF summary writes per-file and per-species tables', () async {
@@ -276,8 +295,11 @@ void main() {
       ).run();
       expect(
           await outputNames(output),
-          unorderedEquals(
-              ['maf_summary_per_file.csv', 'maf_summary_per_species.csv']));
+          unorderedEquals([
+            'maf_summary_per_file.csv',
+            'maf_summary_per_species.csv',
+            'report.json'
+          ]));
     });
 
     test('MAF summary reports file progress', () async {

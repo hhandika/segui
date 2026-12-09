@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Every SEGUL task across the command line, SEGUI, and PySEGUL writes a unified Schema v2 JSON report named `report.json` (`<prefix>_report.json` when using an output prefix) to its output directory. Each report captures what ran, which inputs and outputs were used, optional SHA-256 digests, task parameters, parent lineage, and any summary statistics, so an analysis created in one interface can be verified, inspected, cited, or replayed in another.
+Every SEGUL task across the command line, SEGUI, PySEGUL, and the [MCP server (`segul-mcp`)](/docs/agent-usage/intro/) writes a unified Schema v2 JSON report named `report.json` (`<prefix>_report.json` when using an output prefix) to its output directory. Each report captures what ran, which inputs and outputs were used, optional SHA-256 digests, task parameters, parent lineage, and any summary statistics, so an analysis created in one interface can be verified, inspected, cited, or replayed in another.
 
 ## The unified report
 
@@ -96,7 +96,7 @@ Each verified file reports one of five statuses:
 Re-execute a `report.json` produced by any interface on another machine or interface with the exact recorded parameters:
 
 - **CLI:** `segul run Align-Summary/report.json --output rerun-summary --verify-inputs`
-- **SEGUI:** Open a `report.json` and select **Replay** to run immediately into a chosen folder, or **Load into tool** to populate the matching tool form with the saved inputs and parameters so you can review or tweak them before running.
+- **SEGUI:** Open the **Run** page (**More › Run** on phones, or the **Run** button in the navigation rail), pick a `report.json` or `segul-workflow.json` or a recent report, choose an output folder, and select **Run**. The page mirrors `segul run`, with an optional input folder and **Verify inputs**. **Load into tool** fills the matching tool form with the saved inputs and parameters so you can review or tweak them before running. From an open report, **Replay** does the same as **Run**. See [SEGUI Reproducibility & Reports](/docs/gui-usage/reproducibility/).
 - **PySEGUL:** `pysegul.run_report(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)`
 
 ## Multi-step workflow recipes
@@ -118,6 +118,7 @@ Generate draft Methods prose and a summary table of task parameters, core versio
 
 {% cardgrid %}
 {% linkcard title="CLI Reproducibility & Reports" description="Flags and examples for segul run and segul report." href="/docs/cli-usage/reproducibility/" /%}
+{% linkcard title="SEGUI Reproducibility & Reports" description="Check files, rerun on the Run page, load into tool, and export methods or workflows." href="/docs/gui-usage/reproducibility/" /%}
 {% linkcard title="SEGUI Run Report Viewer" description="Verify checksums, replay, inspect lineage, and export methods or workflows." href="/docs/gui-usage/viewer/#run-reports" /%}
 {% linkcard title="Python Charts & Reproducibility" description="load_report, verify_report, run_report, run_workflow, export_workflow, and export_methods." href="/docs/api-usage/python/plots_reports/#reproducibility" /%}
 {% linkcard title="Rust Library (segul-core)" description="Programmatic report, verify, replay, workflow, and methods modules." href="/docs/api-usage/rust-api/#run-reports-and-reproducibility" /%}

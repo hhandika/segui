@@ -46,8 +46,12 @@ jobs:
 
       - name: Build Linux with the native Rust library
         if: runner.os == 'Linux'
-        run: flutter build linux --release
+        run: |
+          flutter build linux --release
+          test -f build/linux/x64/release/bundle/lib/librust_lib.so
 
       - name: Build Windows with the native Rust library
         if: runner.os == 'Windows'
-        run: flutter build windows --release
+        run: |
+          flutter build windows --release
+          if (!(Test-Path build\windows\x64\runner\Release\rust_lib.dll)) { exit 1 }

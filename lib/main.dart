@@ -7,19 +7,28 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/screens/home/home.dart';
 import 'package:segui/screens/shared/motion.dart';
+import 'package:segui/screens/shared/startup_error_app.dart';
 import 'package:segui/services/io/folder_access.dart';
 import 'package:segui/services/io/input_cache.dart';
 import 'package:segui/services/io/io.dart';
+import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/src/rust/api/common.dart';
-import 'package:segui/src/rust/frb_generated.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await RustLibraryService.init();
+  } catch (error, stackTrace) {
+    if (kDebugMode) {
+      debugPrint('Failed to load native Rust library: $error\n$stackTrace');
+    }
+    runApp(StartupErrorApp(error: error, stackTrace: stackTrace));
+    return;
+  }
   final prefs = await SharedPreferences.getInstance();
   final logDir = await getSeguiDirectory();
-  await RustLib.init();
   String appVersion = '';
   try {
     final PackageInfo info = await PackageInfo.fromPlatform();
@@ -33,7 +42,7 @@ Future<void> main() async {
     await initLogger(logDir: logDir.path);
   } catch (e) {
     if (kDebugMode) {
-      print('Failed to initialize logger. It may have been initiated');
+      debugPrint('Failed to initialize logger: $e');
     }
   }
   unawaited(_clearInputCache());

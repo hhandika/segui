@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/home/more_page.dart';
+import 'package:segui/screens/run/run_page.dart';
+import 'package:segui/screens/settings/reproducibility.dart';
 import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/viewer.dart';
@@ -39,18 +41,41 @@ void main() {
   testWidgets('More shows shortcuts, quick settings, and settings pages',
       (tester) async {
     await pump(tester);
-    for (final String title in ['Viewer', 'Colors', 'Logs', 'Guide']) {
+    for (final String title in ['Viewer', 'Run', 'Colors', 'Logs', 'Guide']) {
       expect(find.text(title), findsOneWidget);
     }
     expect(find.text('Open files to view'), findsOneWidget);
     expect(find.byType(ReduceMotionTile), findsOneWidget);
     expect(find.text('Data usage'), findsOneWidget);
+    expect(find.text('Reproducibility'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
-    // Colors sits next to Viewer in the first row.
+    // Viewer spans the width like Trees, under it.
     expect(
-      tester.getTopLeft(find.text('Colors')).dy,
-      tester.getTopLeft(find.text('Viewer')).dy,
+      tester.getSize(find.byType(ViewerShortcutTile)).width,
+      tester.getSize(find.byType(TreesShortcutTile)).width,
     );
+    expect(
+      tester.getTopLeft(find.text('Viewer')).dy,
+      greaterThan(tester.getTopLeft(find.text('Trees')).dy),
+    );
+    // Grid rows: Run beside Colors, then Logs beside Guide.
+    final double runRow = tester.getTopLeft(find.text('Run')).dy;
+    expect(runRow, greaterThan(tester.getTopLeft(find.text('Viewer')).dy));
+    expect(tester.getTopLeft(find.text('Colors')).dy, runRow);
+    expect(
+      tester.getTopLeft(find.text('Logs')).dy,
+      tester.getTopLeft(find.text('Guide')).dy,
+    );
+    expect(tester.getTopLeft(find.text('Logs')).dy, greaterThan(runRow));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('The Run shortcut opens the Run page', (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('Run'));
+    await tester.pumpAndSettle();
+    expect(find.byType(RunPage), findsOneWidget);
+    expect(find.text('Select report'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -60,6 +85,16 @@ void main() {
         .record(const ViewerRecent(path: 'a.fas', isFolder: false));
     await pump(tester);
     expect(find.text('1 recent'), findsOneWidget);
+  });
+
+  testWidgets('Reproducibility opens its settings', (tester) async {
+    await pump(tester);
+    await tester.ensureVisible(find.text('Reproducibility'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reproducibility'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ReproducibilitySettings), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Theme changes in place', (tester) async {
