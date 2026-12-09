@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/shared/buttons.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/screens/workflow/workflow_page.dart';
@@ -38,6 +39,7 @@ class RunDetailsPanel extends ConsumerStatefulWidget {
 
 class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
   bool _isReplaying = false;
+  bool _isLoadingTool = false;
 
   @override
   void initState() {
@@ -70,6 +72,7 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
             onVerify: () =>
                 ref.read(runVerificationProvider(path).notifier).verify(),
             onReplay: _replay,
+            isLoadingTool: _isLoadingTool,
             onLoadIntoTool: _loadIntoTool,
             onExportMethods: _openMethodsDialog,
             onExportWorkflow: _exportWorkflow,
@@ -114,6 +117,7 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
   }
 
   Future<void> _loadIntoTool() async {
+    setState(() => _isLoadingTool = true);
     try {
       final String? warning = await loadReportIntoTool(ref, widget.file.path);
       if (!mounted) {
@@ -132,6 +136,10 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not load tool: $e')),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingTool = false);
+      }
     }
   }
 
@@ -216,6 +224,7 @@ class _RunDetailsContent extends StatelessWidget {
     required this.details,
     required this.verification,
     required this.isReplaying,
+    required this.isLoadingTool,
     required this.onVerify,
     required this.onReplay,
     required this.onLoadIntoTool,
@@ -226,6 +235,7 @@ class _RunDetailsContent extends StatelessWidget {
   final RunDetails details;
   final RunVerification verification;
   final bool isReplaying;
+  final bool isLoadingTool;
   final VoidCallback onVerify;
   final VoidCallback onReplay;
   final VoidCallback onLoadIntoTool;
@@ -268,10 +278,9 @@ class _RunDetailsContent extends StatelessWidget {
               icon: const Icon(Icons.replay_outlined),
               label: Text(isReplaying ? 'Replaying...' : 'Replay'),
             ),
-            OutlinedButton.icon(
+            LoadIntoToolButton(
               onPressed: onLoadIntoTool,
-              icon: const Icon(Icons.tune_outlined),
-              label: const Text('Load into tool'),
+              isLoading: isLoadingTool,
             ),
             OutlinedButton.icon(
               onPressed: onExportMethods,

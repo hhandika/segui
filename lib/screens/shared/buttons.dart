@@ -259,6 +259,38 @@ class SecondaryButton extends StatelessWidget {
   }
 }
 
+/// Opens the tool that made a report with its settings filled in. Shows a
+/// spinner while the report's files load.
+class LoadIntoToolButton extends StatelessWidget {
+  const LoadIntoToolButton({
+    super.key,
+    required this.onPressed,
+    this.isLoading = false,
+    this.icon = Icons.tune_outlined,
+  });
+
+  /// Null disables the button.
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: isLoading ? null : onPressed,
+      icon: isLoading
+          ? const SizedBox.square(
+              dimension: SeguiControlSize.iconSmall,
+              child: CircularProgressIndicator(
+                strokeWidth: SeguiStroke.regular,
+              ),
+            )
+          : Icon(icon),
+      label: Text(isLoading ? 'Loading...' : 'Load into tool'),
+    );
+  }
+}
+
 class ShowMoreButton extends StatelessWidget {
   const ShowMoreButton({
     super.key,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/settings/settings.dart';
+import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/io/file_list.dart';
@@ -70,6 +71,7 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
   Directory? _inputDir;
   bool _verifyInputs = true;
   bool _isRunning = false;
+  bool _isLoadingTool = false;
 
   @override
   void dispose() {
@@ -149,13 +151,13 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
                   label: const Text('Open workflow'),
                 ),
               if (isReport)
-                OutlinedButton.icon(
+                LoadIntoToolButton(
                   onPressed: _isRunning ? null : _editInTool,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Load into tool'),
+                  isLoading: _isLoadingTool,
+                  icon: Icons.edit_outlined,
                 ),
               FilledButton.icon(
-                onPressed: canRun ? _run : null,
+                onPressed: canRun && !_isLoadingTool ? _run : null,
                 icon: _isRunning
                     ? const SizedBox.square(
                         dimension: SeguiControlSize.iconSmall,
@@ -253,6 +255,7 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
   Future<void> _editInTool() async {
     final NavigatorState navigator = Navigator.of(context);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    setState(() => _isLoadingTool = true);
     try {
       final String? warning =
           await loadReportIntoTool(ref, ref.read(runReportProvider)!);
@@ -264,6 +267,10 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
       messenger.showSnackBar(
         SnackBar(content: Text('Could not load tool: $e')),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoadingTool = false);
+      }
     }
   }
 }
