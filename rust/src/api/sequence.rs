@@ -1145,33 +1145,35 @@ impl AlignmentDistanceServices {
 
     /// Returns the path of the JSON report, which the app opens as the
     /// interactive distance report.
-    pub fn compute_distance(&self) -> String {
+    pub fn compute_distance(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
         let datatype = self.match_datatype(&self.datatype);
-        let model = self.match_model();
+        let model = self.match_model()?;
         if !model.is_valid_for(&datatype) {
-            panic!(
+            anyhow::bail!(
                 "The {} model is not valid for {} data. Use p, jc69, k2p, or tn93 for DNA, \
                 and p, jc69, or poisson for amino acid.",
-                model, datatype
+                model,
+                datatype
             );
         }
         let triangle = self
             .triangle
             .parse::<MatrixTriangle>()
-            .expect("Invalid matrix triangle");
-        let diagonal = self.diagonal.as_deref().map(|d| {
-            d.parse::<MatrixDiagonal>()
-                .expect("Invalid matrix diagonal")
-        });
+            .map_err(|e| anyhow::anyhow!("Invalid matrix triangle: {}", e))?;
+        let diagonal = match self.diagonal.as_deref() {
+            Some(d) => Some(
+                d.parse::<MatrixDiagonal>()
+                    .map_err(|e| anyhow::anyhow!("Invalid matrix diagonal: {}", e))?,
+            ),
+            None => None,
+        };
         let input_files = self.find_input_input_files(&self.input_files, None, &input_fmt);
         let task = "Pairwise Genetic Distance";
         AlignSeqLogger::new(None, &input_fmt, &datatype, input_files.len()).log(task);
-        let grouping = self
-            .match_grouping(&input_files, &input_fmt, &datatype)
-            .unwrap_or_else(|e| panic!("{:#}", e));
+        let grouping = self.match_grouping(&input_files, &input_fmt, &datatype)?;
         let (requested_spec, resolved_spec) = match &self.grouping {
             DistanceGroupingParams::Delimiter { delimiter, fields } => {
                 let spec = DistanceGroupingSpec::Delimiter {
@@ -1204,7 +1206,7 @@ impl AlignmentDistanceServices {
             DistanceGroupingParams::None => (None, None),
         };
         if diagonal.is_some_and(|d| d.requires_grouping()) && grouping.is_none() {
-            panic!("The mean and max diagonals require grouping.");
+            anyhow::bail!("The mean and max diagonals require grouping.");
         }
         let mut handle = AlignmentDistance::new(&input_fmt, &datatype, &model, output_path)
             .with_triangle(triangle)
@@ -1223,7 +1225,7 @@ impl AlignmentDistanceServices {
         let outputs = handle.compute(&input_files, self.prefix.as_deref());
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        outputs.report.display().to_string()
+        Ok(outputs.report.display().to_string())
     }
 
     // Assign the samples of the input files to groups without computing distances.
@@ -1305,11 +1307,11 @@ impl AlignmentDistanceServices {
             .collect()
     }
 
-    fn match_model(&self) -> DistanceModel {
+    fn match_model(&self) -> anyhow::Result<DistanceModel> {
         self.model
             .to_lowercase()
             .parse::<DistanceModel>()
-            .expect("Invalid distance model")
+            .map_err(|e| anyhow::anyhow!("Invalid distance model: {}", e))
     }
 }
 
@@ -1769,7 +1771,7 @@ mod test {
         services.output_dir = output.to_string_lossy().into_owned();
         services.model = String::from("k2p");
         services.triangle = String::from("lower");
-        let report = services.compute_distance();
+        let report = services.compute_distance().unwrap();
         assert!(count_files(&output) >= 2);
         assert!(Path::new(&report).is_file());
         clean(&output);
@@ -1791,7 +1793,7 @@ mod test {
             grouped_distance_services(DistanceGroupingParams::Regex(String::from("^sample_[ab]")));
         services.output_dir = output.to_string_lossy().into_owned();
         services.long_format = true;
-        services.compute_distance();
+        services.compute_distance().unwrap();
         for name in [
             "distance_group_mean.csv",
             "distance_group_pairs.csv",
@@ -1814,7 +1816,7 @@ mod test {
             grouped_distance_services(DistanceGroupingParams::Regex(String::from("^sample_[ab]")));
         services.output_dir = output.to_string_lossy().into_owned();
         services.diagonal = Some(String::from("max"));
-        services.compute_distance();
+        services.compute_distance().unwrap();
         let mean = fs::read_to_string(output.join("distance_group_mean.csv")).unwrap();
         let second_line = mean.lines().nth(1).unwrap();
         assert!(second_line.starts_with("sample_a,NA,"), "{}", second_line);
@@ -1822,7 +1824,6 @@ mod test {
     }
 
     #[test]
-    #[should_panic(expected = "require grouping")]
     fn test_compute_distance_group_diagonal_without_groups() {
         let mut services = AlignmentDistanceServices::new();
         services.input_files = alignment_files();
@@ -1830,7 +1831,8 @@ mod test {
         services.datatype = String::from("dna");
         services.output_dir = output_dir("distance-mean").to_string_lossy().into_owned();
         services.diagonal = Some(String::from("mean"));
-        services.compute_distance();
+        let err = services.compute_distance().unwrap_err();
+        assert!(err.to_string().contains("require grouping"));
     }
 
     #[test]
@@ -1869,14 +1871,14 @@ mod test {
     }
 
     #[test]
-    #[should_panic(expected = "not valid for")]
     fn test_distance_rejects_aa_model_for_dna() {
         let mut services = AlignmentDistanceServices::new();
         services.input_files = alignment_files();
         services.input_fmt = String::from("fasta");
         services.datatype = String::from("dna");
         services.model = String::from("poisson");
-        services.compute_distance();
+        let err = services.compute_distance().unwrap_err();
+        assert!(err.to_string().contains("not valid for"));
     }
 
     #[test]

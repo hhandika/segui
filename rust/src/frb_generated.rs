@@ -3047,14 +3047,15 @@ fn wire__crate__api__sequence__alignment_distance_services_compute_distance_impl
                 <crate::api::sequence::AlignmentDistanceServices>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::AlignmentDistanceServices::compute_distance(
-                            &api_that,
-                        ),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::AlignmentDistanceServices::compute_distance(
+                                &api_that,
+                            )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
