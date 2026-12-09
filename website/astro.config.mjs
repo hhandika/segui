@@ -85,7 +85,7 @@ export default defineConfig({
           items: [{ autogenerate: { directory: "docs/cli-usage" } }],
         },
         {
-          label: "Agent Usage",
+          label: "AI Agent Usage",
           collapsed: true,
           items: [{ autogenerate: { directory: "docs/agent-usage" } }],
         },

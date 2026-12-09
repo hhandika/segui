@@ -30,6 +30,7 @@ class _PagedResidues extends MemoryResidues {
           end: ((c + 1) * windowSize).clamp(0, length),
           gapFraction: 0.25,
           variableFraction: 0.5,
+          informativeFraction: 0.25,
         ),
     ];
   }
@@ -67,6 +68,7 @@ void main() {
 
     expect(residues.requests, [(0, windowPageSize)]);
     expect(find.text('1–250'), findsOneWidget);
-    expect(find.text('Gaps 25% · Variable 50%'), findsWidgets);
+    expect(
+        find.text('Gaps 25% · Variable 50% · Informative 25%'), findsWidgets);
   });
 }

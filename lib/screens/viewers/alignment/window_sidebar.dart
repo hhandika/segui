@@ -141,7 +141,8 @@ class _WindowTile extends ConsumerWidget {
   ) {
     if (stat != null) {
       return 'Gaps ${_percent(stat.gapFraction)} · '
-          'Variable ${_percent(stat.variableFraction)}';
+          'Variable ${_percent(stat.variableFraction)} · '
+          'Informative ${_percent(stat.informativeFraction)}';
     }
     if (page.hasError) return 'Could not summarize this window';
     return page.isLoading ? 'Counting…' : 'No summary';

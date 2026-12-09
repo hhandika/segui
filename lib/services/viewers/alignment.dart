@@ -23,6 +23,18 @@ enum AlignmentColorMode {
   final String label;
 }
 
+/// What the overview above the grid shows.
+enum AlignmentOverviewMode {
+  residues('Residues'),
+  occupancy('Site occupancy'),
+  variable('Variable sites'),
+  missing('Missing data');
+
+  const AlignmentOverviewMode(this.label);
+
+  final String label;
+}
+
 /// Opens the alignment at [path]. Residues stay in Rust and load as the
 /// viewer needs them. Call [AlignmentViewData.dispose] when done.
 Future<AlignmentViewData> loadAlignmentView(String path) async {
@@ -166,6 +178,14 @@ abstract class AlignmentResidues extends ChangeNotifier {
   /// such as one partition, or null when not computed.
   Future<AlignmentWindowStat?> rangeStats(int start, int end);
 
+  /// Statistics of the whole alignment split into [bins] even runs of
+  /// sites, for the overview graphs, computed in Rust.
+  Future<List<AlignmentWindowStat>> siteProfile(int bins);
+
+  /// Share of cells with data in each taxon bin and site bin, bin row after
+  /// bin row. Bins are capped at the taxa and sites there are.
+  Future<Float32List> occupancyGrid(int rowBins, int siteBins);
+
   /// Name of the partition subset holding [site], when known.
   String? partitionAt(int site);
 
@@ -210,6 +230,36 @@ class MemoryResidues extends AlignmentResidues {
 
   @override
   Future<AlignmentWindowStat?> rangeStats(int start, int end) async => null;
+
+  @override
+  Future<List<AlignmentWindowStat>> siteProfile(int bins) async => const [];
+
+  @override
+  Future<Float32List> occupancyGrid(int rowBins, int siteBins) async {
+    final int length = rows.fold(0, (a, r) => r.length > a ? r.length : a);
+    final int taxa = rows.length;
+    rowBins = rowBins < taxa ? rowBins : taxa;
+    siteBins = siteBins < length ? siteBins : length;
+    final Float32List out = Float32List(rowBins * siteBins);
+    for (int bin = 0; bin < rowBins; bin++) {
+      final int first = bin * taxa ~/ rowBins;
+      final int last = (bin + 1) * taxa ~/ rowBins;
+      for (int i = 0; i < siteBins; i++) {
+        final int start = i * length ~/ siteBins;
+        final int end = (i + 1) * length ~/ siteBins;
+        int filled = 0;
+        for (int row = first; row < last; row++) {
+          final Uint8List seq = rows[row];
+          for (int site = start; site < end && site < seq.length; site++) {
+            if (seq[site] != _gap && seq[site] != _missing) filled++;
+          }
+        }
+        final int cells = (last - first) * (end - start);
+        out[bin * siteBins + i] = cells == 0 ? 0 : filled / cells;
+      }
+    }
+    return out;
+  }
 
   @override
   String? partitionAt(int site) => null;
@@ -292,6 +342,16 @@ class RustResidues extends AlignmentResidues {
   @override
   Future<AlignmentWindowStat?> rangeStats(int start, int end) {
     return _handle.rangeStats(start: start, end: end);
+  }
+
+  @override
+  Future<List<AlignmentWindowStat>> siteProfile(int bins) {
+    return _handle.siteProfile(bins: bins);
+  }
+
+  @override
+  Future<Float32List> occupancyGrid(int rowBins, int siteBins) {
+    return _handle.occupancyGrid(rowBins: rowBins, siteBins: siteBins);
   }
 
   @override

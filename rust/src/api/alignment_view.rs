@@ -24,7 +24,7 @@ pub struct AlignmentSummary {
     pub is_dna: bool,
 }
 
-/// Gap and variable-site share of a run of sites.
+/// Gap, variable-site, and informative-site share of a run of sites.
 pub struct AlignmentWindowStat {
     /// Zero-based first site and exclusive last site.
     pub start: u32,
@@ -33,6 +33,8 @@ pub struct AlignmentWindowStat {
     pub gap_fraction: f64,
     /// Share of sites with more than one residue, ignoring gaps and unknowns.
     pub variable_fraction: f64,
+    /// Share of parsimony-informative sites.
+    pub informative_fraction: f64,
 }
 
 /// A band of sites in a concatenated alignment: one partition, or codon
@@ -189,6 +191,25 @@ impl AlignmentHandle {
             .collect()
     }
 
+    /// Statistics of the whole alignment split into `bins` even runs of
+    /// sites, for the overview graphs. Counts are shared with `window_stats`.
+    pub fn site_profile(&self, bins: u32) -> Vec<AlignmentWindowStat> {
+        self.view
+            .site_profile(bins as usize)
+            .into_iter()
+            .map(to_stat)
+            .collect()
+    }
+
+    /// Share of cells with data in each taxon bin and site bin, bin row after
+    /// bin row, for the missing-data overview. Bins are capped at the taxa
+    /// and sites there are.
+    pub fn occupancy_grid(&self, row_bins: u32, site_bins: u32) -> Vec<f32> {
+        self.view
+            .occupancy_grid(row_bins as usize, site_bins as usize)
+            .to_vec()
+    }
+
     /// One-based position of `site` in `row` without gaps, or none on a gap.
     #[frb(sync)]
     pub fn ungapped_position(&self, row: u32, site: u32) -> Option<u32> {
@@ -210,6 +231,7 @@ fn to_stat(stat: WindowStat) -> AlignmentWindowStat {
         end: to_u32(stat.end),
         gap_fraction: stat.gap_fraction,
         variable_fraction: stat.variable_fraction,
+        informative_fraction: stat.informative_fraction,
     }
 }
 
@@ -306,6 +328,18 @@ mod test {
         assert_eq!(stats[0].variable_fraction, 0.5);
         assert_eq!(stats[2].gap_fraction, 5.0 / 6.0);
         assert!(handle.window_stats(2, 999, 5).is_empty());
+    }
+
+    #[test]
+    fn test_overview_stats() {
+        let (handle, _file) = open("overview.fas", ">a\nAAGT\n>b\nACGT\n>c\nAA--\n>d\nACAA\n");
+        let profile = handle.site_profile(2);
+        assert_eq!(profile.len(), 2);
+        // Site 2 holds A and C in two rows each.
+        assert_eq!(profile[0].informative_fraction, 0.5);
+        assert_eq!(profile[1].gap_fraction, 0.25);
+        let grid = handle.occupancy_grid(2, 2);
+        assert_eq!(grid, vec![1.0, 1.0, 1.0, 0.5]);
     }
 
     #[test]

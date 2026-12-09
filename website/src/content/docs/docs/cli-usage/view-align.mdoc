@@ -48,12 +48,16 @@ For the best efficiency, use FASTA format.
 From top to bottom, the viewer shows:
 
 1. **Toolbar**: the file name, the number of taxa and sites, the data type (DNA or amino acid), whether the sequences are unaligned, the color mode, the zoom level, and the current window.
-2. **Overview**: a strip showing the whole alignment, with a line marking the sites in view. Click or drag on it to jump.
-3. **Legend**: the residue colors. DNA shows A, C, G, and T. Amino acids show the Clustal X groups: hydrophobic, positive, negative, polar, aromatic, glycine, proline, and cysteine.
+2. **Overview**: a strip showing the whole alignment, with a line marking the sites in view. Click or drag on it to jump. Press `F5` (or `Ctrl+K` then `O`) to switch what it shows:
+   - **Residues**: residue colors of a few taxa.
+   - **Site occupancy**: the share of taxa with data at each site.
+   - **Variable sites**: variable sites on top and parsimony-informative sites below, scaled to the most variable part.
+   - **Missing data**: data and gaps of every taxon, shaded from the gap color (no data) to the mono color (all data).
+3. **Legend**: the residue colors, and a key to the overview graph. DNA shows A, C, G, and T. Amino acids show the Clustal X groups: hydrophobic, positive, negative, polar, aromatic, glycine, proline, and cysteine.
 4. **Taxon names and residue grid**: the names on the left, a ruler with site numbers on top, and the colored residues. Window boundaries are marked on the ruler.
 5. **Status bar**: the taxon, site, ungapped position, and residue under the cursor.
 
-Press `Ctrl+B` to show the window sidebar. It lists each window of sites with its share of gaps and variable sites.
+Press `Ctrl+B` to show the window sidebar. It lists each window of sites with its share of gaps, variable sites, and parsimony-informative sites (PI).
 
 ## Detailed usage
 
@@ -111,12 +115,20 @@ The viewer splits the alignment into windows of 1,000 sites by default. Use `--w
 segul view align --input alignment.fasta --window 500
 ```
 
-Use `[` and `]` to move between windows. Press `Ctrl+K` then `P` to show one window at a time. Press `Ctrl+B` to list the windows with their share of gaps and variable sites.
+Use `[` and `]` to move between windows. Press `Ctrl+B` to list the windows with their share of gaps, variable sites, and informative sites.
 
 {% terminalshot
    src="cli/view-align-chunks.webp"
    alt="SEGUL alignment viewer with the window sidebar open on the left"
    caption="The window sidebar." /%}
+
+### Partitions
+
+The viewer shows the partitions of a concatenated alignment, read from a NEXUS `sets` block in the file or a `<name>_partition.nex` or `<name>_partition.txt` file next to it. A track above the ruler names each partition. Codon position subsets of a gene share one band.
+
+- `{` and `}` jump to the previous or next partition.
+- `Ctrl+G` goes to a partition or `partition:site`, a site counted within the partition, and suggests matching partitions as you type.
+- The sidebar lists partitions when there are any. Press `Ctrl+K` then `T` to switch between partitions and windows.
 
 ### Selecting and copying sequences
 
@@ -140,14 +152,16 @@ The key bindings follow Visual Studio Code. Press `F1` or `?` in the viewer to s
 | `PgUp` / `PgDn`           | `Option+↑` / `Option+↓`   | Page through taxa                             |
 | `Alt+PgUp` / `Alt+PgDn`   | `Option+Shift+←` / `→`    | Page through sites                            |
 | `[` / `]`                 | `[` / `]`                 | Previous / next window                        |
-| `Ctrl+G`                  | `Ctrl+G`                  | Go to a site (`120`), a taxon, or `taxon:120` |
+| `{` / `}`                 | `{` / `}`                 | Previous / next partition                     |
+| `Ctrl+G`                  | `Ctrl+G`                  | Go to a site, partition, or taxon             |
 | `Ctrl+F`                  | `Ctrl+F`                  | Find a taxon by name                          |
 | `Enter` or `F3`           | `Enter` or `fn+F3`        | Next match (`Shift` for the previous one)     |
 | `+` / `-` / `Ctrl+0`      | `+` / `-` / `Ctrl+0`      | Zoom in / out / reset                         |
 | `F2` or `Ctrl+K` `C`      | `Ctrl+K` `C`              | Cycle color mode                              |
 | `F4` or `Ctrl+K` `L`      | `Ctrl+K` `L`              | Show or hide residue letters                  |
-| `Ctrl+K` `P`              | `Ctrl+K` `P`              | Show one window at a time                     |
-| `Ctrl+B`                  | `Ctrl+B`                  | Show or hide the window sidebar               |
+| `F5` or `Ctrl+K` `O`      | `Ctrl+K` `O`              | Cycle overview mode                           |
+| `Ctrl+B`                  | `Ctrl+B`                  | Show or hide the sidebar                      |
+| `Ctrl+K` `T`              | `Ctrl+K` `T`              | Switch the sidebar list                       |
 | `<` / `>`                 | `<` / `>`                 | Narrow / widen the taxon names                |
 | `Space` / `Shift+↑` `↓`   | `Space` / `Shift+↑` `↓`   | Select a sequence / extend the selection      |
 | `Ctrl+A`                  | `Ctrl+A`                  | Select all sequences                          |
@@ -163,7 +177,7 @@ You can also use the mouse. Scroll to move through taxa, hold `Shift` while scro
 {% aside type="tip" title="macOS terminal settings" %}
 - **Option keys**: if `Option+←` types a character or does nothing, let Option act as a modifier. In Terminal, open **Settings → Profiles → Keyboard** and turn on **Use Option as Meta key**. In iTerm2, open **Settings → Profiles → Keys** and set **Left Option key** to **Esc+**.
 - **fn keys**: Terminal scrolls its own window with `fn+↑`, `fn+↓`, `fn+←`, and `fn+→`. Add `Shift` (for example `Shift+fn+↑`) to send them to the viewer, or use `Option+↑` and `Option+↓` to page.
-- **Function keys**: on Mac keyboards, `F1` to `F4` need `fn` unless the function keys are set as standard function keys. The viewer offers `?`, `Ctrl+K` `C`, and `Ctrl+K` `L` instead.
+- **Function keys**: on Mac keyboards, `F1` to `F5` need `fn` unless the function keys are set as standard function keys. The viewer offers `?`, `Ctrl+K` `C`, `Ctrl+K` `L`, and `Ctrl+K` `O` instead.
 
 {% /aside %}
 

@@ -130,7 +130,8 @@ class AlignmentHeaderBar extends ConsumerWidget {
   }
 }
 
-/// Labeled groups of display controls: color, zoom, and window navigation.
+/// Labeled groups of display controls: color, zoom, window navigation, and
+/// the overview.
 /// Groups wrap onto more lines when narrow.
 class AlignmentToolbar extends StatelessWidget {
   const AlignmentToolbar({
@@ -164,7 +165,49 @@ class AlignmentToolbar extends StatelessWidget {
             onNext: onNext,
           ),
         ),
+        const _ToolbarGroup(
+          label: 'Overview',
+          child: AlignmentOverviewModeControl(),
+        ),
       ],
+    );
+  }
+}
+
+/// Picks what the overview shows: a sheet of choices on phones, a menu
+/// elsewhere.
+class AlignmentOverviewModeControl extends ConsumerWidget {
+  const AlignmentOverviewModeControl({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AlignmentOverviewMode mode =
+        ref.watch(alignmentViewSettingsProvider.select((s) => s.overviewMode));
+    final AlignmentViewSettingsNotifier notifier =
+        ref.read(alignmentViewSettingsProvider.notifier);
+    if (isPhoneScreen(context)) {
+      return ChoiceSheetButton<AlignmentOverviewMode>(
+        title: 'Overview',
+        value: mode,
+        choices: [
+          for (final AlignmentOverviewMode m in AlignmentOverviewMode.values)
+            (value: m, label: m.label),
+        ],
+        onSelected: notifier.setOverviewMode,
+      );
+    }
+    return DropdownButton<AlignmentOverviewMode>(
+      value: mode,
+      isDense: true,
+      underline: const SizedBox.shrink(),
+      borderRadius: BorderRadius.circular(SeguiRadius.sm),
+      items: [
+        for (final AlignmentOverviewMode m in AlignmentOverviewMode.values)
+          DropdownMenuItem(value: m, child: Text(m.label)),
+      ],
+      onChanged: (m) {
+        if (m != null) notifier.setOverviewMode(m);
+      },
     );
   }
 }
@@ -384,8 +427,8 @@ class AlignmentWindowControls extends ConsumerWidget {
   }
 }
 
-/// Display settings in a sheet on phones: color, windows, go to site, and
-/// the legend.
+/// Display settings in a sheet on phones: color, windows, overview, go to
+/// site, and the legend.
 class AlignmentSettingsSheet extends StatelessWidget {
   const AlignmentSettingsSheet({
     super.key,
@@ -434,6 +477,10 @@ class AlignmentSettingsSheet extends StatelessWidget {
             onNext: onNext,
           ),
         ),
+        const SheetSection(
+          label: 'Overview',
+          child: AlignmentOverviewModeControl(),
+        ),
         AlignmentGoToField(
           controller: siteController,
           data: data,
@@ -446,9 +493,16 @@ class AlignmentSettingsSheet extends StatelessWidget {
             onGoToPartition(index);
           },
         ),
-        SheetSection(
-          label: 'Legend',
-          child: AlignmentLegend(isDna: data.isDna),
+        Consumer(
+          builder: (context, ref, _) => SheetSection(
+            label: 'Legend',
+            child: AlignmentLegend(
+              isDna: data.isDna,
+              overviewMode: ref.watch(
+                alignmentViewSettingsProvider.select((s) => s.overviewMode),
+              ),
+            ),
+          ),
         ),
       ],
     );

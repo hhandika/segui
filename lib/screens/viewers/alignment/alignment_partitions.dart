@@ -282,7 +282,8 @@ class _PartitionTile extends ConsumerWidget {
     final AlignmentWindowStat? value = stat.value;
     if (value != null) {
       return 'Gaps ${_percent(value.gapFraction)} · '
-          'Variable ${_percent(value.variableFraction)}';
+          'Variable ${_percent(value.variableFraction)} · '
+          'Informative ${_percent(value.informativeFraction)}';
     }
     if (stat.hasError) return 'Could not summarize this partition';
     return stat.isLoading ? 'Counting…' : 'No summary';

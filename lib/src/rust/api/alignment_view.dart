@@ -13,6 +13,12 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// Rows in FASTA format, in alignment order.
   Future<String> fasta({required List<int> rows});
 
+  /// Share of cells with data in each taxon bin and site bin, bin row after
+  /// bin row, for the missing-data overview. Bins are capped at the taxa
+  /// and sites there are.
+  Future<Float32List> occupancyGrid(
+      {required int rowBins, required int siteBins});
+
   /// Opens FASTA, NEXUS, or PHYLIP, inferring the format from the extension.
   static Future<AlignmentHandle> open({required String path}) =>
       RustLib.instance.api.crateApiAlignmentViewAlignmentHandleOpen(path: path);
@@ -35,6 +41,10 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// Residues of `rows` at `width` evenly spaced sites, row after row, for
   /// the overview. Cells past a row's end are zero.
   Future<Uint8List> sample({required List<int> rows, required int width});
+
+  /// Statistics of the whole alignment split into `bins` even runs of
+  /// sites, for the overview graphs. Counts are shared with `window_stats`.
+  Future<List<AlignmentWindowStat>> siteProfile({required int bins});
 
   AlignmentSummary summary();
 
@@ -174,7 +184,7 @@ class AlignmentSummary {
           isDna == other.isDna;
 }
 
-/// Gap and variable-site share of a run of sites.
+/// Gap, variable-site, and informative-site share of a run of sites.
 class AlignmentWindowStat {
   /// Zero-based first site and exclusive last site.
   final int start;
@@ -186,11 +196,15 @@ class AlignmentWindowStat {
   /// Share of sites with more than one residue, ignoring gaps and unknowns.
   final double variableFraction;
 
+  /// Share of parsimony-informative sites.
+  final double informativeFraction;
+
   const AlignmentWindowStat({
     required this.start,
     required this.end,
     required this.gapFraction,
     required this.variableFraction,
+    required this.informativeFraction,
   });
 
   @override
@@ -198,7 +212,8 @@ class AlignmentWindowStat {
       start.hashCode ^
       end.hashCode ^
       gapFraction.hashCode ^
-      variableFraction.hashCode;
+      variableFraction.hashCode ^
+      informativeFraction.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -208,5 +223,6 @@ class AlignmentWindowStat {
           start == other.start &&
           end == other.end &&
           gapFraction == other.gapFraction &&
-          variableFraction == other.variableFraction;
+          variableFraction == other.variableFraction &&
+          informativeFraction == other.informativeFraction;
 }

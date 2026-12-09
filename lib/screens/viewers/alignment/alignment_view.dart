@@ -335,6 +335,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       horizontalController: _horizontal,
       verticalController: _vertical,
       onJump: (site, row) => _goToSite(site, row: row),
+      mode: settings.overviewMode,
       height: isCompact
           ? SeguiAlignmentLayout.overviewCompact
           : SeguiAlignmentLayout.overview,
@@ -602,7 +603,10 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                             const SizedBox(height: SeguiSpacing.lg),
                             overview,
                             const SizedBox(height: SeguiSpacing.sm),
-                            AlignmentLegend(isDna: data.isDna),
+                            AlignmentLegend(
+                              isDna: data.isDna,
+                              overviewMode: settings.overviewMode,
+                            ),
                           ],
                         )
                       : const SizedBox(width: double.infinity),

@@ -14,6 +14,7 @@ import 'package:segui/screens/viewers/alignment/alignment_partitions.dart';
 import 'package:segui/screens/viewers/alignment/alignment_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_view.dart';
 import 'package:segui/screens/viewers/alignment/window_sidebar.dart';
+import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/providers/alignment_view.dart';
 import 'package:segui/services/viewers/alignment.dart';
@@ -144,6 +145,26 @@ void main() {
           SeguiAlignmentLayout.cellMin);
       expect(container.read(alignmentViewSettingsProvider).rowHeight,
           SeguiAlignmentLayout.rowMin);
+    });
+
+    test('Overview mode is kept when set', () {
+      final ProviderContainer container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(container.read(alignmentViewSettingsProvider).overviewMode,
+          AlignmentOverviewMode.residues);
+      container
+          .read(alignmentViewSettingsProvider.notifier)
+          .setOverviewMode(AlignmentOverviewMode.missing);
+      expect(container.read(alignmentViewSettingsProvider).overviewMode,
+          AlignmentOverviewMode.missing);
+    });
+
+    test('Missing data is shared out by taxon and site bins', () async {
+      final AlignmentViewData data = _data(['ACGT', 'A-?-', 'AC', 'ACGT']);
+      final List<double> grid = await data.residues.occupancyGrid(2, 2);
+      expect(grid, [0.75, 0.5, 1.0, 0.5]);
+      // Bins are capped at the taxa and sites there are.
+      expect((await data.residues.occupancyGrid(10, 10)).length, 16);
     });
 
     test('Changing window size keeps the first site in view', () {
@@ -368,6 +389,32 @@ void main() {
       await tester.pump();
       expect(find.byType(PartitionSidebar), findsNothing);
       expect(find.byType(WindowSidebar), findsOneWidget);
+    });
+
+    testWidgets('The overview switches modes with a legend key',
+        (tester) async {
+      await pumpExplorer(tester);
+      for (final (AlignmentOverviewMode mode, String key) in const [
+        (AlignmentOverviewMode.occupancy, 'Taxa with data'),
+        (AlignmentOverviewMode.variable, 'Informative'),
+        (AlignmentOverviewMode.missing, 'No data'),
+        (AlignmentOverviewMode.residues, 'Gap'),
+      ]) {
+        await tester.tap(find.byType(DropdownButton<AlignmentOverviewMode>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(mode.label).last);
+        await tester.pumpAndSettle();
+        final AlignmentOverview overview =
+            tester.widget(find.byType(AlignmentOverview));
+        expect(overview.mode, mode);
+        expect(
+          find.descendant(
+            of: find.byType(AlignmentLegend),
+            matching: find.text(key),
+          ),
+          findsOneWidget,
+        );
+      }
     });
   });
 
@@ -695,6 +742,10 @@ void main() {
       await tester.tap(find.byTooltip('View settings'));
       await pumpSheet(tester);
       expect(find.byType(AlignmentSettingsSheet), findsOneWidget);
+      expect(
+        find.byType(ChoiceSheetButton<AlignmentOverviewMode>),
+        findsOneWidget,
+      );
       // Color modes are saved, which needs preferences; letters are not.
       await tester.tap(find.text('Letters'));
       await tester.pump();

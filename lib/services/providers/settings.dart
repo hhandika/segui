@@ -297,6 +297,30 @@ class AlignmentColorModeSetting extends Notifier<AlignmentColorMode> {
   }
 }
 
+final alignmentOverviewModeProvider =
+    NotifierProvider<AlignmentOverviewModeSetting, AlignmentOverviewMode>(
+  AlignmentOverviewModeSetting.new,
+);
+
+/// Remembers what the alignment viewer overview shows.
+class AlignmentOverviewModeSetting extends Notifier<AlignmentOverviewMode> {
+  static const String _key = 'alignmentOverviewMode';
+
+  @override
+  AlignmentOverviewMode build() {
+    final String? saved = ref.watch(settingProvider).getString(_key);
+    return AlignmentOverviewMode.values.firstWhere(
+      (mode) => mode.name == saved,
+      orElse: () => AlignmentOverviewMode.residues,
+    );
+  }
+
+  Future<void> set(AlignmentOverviewMode mode) async {
+    state = mode;
+    await ref.read(settingProvider).setString(_key, mode.name);
+  }
+}
+
 final colorSettingsProvider = Provider<ColorPreferences>(
   (ref) => ColorPreferences(
     palette: ref.watch(chartPaletteProvider),

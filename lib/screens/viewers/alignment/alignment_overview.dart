@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
+import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/services/viewers/alignment.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
@@ -11,8 +12,9 @@ import 'package:segui/styles/themes.dart';
 const int _maxImageWidth = 2048;
 const int _maxImageHeight = 96;
 
-/// Minimap of the whole alignment. The outlined box is the part in view;
-/// tap or drag to move it.
+/// Minimap of the whole alignment: residues, site occupancy, variable
+/// sites, or missing data, by [mode]. The outlined box is the part in
+/// view; tap or drag to move it.
 class AlignmentOverview extends StatefulWidget {
   const AlignmentOverview({
     super.key,
@@ -25,6 +27,7 @@ class AlignmentOverview extends StatefulWidget {
     required this.horizontalController,
     required this.verticalController,
     required this.onJump,
+    this.mode = AlignmentOverviewMode.residues,
     this.height = SeguiAlignmentLayout.overview,
   });
 
@@ -44,6 +47,7 @@ class AlignmentOverview extends StatefulWidget {
   /// Called with the zero-based site and grid row under the pointer.
   final void Function(int site, int row) onJump;
 
+  final AlignmentOverviewMode mode;
   final double height;
 
   @override
@@ -52,6 +56,8 @@ class AlignmentOverview extends StatefulWidget {
 
 class _AlignmentOverviewState extends State<AlignmentOverview> {
   ui.Image? _image;
+  // Site statistics behind the occupancy and variable-site graphs.
+  List<AlignmentWindowStat> _profile = const [];
   SeguiColors? _colors;
   // Bumped per build, so a slower earlier sample is dropped.
   int _generation = 0;
@@ -62,7 +68,7 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
     final SeguiColors colors = SeguiColors.of(context);
     if (!identical(colors, _colors)) {
       _colors = colors;
-      _buildImage();
+      _build();
     }
   }
 
@@ -71,8 +77,9 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.data, widget.data) ||
         !identical(oldWidget.rowOrder, widget.rowOrder) ||
-        !identical(oldWidget.selectedRows, widget.selectedRows)) {
-      _buildImage();
+        !identical(oldWidget.selectedRows, widget.selectedRows) ||
+        oldWidget.mode != widget.mode) {
+      _build();
     }
   }
 
@@ -85,6 +92,9 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
+    final List<Color> series = SeguiColors.of(context).series;
+    final bool isGraph = widget.mode == AlignmentOverviewMode.occupancy ||
+        widget.mode == AlignmentOverviewMode.variable;
     return SizedBox(
       height: widget.height,
       width: double.infinity,
@@ -97,7 +107,11 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
             child: CustomPaint(
               size: constraints.biggest,
               painter: _OverviewPainter(
-                image: _image,
+                image: isGraph ? null : _image,
+                mode: widget.mode,
+                profile: isGraph ? _profile : const [],
+                barColor: series[0],
+                accentBarColor: series[1],
                 data: widget.data,
                 rowCount: widget.rowOrder.length,
                 siteRange: widget.siteRange,
@@ -127,7 +141,67 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
     widget.onJump(site, row);
   }
 
-  Future<void> _buildImage() async {
+  // Fetches what the mode draws, dropping results of earlier builds.
+  Future<void> _build() async {
+    final int generation = ++_generation;
+    switch (widget.mode) {
+      case AlignmentOverviewMode.residues:
+        await _buildResidueImage(generation);
+      case AlignmentOverviewMode.missing:
+        await _buildMissingImage(generation);
+      case AlignmentOverviewMode.occupancy:
+      case AlignmentOverviewMode.variable:
+        await _buildProfile(generation);
+    }
+  }
+
+  Future<void> _buildProfile(int generation) async {
+    final AlignmentViewData data = widget.data;
+    if (data.length == 0) return;
+    final int bins =
+        data.length < _maxImageWidth ? data.length : _maxImageWidth;
+    final List<AlignmentWindowStat> profile =
+        await data.residues.siteProfile(bins);
+    if (!mounted || generation != _generation) return;
+    setState(() => _profile = profile);
+  }
+
+  // Share of cells with data, one pixel row per taxon when they fit, else
+  // per run of taxa in file order.
+  Future<void> _buildMissingImage(int generation) async {
+    final AlignmentViewData data = widget.data;
+    final List<int> order = widget.rowOrder;
+    final int rows = order.length;
+    if (data.length == 0 || rows == 0) return;
+    final int width =
+        data.length < _maxImageWidth ? data.length : _maxImageWidth;
+    final bool isPerTaxon = rows <= _maxImageHeight;
+    final int height = isPerTaxon ? rows : _maxImageHeight;
+    final Float32List grid = await data.residues.occupancyGrid(height, width);
+    if (!mounted || generation != _generation) return;
+    final int siteBins = height == 0 ? 0 : grid.length ~/ height;
+    if (siteBins == 0) return;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final SeguiColors colors = _colors!;
+    final Uint8List pixels = Uint8List(width * height * 4);
+    for (int y = 0; y < height; y++) {
+      final int bin = isPerTaxon ? order[y] : y;
+      for (int x = 0; x < width; x++) {
+        final double share = grid[bin * siteBins + x * siteBins ~/ width];
+        final Color color = colors.heatmapAt(share) ??
+            Color.lerp(scheme.surfaceContainerLow, scheme.primary, share)!;
+        final int argb = color.toARGB32();
+        final int i = (y * width + x) * 4;
+        pixels[i] = (argb >> 16) & 0xFF;
+        pixels[i + 1] = (argb >> 8) & 0xFF;
+        pixels[i + 2] = argb & 0xFF;
+        pixels[i + 3] = 0xFF;
+      }
+    }
+    _decode(pixels, width, height, generation);
+  }
+
+  Future<void> _buildResidueImage(int generation) async {
     final AlignmentViewData data = widget.data;
     final List<int> order = widget.rowOrder;
     final Set<int> selected = widget.selectedRows;
@@ -140,7 +214,6 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
     final List<int> sampled = [
       for (int y = 0; y < height; y++) order[y * rows ~/ height],
     ];
-    final int generation = ++_generation;
     final Uint8List codes = await data.residues.sample(sampled, width);
     if (!mounted || generation != _generation) return;
     final Map<int, int> rgba = {};
@@ -162,6 +235,10 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
         pixels[i + 3] = 0xFF;
       }
     }
+    _decode(pixels, width, height, generation);
+  }
+
+  void _decode(Uint8List pixels, int width, int height, int generation) {
     ui.decodeImageFromPixels(pixels, width, height, ui.PixelFormat.rgba8888,
         (image) {
       if (!mounted || generation != _generation) {
@@ -179,6 +256,10 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
 class _OverviewPainter extends CustomPainter {
   _OverviewPainter({
     required this.image,
+    required this.mode,
+    required this.profile,
+    required this.barColor,
+    required this.accentBarColor,
     required this.data,
     required this.rowCount,
     required this.siteRange,
@@ -193,6 +274,12 @@ class _OverviewPainter extends CustomPainter {
         );
 
   final ui.Image? image;
+  final AlignmentOverviewMode mode;
+  final List<AlignmentWindowStat> profile;
+  final Color barColor;
+
+  /// Informative sites, drawn over the variable sites.
+  final Color accentBarColor;
   final AlignmentViewData data;
   final int rowCount;
   final AlignmentSiteRange siteRange;
@@ -216,6 +303,7 @@ class _OverviewPainter extends CustomPainter {
         Paint()..filterQuality = FilterQuality.none,
       );
     }
+    _paintProfile(canvas, size);
     if (data.length == 0 || rowCount == 0) return;
     final Rect view = Rect.fromLTRB(
       _fraction(_firstSite(), data.length) * size.width,
@@ -241,6 +329,40 @@ class _OverviewPainter extends CustomPainter {
     canvas.drawRect(visible.deflate(SeguiStroke.thin), outline);
   }
 
+  // Occupancy bars, or variable-site bars with informative sites over
+  // them, scaled to the most variable run.
+  void _paintProfile(Canvas canvas, Size size) {
+    if (profile.isEmpty) return;
+    final bool isOccupancy = mode == AlignmentOverviewMode.occupancy;
+    double scale = 1;
+    if (!isOccupancy) {
+      scale = profile.fold(
+          0.0, (m, s) => s.variableFraction > m ? s.variableFraction : m);
+      if (scale == 0) return;
+    }
+    final double barWidth = size.width / profile.length;
+    final Paint bar = Paint()..color = barColor;
+    final Paint accent = Paint()..color = accentBarColor;
+    for (int i = 0; i < profile.length; i++) {
+      final AlignmentWindowStat stat = profile[i];
+      final double left = i * barWidth;
+      void draw(double value, Paint paint) {
+        final double height = (value / scale).clamp(0.0, 1.0) * size.height;
+        canvas.drawRect(
+          Rect.fromLTWH(left, size.height - height, barWidth, height),
+          paint,
+        );
+      }
+
+      if (isOccupancy) {
+        draw(1 - stat.gapFraction, bar);
+      } else {
+        draw(stat.variableFraction, bar);
+        draw(stat.informativeFraction, accent);
+      }
+    }
+  }
+
   double _firstSite() =>
       siteRange.start + _offsetOf(horizontalController) / cellSize;
 
@@ -256,6 +378,10 @@ class _OverviewPainter extends CustomPainter {
   @override
   bool shouldRepaint(_OverviewPainter oldDelegate) {
     return oldDelegate.image != image ||
+        oldDelegate.mode != mode ||
+        !identical(oldDelegate.profile, profile) ||
+        oldDelegate.barColor != barColor ||
+        oldDelegate.accentBarColor != accentBarColor ||
         oldDelegate.data != data ||
         oldDelegate.rowCount != rowCount ||
         oldDelegate.siteRange != siteRange ||
@@ -266,17 +392,41 @@ class _OverviewPainter extends CustomPainter {
   }
 }
 
-/// Residue colors used by the grid and overview.
+/// Residue colors used by the grid and overview, and the key to the
+/// overview graph for [overviewMode].
 class AlignmentLegend extends StatelessWidget {
-  const AlignmentLegend({super.key, required this.isDna});
+  const AlignmentLegend({
+    super.key,
+    required this.isDna,
+    this.overviewMode = AlignmentOverviewMode.residues,
+  });
 
   final bool isDna;
+  final AlignmentOverviewMode overviewMode;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ResiduePalette palette =
-        SeguiColors.fromTheme(theme).residues(isDna: isDna);
+    final SeguiColors seguiColors = SeguiColors.fromTheme(theme);
+    final ResiduePalette palette = seguiColors.residues(isDna: isDna);
+    final ColorScheme scheme = theme.colorScheme;
+    Color heatmap(double t) =>
+        seguiColors.heatmapAt(t) ??
+        Color.lerp(scheme.surfaceContainerLow, scheme.primary, t)!;
+    final List<(String, Color)> overview = switch (overviewMode) {
+      AlignmentOverviewMode.residues => const [],
+      AlignmentOverviewMode.occupancy => [
+          ('Taxa with data', seguiColors.series[0]),
+        ],
+      AlignmentOverviewMode.variable => [
+          ('Variable', seguiColors.series[0]),
+          ('Informative', seguiColors.series[1]),
+        ],
+      AlignmentOverviewMode.missing => [
+          ('No data', heatmap(0)),
+          ('All data', heatmap(1)),
+        ],
+    };
     final List<(String, int)> entries = isDna
         ? const [('A', 0x41), ('C', 0x43), ('G', 0x47), ('T', 0x54)]
         : const [
@@ -297,6 +447,13 @@ class AlignmentLegend extends StatelessWidget {
           _LegendItem(label: label, color: palette.colorOf(code)),
         _LegendItem(label: 'Gap', color: palette.gap),
         _LegendItem(label: 'Other', color: palette.fallback),
+        if (overview.isNotEmpty)
+          const SizedBox(
+            height: SeguiSpacing.md,
+            child: VerticalDivider(width: SeguiStroke.thin),
+          ),
+        for (final (String label, Color color) in overview)
+          _LegendItem(label: label, color: color),
       ],
     );
   }

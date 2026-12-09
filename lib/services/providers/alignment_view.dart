@@ -69,6 +69,7 @@ class AlignmentViewSettings {
   const AlignmentViewSettings({
     this.cellSize = SeguiAlignmentLayout.cellDefault,
     this.colorMode = AlignmentColorMode.base,
+    this.overviewMode = AlignmentOverviewMode.residues,
     this.showLetters = true,
     this.windowSize = defaultAlignmentWindowSize,
     this.window = 0,
@@ -83,6 +84,7 @@ class AlignmentViewSettings {
 
   final double cellSize;
   final AlignmentColorMode colorMode;
+  final AlignmentOverviewMode overviewMode;
   final bool showLetters;
   final int windowSize;
 
@@ -114,6 +116,7 @@ class AlignmentViewSettings {
   AlignmentViewSettings copyWith({
     double? cellSize,
     AlignmentColorMode? colorMode,
+    AlignmentOverviewMode? overviewMode,
     bool? showLetters,
     int? windowSize,
     int? window,
@@ -128,6 +131,7 @@ class AlignmentViewSettings {
     return AlignmentViewSettings(
       cellSize: cellSize ?? this.cellSize,
       colorMode: colorMode ?? this.colorMode,
+      overviewMode: overviewMode ?? this.overviewMode,
       showLetters: showLetters ?? this.showLetters,
       windowSize: windowSize ?? this.windowSize,
       window: window ?? this.window,
@@ -147,10 +151,14 @@ final alignmentViewSettingsProvider = NotifierProvider.autoDispose<
     AlignmentViewSettings>(AlignmentViewSettingsNotifier.new);
 
 class AlignmentViewSettingsNotifier extends Notifier<AlignmentViewSettings> {
-  /// Opens with the saved color mode; the other settings start fresh.
+  /// Opens with the saved color and overview modes; the other settings
+  /// start fresh.
   @override
   AlignmentViewSettings build() {
-    return AlignmentViewSettings(colorMode: _savedColorMode());
+    return AlignmentViewSettings(
+      colorMode: _savedColorMode(),
+      overviewMode: _savedOverviewMode(),
+    );
   }
 
   void setCellSize(double size) {
@@ -181,6 +189,28 @@ class AlignmentViewSettingsNotifier extends Notifier<AlignmentViewSettings> {
     } catch (_) {
       // No saved preferences, as in widget tests.
       return AlignmentColorMode.base;
+    }
+  }
+
+  void setOverviewMode(AlignmentOverviewMode mode) {
+    state = state.copyWith(overviewMode: mode);
+    try {
+      ref
+          .read(alignmentOverviewModeProvider.notifier)
+          .set(mode)
+          // Saving fails later without saved preferences, as in tests.
+          .catchError((Object _) {});
+    } catch (_) {
+      // No saved preferences, as in widget tests.
+    }
+  }
+
+  AlignmentOverviewMode _savedOverviewMode() {
+    try {
+      return ref.read(alignmentOverviewModeProvider);
+    } catch (_) {
+      // No saved preferences, as in widget tests.
+      return AlignmentOverviewMode.residues;
     }
   }
 
