@@ -884,8 +884,9 @@ void main() {
     Future<TreeViewData> pumpExplorer(
       WidgetTester tester, {
       TreeSource? source,
+      Size size = const Size(1600, 1200),
     }) async {
-      tester.view.physicalSize = const Size(1600, 1200);
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final TreeViewData data = TreeViewData(source ?? _simple());
@@ -1510,11 +1511,24 @@ void main() {
       expect(find.byType(TreeCanvas), findsOneWidget);
     });
 
+    testWidgets('The header fits a phone screen', (tester) async {
+      // Layout overflows fail the test.
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Zoom out'), findsOneWidget);
+      expect(find.text('Overview: Tip depth along rows'), findsOneWidget);
+    });
+
     testWidgets('Overview switches to a plot', (tester) async {
       await pumpExplorer(tester);
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
-      await tester.tap(find.byTooltip('Overview: Tip depth along rows'));
+      final Finder menu = find.byType(TreeOverviewMenu);
+      expect(
+        find.descendant(of: menu, matching: find.text('Tip depth along rows')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(DropdownButton<int>));
       await tester.pumpAndSettle();
       // The memory tree offers the profile and lineages through time.
       expect(find.text('Tip depth density'), findsNothing);
@@ -1524,7 +1538,10 @@ void main() {
         container.read(treeViewStyleProvider).overview,
         TreeOverviewKind.lineages,
       );
-      expect(find.byTooltip('Overview: Lineages through time'), findsOneWidget);
+      expect(
+        find.descendant(of: menu, matching: find.text('Lineages through time')),
+        findsOneWidget,
+      );
       container
           .read(treeViewStyleProvider.notifier)
           .update(const TreeViewStyle());

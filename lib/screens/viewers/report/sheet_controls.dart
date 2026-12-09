@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// One option of a [ChoiceSheetButton].
@@ -73,6 +74,80 @@ class ChoiceSheetButton<T> extends StatelessWidget {
       isSearchable: isSearchable,
     );
     if (picked != null && picked != value) onSelected(picked);
+  }
+}
+
+/// A choice that adapts to the screen: a labeled dropdown menu, or on
+/// phones a button opening a sheet of choices. Values may be null, such as
+/// a "None" choice.
+class AdaptiveChoice<T> extends StatelessWidget {
+  const AdaptiveChoice({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.choices,
+    required this.onSelected,
+    this.showLabel = true,
+    this.isSearchable = false,
+  });
+
+  /// Label before the choice, and title of the sheet on phones.
+  final String title;
+  final T value;
+  final List<SheetChoice<T>> choices;
+  final ValueChanged<T> onSelected;
+
+  /// Whether [title] shows before the choice.
+  final bool showLabel;
+
+  /// Whether the phone sheet has a filter, for long lists.
+  final bool isSearchable;
+
+  @override
+  Widget build(BuildContext context) {
+    // Indices stand for the values, so a null value is a choice too.
+    final int selected = choices.indexWhere((c) => c.value == value);
+    if (isPhoneScreen(context)) {
+      return ChoiceSheetButton<int>(
+        title: title,
+        label: showLabel ? title : null,
+        value: selected,
+        choices: [
+          for (int i = 0; i < choices.length; i++)
+            (value: i, label: choices[i].label),
+        ],
+        isSearchable: isSearchable,
+        onSelected: (i) => onSelected(choices[i].value),
+      );
+    }
+    final ThemeData theme = Theme.of(context);
+    final Widget dropdown = DropdownButton<int>(
+      value: selected < 0 ? null : selected,
+      isDense: true,
+      underline: const SizedBox.shrink(),
+      borderRadius: BorderRadius.circular(SeguiRadius.sm),
+      items: [
+        for (int i = 0; i < choices.length; i++)
+          DropdownMenuItem(value: i, child: Text(choices[i].label)),
+      ],
+      onChanged: (i) {
+        if (i != null && i != selected) onSelected(choices[i].value);
+      },
+    );
+    if (!showLabel) return dropdown;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: SeguiSpacing.sm,
+      children: [
+        Text(
+          title,
+          style: theme.textTheme.labelMedium!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        dropdown,
+      ],
+    );
   }
 }
 

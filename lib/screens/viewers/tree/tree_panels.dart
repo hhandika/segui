@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_support.dart';
 import 'package:segui/screens/viewers/tree/tree_timescale.dart';
@@ -149,8 +150,9 @@ class TreeHeaderBar extends StatelessWidget {
           selected: {controller.scale},
           onSelectionChanged: (value) => controller.setScale(value.first),
         ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        // Wraps onto more lines on narrow screens, such as phones.
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             IconButton(
               tooltip: 'Zoom out',
@@ -255,6 +257,7 @@ class TreeHeaderBar extends StatelessWidget {
               ),
           ],
         ),
+        TreeOverviewMenu(controller: controller),
         ConstrainedBox(
           constraints:
               const BoxConstraints(maxWidth: SeguiTreeLayout.findFieldMax),
@@ -456,7 +459,7 @@ const Map<TreeOverviewKind, String> treeOverviewNames = {
 
 /// A plot of the whole tree above the canvas: tip depth along the rows,
 /// with the rows in view marked (tap or drag to jump), or a summary such as
-/// lineages through time, picked from the menu.
+/// lineages through time, picked with [TreeOverviewMenu].
 class TreeOverview extends ConsumerStatefulWidget {
   const TreeOverview({
     super.key,
@@ -506,9 +509,7 @@ class _TreeOverviewState extends ConsumerState<TreeOverview> {
     final TreeViewController controller = widget.controller;
     final TreeViewStyle style = ref.watch(treeViewStyleProvider);
     final List<TreeOverviewKind> kinds = controller.summary.overviews;
-    final TreeOverviewKind kind = kinds.contains(style.overview)
-        ? style.overview
-        : TreeOverviewKind.profile;
+    final TreeOverviewKind kind = treeOverviewKind(style, kinds);
     final bool isProfile = kind == TreeOverviewKind.profile;
     final double height = isProfile
         ? widget.height
@@ -519,24 +520,6 @@ class _TreeOverviewState extends ConsumerState<TreeOverview> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(right: SeguiSpacing.sm),
-          child: PopupMenuButton<TreeOverviewKind>(
-            tooltip: 'Overview: ${treeOverviewNames[kind]}',
-            icon: const Icon(Icons.bar_chart_rounded),
-            initialValue: kind,
-            onSelected: (value) => ref
-                .read(treeViewStyleProvider.notifier)
-                .update(style.copyWith(overview: value)),
-            itemBuilder: (context) => [
-              for (final TreeOverviewKind option in kinds)
-                PopupMenuItem(
-                  value: option,
-                  child: Text(treeOverviewNames[option] ?? option.name),
-                ),
-            ],
-          ),
-        ),
         Expanded(
           child: SizedBox(
             key: _stripKey,
@@ -1843,6 +1826,42 @@ class TreeShapeMenu extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Picks the overview plot from those the tree has: a dropdown, or on
+/// phones a sheet of choices.
+class TreeOverviewMenu extends ConsumerWidget {
+  const TreeOverviewMenu({super.key, required this.controller});
+
+  final TreeViewController controller;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    final List<TreeOverviewKind> kinds = controller.summary.overviews;
+    return AdaptiveChoice<TreeOverviewKind>(
+      title: 'Overview',
+      value: treeOverviewKind(style, kinds),
+      choices: [
+        for (final TreeOverviewKind kind in kinds)
+          (value: kind, label: treeOverviewNames[kind] ?? kind.name),
+      ],
+      onSelected: (kind) => ref
+          .read(treeViewStyleProvider.notifier)
+          .update(style.copyWith(overview: kind)),
+    );
+  }
+}
+
+/// Overview plot shown for [style]: its pick when the tree has it, else
+/// tip depth along rows.
+TreeOverviewKind treeOverviewKind(
+  TreeViewStyle style,
+  List<TreeOverviewKind> kinds,
+) {
+  return kinds.contains(style.overview)
+      ? style.overview
+      : TreeOverviewKind.profile;
 }
 
 /// Orders sister clades by size, or back to the file order.
