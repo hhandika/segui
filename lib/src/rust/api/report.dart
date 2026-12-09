@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `config_lock`, `current_report_context`, `extract_prefix`, `map_verify_entry`
+// These functions are ignored because they are not marked as `pub`: `config_lock`, `current_report_context`, `extract_prefix`, `map_verify_entry`, `map_workflow_step`
 
 /// Update active SEGUI checksum mode (`none`, `outputs`, `inputs`, `all`) and app version.
 Future<void> setReportConfig(
@@ -177,6 +177,26 @@ class ReportOutputFileDto {
 class RunReportServices {
   const RunReportServices();
 
+  /// Input files for a workflow step from a file or folder, matched by the
+  /// extensions of the files the step recorded.
+  static Future<List<String>> collectWorkflowStepFiles(
+          {required String workflowPath,
+          required String stepId,
+          required String path}) =>
+      RustLib.instance.api
+          .crateApiReportRunReportServicesCollectWorkflowStepFiles(
+              workflowPath: workflowPath, stepId: stepId, path: path);
+
+  /// Find samples in `dir` for the workflow's first file-reading step.
+  /// `layout` is `folder` (each subfolder is a sample) or `file`.
+  static Future<List<WorkflowSampleDto>> discoverWorkflowSamples(
+          {required String workflowPath,
+          required String dir,
+          required String layout}) =>
+      RustLib.instance.api
+          .crateApiReportRunReportServicesDiscoverWorkflowSamples(
+              workflowPath: workflowPath, dir: dir, layout: layout);
+
   /// Render publication-ready Methods text (Markdown or plain text) from `report_path`.
   static Future<String> exportMethods(
           {required String reportPath,
@@ -216,6 +236,11 @@ class RunReportServices {
       RustLib.instance.api.crateApiReportRunReportServicesLoadReplaySpec(
           reportPath: reportPath);
 
+  /// Read a `segul-workflow.json` recipe.
+  static Future<WorkflowDto> loadWorkflow({required String workflowPath}) =>
+      RustLib.instance.api.crateApiReportRunReportServicesLoadWorkflow(
+          workflowPath: workflowPath);
+
   /// Replay a `report.json` or `segul-workflow.json` into `output_dir`, returning the new report.
   static Future<String> replay(
           {required String reportPath,
@@ -230,6 +255,27 @@ class RunReportServices {
           checksumMode: checksumMode,
           verifyInputs: verifyInputs);
 
+  /// Run step `index` of a workflow into `output_dir/<step folder>`, returning
+  /// the path of the new report. Earlier steps must have run into `output_dir`.
+  static Future<String> runWorkflowStep(
+          {required String workflowPath,
+          required BigInt index,
+          required String outputDir,
+          required List<WorkflowInputDto> inputs}) =>
+      RustLib.instance.api.crateApiReportRunReportServicesRunWorkflowStep(
+          workflowPath: workflowPath,
+          index: index,
+          outputDir: outputDir,
+          inputs: inputs);
+
+  /// Apply `edit` to the workflow at `workflow_path` and write it to `output_path`.
+  static Future<String> saveWorkflow(
+          {required String workflowPath,
+          required String outputPath,
+          required WorkflowEditDto edit}) =>
+      RustLib.instance.api.crateApiReportRunReportServicesSaveWorkflow(
+          workflowPath: workflowPath, outputPath: outputPath, edit: edit);
+
   /// Verify SHA-256 checksums and file sizes recorded in `report_path`.
   static Future<VerifyReportDto> verify(
           {required String reportPath,
@@ -241,6 +287,20 @@ class RunReportServices {
           scope: scope,
           inputDir: inputDir,
           outputDir: outputDir);
+
+  /// Write `batch-summary.csv` in `output_dir` from the sample folders in it.
+  /// `errors` lines up with `sample_names`; an empty string means no error.
+  static Future<String> writeWorkflowBatchSummary(
+          {required String workflowPath,
+          required String outputDir,
+          required List<String> sampleNames,
+          required List<String> errors}) =>
+      RustLib.instance.api
+          .crateApiReportRunReportServicesWriteWorkflowBatchSummary(
+              workflowPath: workflowPath,
+              outputDir: outputDir,
+              sampleNames: sampleNames,
+              errors: errors);
 
   @override
   int get hashCode => 0;
@@ -495,4 +555,220 @@ class VerifyReportDto {
           auxiliary == other.auxiliary &&
           outputs == other.outputs &&
           parents == other.parents;
+}
+
+/// Recorded auxiliary input of a workflow step, such as a partition file.
+class WorkflowAuxDto {
+  final String role;
+  final String path;
+
+  const WorkflowAuxDto({
+    required this.role,
+    required this.path,
+  });
+
+  @override
+  int get hashCode => role.hashCode ^ path.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkflowAuxDto &&
+          runtimeType == other.runtimeType &&
+          role == other.role &&
+          path == other.path;
+}
+
+/// A `segul-workflow.json` recipe, with recorded input paths resolved.
+class WorkflowDto {
+  final String name;
+  final String createdUtc;
+  final String segulCoreVersion;
+  final List<WorkflowStepDto> steps;
+
+  const WorkflowDto({
+    required this.name,
+    required this.createdUtc,
+    required this.segulCoreVersion,
+    required this.steps,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      createdUtc.hashCode ^
+      segulCoreVersion.hashCode ^
+      steps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkflowDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          createdUtc == other.createdUtc &&
+          segulCoreVersion == other.segulCoreVersion &&
+          steps == other.steps;
+}
+
+/// Changes to save into a workflow. Steps left out are removed.
+class WorkflowEditDto {
+  final String name;
+  final List<WorkflowStepEditDto> steps;
+
+  const WorkflowEditDto({
+    required this.name,
+    required this.steps,
+  });
+
+  @override
+  int get hashCode => name.hashCode ^ steps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkflowEditDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          steps == other.steps;
+}
+
+/// New inputs for one workflow step.
+class WorkflowInputDto {
+  final String stepId;
+
+  /// Primary files; empty keeps the recorded files.
+  final List<String> files;
+  final List<String> auxRoles;
+  final List<String> auxPaths;
+
+  const WorkflowInputDto({
+    required this.stepId,
+    required this.files,
+    required this.auxRoles,
+    required this.auxPaths,
+  });
+
+  @override
+  int get hashCode =>
+      stepId.hashCode ^ files.hashCode ^ auxRoles.hashCode ^ auxPaths.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkflowInputDto &&
+          runtimeType == other.runtimeType &&
+          stepId == other.stepId &&
+          files == other.files &&
+          auxRoles == other.auxRoles &&
+          auxPaths == other.auxPaths;
+}
+
+/// A sample found in a batch folder.
+class WorkflowSampleDto {
+  final String name;
+  final String stepId;
+  final List<String> files;
+
+  const WorkflowSampleDto({
+    required this.name,
+    required this.stepId,
+    required this.files,
+  });
+
+  @override
+  int get hashCode => name.hashCode ^ stepId.hashCode ^ files.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkflowSampleDto &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          stepId == other.stepId &&
+          files == other.files;
+}
+
+/// One step of a workflow.
+class WorkflowStepDto {
+  final String id;
+  final String kind;
+  final String kindLabel;
+
+  /// Recorded input files, for steps that read files from outside the workflow.
+  final List<String> files;
+
+  /// Step whose outputs this step reads, if any.
+  final String? fromStep;
+
+  /// Output roles read from `from_step`; empty means all outputs.
+  final List<String> roles;
+  final List<WorkflowAuxDto> auxiliary;
+  final String parametersJson;
+  final String outputSubdir;
+
+  const WorkflowStepDto({
+    required this.id,
+    required this.kind,
+    required this.kindLabel,
+    required this.files,
+    this.fromStep,
+    required this.roles,
+    required this.auxiliary,
+    required this.parametersJson,
+    required this.outputSubdir,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      kind.hashCode ^
+      kindLabel.hashCode ^
+      files.hashCode ^
+      fromStep.hashCode ^
+      roles.hashCode ^
+      auxiliary.hashCode ^
+      parametersJson.hashCode ^
+      outputSubdir.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkflowStepDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          kind == other.kind &&
+          kindLabel == other.kindLabel &&
+          files == other.files &&
+          fromStep == other.fromStep &&
+          roles == other.roles &&
+          auxiliary == other.auxiliary &&
+          parametersJson == other.parametersJson &&
+          outputSubdir == other.outputSubdir;
+}
+
+/// New output folder and parameters for a workflow step.
+class WorkflowStepEditDto {
+  final String id;
+  final String outputSubdir;
+  final String parametersJson;
+
+  const WorkflowStepEditDto({
+    required this.id,
+    required this.outputSubdir,
+    required this.parametersJson,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ outputSubdir.hashCode ^ parametersJson.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkflowStepEditDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          outputSubdir == other.outputSubdir &&
+          parametersJson == other.parametersJson;
 }

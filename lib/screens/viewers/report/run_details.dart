@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/viewers/common.dart';
+import 'package:segui/screens/workflow/workflow_page.dart';
 import 'package:segui/services/io/directory.dart';
 import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/providers/replay.dart';
@@ -162,7 +163,15 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
           return;
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Saved ${p.basename(saved)}')),
+          SnackBar(
+            content: Text('Saved ${p.basename(saved)}'),
+            action: File(saved).existsSync()
+                ? SnackBarAction(
+                    label: 'Open',
+                    onPressed: () => openWorkflowPage(context, saved),
+                  )
+                : null,
+          ),
         );
       } finally {
         await tempDir.delete(recursive: true);

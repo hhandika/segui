@@ -88,8 +88,25 @@ segul --checksum outputs run segul-workflow.json --input-dir /data --output resu
 | `--input-dir <DIR>` | Override the input base directory |
 | `--force` | Overwrite an existing output directory |
 | `--verify-inputs` | Verify recorded input hashes and byte sizes before re-running |
+| `--input <STEP>=<PATH>` | Use new files, or a folder of them, for a workflow step. Repeat for more steps |
+| `--batch <DIR>` | Run the workflow once per sample in a folder |
+| `--batch-by <folder\|file>` | Treat each subfolder (default) or each file in `--batch` as a sample |
 | `--checksum <MODE>` | Global checksum mode (`none`, `outputs`, `inputs`, or `all`) for newly written reports |
 | `--log <PATH>` | Log file path. Default: `segul.log` |
+
+### Run a workflow on new samples
+
+A workflow records the files it first ran on. To reuse it on other data, swap in new inputs for the steps that read files. Step ids, such as `step_1_align_filter`, are listed in the recipe's `steps`:
+
+```bash
+# One run on a new folder of loci
+segul run segul-workflow.json --input step_1_align_filter=new-loci/ -o new-results
+
+# One run per sample: samples/s1, samples/s2, ...
+segul run segul-workflow.json --batch samples/ -o batch-results
+```
+
+A folder given to `--input` or `--batch` contributes the files whose extensions match the files the step recorded. In a batch, each sample replaces the inputs of the first step that reads files and runs into its own folder, such as `batch-results/s1/`. A sample that fails does not stop the others. When the batch ends, `batch-summary.csv` lists each sample's status, steps done, error, and the statistics of its last step. `segul run` exits with an error if any sample failed.
 
 In SEGUI, the [Run page](/docs/gui-usage/reproducibility/#rerun-an-analysis) does the same, with the output directory, input directory, and **Verify inputs** options. It uses the checksum mode from **Settings › Reproducibility**.
 

@@ -9,6 +9,7 @@ import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/screens/viewers/common.dart';
+import 'package:segui/screens/workflow/workflow_page.dart';
 import 'package:segui/services/io/directory.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/recent_reports.dart';
@@ -143,6 +144,12 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
           runSpacing: SeguiSpacing.md,
           alignment: WrapAlignment.end,
           children: [
+            if (info != null && info.isValid && info.isWorkflow)
+              OutlinedButton.icon(
+                onPressed: () => openWorkflowPage(context, _report!.path),
+                icon: const Icon(Icons.account_tree_outlined),
+                label: const Text('Open workflow'),
+              ),
             if (isReport)
               TextButton.icon(
                 onPressed: () => openFileView(context, _report!),

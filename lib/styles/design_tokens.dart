@@ -78,6 +78,9 @@ abstract final class SeguiControlSize {
   /// Tallest tool search suggestions view on larger screens.
   static const double searchViewMax = 520;
 
+  /// Tallest scrolling list inside a form card, such as batch samples.
+  static const double formListMax = 320;
+
   /// Lane beside scrolling content that holds its scrollbar, as wide as
   /// a hovered Material scrollbar, so the thumb never covers content.
   static const double scrollbarGutter = SeguiSpacing.lg;

@@ -12,6 +12,7 @@ With a report, you can:
 - [Open it](#open-a-report) to see how a run was made.
 - [Check its files](#check-files) still match the run.
 - [Rerun the analysis](#rerun-an-analysis) with the same settings.
+- [Run a workflow on new samples](#run-a-workflow-on-new-samples), one set of files or a whole batch.
 - [Load it into its tool](#load-into-tool) to change settings before running.
 - [Export Methods text or a workflow](#export-methods-and-workflows) for a paper or a pipeline.
 
@@ -48,11 +49,29 @@ The **Run** page reruns a past analysis from its `report.json`, or every step of
 4. Keep **Verify inputs** on to stop when inputs changed since the run (`--verify-inputs`).
 5. Select **Run**. When it finishes, select **Open** to view the new report.
 
-The rerun writes a new report in the output directory. In the run report viewer, **Replay** does the same for the open report, asking only for an output folder.
+The rerun writes a new report in the output directory. In the run report viewer, **Replay** does the same for the open report, asking only for an output folder. For a workflow, select **Open workflow** to see its steps and run it on new samples.
 
 {% aside type="tip" %}
 Remove a report from **Recent** with its close button, or select **Clear** to empty the list. This does not delete any files. Reports that were moved or deleted are marked **Missing**.
 {% /aside %}
+
+## Run a workflow on new samples
+
+The workflow page shows a saved `segul-workflow.json` step by step and runs it on the recorded files, on new files, or on a batch of samples. Open it with **Open workflow** on the Run page, **Open** after exporting a workflow, or from **Your workflows** in the home page's Workflows view.
+
+1. **Steps**: check what each step does, the settings it uses, and the files passed from one step to the next. Turn on **Pause here to review** for any step you want to inspect before the run goes on.
+2. **Inputs**: choose where the run takes its files.
+   - **Recorded**: the files the workflow first ran on.
+   - **New files**: choose files, or a folder, for each step that reads files. A folder adds the files whose extensions match the recorded ones. Steps that read a partition or other extra file can take a new one too.
+   - **Batch**: choose a folder of samples, then **Each folder** (one subfolder per sample) or **Each file**. Uncheck samples to leave them out.
+3. **Output**: choose the output directory. On phones, enter a directory name. In a batch, each sample gets its own folder inside it.
+4. Select **Run**.
+
+The **Run** section follows the run as it goes. Each step shows whether it is waiting, running, done, failed, or skipped, and how long it took. Select an output file under a finished step to open it in its viewer, such as the alignment, table, or tree viewer. When a run pauses, review the outputs, then select **Continue** or **Stop**. If a step fails, the rest of that sample is skipped, and **Retry** runs the step again after you fix the problem. In a batch, select a sample's chip to see its steps; a failed sample does not stop the others. When the batch ends, select **Open** on **Sample comparison** to compare the samples in a table.
+
+### Edit a workflow
+
+Select **Edit** on the workflow page to rename the workflow, change step output folders and settings, or remove steps that no other step reads from. Settings with nested values, such as filter criteria, stay as recorded. Select **Save copy** to save the changes as a new workflow file next to the original, which stays unchanged.
 
 ## Load into tool
 
@@ -65,7 +84,7 @@ If the original inputs are no longer on disk, the tool opens with its settings a
 In the run report viewer:
 
 - **Export methods** drafts Methods text and a table of settings and versions for the run and the earlier steps it used. Choose **Markdown** or **Plain text**, then **Copy** or **Save**.
-- **Export workflow** saves the run and its earlier steps as a `segul-workflow.json` recipe. Rerun it on the Run page, with `segul run`, or with PySEGUL's `run_workflow`.
+- **Export workflow** saves the run and its earlier steps as a `segul-workflow.json` recipe. Select **Open** to [run it on new samples](#run-a-workflow-on-new-samples), or rerun it with `segul run` or PySEGUL's `run_workflow`.
 
 After running two or more tools in one session, the Workbench **Report** card can also export them as one workflow.
 

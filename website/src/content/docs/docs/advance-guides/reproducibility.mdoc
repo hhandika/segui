@@ -105,6 +105,7 @@ Chained analyses can be exported into a declarative `segul-workflow.json` recipe
 
 - **Export a recipe:** Run `segul report workflow <LEAF_REPORT>` (automatically walks `parent_reports` in execution order) or pass ordered report paths (`segul report workflow step1/report.json step2/report.json -o segul-workflow.json`). In SEGUI, select **Export workflow** in a `RunReportView` or from the Workbench **Report** card after running two or more steps in a session. In PySEGUL, call `pysegul.export_workflow(report_paths, output_path, name=None)`.
 - **Replay a recipe:** Run `segul run segul-workflow.json -o results/ --verify-inputs` in the CLI, or `pysegul.run_workflow(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` in Python. Each step receives the outputs of earlier steps via `FromStep` references.
+- **Run on new samples:** Swap in new inputs with `segul run segul-workflow.json --input <STEP>=<PATH>`, or run once per sample with `--batch <DIR>` (`--batch-by folder|file`), which writes `batch-summary.csv`. In SEGUI, open the workflow page from the Run page or **Your workflows** on the home page, choose **New files** or **Batch**, and follow each step live, with outputs opening in the viewers. See [Run a workflow on new samples](/docs/gui-usage/reproducibility/#run-a-workflow-on-new-samples).
 
 ## Publication Methods export
 

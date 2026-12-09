@@ -3154,7 +3154,7 @@ dependencies = [
 [[package]]
 name = "segul-core"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#8fec73677aa51142155322aeadbd769031f515b2"
+source = "git+https://github.com/hhandika/segul?branch=dev#a0ff1827c9ad62dee867d4d13a18be20d16d0b17"
 dependencies = [
  "ahash",
  "alphanumeric-sort",

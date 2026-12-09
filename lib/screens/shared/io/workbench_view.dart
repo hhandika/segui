@@ -11,6 +11,7 @@ import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/run_report.dart';
+import 'package:segui/screens/workflow/workflow_page.dart';
 import 'package:segui/services/home_features.dart';
 import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/providers/replay.dart';
@@ -392,7 +393,15 @@ class _WorkbenchRunReportActions extends ConsumerWidget {
           return;
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Saved ${p.basename(saved)}')),
+          SnackBar(
+            content: Text('Saved ${p.basename(saved)}'),
+            action: File(saved).existsSync()
+                ? SnackBarAction(
+                    label: 'Open',
+                    onPressed: () => openWorkflowPage(context, saved),
+                  )
+                : null,
+          ),
         );
       } finally {
         await tempDir.delete(recursive: true);

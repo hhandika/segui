@@ -14,9 +14,13 @@ import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/tasks/genomics.dart';
 import 'package:segui/services/tasks/sequences.dart';
+import 'package:segui/services/workflow/files.dart';
+import 'package:segui/services/workflow/runner.dart';
+import 'package:segui/services/workflow/workflow.dart';
 import 'package:segui/src/rust/api/common.dart';
 import 'package:segui/src/rust/api/csv.dart';
 import 'package:segui/src/rust/api/progress.dart';
+import 'package:segui/src/rust/api/report.dart';
 import 'package:segui/src/rust/api/sequence.dart';
 import 'package:segui/src/rust/frb_generated.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -351,5 +355,66 @@ void main() {
         throwsA(contains('Not a MAF file')),
       );
     });
+  });
+
+  test('A saved workflow runs on new samples through the bridge', () async {
+    final directory = await Directory.systemTemp.createTemp('segui-workflow-');
+    addTearDown(() => directory.delete(recursive: true));
+    Future<File> fasta(String dir, String name, String seq) async {
+      final file = File(p.join(directory.path, dir, name));
+      await file.parent.create(recursive: true);
+      return file.writeAsString('>sample_a\n$seq\n>sample_b\n$seq\n');
+    }
+
+    final recorded = await fasta('recorded', 'locus_1.fasta', 'ACGT');
+    final firstRun = Directory(p.join(directory.path, 'first_run'));
+    await SequenceConversionServices(
+      inputFiles: [recorded.path],
+      inputFmt: 'fasta',
+      datatype: 'dna',
+      outputDir: firstRun.path,
+      outputFmt: 'nexus',
+      sort: false,
+    ).convertSequence();
+    final workflowPath = p.join(directory.path, 'segul-workflow.json');
+    await RunReportServices.exportWorkflow(
+      reportPath: p.join(firstRun.path, 'report.json'),
+      outputPath: workflowPath,
+    );
+    final WorkflowDto workflow =
+        await RunReportServices.loadWorkflow(workflowPath: workflowPath);
+
+    for (final sample in ['s1', 's2']) {
+      await fasta(p.join('samples', sample), '$sample.fasta', 'ACGA');
+    }
+    final WorkflowInputPlan plan = WorkflowInputPlan(
+      mode: WorkflowInputMode.batch,
+      samples: await findWorkflowSamples(
+        workflowPath: workflowPath,
+        dir: p.join(directory.path, 'samples'),
+        layout: SampleLayout.folder,
+      ),
+    );
+    expect(plan.samples.map((s) => s.name), ['s1', 's2']);
+
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final batchDir = p.join(directory.path, 'batch');
+    await container.read(workflowRunProvider.notifier).start(
+          workflowPath: workflowPath,
+          workflow: workflow,
+          targets: plan.targets(workflow, batchDir),
+          outputDir: batchDir,
+          isBatch: true,
+        );
+    final WorkflowRunState run = container.read(workflowRunProvider);
+    expect(run.phase, WorkflowRunPhase.finished);
+    expect(run.failedSamples, 0);
+    final String report = run.samples.first.steps.single.reportPath!;
+    final summary = await RunReportServices.inspect(reportPath: report);
+    expect(summary.primaryInputs.single.path, endsWith('s1.fasta'));
+    final csv = await File(run.summaryPath!).readAsLines();
+    expect(csv, hasLength(3));
+    expect(csv[1], startsWith('s1,done,1/1'));
   });
 }

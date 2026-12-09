@@ -13,6 +13,8 @@
 - Tree summary in the Trees group builds one tree from bootstrap, posterior, or gene trees: the maximum clade credibility or MAP tree, a majority-rule, extended majority-rule, or strict consensus, or a target tree you choose labeled with support. It drops burn-in trees, summarizes branch lengths, node heights, and annotations, and writes tables of clades and topologies.
 - Tree distance in the Trees group compares trees with Robinson-Foulds, normalized Robinson-Foulds, weighted Robinson-Foulds, or branch score distances. Compare trees with each other, with a target tree, or with another set of trees, drop burn-in trees, and compare trees with different taxa on the taxa they share. It writes a distance matrix or table per metric and a summary.
 
+- New workflow page runs a saved workflow on new samples: the recorded files, new files for one run, or a batch with one run per sample folder or file. It shows the steps and the files passed between them, follows each step live with outputs that open in the viewers, can pause after any step for review, retries failed steps, and compares batch samples in a table. Edit a workflow's name, step folders, and settings, and save it as a copy. Open it from the Run page, after exporting a workflow, or from Your workflows on the home page.
+
 ### Improvements
 
 - The tree viewer collapses weak branches into polytomies. Turn on `Collapse weak branches` under `Node support` in the style panel and set the cutoff. It reads the value the symbols use, or UFboot or the first value with symbols off. Collapsed lengths move to the branches below, so tips stay at the same distance from the root. Rooting and copying as Newick work on the collapsed tree, and the legend shows the cutoff.

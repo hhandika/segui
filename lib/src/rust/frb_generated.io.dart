@@ -412,6 +412,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_box_autoadd_usize(dynamic raw);
 
   @protected
+  WorkflowEditDto dco_decode_box_autoadd_workflow_edit_dto(dynamic raw);
+
+  @protected
   ColorOption dco_decode_color_option(dynamic raw);
 
   @protected
@@ -691,6 +694,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<VerifyFileDto> dco_decode_list_verify_file_dto(dynamic raw);
+
+  @protected
+  List<WorkflowAuxDto> dco_decode_list_workflow_aux_dto(dynamic raw);
+
+  @protected
+  List<WorkflowInputDto> dco_decode_list_workflow_input_dto(dynamic raw);
+
+  @protected
+  List<WorkflowSampleDto> dco_decode_list_workflow_sample_dto(dynamic raw);
+
+  @protected
+  List<WorkflowStepDto> dco_decode_list_workflow_step_dto(dynamic raw);
+
+  @protected
+  List<WorkflowStepEditDto> dco_decode_list_workflow_step_edit_dto(dynamic raw);
 
   @protected
   MafConversionServices dco_decode_maf_conversion_services(dynamic raw);
@@ -1069,6 +1087,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   VerifyReportDto dco_decode_verify_report_dto(dynamic raw);
+
+  @protected
+  WorkflowAuxDto dco_decode_workflow_aux_dto(dynamic raw);
+
+  @protected
+  WorkflowDto dco_decode_workflow_dto(dynamic raw);
+
+  @protected
+  WorkflowEditDto dco_decode_workflow_edit_dto(dynamic raw);
+
+  @protected
+  WorkflowInputDto dco_decode_workflow_input_dto(dynamic raw);
+
+  @protected
+  WorkflowSampleDto dco_decode_workflow_sample_dto(dynamic raw);
+
+  @protected
+  WorkflowStepDto dco_decode_workflow_step_dto(dynamic raw);
+
+  @protected
+  WorkflowStepEditDto dco_decode_workflow_step_edit_dto(dynamic raw);
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
@@ -1469,6 +1508,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_box_autoadd_usize(SseDeserializer deserializer);
 
   @protected
+  WorkflowEditDto sse_decode_box_autoadd_workflow_edit_dto(
+      SseDeserializer deserializer);
+
+  @protected
   ColorOption sse_decode_color_option(SseDeserializer deserializer);
 
   @protected
@@ -1803,6 +1846,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<VerifyFileDto> sse_decode_list_verify_file_dto(
+      SseDeserializer deserializer);
+
+  @protected
+  List<WorkflowAuxDto> sse_decode_list_workflow_aux_dto(
+      SseDeserializer deserializer);
+
+  @protected
+  List<WorkflowInputDto> sse_decode_list_workflow_input_dto(
+      SseDeserializer deserializer);
+
+  @protected
+  List<WorkflowSampleDto> sse_decode_list_workflow_sample_dto(
+      SseDeserializer deserializer);
+
+  @protected
+  List<WorkflowStepDto> sse_decode_list_workflow_step_dto(
+      SseDeserializer deserializer);
+
+  @protected
+  List<WorkflowStepEditDto> sse_decode_list_workflow_step_edit_dto(
       SseDeserializer deserializer);
 
   @protected
@@ -2227,6 +2290,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   VerifyReportDto sse_decode_verify_report_dto(SseDeserializer deserializer);
 
   @protected
+  WorkflowAuxDto sse_decode_workflow_aux_dto(SseDeserializer deserializer);
+
+  @protected
+  WorkflowDto sse_decode_workflow_dto(SseDeserializer deserializer);
+
+  @protected
+  WorkflowEditDto sse_decode_workflow_edit_dto(SseDeserializer deserializer);
+
+  @protected
+  WorkflowInputDto sse_decode_workflow_input_dto(SseDeserializer deserializer);
+
+  @protected
+  WorkflowSampleDto sse_decode_workflow_sample_dto(
+      SseDeserializer deserializer);
+
+  @protected
+  WorkflowStepDto sse_decode_workflow_step_dto(SseDeserializer deserializer);
+
+  @protected
+  WorkflowStepEditDto sse_decode_workflow_step_edit_dto(
+      SseDeserializer deserializer);
+
+  @protected
   void sse_encode_AnyhowException(
       AnyhowException self, SseSerializer serializer);
 
@@ -2630,6 +2716,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_usize(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_workflow_edit_dto(
+      WorkflowEditDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_color_option(ColorOption self, SseSerializer serializer);
 
   @protected
@@ -2985,6 +3075,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_verify_file_dto(
       List<VerifyFileDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_workflow_aux_dto(
+      List<WorkflowAuxDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_workflow_input_dto(
+      List<WorkflowInputDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_workflow_sample_dto(
+      List<WorkflowSampleDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_workflow_step_dto(
+      List<WorkflowStepDto> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_workflow_step_edit_dto(
+      List<WorkflowStepEditDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_conversion_services(
@@ -3437,6 +3547,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_verify_report_dto(
       VerifyReportDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_aux_dto(
+      WorkflowAuxDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_dto(WorkflowDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_edit_dto(
+      WorkflowEditDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_input_dto(
+      WorkflowInputDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_sample_dto(
+      WorkflowSampleDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_step_dto(
+      WorkflowStepDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_workflow_step_edit_dto(
+      WorkflowStepEditDto self, SseSerializer serializer);
 }
 
 // Section: wire_class
