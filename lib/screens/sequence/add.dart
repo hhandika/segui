@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
@@ -52,7 +52,7 @@ class SequenceAdditionPageState extends ConsumerState<SequenceAdditionPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -66,9 +66,9 @@ class SequenceAdditionPageState extends ConsumerState<SequenceAdditionPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'sequence.add') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -230,31 +230,31 @@ class SequenceAdditionPageState extends ConsumerState<SequenceAdditionPage>
         _destinationFormat != null;
   }
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('sequence.add');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('sequence.add');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr);
-      final String? rawOut = replay.stringParam('output_format');
+      rerun.applyIoDefaults(_ctr);
+      final String? rawOut = rerun.stringParam('output_format');
       if (rawOut != null) {
         _isInterleave = rawOut.toLowerCase().endsWith('-int');
       }
-      final String? destFormat = replay.matchOption('dest_format', inputFormat);
+      final String? destFormat = rerun.matchOption('dest_format', inputFormat);
       if (destFormat != null) {
         _destinationFormat = destFormat;
       }
-      final bool? singleFile = replay.boolParam('single_file');
+      final bool? singleFile = rerun.boolParam('single_file');
       if (singleFile != null) {
         _isSingleDestination = singleFile;
       }
-      final bool? addedOnly = replay.boolParam('added_only');
+      final bool? addedOnly = rerun.boolParam('added_only');
       if (addedOnly != null) {
         _isAddedOnly = addedOnly;
       }
-      final bool? includeFilename = replay.boolParam('include_filename');
+      final bool? includeFilename = rerun.boolParam('include_filename');
       if (includeFilename != null) {
         _isFilenameIncluded = includeFilename;
       }

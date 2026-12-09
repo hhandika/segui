@@ -9,8 +9,8 @@ use segul_core::report::batch::{
 };
 use segul_core::report::methods::{render_methods_from_path, MethodsFormat};
 use segul_core::report::paths::resolve_portable_path;
-use segul_core::report::replay::{
-    find_step_report_path, replay_report, replay_workflow, replay_workflow_step, ReplayOptions,
+use segul_core::report::rerun::{
+    find_step_report_path, rerun_report, rerun_workflow, rerun_workflow_step, RerunOptions,
 };
 use segul_core::report::stats::ReportStatistics;
 use segul_core::report::verify::{verify_report, FileVerifyResult, FileVerifyStatus, VerifyScope};
@@ -142,8 +142,8 @@ pub struct VerifyFileDto {
     pub detail: Option<String>,
 }
 
-/// Parsed replay payload for hydrating a SEGUI tool form from `report.json`.
-pub struct ReplaySpecDto {
+/// Parsed rerun payload for hydrating a SEGUI tool form from `report.json`.
+pub struct RerunSpecDto {
     pub kind: String,
     pub base_dir: String,
     pub primary_paths: Vec<String>,
@@ -329,7 +329,7 @@ impl RunReportServices {
     }
 
     /// Resolve recorded paths and parameters from `report_path` so SEGUI can pre-fill a tool form.
-    pub fn load_replay_spec(report_path: String) -> anyhow::Result<ReplaySpecDto> {
+    pub fn load_rerun_spec(report_path: String) -> anyhow::Result<RerunSpecDto> {
         let report_file = Path::new(&report_path);
         let report = RunReport::from_path(report_file)?;
         let base = resolve_portable_path(Path::new("."), &report.inputs.base_dir);
@@ -354,7 +354,7 @@ impl RunReportServices {
             );
         }
         let parameters_json = serde_json::to_string_pretty(&report.parameters)?;
-        Ok(ReplaySpecDto {
+        Ok(RerunSpecDto {
             kind: report.kind.to_string(),
             base_dir: base.to_string_lossy().into_owned(),
             primary_paths,
@@ -367,8 +367,8 @@ impl RunReportServices {
         })
     }
 
-    /// Replay a `report.json` or `segul-workflow.json` into `output_dir`, returning the new report.
-    pub fn replay(
+    /// Rerun a `report.json` or `segul-workflow.json` into `output_dir`, returning the new report.
+    pub fn rerun(
         report_path: String,
         output_dir: String,
         input_dir: Option<String>,
@@ -380,7 +380,7 @@ impl RunReportServices {
             .as_deref()
             .map(|s| s.parse::<ChecksumMode>().map_err(anyhow::Error::msg))
             .transpose()?;
-        let opts = ReplayOptions {
+        let opts = RerunOptions {
             input_base: input_dir.map(PathBuf::from),
             output_dir: Some(PathBuf::from(&output_dir)),
             verify_inputs,
@@ -390,7 +390,7 @@ impl RunReportServices {
         };
         let path = Path::new(&report_path);
         if RunReport::is_run_report_file(path) {
-            let new_report = replay_report(path, &opts)?;
+            let new_report = rerun_report(path, &opts)?;
             let prefix = extract_prefix(new_report.typed_parameters().ok());
             Ok(
                 segul_core::report::report_path(Path::new(&output_dir), prefix.as_deref())
@@ -398,7 +398,7 @@ impl RunReportServices {
                     .into_owned(),
             )
         } else {
-            let reports = replay_workflow(path, &opts)?;
+            let reports = rerun_workflow(path, &opts)?;
             let last_dir = reports
                 .last()
                 .map(|r| resolve_portable_path(Path::new("."), &r.outputs.output_dir))
@@ -492,7 +492,7 @@ impl RunReportServices {
     ) -> anyhow::Result<String> {
         let recipe = WorkflowRecipe::from_path(Path::new(&workflow_path))?;
         let ctx = current_report_context();
-        let mut opts = ReplayOptions {
+        let mut opts = RerunOptions {
             output_dir: Some(PathBuf::from(&output_dir)),
             checksum_mode: Some(ctx.checksum_mode),
             frontend: ctx.frontend,
@@ -514,7 +514,7 @@ impl RunReportServices {
             }
         }
         let root = Path::new(&output_dir);
-        replay_workflow_step(&recipe, index, root, &opts)?;
+        rerun_workflow_step(&recipe, index, root, &opts)?;
         let step = &recipe.steps[index];
         let path = find_step_report_path(&root.join(&step.output_subdir))?;
         Ok(path.to_string_lossy().into_owned())
@@ -704,7 +704,7 @@ mod test {
     use crate::api::progress::RunMonitor;
 
     #[test]
-    fn test_report_inspect_verify_replay_and_exports() {
+    fn test_report_inspect_verify_rerun_and_exports() {
         let tmp = std::env::temp_dir().join("segui-test-report-api");
         let _ = fs::remove_dir_all(&tmp);
         let out1 = tmp.join("run1");
@@ -736,7 +736,7 @@ mod test {
                 .unwrap();
         assert!(verified.passed);
 
-        let replayed = RunReportServices::replay(
+        let rerun = RunReportServices::rerun(
             report_path.clone(),
             out2.to_string_lossy().into_owned(),
             None,
@@ -744,7 +744,7 @@ mod test {
             true,
         )
         .unwrap();
-        assert!(Path::new(&replayed).is_file());
+        assert!(Path::new(&rerun).is_file());
 
         let wf_path = tmp.join("segul-workflow.json");
         RunReportServices::export_workflow(

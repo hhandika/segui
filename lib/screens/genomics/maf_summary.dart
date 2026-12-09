@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
@@ -50,7 +50,7 @@ class MafSummaryPageState extends ConsumerState<MafSummaryPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -66,9 +66,9 @@ class MafSummaryPageState extends ConsumerState<MafSummaryPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'maf.summary') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -163,20 +163,20 @@ class MafSummaryPageState extends ConsumerState<MafSummaryPage>
     return _ctr.isValid && hasMaf;
   }
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('maf.summary');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('maf.summary');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr);
-      final String? refSp = replay.stringParam('ref_species') ??
-          replay.stringParam('resolved_ref_species');
+      rerun.applyIoDefaults(_ctr);
+      final String? refSp = rerun.stringParam('ref_species') ??
+          rerun.stringParam('resolved_ref_species');
       if (refSp != null) {
         _refSpecies.text = refSp;
       }
-      final Object? speciesList = replay.parameters['species'];
+      final Object? speciesList = rerun.parameters['species'];
       if (speciesList is List && speciesList.isNotEmpty) {
         _species.text = speciesList.join(', ');
       }

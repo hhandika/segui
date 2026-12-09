@@ -87,7 +87,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 36100959;
+  int get rustContentHash => -1563683623;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -536,13 +536,13 @@ abstract class RustLibApi extends BaseApi {
   Future<RunReportSummary> crateApiReportRunReportServicesInspect(
       {required String reportPath});
 
-  Future<ReplaySpecDto> crateApiReportRunReportServicesLoadReplaySpec(
+  Future<RerunSpecDto> crateApiReportRunReportServicesLoadRerunSpec(
       {required String reportPath});
 
   Future<WorkflowDto> crateApiReportRunReportServicesLoadWorkflow(
       {required String workflowPath});
 
-  Future<String> crateApiReportRunReportServicesReplay(
+  Future<String> crateApiReportRunReportServicesRerun(
       {required String reportPath,
       required String outputDir,
       String? inputDir,
@@ -4530,7 +4530,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<ReplaySpecDto> crateApiReportRunReportServicesLoadReplaySpec(
+  Future<RerunSpecDto> crateApiReportRunReportServicesLoadRerunSpec(
       {required String reportPath}) {
     return handler.executeNormal(NormalTask(
       callFfi: (port_) {
@@ -4540,18 +4540,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             funcId: 139, port: port_);
       },
       codec: SseCodec(
-        decodeSuccessData: sse_decode_replay_spec_dto,
+        decodeSuccessData: sse_decode_rerun_spec_dto,
         decodeErrorData: sse_decode_AnyhowException,
       ),
-      constMeta: kCrateApiReportRunReportServicesLoadReplaySpecConstMeta,
+      constMeta: kCrateApiReportRunReportServicesLoadRerunSpecConstMeta,
       argValues: [reportPath],
       apiImpl: this,
     ));
   }
 
-  TaskConstMeta get kCrateApiReportRunReportServicesLoadReplaySpecConstMeta =>
+  TaskConstMeta get kCrateApiReportRunReportServicesLoadRerunSpecConstMeta =>
       const TaskConstMeta(
-        debugName: "run_report_services_load_replay_spec",
+        debugName: "run_report_services_load_rerun_spec",
         argNames: ["reportPath"],
       );
 
@@ -4582,7 +4582,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<String> crateApiReportRunReportServicesReplay(
+  Future<String> crateApiReportRunReportServicesRerun(
       {required String reportPath,
       required String outputDir,
       String? inputDir,
@@ -4603,15 +4603,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         decodeSuccessData: sse_decode_String,
         decodeErrorData: sse_decode_AnyhowException,
       ),
-      constMeta: kCrateApiReportRunReportServicesReplayConstMeta,
+      constMeta: kCrateApiReportRunReportServicesRerunConstMeta,
       argValues: [reportPath, outputDir, inputDir, checksumMode, verifyInputs],
       apiImpl: this,
     ));
   }
 
-  TaskConstMeta get kCrateApiReportRunReportServicesReplayConstMeta =>
+  TaskConstMeta get kCrateApiReportRunReportServicesRerunConstMeta =>
       const TaskConstMeta(
-        debugName: "run_report_services_replay",
+        debugName: "run_report_services_rerun",
         argNames: [
           "reportPath",
           "outputDir",
@@ -8707,23 +8707,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ReplaySpecDto dco_decode_replay_spec_dto(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
-    return ReplaySpecDto(
-      kind: dco_decode_String(arr[0]),
-      baseDir: dco_decode_String(arr[1]),
-      primaryPaths: dco_decode_list_String(arr[2]),
-      auxiliaryRoles: dco_decode_list_String(arr[3]),
-      auxiliaryPaths: dco_decode_list_String(arr[4]),
-      parametersJson: dco_decode_String(arr[5]),
-      outputDir: dco_decode_String(arr[6]),
-    );
-  }
-
-  @protected
   ReportAuxFileDto dco_decode_report_aux_file_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -8761,6 +8744,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       path: dco_decode_String(arr[1]),
       sizeBytes: dco_decode_u_64(arr[2]),
       sha256: dco_decode_opt_String(arr[3]),
+    );
+  }
+
+  @protected
+  RerunSpecDto dco_decode_rerun_spec_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return RerunSpecDto(
+      kind: dco_decode_String(arr[0]),
+      baseDir: dco_decode_String(arr[1]),
+      primaryPaths: dco_decode_list_String(arr[2]),
+      auxiliaryRoles: dco_decode_list_String(arr[3]),
+      auxiliaryPaths: dco_decode_list_String(arr[4]),
+      parametersJson: dco_decode_String(arr[5]),
+      outputDir: dco_decode_String(arr[6]),
     );
   }
 
@@ -13083,26 +13083,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  ReplaySpecDto sse_decode_replay_spec_dto(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_kind = sse_decode_String(deserializer);
-    var var_baseDir = sse_decode_String(deserializer);
-    var var_primaryPaths = sse_decode_list_String(deserializer);
-    var var_auxiliaryRoles = sse_decode_list_String(deserializer);
-    var var_auxiliaryPaths = sse_decode_list_String(deserializer);
-    var var_parametersJson = sse_decode_String(deserializer);
-    var var_outputDir = sse_decode_String(deserializer);
-    return ReplaySpecDto(
-        kind: var_kind,
-        baseDir: var_baseDir,
-        primaryPaths: var_primaryPaths,
-        auxiliaryRoles: var_auxiliaryRoles,
-        auxiliaryPaths: var_auxiliaryPaths,
-        parametersJson: var_parametersJson,
-        outputDir: var_outputDir);
-  }
-
-  @protected
   ReportAuxFileDto sse_decode_report_aux_file_dto(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -13140,6 +13120,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         path: var_path,
         sizeBytes: var_sizeBytes,
         sha256: var_sha256);
+  }
+
+  @protected
+  RerunSpecDto sse_decode_rerun_spec_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_baseDir = sse_decode_String(deserializer);
+    var var_primaryPaths = sse_decode_list_String(deserializer);
+    var var_auxiliaryRoles = sse_decode_list_String(deserializer);
+    var var_auxiliaryPaths = sse_decode_list_String(deserializer);
+    var var_parametersJson = sse_decode_String(deserializer);
+    var var_outputDir = sse_decode_String(deserializer);
+    return RerunSpecDto(
+        kind: var_kind,
+        baseDir: var_baseDir,
+        primaryPaths: var_primaryPaths,
+        auxiliaryRoles: var_auxiliaryRoles,
+        auxiliaryPaths: var_auxiliaryPaths,
+        parametersJson: var_parametersJson,
+        outputDir: var_outputDir);
   }
 
   @protected
@@ -17062,19 +17062,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_replay_spec_dto(
-      ReplaySpecDto self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.kind, serializer);
-    sse_encode_String(self.baseDir, serializer);
-    sse_encode_list_String(self.primaryPaths, serializer);
-    sse_encode_list_String(self.auxiliaryRoles, serializer);
-    sse_encode_list_String(self.auxiliaryPaths, serializer);
-    sse_encode_String(self.parametersJson, serializer);
-    sse_encode_String(self.outputDir, serializer);
-  }
-
-  @protected
   void sse_encode_report_aux_file_dto(
       ReportAuxFileDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -17101,6 +17088,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.path, serializer);
     sse_encode_u_64(self.sizeBytes, serializer);
     sse_encode_opt_String(self.sha256, serializer);
+  }
+
+  @protected
+  void sse_encode_rerun_spec_dto(RerunSpecDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_String(self.baseDir, serializer);
+    sse_encode_list_String(self.primaryPaths, serializer);
+    sse_encode_list_String(self.auxiliaryRoles, serializer);
+    sse_encode_list_String(self.auxiliaryPaths, serializer);
+    sse_encode_String(self.parametersJson, serializer);
+    sse_encode_String(self.outputDir, serializer);
   }
 
   @protected

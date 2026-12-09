@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/services/io/file.dart';
@@ -50,7 +50,7 @@ class PartitionConversionPageState
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -64,9 +64,9 @@ class PartitionConversionPageState
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'partition.convert') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -208,16 +208,15 @@ class PartitionConversionPageState
         ),
       ];
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay = ref
-        .read(pendingReplayProvider.notifier)
-        .consumeFor('partition.convert');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('partition.convert');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr);
-      final String? inputPart = replay.stringParam('input_partition_format');
+      rerun.applyIoDefaults(_ctr);
+      final String? inputPart = rerun.stringParam('input_partition_format');
       if (inputPart != null) {
         final String base = inputPart.toLowerCase().replaceAll('-codon', '');
         for (final option in partitionFormat) {
@@ -227,7 +226,7 @@ class PartitionConversionPageState
           }
         }
       }
-      final String? outputPart = replay.stringParam('output_partition_format');
+      final String? outputPart = rerun.stringParam('output_partition_format');
       if (outputPart != null) {
         final String lower = outputPart.toLowerCase();
         _isCodonModel = lower.endsWith('-codon');
@@ -239,7 +238,7 @@ class PartitionConversionPageState
           }
         }
       }
-      final bool? skipChecking = replay.boolParam('skip_checking');
+      final bool? skipChecking = rerun.boolParam('skip_checking');
       if (skipChecking != null) {
         _checkPartition = !skipChecking;
       }

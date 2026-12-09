@@ -15,8 +15,8 @@ import 'package:segui/services/types.dart';
 import 'package:segui/src/rust/api/report.dart';
 
 /// Resolved report inputs and parameters queued to pre-fill a SEGUI tool form.
-class PendingReplay {
-  const PendingReplay({
+class PendingRerun {
+  const PendingRerun({
     required this.taskKind,
     required this.reportPath,
     required this.inputFiles,
@@ -106,22 +106,22 @@ class PendingReplay {
   }
 }
 
-final pendingReplayProvider =
-    NotifierProvider<PendingReplayNotifier, PendingReplay?>(
-  PendingReplayNotifier.new,
+final pendingRerunProvider =
+    NotifierProvider<PendingRerunNotifier, PendingRerun?>(
+  PendingRerunNotifier.new,
 );
 
-/// Holds a single-shot replay payload until the target tool form consumes it.
-class PendingReplayNotifier extends Notifier<PendingReplay?> {
+/// Holds a single-shot rerun payload until the target tool form consumes it.
+class PendingRerunNotifier extends Notifier<PendingRerun?> {
   @override
-  PendingReplay? build() => null;
+  PendingRerun? build() => null;
 
-  void setReplay(PendingReplay replay) {
-    state = replay;
+  void setRerun(PendingRerun rerun) {
+    state = rerun;
   }
 
-  PendingReplay? consumeFor(String taskKind) {
-    final PendingReplay? current = state;
+  PendingRerun? consumeFor(String taskKind) {
+    final PendingRerun? current = state;
     if (current == null || current.taskKind != taskKind) {
       return null;
     }
@@ -230,11 +230,11 @@ Map<String, dynamic> _decodeParameters(String jsonText) {
   return const <String, dynamic>{};
 }
 
-/// Loads a `report.json` replay spec into the active tool, inputs, and pending form state.
+/// Loads a `report.json` rerun spec into the active tool, inputs, and pending form state.
 ///
 /// Returns an error message when the task is unsupported or none of its input files exist.
 Future<String?> loadReportIntoTool(WidgetRef ref, String reportPath) async {
-  final ReplaySpecDto spec = await RunReportServices.loadReplaySpec(
+  final RerunSpecDto spec = await RunReportServices.loadRerunSpec(
     reportPath: reportPath,
   );
   final HomeTool? tool = toolForTaskKind(spec.kind);
@@ -299,8 +299,8 @@ Future<String?> loadReportIntoTool(WidgetRef ref, String reportPath) async {
     }
   }
 
-  ref.read(pendingReplayProvider.notifier).setReplay(
-        PendingReplay(
+  ref.read(pendingRerunProvider.notifier).setRerun(
+        PendingRerun(
           taskKind: spec.kind,
           reportPath: reportPath,
           inputFiles: existingInputs,

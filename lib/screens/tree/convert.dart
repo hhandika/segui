@@ -11,7 +11,7 @@ import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/tasks/progress.dart';
 import 'package:segui/services/tasks/tree.dart';
 import 'package:segui/services/types.dart';
@@ -53,7 +53,7 @@ class TreeConversionPageState extends ConsumerState<TreeConversionPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -67,9 +67,9 @@ class TreeConversionPageState extends ConsumerState<TreeConversionPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'tree.convert') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -198,31 +198,31 @@ class TreeConversionPageState extends ConsumerState<TreeConversionPage>
     ];
   }
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('tree.convert');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('tree.convert');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr);
-      final String? input = replay.stringParam('input_format');
+      rerun.applyIoDefaults(_ctr);
+      final String? input = rerun.stringParam('input_format');
       if (input != null && treeInputFormat.containsKey(input)) {
         _inputFormat = input;
       }
-      final String? output = replay.stringParam('output_format');
+      final String? output = rerun.stringParam('output_format');
       if (output != null && treeOutputFormat.containsKey(output)) {
         _outputFormat = output;
       }
-      final bool? translate = replay.boolParam('translate');
+      final bool? translate = rerun.boolParam('translate');
       if (translate != null) {
         _isTranslateSkipped = !translate;
       }
-      final bool? strip = replay.boolParam('strip_annotations');
+      final bool? strip = rerun.boolParam('strip_annotations');
       if (strip != null) {
         _isAnnotationStripped = strip;
       }
-      final bool? gzip = replay.boolParam('gzip');
+      final bool? gzip = rerun.boolParam('gzip');
       if (gzip != null) {
         _isGzipped = gzip;
       }

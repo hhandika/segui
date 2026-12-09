@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
@@ -94,7 +94,7 @@ class AlignmentFilteringPageState extends ConsumerState<AlignmentFilteringPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -110,9 +110,9 @@ class AlignmentFilteringPageState extends ConsumerState<AlignmentFilteringPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'align.filter') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -277,28 +277,28 @@ class AlignmentFilteringPageState extends ConsumerState<AlignmentFilteringPage>
         ],
       ];
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('align.filter');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('align.filter');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
-      final bool? concatVal = replay.boolParam('concat');
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final bool? concatVal = rerun.boolParam('concat');
       if (concatVal != null) {
         _isConcatenated = concatVal;
       }
-      final String? prefixVal = replay.stringParam('prefix');
+      final String? prefixVal = rerun.stringParam('prefix');
       if (prefixVal != null) {
         _prefixController.text = prefixVal;
       }
       final String? matchedPart =
-          replay.matchOption('partition_format', partitionFormat);
+          rerun.matchOption('partition_format', partitionFormat);
       if (matchedPart != null) {
         _outputPartitionFmtController = matchedPart;
       }
-      final Object? rawCriterion = replay.parameters['criterion'];
+      final Object? rawCriterion = rerun.parameters['criterion'];
       if (rawCriterion is Map) {
         if (rawCriterion['MinTaxPercent'] case final Map m) {
           _filteringOptionsController = FilteringOptions.minimalTaxa;

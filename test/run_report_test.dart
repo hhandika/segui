@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/services/io/file.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/viewers/inspector.dart';
 import 'package:segui/services/viewers/run_report.dart';
@@ -53,7 +53,7 @@ void main() {
     });
   });
 
-  group('toolForTaskKind & PendingReplayNotifier', () {
+  group('toolForTaskKind & PendingRerunNotifier', () {
     test('maps all 25 TaskKind values and rejects unknown kinds', () {
       const List<String> allKinds = [
         'align.summary',
@@ -98,7 +98,7 @@ void main() {
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
 
-      const PendingReplay replay = PendingReplay(
+      const PendingRerun rerun = PendingRerun(
         taskKind: 'align.summary',
         reportPath: 'report.json',
         inputFiles: <String>[],
@@ -107,21 +107,21 @@ void main() {
         prefix: 'out',
         parameters: <String, dynamic>{'interval': 10},
       );
-      container.read(pendingReplayProvider.notifier).setReplay(replay);
+      container.read(pendingRerunProvider.notifier).setRerun(rerun);
 
       expect(
         container
-            .read(pendingReplayProvider.notifier)
+            .read(pendingRerunProvider.notifier)
             .consumeFor('align.concat'),
         isNull,
       );
       expect(
         container
-            .read(pendingReplayProvider.notifier)
+            .read(pendingRerunProvider.notifier)
             .consumeFor('align.summary'),
-        replay,
+        rerun,
       );
-      expect(container.read(pendingReplayProvider), isNull);
+      expect(container.read(pendingRerunProvider), isNull);
     });
   });
 

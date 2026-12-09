@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
@@ -59,7 +59,7 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -73,9 +73,9 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'read.summary') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -255,25 +255,25 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
               'Duplication sketch size', '${_dupSketchSizeValue ?? ''}'),
       ];
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('read.summary');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('read.summary');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr, inputFormats: sequenceReadFormat);
+      rerun.applyIoDefaults(_ctr, inputFormats: sequenceReadFormat);
       final String? matchedMode =
-          replay.matchOption('mode', sequenceReadSummaryMode);
+          rerun.matchOption('mode', sequenceReadSummaryMode);
       if (matchedMode != null) {
         mode = matchedMode;
       }
       final String? matchedPhred =
-          replay.matchOption('phred', sequenceReadPhredOffset);
+          rerun.matchOption('phred', sequenceReadPhredOffset);
       if (matchedPhred != null) {
         phred = matchedPhred;
       }
-      final String? rawProfile = replay.stringParam('qc_profile');
+      final String? rawProfile = rerun.stringParam('qc_profile');
       if (rawProfile != null) {
         for (final key in sequenceReadQcProfiles.keys) {
           if (key.toLowerCase() == rawProfile.toLowerCase()) {
@@ -282,7 +282,7 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
           }
         }
       }
-      final int? sketchSize = replay.intParam('dup_sketch_size');
+      final int? sketchSize = rerun.intParam('dup_sketch_size');
       if (sketchSize != null) {
         String? presetKey;
         for (final entry in sequenceReadDupSketchSizes.entries) {

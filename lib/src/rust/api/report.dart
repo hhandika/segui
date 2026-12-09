@@ -46,50 +46,6 @@ class ParentReportDto {
           matchedFiles == other.matchedFiles;
 }
 
-/// Parsed replay payload for hydrating a SEGUI tool form from `report.json`.
-class ReplaySpecDto {
-  final String kind;
-  final String baseDir;
-  final List<String> primaryPaths;
-  final List<String> auxiliaryRoles;
-  final List<String> auxiliaryPaths;
-  final String parametersJson;
-  final String outputDir;
-
-  const ReplaySpecDto({
-    required this.kind,
-    required this.baseDir,
-    required this.primaryPaths,
-    required this.auxiliaryRoles,
-    required this.auxiliaryPaths,
-    required this.parametersJson,
-    required this.outputDir,
-  });
-
-  @override
-  int get hashCode =>
-      kind.hashCode ^
-      baseDir.hashCode ^
-      primaryPaths.hashCode ^
-      auxiliaryRoles.hashCode ^
-      auxiliaryPaths.hashCode ^
-      parametersJson.hashCode ^
-      outputDir.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is ReplaySpecDto &&
-          runtimeType == other.runtimeType &&
-          kind == other.kind &&
-          baseDir == other.baseDir &&
-          primaryPaths == other.primaryPaths &&
-          auxiliaryRoles == other.auxiliaryRoles &&
-          auxiliaryPaths == other.auxiliaryPaths &&
-          parametersJson == other.parametersJson &&
-          outputDir == other.outputDir;
-}
-
 /// Auxiliary input file entry recorded inside `report.json`.
 class ReportAuxFileDto {
   final String role;
@@ -173,6 +129,50 @@ class ReportOutputFileDto {
           sha256 == other.sha256;
 }
 
+/// Parsed rerun payload for hydrating a SEGUI tool form from `report.json`.
+class RerunSpecDto {
+  final String kind;
+  final String baseDir;
+  final List<String> primaryPaths;
+  final List<String> auxiliaryRoles;
+  final List<String> auxiliaryPaths;
+  final String parametersJson;
+  final String outputDir;
+
+  const RerunSpecDto({
+    required this.kind,
+    required this.baseDir,
+    required this.primaryPaths,
+    required this.auxiliaryRoles,
+    required this.auxiliaryPaths,
+    required this.parametersJson,
+    required this.outputDir,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      baseDir.hashCode ^
+      primaryPaths.hashCode ^
+      auxiliaryRoles.hashCode ^
+      auxiliaryPaths.hashCode ^
+      parametersJson.hashCode ^
+      outputDir.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RerunSpecDto &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          baseDir == other.baseDir &&
+          primaryPaths == other.primaryPaths &&
+          auxiliaryRoles == other.auxiliaryRoles &&
+          auxiliaryPaths == other.auxiliaryPaths &&
+          parametersJson == other.parametersJson &&
+          outputDir == other.outputDir;
+}
+
 /// Operations on unified `report.json` and `segul-workflow.json` files.
 class RunReportServices {
   const RunReportServices();
@@ -232,23 +232,23 @@ class RunReportServices {
           .crateApiReportRunReportServicesInspect(reportPath: reportPath);
 
   /// Resolve recorded paths and parameters from `report_path` so SEGUI can pre-fill a tool form.
-  static Future<ReplaySpecDto> loadReplaySpec({required String reportPath}) =>
-      RustLib.instance.api.crateApiReportRunReportServicesLoadReplaySpec(
-          reportPath: reportPath);
+  static Future<RerunSpecDto> loadRerunSpec({required String reportPath}) =>
+      RustLib.instance.api
+          .crateApiReportRunReportServicesLoadRerunSpec(reportPath: reportPath);
 
   /// Read a `segul-workflow.json` recipe.
   static Future<WorkflowDto> loadWorkflow({required String workflowPath}) =>
       RustLib.instance.api.crateApiReportRunReportServicesLoadWorkflow(
           workflowPath: workflowPath);
 
-  /// Replay a `report.json` or `segul-workflow.json` into `output_dir`, returning the new report.
-  static Future<String> replay(
+  /// Rerun a `report.json` or `segul-workflow.json` into `output_dir`, returning the new report.
+  static Future<String> rerun(
           {required String reportPath,
           required String outputDir,
           String? inputDir,
           String? checksumMode,
           required bool verifyInputs}) =>
-      RustLib.instance.api.crateApiReportRunReportServicesReplay(
+      RustLib.instance.api.crateApiReportRunReportServicesRerun(
           reportPath: reportPath,
           outputDir: outputDir,
           inputDir: inputDir,

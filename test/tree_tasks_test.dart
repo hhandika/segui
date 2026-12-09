@@ -7,7 +7,7 @@ import 'package:segui/services/io/directory.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/tree/rename.dart';
 import 'package:segui/services/tasks/sequences.dart';
 import 'package:segui/services/tasks/tree.dart';

@@ -103,7 +103,7 @@ class TreeRenamingRunner {
   /// Remove or replace every regex match, not only the first.
   final bool isMatchAll;
 
-  /// Name file to use when [inputFiles] has none, such as from a replay.
+  /// Name file to use when [inputFiles] has none, such as from a rerun.
   final String? nameFile;
 
   /// Write NEXUS trees without a TRANSLATE block.

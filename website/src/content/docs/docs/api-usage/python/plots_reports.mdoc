@@ -117,9 +117,9 @@ Pass `checksum` (`'none'`, `'outputs'`, `'inputs'`, or `'all'`) to any task clas
 | Function | Signature | Description |
 | --- | --- | --- |
 | `verify_report` | `(path, scope='all', input_dir=None, output_dir=None)` | Verify recorded SHA-256 digests and byte sizes (`scope` is `'all'`, `'inputs'`, or `'outputs'`) |
-| `run_report` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Replay any `report.json` (from CLI, SEGUI, or PySEGUL) into `output_dir` |
+| `run_report` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Rerun any `report.json` (from CLI, SEGUI, or PySEGUL) into `output_dir` |
 | `export_workflow` | `(report_paths, output_path, name=None)` | Build a `segul-workflow.json` recipe from chained or ordered report paths |
-| `run_workflow` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Replay every step of a `segul-workflow.json` into `output_dir` |
+| `run_workflow` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Rerun every step of a `segul-workflow.json` into `output_dir` |
 | `export_methods` | `(report_path, format='markdown', include_chain=True, output_path=None)` | Render Methods text (`'markdown'` or `'text'`) from a report, its lineage chain, or a workflow |
 
 ```python

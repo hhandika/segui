@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
@@ -70,7 +70,7 @@ class SequenceFilteringPageState extends ConsumerState<SequenceFilteringPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -85,9 +85,9 @@ class SequenceFilteringPageState extends ConsumerState<SequenceFilteringPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'sequence.filter') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -222,19 +222,19 @@ class SequenceFilteringPageState extends ConsumerState<SequenceFilteringPage>
         isValidSequenceFilteringValue(_option, _valueController.text);
   }
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('sequence.filter');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('sequence.filter');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
-      final String? rawOut = replay.stringParam('output_format');
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? rawOut = rerun.stringParam('output_format');
       if (rawOut != null) {
         _isInterleave = rawOut.toLowerCase().endsWith('-int');
       }
-      final Object? criterion = replay.parameters['criterion'];
+      final Object? criterion = rerun.parameters['criterion'];
       if (criterion is Map) {
         switch (criterion['kind']) {
           case 'min_length':

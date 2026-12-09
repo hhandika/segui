@@ -1,5 +1,5 @@
 ---
-title: Reproducibility, Replay & Reports
+title: Reproducibility, Rerun & Reports
 sidebar:
   order: 23
   label: Reproducibility & Reports
@@ -13,7 +13,7 @@ sidebar:
    option="--scope all"
    optionSub="optional" /%}
 
-Every `segul` subcommand writes a unified Schema v2 `report.json` (`<PREFIX>_report.json` when `--prefix` is set) to its output directory. Use the global `--checksum` option to record SHA-256 digests, `segul report` to verify files, export workflow recipes, or draft Methods text, and `segul run` to replay saved runs or workflows. See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/) for the JSON schema and cross-frontend concepts.
+Every `segul` subcommand writes a unified Schema v2 `report.json` (`<PREFIX>_report.json` when `--prefix` is set) to its output directory. Use the global `--checksum` option to record SHA-256 digests, `segul report` to verify files, export workflow recipes, or draft Methods text, and `segul run` to rerun saved runs or workflows. See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/) for the JSON schema and cross-frontend concepts.
 
 ## Record SHA-256 checksums
 
@@ -67,15 +67,15 @@ segul report verify Align-Summary/report.json \
 | `--output-dir <DIR>` | Override output directory when resolving recorded output paths |
 | `--json` | Print machine-readable JSON verification results |
 
-## Replay a run or workflow
+## Rerun a run or workflow
 
-Re-run any single `report.json` (whether created by the SEGUL CLI, SEGUI, or PySEGUL) or multi-step `segul-workflow.json` recipe with `segul run`:
+Rerun any single `report.json` (whether created by the SEGUL CLI, SEGUI, or PySEGUL) or multi-step `segul-workflow.json` recipe with `segul run`:
 
 ```bash
-# Replay a single run into a new output directory after verifying recorded inputs
+# Rerun a single run into a new output directory after verifying recorded inputs
 segul run Align-Summary/report.json --output Align-Summary-Rerun --verify-inputs --force
 
-# Replay a multi-step workflow with output checksums enabled
+# Rerun a multi-step workflow with output checksums enabled
 segul --checksum outputs run segul-workflow.json --input-dir /data --output results/ --verify-inputs
 ```
 
@@ -87,7 +87,7 @@ segul --checksum outputs run segul-workflow.json --input-dir /data --output resu
 | `-o`, `--output <DIR>` | Override the output directory |
 | `--input-dir <DIR>` | Override the input base directory |
 | `--force` | Overwrite an existing output directory |
-| `--verify-inputs` | Verify recorded input hashes and byte sizes before re-running |
+| `--verify-inputs` | Verify recorded input hashes and byte sizes before rerunning |
 | `--input <STEP>=<PATH>` | Use new files, or a folder of them, for a workflow step. Repeat for more steps |
 | `--batch <DIR>` | Run the workflow once per sample in a folder |
 | `--batch-by <folder\|file>` | Treat each subfolder (default) or each file in `--batch` as a sample |

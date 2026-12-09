@@ -14,7 +14,7 @@ import 'package:segui/screens/viewers/run_report.dart';
 import 'package:segui/screens/workflow/workflow_page.dart';
 import 'package:segui/services/home_features.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/viewers/run_report.dart';
 import 'package:segui/services/workbench.dart';
 import 'package:segui/src/rust/api/report.dart';

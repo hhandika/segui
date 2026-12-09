@@ -16,7 +16,7 @@ import 'package:segui/services/types.dart';
 
 /// Runs a tool, then offers a new run and sharing after it succeeds.
 ///
-/// Editing the form after a successful run turns it into a re-run button,
+/// Editing the form after a successful run turns it into a rerun button,
 /// which runs again with the current input and options.
 class ExecutionButton extends ConsumerWidget {
   const ExecutionButton({
@@ -91,7 +91,7 @@ class ExecutionButton extends ConsumerWidget {
     if (isRunning) {
       return 'Running';
     }
-    return isSuccess ? 'Re-run' : label;
+    return isSuccess ? 'Rerun' : label;
   }
 
   String get _tooltip {

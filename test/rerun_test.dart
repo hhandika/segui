@@ -51,29 +51,29 @@ void main() {
       // Linux has no share sheet.
       expect(find.text('Quick Share'),
           canShareFiles ? findsOneWidget : findsNothing);
-      expect(find.text('Re-run'), findsNothing);
+      expect(find.text('Rerun'), findsNothing);
     });
 
-    testWidgets('Offers a re-run after the options change', (tester) async {
+    testWidgets('Offers a rerun after the options change', (tester) async {
       int runs = 0;
       await pumpTool(tester, onExecuted: () => runs++);
 
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
 
-      expect(find.text('Re-run'), findsOneWidget);
+      expect(find.text('Rerun'), findsOneWidget);
       expect(find.text('New run'), findsNothing);
 
-      await tester.tap(find.text('Re-run'));
+      await tester.tap(find.text('Rerun'));
       await tester.pumpAndSettle();
 
       expect(runs, 1);
       // The run started, so the options match it again.
-      expect(find.text('Re-run'), findsNothing);
+      expect(find.text('Rerun'), findsNothing);
       expect(find.text('New run'), findsOneWidget);
     });
 
-    testWidgets('Shows only the running state during a re-run', (tester) async {
+    testWidgets('Shows only the running state during a rerun', (tester) async {
       await pumpTool(tester, isRunning: true, onExecuted: () {});
 
       expect(find.text('Running'), findsOneWidget);

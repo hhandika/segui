@@ -12,7 +12,7 @@ import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/tasks/progress.dart';
 import 'package:segui/services/tasks/tree.dart';
 import 'package:segui/services/types.dart';
@@ -72,7 +72,7 @@ class TreeSummaryPageState extends ConsumerState<TreeSummaryPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -90,9 +90,9 @@ class TreeSummaryPageState extends ConsumerState<TreeSummaryPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'tree.summary') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -439,70 +439,70 @@ class TreeSummaryPageState extends ConsumerState<TreeSummaryPage>
         RunParameter('Compress with gzip', _isGzipped ? 'Yes' : 'No'),
       ];
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('tree.summary');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('tree.summary');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr);
+      rerun.applyIoDefaults(_ctr);
       _inputFormat = _option(
-          replay.stringParam('input_format'), treeInputFormat, _inputFormat);
+          rerun.stringParam('input_format'), treeInputFormat, _inputFormat);
       _method =
-          _option(replay.stringParam('method'), treeSummaryMethods, _method);
+          _option(rerun.stringParam('method'), treeSummaryMethods, _method);
       _rootedMode = _option(
-          replay.stringParam('rooted_mode'), treeRootedModes, _rootedMode);
+          rerun.stringParam('rooted_mode'), treeRootedModes, _rootedMode);
       _mccScoring = _option(
-          replay.stringParam('mcc_scoring'), treeMccScorings, _mccScoring);
-      _branchLengths = _option(replay.stringParam('branch_lengths'),
+          rerun.stringParam('mcc_scoring'), treeMccScorings, _mccScoring);
+      _branchLengths = _option(rerun.stringParam('branch_lengths'),
           treeSummaryBranchLengths, _branchLengths);
-      _supportFormat = _option(replay.stringParam('support_format'),
+      _supportFormat = _option(rerun.stringParam('support_format'),
           treeSupportFormats, _supportFormat);
-      _supportPlacement = _option(replay.stringParam('support_placement'),
+      _supportPlacement = _option(rerun.stringParam('support_placement'),
           treeSupportPlacements, _supportPlacement);
-      _rooting = _option(replay.stringParam('rooting'), treeRootings, _rooting);
+      _rooting = _option(rerun.stringParam('rooting'), treeRootings, _rooting);
       _outputFormat = _option(
-          replay.stringParam('output_format'), treeOutputFormat, _outputFormat);
-      final String? burnin = replay.stringParam('burnin');
+          rerun.stringParam('output_format'), treeOutputFormat, _outputFormat);
+      final String? burnin = rerun.stringParam('burnin');
       if (burnin != null) {
         _burnin.text = burnin;
       }
-      final double? threshold = replay.doubleParam('min_clade_prob');
+      final double? threshold = rerun.doubleParam('min_clade_prob');
       if (threshold != null && isConsensusSummary(_method)) {
         _threshold.text = '$threshold';
       }
-      final double? hpd = replay.doubleParam('hpd_level');
+      final double? hpd = rerun.doubleParam('hpd_level');
       if (hpd != null) {
         _hpd.text = '$hpd';
       }
-      final Object? outgroup = replay.parameters['outgroup'];
+      final Object? outgroup = rerun.parameters['outgroup'];
       if (outgroup is List) {
         _outgroup.text = outgroup.join(', ');
       }
-      final List<String>? target = replay.auxiliaryInputs['target'];
+      final List<String>? target = rerun.auxiliaryInputs['target'];
       if (target != null &&
           target.isNotEmpty &&
           File(target.first).existsSync()) {
         _targetTree = target.first;
       }
-      final bool? annotations = replay.boolParam('summarize_annotations');
+      final bool? annotations = rerun.boolParam('summarize_annotations');
       if (annotations != null) {
         _isAnnotationSummarized = annotations;
       }
-      final bool? partial = replay.boolParam('allow_partial_taxa');
+      final bool? partial = rerun.boolParam('allow_partial_taxa');
       if (partial != null) {
         _isPartialTaxaAllowed = partial;
       }
-      final bool? translate = replay.boolParam('translate');
+      final bool? translate = rerun.boolParam('translate');
       if (translate != null) {
         _isTranslateSkipped = !translate;
       }
-      final bool? strip = replay.boolParam('strip_annotations');
+      final bool? strip = rerun.boolParam('strip_annotations');
       if (strip != null) {
         _isAnnotationStripped = strip;
       }
-      final bool? gzip = replay.boolParam('gzip');
+      final bool? gzip = rerun.boolParam('gzip');
       if (gzip != null) {
         _isGzipped = gzip;
       }

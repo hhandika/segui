@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
@@ -50,7 +50,7 @@ class ConvertPageState extends ConsumerState<ConvertPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -64,9 +64,9 @@ class ConvertPageState extends ConsumerState<ConvertPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'align.convert') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -190,19 +190,19 @@ class ConvertPageState extends ConsumerState<ConvertPage>
         RunParameter('Sort by sequence ID', _isSortSequence ? 'Yes' : 'No'),
       ];
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('align.convert');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('align.convert');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
-      final String? rawOut = replay.stringParam('output_format');
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? rawOut = rerun.stringParam('output_format');
       if (rawOut != null) {
         _isInterleave = rawOut.toLowerCase().endsWith('-int');
       }
-      final bool? sortVal = replay.boolParam('sort');
+      final bool? sortVal = rerun.boolParam('sort');
       if (sortVal != null) {
         _isSortSequence = sortVal;
       }

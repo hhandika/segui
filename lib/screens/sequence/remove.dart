@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
@@ -48,7 +48,7 @@ class SequenceRemovalPageState extends ConsumerState<SequenceRemovalPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -63,9 +63,9 @@ class SequenceRemovalPageState extends ConsumerState<SequenceRemovalPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'sequence.remove') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -202,17 +202,17 @@ class SequenceRemovalPageState extends ConsumerState<SequenceRemovalPage>
         RunParameter('Output format', _ctr.outputFormatController ?? ''),
       ];
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('sequence.remove');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('sequence.remove');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
-      final String? regex = replay.stringParam('regex');
-      final Object? ids = replay.parameters['ids'];
-      if (replay.stringParam('mode') == 'regex' && regex != null) {
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? regex = rerun.stringParam('regex');
+      final Object? ids = rerun.parameters['ids'];
+      if (rerun.stringParam('mode') == 'regex' && regex != null) {
         _removalMethodController = RemovalOptions.regex;
         _idRegexController.text = regex;
       } else if (ids is List && ids.isNotEmpty) {

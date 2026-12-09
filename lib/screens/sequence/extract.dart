@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
@@ -49,7 +49,7 @@ class ExtractSequencePageState extends ConsumerState<ExtractSequencePage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -57,9 +57,9 @@ class ExtractSequencePageState extends ConsumerState<ExtractSequencePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'sequence.extract') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -205,20 +205,20 @@ class ExtractSequencePageState extends ConsumerState<ExtractSequencePage>
     return isValidInput && _idRegexController.text.isNotEmpty;
   }
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('sequence.extract');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('sequence.extract');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
-      final String? regex = replay.stringParam('regex');
-      final Object? ids = replay.parameters['ids'];
-      if (replay.stringParam('mode') == 'regex' && regex != null) {
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? regex = rerun.stringParam('regex');
+      final Object? ids = rerun.parameters['ids'];
+      if (rerun.stringParam('mode') == 'regex' && regex != null) {
         _extractionOptionsController = ExtractionOptions.regex;
         _idRegexController.text = regex;
-      } else if (replay.auxiliaryInputs.containsKey('ids')) {
+      } else if (rerun.auxiliaryInputs.containsKey('ids')) {
         _extractionOptionsController = ExtractionOptions.file;
       } else if (ids is List && ids.isNotEmpty) {
         _extractionOptionsController = ExtractionOptions.id;

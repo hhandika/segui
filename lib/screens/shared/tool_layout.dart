@@ -480,7 +480,7 @@ class FileSidePanel extends StatelessWidget {
 /// Form and run bar of a tool page.
 ///
 /// Tracks whether the user edited the form since the last run started, so the
-/// execution button can offer a re-run after a successful run.
+/// execution button can offer a rerun after a successful run.
 class ToolFormLayout extends ConsumerStatefulWidget {
   const ToolFormLayout({
     super.key,

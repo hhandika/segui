@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
@@ -53,7 +53,7 @@ class SequenceRenamingPageState extends ConsumerState<SequenceRenamingPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -69,9 +69,9 @@ class SequenceRenamingPageState extends ConsumerState<SequenceRenamingPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'sequence.rename') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -276,15 +276,15 @@ class SequenceRenamingPageState extends ConsumerState<SequenceRenamingPage>
         RunParameter('Output format', _ctr.outputFormatController ?? ''),
       ];
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('sequence.rename');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('sequence.rename');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
-      final RenamingOptions? option = switch (replay.stringParam('mode')) {
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final RenamingOptions? option = switch (rerun.stringParam('mode')) {
         'replace_id' => RenamingOptions.renameFile,
         'remove_str' => RenamingOptions.removeString,
         'remove_regex' => RenamingOptions.removeRegex,
@@ -295,15 +295,15 @@ class SequenceRenamingPageState extends ConsumerState<SequenceRenamingPage>
       if (option != null) {
         _renamingOptionController = option;
       }
-      final String? from = replay.stringParam('from');
+      final String? from = rerun.stringParam('from');
       if (from != null) {
         _paramValueController.text = from;
       }
-      final String? to = replay.stringParam('to');
+      final String? to = rerun.stringParam('to');
       if (to != null) {
         _paramReplaceWithController.text = to;
       }
-      final bool? allMatches = replay.boolParam('all_matches');
+      final bool? allMatches = rerun.boolParam('all_matches');
       if (allMatches != null) {
         _isRegexMatchAll = allMatches;
       }

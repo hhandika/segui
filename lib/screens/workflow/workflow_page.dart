@@ -10,7 +10,7 @@ import 'package:segui/screens/workflow/workflow_inputs.dart';
 import 'package:segui/screens/workflow/workflow_timeline.dart';
 import 'package:segui/services/io/directory.dart';
 import 'package:segui/services/io/io.dart';
-import 'package:segui/services/tasks/replay.dart';
+import 'package:segui/services/tasks/rerun.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/workflow/files.dart';
 import 'package:segui/services/workflow/runner.dart';

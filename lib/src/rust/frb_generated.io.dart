@@ -863,9 +863,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   (String, String) dco_decode_record_string_string(dynamic raw);
 
   @protected
-  ReplaySpecDto dco_decode_replay_spec_dto(dynamic raw);
-
-  @protected
   ReportAuxFileDto dco_decode_report_aux_file_dto(dynamic raw);
 
   @protected
@@ -873,6 +870,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReportOutputFileDto dco_decode_report_output_file_dto(dynamic raw);
+
+  @protected
+  RerunSpecDto dco_decode_rerun_spec_dto(dynamic raw);
 
   @protected
   ResidueColors dco_decode_residue_colors(dynamic raw);
@@ -2039,9 +2039,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
-  ReplaySpecDto sse_decode_replay_spec_dto(SseDeserializer deserializer);
-
-  @protected
   ReportAuxFileDto sse_decode_report_aux_file_dto(SseDeserializer deserializer);
 
   @protected
@@ -2050,6 +2047,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   ReportOutputFileDto sse_decode_report_output_file_dto(
       SseDeserializer deserializer);
+
+  @protected
+  RerunSpecDto sse_decode_rerun_spec_dto(SseDeserializer deserializer);
 
   @protected
   ResidueColors sse_decode_residue_colors(SseDeserializer deserializer);
@@ -3279,9 +3279,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       (String, String) self, SseSerializer serializer);
 
   @protected
-  void sse_encode_replay_spec_dto(ReplaySpecDto self, SseSerializer serializer);
-
-  @protected
   void sse_encode_report_aux_file_dto(
       ReportAuxFileDto self, SseSerializer serializer);
 
@@ -3291,6 +3288,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_report_output_file_dto(
       ReportOutputFileDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rerun_spec_dto(RerunSpecDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_residue_colors(ResidueColors self, SseSerializer serializer);

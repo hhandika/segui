@@ -52,7 +52,7 @@ class ReportRunner {
     if (!outputDir.existsSync()) {
       await outputDir.create(recursive: true);
     }
-    return RunReportServices.replay(
+    return RunReportServices.rerun(
       reportPath: file.path,
       outputDir: outputDir.path,
       inputDir: inputDir?.path,

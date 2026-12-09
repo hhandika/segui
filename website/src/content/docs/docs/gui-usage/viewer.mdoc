@@ -31,7 +31,7 @@ You can also open a file from a tool's `Input` or `Output` tab, or from the insp
 - Sequence files in FASTA, NEXUS, or PHYLIP format, which open in the [alignment viewer](#alignment-viewer)
 - Tree files in Newick, Extended Newick, NEXUS, PhyloXML, or NeXML format, which open in the [tree viewer](#tree-viewer)
 - Comma-separated values (`.csv`), which open in the [table viewer](#table-viewer)
-- Run reports (`report.json`, `<prefix>_report.json`) written by every task, which open as interactive [summary reports](#summary-reports) for summary tasks or in the [run report viewer](#run-reports) for provenance, verification, and replay (legacy v1 summary files `alignment-report.json`, `contig-report.json`, `distance-report.json`, and `read-report.json` are also supported)
+- Run reports (`report.json`, `<prefix>_report.json`) written by every task, which open as interactive [summary reports](#summary-reports) for summary tasks or in the [run report viewer](#run-reports) for provenance, verification, and rerun (legacy v1 summary files `alignment-report.json`, `contig-report.json`, `distance-report.json`, and `read-report.json` are also supported)
 - NEXUS partition files, plain text (`.txt`), and log files, which open as text
 
 Compressed files, such as `.fastq.gz` reads, and archives are not listed in the Viewer.
@@ -145,6 +145,6 @@ Every task writes a unified Schema v2 `report.json`. The `Run` tab of a summary 
 - **Parameters**: the recorded settings in words, with a button that copies them as JSON.
 - **Inputs, auxiliary inputs, and outputs**: file count and total size, with each file's size and SHA-256 (tap to copy). After a check, each file shows its result, the card shows counts of files that match, match by size only, or changed or went missing, and problems come first.
 - **Lineage**: the reports this run used as input. Select one to open it in its own viewer. Missing reports are marked `Not found`.
-- **Replay** and **Load into tool**: re-run the saved task into a chosen output folder with recorded input verification enabled, or populate the matching tool form in SEGUI with the saved inputs and parameters so you can inspect or adjust them first. To rerun without opening a report first, use the [Run page](/docs/gui-usage/reproducibility/#rerun-an-analysis).
+- **Rerun** and **Load into tool**: rerun the saved task into a chosen output folder with recorded input verification enabled, or populate the matching tool form in SEGUI with the saved inputs and parameters so you can inspect or adjust them first. To rerun without opening a report first, use the [Run page](/docs/gui-usage/reproducibility/#rerun-an-analysis).
 - **Export methods**: generates a publication Methods summary in **Markdown** or **Plain text** (including chained upstream steps), ready to **Copy** or **Save**.
 - **Export workflow**: saves a declarative `segul-workflow.json` recipe from the report lineage (or from two or more runs in the current Workbench session). See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/).

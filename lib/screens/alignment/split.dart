@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/services/io/file.dart';
@@ -49,7 +49,7 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -63,9 +63,9 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'align.split') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -201,15 +201,15 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
     return _ctr.isValid && hasSequence && hasPartition && hasOutputFormat;
   }
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('align.split');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('align.split');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
-      final String? rawPart = replay.stringParam('partition_format');
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? rawPart = rerun.stringParam('partition_format');
       if (rawPart != null) {
         final String base = rawPart.toLowerCase().replaceAll('-codon', '');
         for (final option in partitionFormat) {
@@ -219,7 +219,7 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
           }
         }
       }
-      final bool? skipChecking = replay.boolParam('skip_checking');
+      final bool? skipChecking = rerun.boolParam('skip_checking');
       if (skipChecking != null) {
         _checkPartition = !skipChecking;
       }

@@ -44,7 +44,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 36100959;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1563683623;
 
 // Section: executor
 
@@ -5839,7 +5839,7 @@ fn wire__crate__api__report__run_report_services_inspect_impl(
         },
     )
 }
-fn wire__crate__api__report__run_report_services_load_replay_spec_impl(
+fn wire__crate__api__report__run_report_services_load_rerun_spec_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -5847,7 +5847,7 @@ fn wire__crate__api__report__run_report_services_load_replay_spec_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "run_report_services_load_replay_spec",
+            debug_name: "run_report_services_load_rerun_spec",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -5866,7 +5866,7 @@ fn wire__crate__api__report__run_report_services_load_replay_spec_impl(
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
-                        let output_ok = crate::api::report::RunReportServices::load_replay_spec(
+                        let output_ok = crate::api::report::RunReportServices::load_rerun_spec(
                             api_report_path,
                         )?;
                         std::result::Result::Ok(output_ok)
@@ -5913,7 +5913,7 @@ fn wire__crate__api__report__run_report_services_load_workflow_impl(
         },
     )
 }
-fn wire__crate__api__report__run_report_services_replay_impl(
+fn wire__crate__api__report__run_report_services_rerun_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -5921,7 +5921,7 @@ fn wire__crate__api__report__run_report_services_replay_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "run_report_services_replay",
+            debug_name: "run_report_services_rerun",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -5944,7 +5944,7 @@ fn wire__crate__api__report__run_report_services_replay_impl(
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
-                        let output_ok = crate::api::report::RunReportServices::replay(
+                        let output_ok = crate::api::report::RunReportServices::rerun(
                             api_report_path,
                             api_output_dir,
                             api_input_dir,
@@ -11189,28 +11189,6 @@ impl SseDecode for (String, String) {
     }
 }
 
-impl SseDecode for crate::api::report::ReplaySpecDto {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_kind = <String>::sse_decode(deserializer);
-        let mut var_baseDir = <String>::sse_decode(deserializer);
-        let mut var_primaryPaths = <Vec<String>>::sse_decode(deserializer);
-        let mut var_auxiliaryRoles = <Vec<String>>::sse_decode(deserializer);
-        let mut var_auxiliaryPaths = <Vec<String>>::sse_decode(deserializer);
-        let mut var_parametersJson = <String>::sse_decode(deserializer);
-        let mut var_outputDir = <String>::sse_decode(deserializer);
-        return crate::api::report::ReplaySpecDto {
-            kind: var_kind,
-            base_dir: var_baseDir,
-            primary_paths: var_primaryPaths,
-            auxiliary_roles: var_auxiliaryRoles,
-            auxiliary_paths: var_auxiliaryPaths,
-            parameters_json: var_parametersJson,
-            output_dir: var_outputDir,
-        };
-    }
-}
-
 impl SseDecode for crate::api::report::ReportAuxFileDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11253,6 +11231,28 @@ impl SseDecode for crate::api::report::ReportOutputFileDto {
             path: var_path,
             size_bytes: var_sizeBytes,
             sha256: var_sha256,
+        };
+    }
+}
+
+impl SseDecode for crate::api::report::RerunSpecDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_baseDir = <String>::sse_decode(deserializer);
+        let mut var_primaryPaths = <Vec<String>>::sse_decode(deserializer);
+        let mut var_auxiliaryRoles = <Vec<String>>::sse_decode(deserializer);
+        let mut var_auxiliaryPaths = <Vec<String>>::sse_decode(deserializer);
+        let mut var_parametersJson = <String>::sse_decode(deserializer);
+        let mut var_outputDir = <String>::sse_decode(deserializer);
+        return crate::api::report::RerunSpecDto {
+            kind: var_kind,
+            base_dir: var_baseDir,
+            primary_paths: var_primaryPaths,
+            auxiliary_roles: var_auxiliaryRoles,
+            auxiliary_paths: var_auxiliaryPaths,
+            parameters_json: var_parametersJson,
+            output_dir: var_outputDir,
         };
     }
 }
@@ -13454,7 +13454,7 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        139 => wire__crate__api__report__run_report_services_load_replay_spec_impl(
+        139 => wire__crate__api__report__run_report_services_load_rerun_spec_impl(
             port,
             ptr,
             rust_vec_len,
@@ -13466,7 +13466,7 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        141 => wire__crate__api__report__run_report_services_replay_impl(
+        141 => wire__crate__api__report__run_report_services_rerun_impl(
             port,
             ptr,
             rust_vec_len,
@@ -16120,32 +16120,6 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::reads::ReadSummaryOutput>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::report::ReplaySpecDto {
-    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [
-            self.kind.into_into_dart().into_dart(),
-            self.base_dir.into_into_dart().into_dart(),
-            self.primary_paths.into_into_dart().into_dart(),
-            self.auxiliary_roles.into_into_dart().into_dart(),
-            self.auxiliary_paths.into_into_dart().into_dart(),
-            self.parameters_json.into_into_dart().into_dart(),
-            self.output_dir.into_into_dart().into_dart(),
-        ]
-        .into_dart()
-    }
-}
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::report::ReplaySpecDto
-{
-}
-impl flutter_rust_bridge::IntoIntoDart<crate::api::report::ReplaySpecDto>
-    for crate::api::report::ReplaySpecDto
-{
-    fn into_into_dart(self) -> crate::api::report::ReplaySpecDto {
-        self
-    }
-}
-// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::report::ReportAuxFileDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -16210,6 +16184,32 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::report::ReportOutputFileDto>
     for crate::api::report::ReportOutputFileDto
 {
     fn into_into_dart(self) -> crate::api::report::ReportOutputFileDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::report::RerunSpecDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.base_dir.into_into_dart().into_dart(),
+            self.primary_paths.into_into_dart().into_dart(),
+            self.auxiliary_roles.into_into_dart().into_dart(),
+            self.auxiliary_paths.into_into_dart().into_dart(),
+            self.parameters_json.into_into_dart().into_dart(),
+            self.output_dir.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::report::RerunSpecDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::report::RerunSpecDto>
+    for crate::api::report::RerunSpecDto
+{
+    fn into_into_dart(self) -> crate::api::report::RerunSpecDto {
         self
     }
 }
@@ -20257,19 +20257,6 @@ impl SseEncode for (String, String) {
     }
 }
 
-impl SseEncode for crate::api::report::ReplaySpecDto {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <String>::sse_encode(self.kind, serializer);
-        <String>::sse_encode(self.base_dir, serializer);
-        <Vec<String>>::sse_encode(self.primary_paths, serializer);
-        <Vec<String>>::sse_encode(self.auxiliary_roles, serializer);
-        <Vec<String>>::sse_encode(self.auxiliary_paths, serializer);
-        <String>::sse_encode(self.parameters_json, serializer);
-        <String>::sse_encode(self.output_dir, serializer);
-    }
-}
-
 impl SseEncode for crate::api::report::ReportAuxFileDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -20296,6 +20283,19 @@ impl SseEncode for crate::api::report::ReportOutputFileDto {
         <String>::sse_encode(self.path, serializer);
         <u64>::sse_encode(self.size_bytes, serializer);
         <Option<String>>::sse_encode(self.sha256, serializer);
+    }
+}
+
+impl SseEncode for crate::api::report::RerunSpecDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.kind, serializer);
+        <String>::sse_encode(self.base_dir, serializer);
+        <Vec<String>>::sse_encode(self.primary_paths, serializer);
+        <Vec<String>>::sse_encode(self.auxiliary_roles, serializer);
+        <Vec<String>>::sse_encode(self.auxiliary_paths, serializer);
+        <String>::sse_encode(self.parameters_json, serializer);
+        <String>::sse_encode(self.output_dir, serializer);
     }
 }
 

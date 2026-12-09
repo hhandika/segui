@@ -13,7 +13,7 @@ import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/tasks/progress.dart';
 import 'package:segui/services/tasks/tree.dart';
 import 'package:segui/services/types.dart';
@@ -68,7 +68,7 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -84,9 +84,9 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'tree.distance') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -349,34 +349,34 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
         RunParameter('Write long table', _isLongFormat ? 'Yes' : 'No'),
       ];
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('tree.distance');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('tree.distance');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr);
+      rerun.applyIoDefaults(_ctr);
       _inputFormat = _option(
-          replay.stringParam('input_format'), treeInputFormat, _inputFormat);
+          rerun.stringParam('input_format'), treeInputFormat, _inputFormat);
       _rootedMode = _option(
-          replay.stringParam('rooted_mode'), treeRootedModes, _rootedMode);
+          rerun.stringParam('rooted_mode'), treeRootedModes, _rootedMode);
       _triangle = _option(
-          replay.stringParam('triangle'), distanceMatrixTriangles, _triangle);
+          rerun.stringParam('triangle'), distanceMatrixTriangles, _triangle);
       _diagonal = _option(
-          replay.stringParam('diagonal'), distanceMatrixDiagonals, _diagonal);
-      final String? burnin = replay.stringParam('burnin');
+          rerun.stringParam('diagonal'), distanceMatrixDiagonals, _diagonal);
+      final String? burnin = rerun.stringParam('burnin');
       if (burnin != null) {
         _burnin.text = burnin;
       }
       final (String, String)? subsample =
-          parseTreeSubsample(replay.stringParam('subsample') ?? '');
+          parseTreeSubsample(rerun.stringParam('subsample') ?? '');
       if (subsample != null) {
         _subsampleMode = subsample.$1;
         _subsampleCount.text =
             subsample.$1 == 'none' ? _defaultSubsampleCount : subsample.$2;
       }
-      final Object? metrics = replay.parameters['metrics'];
+      final Object? metrics = rerun.parameters['metrics'];
       if (metrics is List) {
         final Set<String> keys = metrics
             .map((m) => m.toString().toLowerCase())
@@ -386,28 +386,28 @@ class TreeDistancePageState extends ConsumerState<TreeDistancePage>
           _metrics = keys;
         }
       }
-      _mode = switch (replay.stringParam('mode')) {
+      _mode = switch (rerun.stringParam('mode')) {
         'target' => 'target',
         'two-set' => 'against',
         'all-vs-all' => 'all',
         _ => _mode,
       };
-      final List<String>? target = replay.auxiliaryInputs['target'];
+      final List<String>? target = rerun.auxiliaryInputs['target'];
       if (target != null &&
           target.isNotEmpty &&
           File(target.first).existsSync()) {
         _targetTree = target.first;
       }
-      final List<String>? against = replay.auxiliaryInputs['against'];
+      final List<String>? against = rerun.auxiliaryInputs['against'];
       if (against != null) {
         _againstFiles =
             against.where((path) => File(path).existsSync()).toList();
       }
-      final bool? partial = replay.boolParam('allow_partial_taxa');
+      final bool? partial = rerun.boolParam('allow_partial_taxa');
       if (partial != null) {
         _isPartialTaxaAllowed = partial;
       }
-      final bool? long = replay.boolParam('long_format');
+      final bool? long = rerun.boolParam('long_format');
       if (long != null) {
         _isLongFormat = long;
       }

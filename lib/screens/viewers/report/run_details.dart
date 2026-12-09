@@ -10,9 +10,9 @@ import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/screens/workflow/workflow_page.dart';
 import 'package:segui/services/io/directory.dart';
 import 'package:segui/services/providers/recent_reports.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/providers/run_report.dart';
-import 'package:segui/services/tasks/replay.dart';
+import 'package:segui/services/tasks/rerun.dart';
 import 'package:segui/services/viewers/run_report.dart';
 import 'package:segui/src/rust/api/report.dart';
 import 'package:segui/styles/decoration.dart';
@@ -38,7 +38,7 @@ class RunDetailsPanel extends ConsumerStatefulWidget {
 }
 
 class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
-  bool _isReplaying = false;
+  bool _isRerunning = false;
   bool _isLoadingTool = false;
 
   @override
@@ -68,10 +68,10 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
           data: (details) => _RunDetailsContent(
             details: details,
             verification: ref.watch(runVerificationProvider(path)),
-            isReplaying: _isReplaying,
+            isRerunning: _isRerunning,
             onVerify: () =>
                 ref.read(runVerificationProvider(path).notifier).verify(),
-            onReplay: _replay,
+            onRerun: _rerun,
             isLoadingTool: _isLoadingTool,
             onLoadIntoTool: _loadIntoTool,
             onExportMethods: _openMethodsDialog,
@@ -80,12 +80,12 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
         );
   }
 
-  Future<void> _replay() async {
+  Future<void> _rerun() async {
     final Directory? outDir = await pickDirectory();
     if (outDir == null || !mounted) {
       return;
     }
-    setState(() => _isReplaying = true);
+    setState(() => _isRerunning = true);
     try {
       final String newReportPath = await ReportRunner(
         file: widget.file,
@@ -95,10 +95,10 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
         return;
       }
       ref.read(recentReportsProvider.notifier).record(newReportPath);
-      setState(() => _isReplaying = false);
+      setState(() => _isRerunning = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Replayed to ${p.basename(newReportPath)}'),
+          content: Text('Rerun saved to ${p.basename(newReportPath)}'),
           action: SnackBarAction(
             label: 'Open',
             onPressed: () => openFileView(context, File(newReportPath)),
@@ -109,9 +109,9 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
       if (!mounted) {
         return;
       }
-      setState(() => _isReplaying = false);
+      setState(() => _isRerunning = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Replay failed: $e')),
+        SnackBar(content: Text('Rerun failed: $e')),
       );
     }
   }
@@ -223,10 +223,10 @@ class _RunDetailsContent extends StatelessWidget {
   const _RunDetailsContent({
     required this.details,
     required this.verification,
-    required this.isReplaying,
+    required this.isRerunning,
     required this.isLoadingTool,
     required this.onVerify,
-    required this.onReplay,
+    required this.onRerun,
     required this.onLoadIntoTool,
     required this.onExportMethods,
     required this.onExportWorkflow,
@@ -234,10 +234,10 @@ class _RunDetailsContent extends StatelessWidget {
 
   final RunDetails details;
   final RunVerification verification;
-  final bool isReplaying;
+  final bool isRerunning;
   final bool isLoadingTool;
   final VoidCallback onVerify;
-  final VoidCallback onReplay;
+  final VoidCallback onRerun;
   final VoidCallback onLoadIntoTool;
   final VoidCallback onExportMethods;
   final VoidCallback onExportWorkflow;
@@ -274,9 +274,9 @@ class _RunDetailsContent extends StatelessWidget {
           runSpacing: SeguiSpacing.sm,
           children: [
             OutlinedButton.icon(
-              onPressed: isReplaying ? null : onReplay,
+              onPressed: isRerunning ? null : onRerun,
               icon: const Icon(Icons.replay_outlined),
-              label: Text(isReplaying ? 'Replaying...' : 'Replay'),
+              label: Text(isRerunning ? 'Rerunning...' : 'Rerun'),
             ),
             LoadIntoToolButton(
               onPressed: onLoadIntoTool,

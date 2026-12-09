@@ -33,7 +33,7 @@ void main() {
     for (final time in GreetingTime.values) {
       testWidgets(
           '${theme.brightness.name} ${time.name} greeting plays once and '
-          'replays the flap on tap', (tester) async {
+          'reruns the flap on tap', (tester) async {
         await tester.pumpWidget(MaterialApp(
           theme: theme,
           home: Scaffold(body: Center(child: GreetingIllustration(time: time))),

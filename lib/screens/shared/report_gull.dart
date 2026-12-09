@@ -10,7 +10,7 @@ import 'package:segui/services/utils.dart';
 ///
 /// Plays once when shown and again when [playKey] changes: the bars rise,
 /// the gull hops onto the middle bar, and it flaps twice. Hovering or
-/// tapping the gull replays the flap. With reduced motion it shows its
+/// tapping the gull reruns the flap. With reduced motion it shows its
 /// final pose and stays still.
 class ReportGull extends StatefulWidget {
   const ReportGull({super.key, required this.playKey, this.size = 72});
@@ -23,7 +23,7 @@ class ReportGull extends StatefulWidget {
   /// Point in the entrance where the gull has landed and starts flapping.
   static const double flapStart = 0.55;
 
-  /// Replays the entrance when it changes, such as for a new report.
+  /// Reruns the entrance when it changes, such as for a new report.
   final Object playKey;
   final double size;
 
@@ -140,7 +140,7 @@ class _ReportGullState extends State<ReportGull>
     );
   }
 
-  /// Replays the flap once the gull has landed.
+  /// Reruns the flap once the gull has landed.
   void _flap() {
     if (_reduceMotion ||
         _controller.isAnimating ||

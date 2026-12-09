@@ -11,7 +11,7 @@ import 'package:segui/screens/home/home.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/tasks/genomics.dart';

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
@@ -58,7 +58,7 @@ class MafConversionPageState extends ConsumerState<MafConversionPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -77,9 +77,9 @@ class MafConversionPageState extends ConsumerState<MafConversionPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'maf.convert') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     final bool hasBed = (ref.watch(fileInputProvider).value ?? [])
@@ -287,48 +287,48 @@ class MafConversionPageState extends ConsumerState<MafConversionPage>
     ];
   }
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('maf.convert');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('maf.convert');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr, outputFormats: mafOutputFormat);
-      final String? rawOut = replay.stringParam('output_format');
+      rerun.applyIoDefaults(_ctr, outputFormats: mafOutputFormat);
+      final String? rawOut = rerun.stringParam('output_format');
       if (rawOut != null) {
         _isInterleave = rawOut.toLowerCase().endsWith('-int');
       }
-      final String? groupBy = replay.stringParam('group_by');
+      final String? groupBy = rerun.stringParam('group_by');
       if (groupBy != null && mafGroupingOptions.containsKey(groupBy)) {
         _groupBy = groupBy;
       }
-      final bool? clipVal = replay.boolParam('clip');
+      final bool? clipVal = rerun.boolParam('clip');
       if (clipVal != null) {
         _isClipped = clipVal;
       }
-      final bool? strandVal = replay.boolParam('strand_aware');
+      final bool? strandVal = rerun.boolParam('strand_aware');
       if (strandVal != null) {
         _isStrandAware = strandVal;
       }
-      final String? refSp = replay.stringParam('ref_species') ??
-          replay.stringParam('resolved_ref_species');
+      final String? refSp = rerun.stringParam('ref_species') ??
+          rerun.stringParam('resolved_ref_species');
       if (refSp != null) {
         _refSpecies.text = refSp;
       }
-      final Object? speciesList = replay.parameters['species'];
+      final Object? speciesList = rerun.parameters['species'];
       if (speciesList is List && speciesList.isNotEmpty) {
         _species.text = speciesList.join(', ');
       }
-      final int? minLen = replay.intParam('min_block_len');
+      final int? minLen = rerun.intParam('min_block_len');
       if (minLen != null) {
         _minBlockLength.text = minLen.toString();
       }
-      final int? minSp = replay.intParam('min_species');
+      final int? minSp = rerun.intParam('min_species');
       if (minSp != null) {
         _minSpecies.text = minSp.toString();
       }
-      final double? minSc = replay.doubleParam('min_score');
+      final double? minSc = rerun.doubleParam('min_score');
       if (minSc != null) {
         _minScore.text = minSc.toString();
       }

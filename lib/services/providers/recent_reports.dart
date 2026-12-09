@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/providers/settings.dart';
-import 'package:segui/services/tasks/replay.dart';
+import 'package:segui/services/tasks/rerun.dart';
 
 /// Most reports kept by [recentReportsProvider].
 const int maxRecentReports = 15;

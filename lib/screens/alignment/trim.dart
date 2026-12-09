@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
@@ -64,7 +64,7 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -79,9 +79,9 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'align.trim') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -216,19 +216,19 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
         isValidTrimmingValue(_option, _valueController.text);
   }
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('align.trim');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('align.trim');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr, outputFormats: outputFormat);
-      final String? rawOut = replay.stringParam('output_format');
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? rawOut = rerun.stringParam('output_format');
       if (rawOut != null) {
         _isInterleave = rawOut.toLowerCase().endsWith('-int');
       }
-      final Object? criterion = replay.parameters['criterion'];
+      final Object? criterion = rerun.parameters['criterion'];
       if (criterion is Map) {
         switch (criterion['kind']) {
           case 'missing_data':

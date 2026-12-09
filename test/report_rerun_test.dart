@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/providers/settings.dart';
-import 'package:segui/services/tasks/replay.dart';
+import 'package:segui/services/tasks/rerun.dart';
 import 'package:segui/services/viewers/run_report.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
