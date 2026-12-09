@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
@@ -16,6 +18,10 @@ import 'package:segui/src/rust/api/tree_view.dart';
 
 /// Bytes read from the start of a NEXUS file to tell its blocks apart.
 const int _nexusHeaderBytes = 16 * 1024;
+
+/// Bytes read first when checking many NEXUS files, enough to reach the
+/// data block of most alignments.
+const int _nexusStartBytes = 1024;
 
 /// Largest file the inspector reads in full for its counts. FASTA
 /// alignments are indexed rather than read, so any size is counted.
@@ -36,6 +42,7 @@ enum FileContentKind {
   alignmentReport('Alignment report'),
   distanceReport('Distance report'),
   contigReport('Contig report'),
+  treeReport('Tree report'),
   runReport('Run report'),
   tree('Tree'),
   text('Text'),
@@ -49,6 +56,15 @@ enum FileContentKind {
 /// Lowercase NEXUS [header] without comments.
 String _nexusText(String header) {
   return header.replaceAll(RegExp(r'\[[^\]]*\]'), ' ').toLowerCase();
+}
+
+/// Whether the start of a NEXUS file, [start], opens a sequence block
+/// outside any comment. A comment still open at the end of [start] could
+/// hide the block, so it counts as unclear.
+bool hasNexusSequenceBlock(String start) {
+  final String text = _nexusText(start);
+  return !text.contains('[') &&
+      _nexusBlocks(text).any(_nexusSequenceBlocks.contains);
 }
 
 /// Names of the NEXUS blocks that start in [text].
@@ -145,6 +161,12 @@ Future<FileContentKind> contentKindOf(File file) async {
       RunReportSummaryKind.readSummary => v2.hasStatistics
           ? FileContentKind.readReport
           : FileContentKind.runReport,
+      RunReportSummaryKind.treeSummary ||
+      RunReportSummaryKind.treeInfer ||
+      RunReportSummaryKind.treeDistance =>
+        v2.hasStatistics
+            ? FileContentKind.treeReport
+            : FileContentKind.runReport,
       RunReportSummaryKind.other => FileContentKind.runReport,
     };
   }
@@ -160,17 +182,82 @@ Future<FileContentKind> contentKindOf(File file) async {
   return FileContentKind.other;
 }
 
+/// Fewest candidate files checked on background isolates. Smaller lists
+/// are checked in place, which avoids the cost of starting isolates.
+const int _isolateMinFiles = 200;
+
 /// Files in [files] the alignment viewer can open, leaving out NEXUS
 /// partitions and trees.
+///
+/// Checking a NEXUS file reads and scans its start, so large lists, such as
+/// a folder of 13,000 loci, are split across background isolates to keep
+/// the app responsive.
 Future<List<File>> alignmentFilesOf(Iterable<File> files) async {
-  final List<File> alignments = [];
-  for (final File file in files) {
-    if (isAlignmentViewable(file) &&
-        await contentKindOf(file) == FileContentKind.alignment) {
-      alignments.add(file);
-    }
+  final List<File> candidates = files.where(isAlignmentViewable).toList();
+  if (candidates.length < _isolateMinFiles) {
+    return [
+      for (final File file in candidates)
+        if (await contentKindOf(file) == FileContentKind.alignment) file,
+    ];
   }
-  return alignments;
+  final List<String> paths = [for (final File file in candidates) file.path];
+  final int workers = math.max(
+    1,
+    math.min(Platform.numberOfProcessors, paths.length ~/ _isolateMinFiles),
+  );
+  final int chunk = (paths.length / workers).ceil();
+  final List<List<bool>> results = await Future.wait([
+    for (int start = 0; start < paths.length; start += chunk)
+      _checkInIsolate(
+        paths.sublist(start, math.min(start + chunk, paths.length)),
+      ),
+  ]);
+  final List<bool> isAlignment = results.expand((r) => r).toList();
+  return [
+    for (int i = 0; i < candidates.length; i++)
+      if (isAlignment[i]) candidates[i],
+  ];
+}
+
+Future<List<bool>> _checkInIsolate(List<String> paths) {
+  return Isolate.run(
+      () => [for (final String path in paths) _isAlignmentSync(path)]);
+}
+
+/// Whether the alignment viewer can open [path], read without awaiting so
+/// it can run on a background isolate. Matches [contentKindOf].
+bool _isAlignmentSync(String path) {
+  final File file = File(path);
+  if (partitionExtensions.contains(file.fileExtension.toLowerCase())) {
+    return false;
+  }
+  if (!nexusExtensions.contains(file.fileExtension.toLowerCase())) {
+    return true;
+  }
+  try {
+    final RandomAccessFile handle = file.openSync();
+    try {
+      // Most NEXUS alignments show their data block within the first few
+      // lines, so the full header is read only when the start is unclear.
+      final String start = utf8.decode(
+        handle.readSync(_nexusStartBytes),
+        allowMalformed: true,
+      );
+      if (hasNexusSequenceBlock(start)) {
+        return true;
+      }
+      handle.setPositionSync(0);
+      final String header = utf8.decode(
+        handle.readSync(_nexusHeaderBytes),
+        allowMalformed: true,
+      );
+      return !(isNexusTreeHeader(header) || isNexusPartitionHeader(header));
+    } finally {
+      handle.closeSync();
+    }
+  } on FileSystemException {
+    return true;
+  }
 }
 
 /// One partition: its name and the sites it spans.
@@ -407,6 +494,19 @@ class FileInspector {
               _countFormat.format(summary['contigs'] as num? ?? 0),
             ),
           ],
+        ];
+      case FileContentKind.treeReport:
+        final RunReportHeader? header = readRunReportHeader(file);
+        final Map<String, dynamic>? stats = header?.statistics;
+        final num? trees = (stats?['trees_summarized'] ??
+            stats?['trees_written'] ??
+            stats?['trees_a']) as num?;
+        return [
+          if (header != null) InspectionDetail('Task', header.kind),
+          if (trees != null)
+            InspectionDetail('Trees', _countFormat.format(trees)),
+          if (stats?['method'] is String)
+            InspectionDetail('Method', stats!['method'] as String),
         ];
       case FileContentKind.runReport:
         final RunReportHeader? header = readRunReportHeader(file);

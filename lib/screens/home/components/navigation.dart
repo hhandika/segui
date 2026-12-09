@@ -4,6 +4,7 @@ import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/home/components/pages.dart';
+import 'package:segui/screens/run/run_page.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/viewers/viewer_page.dart';
 import 'package:segui/styles/decoration.dart';
@@ -96,12 +97,19 @@ class ExpandedScreenDrawer extends ConsumerWidget {
       indicatorColor: getIndicatorColor(context),
       indicatorShape: getIndicatorShape(context),
       selectedIndex: toolTab(ref.watch(tabSelectionProvider)),
+      footer: const Padding(
+        padding: EdgeInsets.only(bottom: SeguiSpacing.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [DrawerDivider(), SettingMenuTile(), AboutMenuTile()],
+        ),
+      ),
       children: const [
+        DrawerSectionHeader('Tools'),
         ...navigationDrawerTargets,
-        DrawerDivider(),
+        DrawerSectionHeader('Workspace'),
         ViewerMenuTile(),
-        SettingMenuTile(),
-        AboutMenuTile(),
+        RunMenuTile(),
       ],
       onDestinationSelected: (int index) {
         ref.read(tabSelectionProvider.notifier).setTab(index);
@@ -115,30 +123,41 @@ class MediumScreenRail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return NavigationRail(
-      backgroundColor: getSEGULBackgroundColor(context),
-      labelType: NavigationRailLabelType.all,
-      indicatorColor: getIndicatorColor(context),
-      destinations: navigationTargets
-          .map((e) => NavigationRailDestination(
-                icon: e.icon,
-                selectedIcon: e.selectedIcon,
-                label: Text(e.label),
-              ))
-          .toList(),
-      selectedIndex: toolTab(ref.watch(tabSelectionProvider)),
-      onDestinationSelected: (int index) {
-        ref.read(tabSelectionProvider.notifier).setTab(index);
-      },
-      groupAlignment: BorderSide.strokeAlignCenter,
-      trailing: const Expanded(
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [ViewerButton(), SettingButtons()],
+    // Tools, Viewer, and Run scroll in short windows; Settings and About stay
+    // pinned below them.
+    return Container(
+      color: getSEGULBackgroundColor(context),
+      child: Column(
+        children: [
+          Expanded(
+            child: NavigationRail(
+              backgroundColor: getSEGULBackgroundColor(context),
+              labelType: NavigationRailLabelType.all,
+              indicatorColor: getIndicatorColor(context),
+              scrollable: true,
+              destinations: navigationTargets
+                  .map((e) => NavigationRailDestination(
+                        icon: e.icon,
+                        selectedIcon: e.selectedIcon,
+                        label: Text(e.label),
+                      ))
+                  .toList(),
+              selectedIndex: toolTab(ref.watch(tabSelectionProvider)),
+              onDestinationSelected: (int index) {
+                ref.read(tabSelectionProvider.notifier).setTab(index);
+              },
+              groupAlignment: BorderSide.strokeAlignInside,
+              trailing: const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [RailDivider(), ViewerButton(), RunButton()],
+              ),
+            ),
           ),
-        ),
+          const RailDivider(),
+          const SettingButtons(),
+          const AboutIconButton(),
+          const SizedBox(height: SeguiSpacing.md),
+        ],
       ),
     );
   }
@@ -194,15 +213,47 @@ class ViewerMenuTile extends StatelessWidget {
   }
 }
 
-/// Rail button that opens the viewer.
+/// Drawer entry that opens the Run page.
+class RunMenuTile extends StatelessWidget {
+  const RunMenuTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SecondaryMenuTile(
+      text: 'Run',
+      icon: Icons.replay_outlined,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (context) => const RunPage()),
+      ),
+    );
+  }
+}
+
+/// Rail item that opens the Run page.
+class RunButton extends StatelessWidget {
+  const RunButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return RailLinkButton(
+      label: 'Run',
+      icon: Icons.replay_outlined,
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (context) => const RunPage()),
+      ),
+    );
+  }
+}
+
+/// Rail item that opens the viewer.
 class ViewerButton extends StatelessWidget {
   const ViewerButton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'Viewer',
-      icon: const Icon(Icons.visibility_outlined),
+    return RailLinkButton(
+      label: 'Viewer',
+      icon: Icons.visibility_outlined,
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (context) => const ViewerPage()),
       ),

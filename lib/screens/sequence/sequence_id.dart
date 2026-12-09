@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
@@ -42,8 +43,23 @@ class IDExtractionPageState extends ConsumerState<IDExtractionPage>
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _applyPendingRerun();
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
+      if (next != null && next.taskKind == 'sequence.id') {
+        _applyPendingRerun();
+      }
+    });
     return ToolFormLayout(
       form: [
         const CardTitle(step: 1, title: 'Input'),
@@ -126,6 +142,21 @@ class IDExtractionPageState extends ConsumerState<IDExtractionPage>
         RunParameter('Output prefix', _ctr.prefixController.text),
         RunParameter('Map sequence ID', _isMap ? 'Yes' : 'No'),
       ];
+
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('sequence.id');
+    if (rerun == null) {
+      return;
+    }
+    setState(() {
+      rerun.applyIoDefaults(_ctr);
+      final bool? mapId = rerun.boolParam('map_id');
+      if (mapId != null) {
+        _isMap = mapId;
+      }
+    });
+  }
 
   Future<void> _execute(List<SegulInputFile> inputFiles) async {
     if (runningPlatform == PlatformType.isMobile) {

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
@@ -65,6 +66,16 @@ class SequenceFilteringPageState extends ConsumerState<SequenceFilteringPage>
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _applyPendingRerun();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _ctr.dispose();
     _valueController.dispose();
@@ -74,6 +85,11 @@ class SequenceFilteringPageState extends ConsumerState<SequenceFilteringPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
+      if (next != null && next.taskKind == 'sequence.filter') {
+        _applyPendingRerun();
+      }
+    });
     return ToolFormLayout(
       form: [
         const CardTitle(step: 1, title: 'Input'),
@@ -204,6 +220,35 @@ class SequenceFilteringPageState extends ConsumerState<SequenceFilteringPage>
     return _ctr.isValid &&
         _ctr.outputFormatController != null &&
         isValidSequenceFilteringValue(_option, _valueController.text);
+  }
+
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('sequence.filter');
+    if (rerun == null) {
+      return;
+    }
+    setState(() {
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? rawOut = rerun.stringParam('output_format');
+      if (rawOut != null) {
+        _isInterleave = rawOut.toLowerCase().endsWith('-int');
+      }
+      final Object? criterion = rerun.parameters['criterion'];
+      if (criterion is Map) {
+        switch (criterion['kind']) {
+          case 'min_length':
+            _option = SequenceFilteringOptions.minimalLength;
+            _valueController.text = '${criterion['min_length'] ?? ''}';
+          case 'max_length':
+            _option = SequenceFilteringOptions.maximalLength;
+            _valueController.text = '${criterion['max_length'] ?? ''}';
+          case 'max_gap':
+            _option = SequenceFilteringOptions.maximalGap;
+            _valueController.text = '${criterion['max_gap'] ?? ''}';
+        }
+      }
+    });
   }
 
   Future<void> _execute(List<SegulInputFile> inputFiles) async {

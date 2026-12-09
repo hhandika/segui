@@ -2,6 +2,9 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use segul_core::core::tree::convert::TreeConversion;
+use segul_core::core::tree::distance::{
+    parse_metric_selection, TreeDistance, TreeDistanceOptions, TreeMatrixDiagonal,
+};
 use segul_core::core::tree::estimate::{
     BranchSwap, GapMode, ParsimonyBranchLengths, ParsimonyOptions, ParsimonySearch, RootingMethod,
     TreeEstimateOptions, TreeEstimation, TreeMethod,
@@ -9,14 +12,14 @@ use segul_core::core::tree::estimate::{
 use segul_core::core::tree::rename::{TipRename, TreeRenameParameters, TreeRenaming};
 use segul_core::core::tree::summary::{
     BranchLengthStrategy, BurninSpec, MccScoring, RootedMode, SummaryMethod, SupportFormat,
-    SupportPlacement, TreeSummarization, TreeSummaryOptions,
+    SupportPlacement, TreeSubsample, TreeSummarization, TreeSummaryOptions,
 };
 use segul_core::helper::logger::AlignSeqLogger;
 use segul_core::helper::types::{DataType, InputFmt};
 use segul_core::helper::utils;
 use segul_core::parser::delimited;
 use segul_core::parser::tree::{ParseOptions, TreeFmt, TreeOutputFmt};
-use segul_core::stats::distance::DistanceModel;
+use segul_core::stats::distance::{DistanceModel, MatrixTriangle};
 use segul_core::writer::tree::TreeWriteOptions;
 
 use crate::api::progress::RunMonitor;
@@ -472,6 +475,117 @@ impl TreeSummaryServices {
     }
 }
 
+pub struct TreeDistanceServices {
+    pub input_files: Vec<String>,
+    // auto, newick, enewick, nexus, phyloxml, or nexml
+    pub input_fmt: String,
+    pub output_dir: String,
+    // Output file prefix. Defaults to tree_distance.
+    pub prefix: Option<String>,
+    // rf, nrf, wrf, kf, or all
+    pub metrics: Vec<String>,
+    // Compare every input tree against this tree.
+    pub target_tree: Option<String>,
+    // Compare input trees against the trees in these files.
+    pub against_files: Vec<String>,
+    // Trees to discard per file: a count, a percentage like 10%, or a fraction.
+    pub burnin: String,
+    // Trees to keep per file after burn-in: none, thin:<n> (every n-th tree),
+    // or sample:<n> (n evenly spaced trees).
+    pub subsample: String,
+    // auto, rooted, or unrooted
+    pub rooted_mode: String,
+    // Prune each pair of trees to their shared taxa.
+    pub allow_partial_taxa: bool,
+    // full, lower, or upper
+    pub triangle: String,
+    // zero, blank, or na
+    pub diagonal: String,
+    // Also write every pairwise distance as a long table.
+    pub long_format: bool,
+}
+
+impl Default for TreeDistanceServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TreeDistanceServices {
+    pub fn new() -> TreeDistanceServices {
+        TreeDistanceServices {
+            input_files: Vec::new(),
+            input_fmt: String::from("auto"),
+            output_dir: String::new(),
+            prefix: None,
+            metrics: vec![String::from("rf")],
+            target_tree: None,
+            against_files: Vec::new(),
+            burnin: String::from("0"),
+            subsample: String::from("none"),
+            rooted_mode: String::from("auto"),
+            allow_partial_taxa: false,
+            triangle: String::from("full"),
+            diagonal: String::from("zero"),
+            long_format: false,
+        }
+    }
+
+    /// Compute pairwise distances between trees. `monitor` reports progress
+    /// and can cancel the run.
+    pub fn compute(&self, monitor: &RunMonitor) -> anyhow::Result<()> {
+        let time = Instant::now();
+        let input_files: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
+        if input_files.is_empty() {
+            anyhow::bail!("No input files");
+        }
+        let input_fmt = parse::<TreeFmt>(&self.input_fmt)?;
+        let options = self.options()?;
+        let metrics: Vec<&str> = options.metrics.iter().map(|m| m.label()).collect();
+        log::info!(
+            "{:18}: {}",
+            "File counts",
+            utils::fmt_num(&input_files.len())
+        );
+        log::info!("{:18}: {}", "Input format", input_fmt);
+        log::info!("{:18}: {}", "Metrics", metrics.join(", "));
+        log::info!("{:18}: {}\n", "Task", "Phylogenetic tree distance");
+        let output_path = Path::new(&self.output_dir);
+        std::fs::create_dir_all(output_path)?;
+        TreeDistance::new(&input_fmt, options)
+            .with_progress(monitor)
+            .with_report_context(current_report_context())
+            .compute_with_report(&input_files, output_path, self.prefix.as_deref())?;
+        utils::print_execution_time(time.elapsed());
+        Ok(())
+    }
+
+    fn options(&self) -> anyhow::Result<TreeDistanceOptions> {
+        let target_tree = self
+            .target_tree
+            .as_deref()
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .map(PathBuf::from);
+        let against_paths: Vec<PathBuf> = self.against_files.iter().map(PathBuf::from).collect();
+        if target_tree.is_some() && !against_paths.is_empty() {
+            anyhow::bail!("Choose a target tree or comparison trees, not both");
+        }
+        Ok(TreeDistanceOptions {
+            metrics: parse_metric_selection(&self.metrics.join(","))?,
+            target_tree,
+            against_paths,
+            burnin: parse::<BurninSpec>(&self.burnin)?,
+            subsample: parse::<TreeSubsample>(&self.subsample)?,
+            rooted_mode: parse::<RootedMode>(&self.rooted_mode)?,
+            allow_partial_taxa: self.allow_partial_taxa,
+            triangle: parse::<MatrixTriangle>(&self.triangle)?,
+            diagonal: parse::<TreeMatrixDiagonal>(&self.diagonal)?,
+            long_format: self.long_format,
+        })
+    }
+}
+
 // Rooting from its SEGUL name, with the outgroup taxa when it is `outgroup`.
 fn rooting_method(rooting: &str, outgroup: &[String]) -> anyhow::Result<RootingMethod> {
     match rooting {
@@ -710,6 +824,52 @@ mod test {
         services.min_clade_prob = None;
         services.burnin = String::from("lots");
         assert!(services.summarize(&RunMonitor::new()).is_err());
+        let _ = fs::remove_dir_all(&output);
+    }
+    fn distance(input: &str, output: &Path) -> TreeDistanceServices {
+        let mut services = TreeDistanceServices::new();
+        services.input_files = vec![fixture(input)];
+        services.output_dir = output.to_string_lossy().into_owned();
+        services
+    }
+
+    #[test]
+    fn test_tree_distance_all_pairs() {
+        let output = output_dir("tree-distance-all");
+        let mut services = distance("bootstrap_unrooted.nwk", &output);
+        services.metrics = vec![String::from("rf"), String::from("kf")];
+        services.long_format = true;
+        services.compute(&RunMonitor::new()).unwrap();
+        assert!(output.join("tree_distance_summary.csv").is_file());
+        assert!(output.join("tree_distance_rf.csv").is_file());
+        assert!(output.join("tree_distance_kf.csv").is_file());
+        assert!(output.join("tree_distance_pairwise_long.csv").is_file());
+        assert!(output.join("report.json").is_file());
+        fs::remove_dir_all(&output).unwrap();
+    }
+
+    #[test]
+    fn test_tree_distance_target() {
+        let output = output_dir("tree-distance-target");
+        let mut services = distance("gene_trees_partial.nwk", &output);
+        services.target_tree = Some(fixture("species_target.nwk"));
+        services.allow_partial_taxa = true;
+        services.prefix = Some(String::from("dist"));
+        services.compute(&RunMonitor::new()).unwrap();
+        assert!(output.join("dist_target.csv").is_file());
+        fs::remove_dir_all(&output).unwrap();
+    }
+
+    #[test]
+    fn test_tree_distance_errors_instead_of_panicking() {
+        let output = output_dir("tree-distance-error");
+        let mut services = distance("bootstrap_unrooted.nwk", &output);
+        services.metrics = vec![String::from("ml")];
+        assert!(services.compute(&RunMonitor::new()).is_err());
+        services.metrics = vec![String::from("rf")];
+        services.target_tree = Some(fixture("species_target.nwk"));
+        services.against_files = vec![fixture("bootstrap_unrooted.nwk")];
+        assert!(services.compute(&RunMonitor::new()).is_err());
         let _ = fs::remove_dir_all(&output);
     }
 }

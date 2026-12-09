@@ -13,10 +13,10 @@ sidebar:
    smallAlt="SEGUI Viewer page on a phone listing 4,040 NEXUS alignments"
    small2="gui/viewer-alignment-small.webp"
    small2Alt="SEGUI alignment viewer on a phone showing aligned bases of a UCE locus" %}
-{% pin id="A" label="Open file and folder" large=[96.9, 3.5] small=[88.1, 10.3] /%}
-{% pin id="B" label="File list" large=[21.5, 37.5] small=[6, 46] /%}
-{% pin id="C" label="View all sequences" large=[22.5, 22.7] small=[9.1, 30.2] /%}
-{% pin id="D" label="Details" large=[74.7, 29.4] small=[79.1, 37.8] /%}
+{% pin id="A" label="Open file and folder" large=[11.5, 13.8] small=[88.1, 10.3] /%}
+{% pin id="B" label="File list" large=[32.1, 40] small=[6, 46] /%}
+{% pin id="C" label="View all sequences" large=[78.2, 21.4] small=[9.1, 30.2] /%}
+{% pin id="D" label="Details" large=[85.9, 33.5] small=[79.1, 37.8] /%}
 {% pin id="E" label="File switcher" large2=[12.5, 13.2] small2=[31.7, 17.6] /%}
 {% pin id="F" label="Overview" large2=[50, 28.3] small2=[50, 27.4] /%}
 {% pin id="G" label="Settings" large2=[96, 13.2] small2=[91, 22.7] /%}
@@ -31,7 +31,7 @@ You can also open a file from a tool's `Input` or `Output` tab, or from the insp
 - Sequence files in FASTA, NEXUS, or PHYLIP format, which open in the [alignment viewer](#alignment-viewer)
 - Tree files in Newick, Extended Newick, NEXUS, PhyloXML, or NeXML format, which open in the [tree viewer](#tree-viewer)
 - Comma-separated values (`.csv`), which open in the [table viewer](#table-viewer)
-- Run reports (`report.json`, `<prefix>_report.json`) written by every task, which open as interactive [summary reports](#summary-reports) for summary tasks or in the [run report viewer](#run-reports) for provenance, verification, and replay (legacy v1 summary files `alignment-report.json`, `contig-report.json`, `distance-report.json`, and `read-report.json` are also supported)
+- Run reports (`report.json`, `<prefix>_report.json`) written by every task, which open as interactive [summary reports](#summary-reports) for summary tasks or in the [run report viewer](#run-reports) for provenance, verification, and rerun (legacy v1 summary files `alignment-report.json`, `contig-report.json`, `distance-report.json`, and `read-report.json` are also supported)
 - NEXUS partition files, plain text (`.txt`), and log files, which open as text
 
 Compressed files, such as `.fastq.gz` reads, and archives are not listed in the Viewer.
@@ -42,13 +42,13 @@ On phones, open the Viewer from **More** in the navigation bar. On larger screen
 
 ### Open files
 
-Select `Open file` or `Open folder` at the top of the page {% ref id="A" /%}. When the page is empty, the same choices are in the box in the middle. Opening a single file shows it right away.
+When the page is empty, select `Open file` or `Open folder` in the box in the middle. Once files are listed, the same buttons sit in the panel on the left {% ref id="A" /%}, or below the page title on phones and narrow windows. Opening a single file shows it right away. Select `Guide` next to the description to open this page.
 
 A folder adds the files SEGUI can view directly inside it. Subfolders are not searched, as with `segul view align --dir`. On desktop, you can also drop files and folders onto the page. Opening more files adds them to the list, and files already listed are skipped.
 
 ### File list
 
-The list {% ref id="B" /%} shows each file's name, format, and folder, in natural order, so `uce-2` comes before `uce-10`.
+The list {% ref id="B" /%} shows each file's name, format, and folder, in natural order, so `uce-2` comes before `uce-10`. Long lists show 20 files at a time; select `Show 20 more` or `Show all` at the end of the list to see the rest.
 
 - **Open**: tap a file to open it in its viewer. Alignments step through the other alignments in the list, so you can browse a folder of loci without going back.
 - **View all sequences**: opens the alignment viewer on the first alignment in the list {% ref id="C" /%}.
@@ -58,7 +58,7 @@ The list {% ref id="B" /%} shows each file's name, format, and folder, in natura
 
 ### Recent files
 
-When the list is empty, the page shows up to ten files and folders you opened recently, newest first. Tap one to open it again, or select × to remove it from the list. `Clear` removes them all.
+The page keeps up to ten files and folders you opened recently, newest first. On desktop, they are listed in the panel on the left; on phones and narrow windows, they show when the list is empty. Tap one to open it again, or select × to remove it from the list. `Clear` removes them all.
 
 {% aside type="note" title="Files that moved" %}
 If a recent file or folder was moved or deleted, or SEGUI can no longer read it, it is removed from the list. Open it again with `Open file` or `Open folder`. On macOS, folders keep working after a restart, but single files may need to be opened again.
@@ -124,8 +124,9 @@ Summary tools write a `report.json` (`<prefix>_report.json` with a prefix) that 
 - [Read report](/docs/gui-usage/read-summary/#read-report) from the Complete mode of `Summarize genomic reads`.
 - [Distance report](/docs/gui-usage/align-distance/#distance-report) from `Compute genetic distances`.
 - [Contig summary](/docs/gui-usage/contig-summary/) from `Summarize genomic contigs`.
+- Tree reports from `Summarize trees`, `Infer trees`, and `Compute tree distances`: trees per file, clade support, and top topologies; per-locus parsimony scores, consistency and retention indices, and tree lengths; and the spread and histogram of each tree distance metric. `Open summary tree` and `Open tree` open the trees the run wrote.
 
-Open a report from the `Report` card in the `Workbench` tab after a run, or open `report.json` from the `Output` tab or the inspector later. `Run details & verify` in the summary viewer's top bar opens the underlying provenance and verification view described in [Run reports](#run-reports). Other summary outputs, such as MAF summaries, write CSV files that open in the [table viewer](#table-viewer), along with their own `report.json` provenance file.
+Open a report from the `Report` card in the `Workbench` tab after a run, or open `report.json` from the `Output` tab or the inspector later. The last tab, `Run`, shows how the report was made and checks its files, as described in [Run reports](#run-reports). Other summary outputs, such as MAF summaries, write CSV files that open in the [table viewer](#table-viewer), along with their own `report.json` provenance file.
 
 The reports work the same way:
 
@@ -137,10 +138,13 @@ The reports work the same way:
 
 ## Run reports
 
-Every task writes a unified Schema v2 `report.json`. Opening any non-summary `report.json` directly—or selecting `Provenance & verify` on the Workbench `Report` card or `Run details & verify` in a summary viewer—opens the run report view:
+Every task writes a unified Schema v3 `report.json`. The `Run` tab of a summary report, `Run details` on the Workbench `Report` card, and any other `report.json` opened directly show the run details:
 
-- **Provenance, parameters, and manifests**: shows the task kind, frontend and `segul-core` versions, UTC timestamp, checksum mode, runtime, recorded parameters, inputs, auxiliary files, outputs (with sizes and SHA-256 previews), and clickable upstream links under `Lineage`.
-- **Verify checksums**: checks every recorded file size and SHA-256 digest against disk and lists per-file results (`ok`, `unchecked`, `mismatch`, `size_mismatch`, or `missing`).
-- **Replay** and **Load into tool**: re-run the saved task into a chosen output folder with recorded input verification enabled, or populate the matching tool form in SEGUI with the saved inputs and parameters so you can inspect or adjust them first.
+- **Status**: a banner at the top says whether the files were checked. `Check files` compares every recorded file size and SHA-256 digest with the files on disk. The banner then shows whether the files match or how many changed or are missing.
+- **Run**: the task, frontend and `segul-core` versions, start time in your time zone (hover for UTC), run time, platform and threads, and checksum mode. CPU, memory, GPU, and build rows appear when the report records them. Tasks that only count files also show the files read and written.
+- **Parameters**: the recorded settings in words, with a button that copies them as JSON.
+- **Inputs, auxiliary inputs, and outputs**: file count and total size, with each file's size and SHA-256 (tap to copy). After a check, each file shows its result, the card shows counts of files that match, match by size only, or changed or went missing, and problems come first.
+- **Lineage**: the reports this run used as input. Select one to open it in its own viewer. Missing reports are marked `Not found`.
+- **Rerun** and **Load into tool**: rerun the saved task into a chosen output folder with recorded input verification enabled, or populate the matching tool form in SEGUI with the saved inputs and parameters so you can inspect or adjust them first. To rerun without opening a report first, use the [Run page](/docs/gui-usage/reproducibility/#rerun-an-analysis).
 - **Export methods**: generates a publication Methods summary in **Markdown** or **Plain text** (including chained upstream steps), ready to **Copy** or **Save**.
 - **Export workflow**: saves a declarative `segul-workflow.json` recipe from the report lineage (or from two or more runs in the current Workbench session). See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/).

@@ -15,6 +15,12 @@ pub struct ContigServices {
     pub output_dir: String,
 }
 
+impl Default for ContigServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ContigServices {
     pub fn new() -> ContigServices {
         ContigServices {

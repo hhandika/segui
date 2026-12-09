@@ -1,13 +1,18 @@
 import 'dart:convert';
 import 'dart:io';
 
-/// Summary categories inside a unified Schema v2 `report.json` that have
+import 'package:segui/src/rust/api/report.dart';
+
+/// Summary categories inside a unified `report.json` that have
 /// dedicated interactive chart/table viewers in SEGUI.
 enum RunReportSummaryKind {
   alignSummary,
   alignDistance,
   contigSummary,
   readSummary,
+  treeSummary,
+  treeInfer,
+  treeDistance,
   other,
 }
 
@@ -25,6 +30,7 @@ class RunReportHeader {
     required this.outputCount,
     required this.hasStatistics,
     this.statistics,
+    this.timestampUtc,
   });
 
   final int schemaVersion;
@@ -37,6 +43,9 @@ class RunReportHeader {
   final int outputCount;
   final bool hasStatistics;
   final Map<String, dynamic>? statistics;
+
+  /// When the run finished, if recorded.
+  final DateTime? timestampUtc;
 }
 
 /// Most headers kept by [readRunReportHeader].
@@ -47,7 +56,7 @@ final Map<String, ({int size, DateTime modified, RunReportHeader? header})>
     _headerCache = {};
 
 /// Inspect [file] synchronously and return its [RunReportHeader] if it is a
-/// valid Schema v2 `report.json`, or null otherwise.
+/// valid unified `report.json` (schema v2 or later), or null otherwise.
 ///
 /// Results are cached until the file changes, since widgets call this on
 /// every build and large runs write multi-megabyte reports.
@@ -110,6 +119,9 @@ RunReportHeader? _parseRunReportHeader(File file) {
       'align.distance' => RunReportSummaryKind.alignDistance,
       'contig.summary' => RunReportSummaryKind.contigSummary,
       'read.summary' => RunReportSummaryKind.readSummary,
+      'tree.summary' => RunReportSummaryKind.treeSummary,
+      'tree.infer' => RunReportSummaryKind.treeInfer,
+      'tree.distance' => RunReportSummaryKind.treeDistance,
       _ => RunReportSummaryKind.other,
     };
 
@@ -124,16 +136,54 @@ RunReportHeader? _parseRunReportHeader(File file) {
       outputCount: outFiles.length,
       hasStatistics: stats != null,
       statistics: stats,
+      timestampUtc: DateTime.tryParse(run['timestamp_utc'] as String? ?? ''),
     );
   } catch (_) {
     return null;
   }
 }
 
-/// Whether [file] is a unified Schema v2 `report.json`.
+/// Whether [file] is a unified `report.json` (schema v2 or later).
 bool isRunReportFile(File file) => readRunReportHeader(file) != null;
 
-/// Reads a JSON report and returns its statistics map, unwrapping Schema v2
+/// Name and step count of a `segul-workflow.json` recipe.
+class WorkflowHeader {
+  const WorkflowHeader({required this.name, required this.stepCount});
+
+  final String name;
+  final int stepCount;
+}
+
+/// Reads [file] as a `segul-workflow.json` recipe, or returns null when it
+/// is not one.
+WorkflowHeader? readWorkflowHeader(File file) {
+  if (!file.path.toLowerCase().endsWith('.json') || !file.existsSync()) {
+    return null;
+  }
+  try {
+    final Object? decoded = jsonDecode(file.readAsStringSync());
+    if (decoded is! Map<String, dynamic>) {
+      return null;
+    }
+    final Object? steps = decoded['steps'];
+    if (decoded['schema_version'] is! num ||
+        decoded.containsKey('kind') ||
+        steps is! List) {
+      return null;
+    }
+    return WorkflowHeader(
+      name: decoded['name'] as String? ?? '',
+      stepCount: steps.length,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Whether [file] is a `segul-workflow.json` recipe.
+bool isWorkflowFile(File file) => readWorkflowHeader(file) != null;
+
+/// Reads a JSON report and returns its statistics map, unwrapping unified
 /// envelopes when present and falling back to the root object for legacy v1
 /// `*-report.json` files.
 Future<Map<String, dynamic>?> readReportStatisticsOrLegacy(File file) async {
@@ -146,4 +196,156 @@ Future<Map<String, dynamic>?> readReportStatisticsOrLegacy(File file) async {
     return decoded['statistics'] as Map<String, dynamic>;
   }
   return decoded;
+}
+
+/// A byte count in B, KB, MB, or GB with one decimal above bytes.
+String formatBytes(BigInt bytes) {
+  const List<String> units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  double value = bytes.toDouble();
+  int unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return unit == 0
+      ? '${bytes.toInt()} B'
+      : '${value.toStringAsFixed(1)} ${units[unit]}';
+}
+
+/// Labels for the machine a run report recorded. Hardware details exist in
+/// schema v3 and later; the label is null when the report does not have it.
+extension RunReportHardware on RunReportSummary {
+  /// OS (with version when known), architecture, and threads used.
+  String get platformLabel {
+    final String system =
+        osVersion == null || osVersion!.isEmpty ? os : osVersion!;
+    return '$system $arch, $threads threads';
+  }
+
+  /// CPU model with its physical core count.
+  String? get cpuLabel {
+    final String? model = cpuModel;
+    final BigInt? cores = cpuCores;
+    if (model == null && cores == null) {
+      return null;
+    }
+    final String coreText = cores == null ? '' : '$cores cores';
+    if (model == null) {
+      return coreText;
+    }
+    return cores == null ? model : '$model, $coreText';
+  }
+
+  /// Total memory of the machine.
+  String? get memoryLabel {
+    final BigInt? bytes = memoryBytes;
+    return bytes == null ? null : formatBytes(bytes);
+  }
+
+  /// GPU model and backend, or Not used. Null for reports before schema v3.
+  String? get gpuLabel {
+    if (schemaVersion < 3) {
+      return null;
+    }
+    if (!gpuAccelerated) {
+      return 'Not used';
+    }
+    final String model = gpuModel ?? 'GPU';
+    return gpuBackend == null ? model : '$model ($gpuBackend)';
+  }
+
+  /// Target the SEGUL build was made for.
+  String? get buildLabel => target.isEmpty ? null : target;
+}
+
+/// Run time from [ms] milliseconds in ms, seconds, or minutes.
+String formatRuntime(BigInt ms) {
+  final int value = ms.toInt();
+  if (value < 1000) {
+    return '$value ms';
+  }
+  if (value < 60000) {
+    return '${(value / 1000).toStringAsFixed(1)} s';
+  }
+  return '${value ~/ 60000} min ${(value % 60000) ~/ 1000} s';
+}
+
+/// A recorded parameter value as short text: Yes or No for booleans,
+/// comma-separated lists, and compact JSON for maps.
+String formatParameter(Object? value) {
+  return switch (value) {
+    null => '–',
+    true => 'Yes',
+    false => 'No',
+    String() when value.isEmpty => '–',
+    List() when value.isEmpty => '–',
+    List() when value.every((v) => v is! Map && v is! List) => value.join(', '),
+    Map() || List() => jsonEncode(value),
+    _ => value.toString(),
+  };
+}
+
+/// Whether a verification [status] means the file does not match.
+bool isVerifyProblem(String status) => status != 'ok' && status != 'unchecked';
+
+/// Short label of a verification [status].
+String verifyStatusLabel(String status) {
+  return switch (status) {
+    'ok' => 'Match',
+    'unchecked' => 'Size matches',
+    'missing' => 'Missing',
+    'size_mismatch' => 'Size differs',
+    'mismatch' => 'Checksum differs',
+    _ => status,
+  };
+}
+
+/// Counts of verification results in one manifest section.
+class VerifyCounts {
+  const VerifyCounts({
+    this.ok = 0,
+    this.unchecked = 0,
+    this.problems = 0,
+  });
+
+  final int ok;
+  final int unchecked;
+  final int problems;
+
+  /// Counts of [statuses], ignoring nulls for files not verified.
+  factory VerifyCounts.of(Iterable<String?> statuses) {
+    int ok = 0;
+    int unchecked = 0;
+    int problems = 0;
+    for (final String? status in statuses) {
+      if (status == null) continue;
+      if (status == 'ok') {
+        ok++;
+      } else if (status == 'unchecked') {
+        unchecked++;
+      } else {
+        problems++;
+      }
+    }
+    return VerifyCounts(ok: ok, unchecked: unchecked, problems: problems);
+  }
+
+  bool get isEmpty => ok + unchecked + problems == 0;
+}
+
+/// Recorded parameters of a run, or an empty map when [jsonText] is not a
+/// JSON object.
+Map<String, dynamic> parseReportParameters(String jsonText) {
+  if (jsonText.trim().isEmpty) {
+    return const <String, dynamic>{};
+  }
+  try {
+    final Object? decoded = jsonDecode(jsonText);
+    if (decoded is Map) {
+      return decoded.map((k, v) => MapEntry(k.toString(), v));
+    }
+  } on FormatException {
+    // Not JSON; show no parameters.
+  }
+  return const <String, dynamic>{};
 }

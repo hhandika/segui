@@ -301,6 +301,7 @@ enum FileIconType {
   text('text', 'Text'),
   partition('partition', 'Partition'),
   log('log', 'Log'),
+  report('report', 'Report'),
   zip('zip', 'Archive'),
   unknown('unknown', 'Other');
 
@@ -326,6 +327,7 @@ enum FileIconType {
           ? FileIconType.fastq
           : FileIconType.gzip;
     }
+    if (isReportFileName(name)) return FileIconType.report;
     if (fastaExtensions.contains(ext)) return FileIconType.fasta;
     if (nexusExtensions.contains(ext)) return FileIconType.nexus;
     if (phylipExtensions.contains(ext)) return FileIconType.phylip;
@@ -337,6 +339,15 @@ enum FileIconType {
     if (compressionExtensions.contains(ext)) return FileIconType.zip;
     return FileIconType.unknown;
   }
+}
+
+/// Whether [fileName] follows the SEGUL report naming: `report.json`,
+/// `*_report.json`, or the legacy `*-report.json`.
+bool isReportFileName(String fileName) {
+  final String name = fileName.toLowerCase();
+  return name == 'report.json' ||
+      name.endsWith('_report.json') ||
+      name.endsWith('-report.json');
 }
 
 /// Common file type to match

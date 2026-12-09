@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 import 'package:segui/services/io/file.dart';
@@ -28,13 +29,15 @@ class FileSetSummary {
   String get totalSize => FileUtils().formatSize(totalBytes);
 
   /// Summarizes [files], counting files that no longer exist as zero bytes.
+  ///
+  /// Large lists, such as a folder of 13,000 loci, are sized on a background
+  /// isolate, which is far faster than awaiting each file.
   static Future<FileSetSummary> fromFiles(List<File> files) async {
-    int totalBytes = 0;
+    final int totalBytes = files.length < _isolateMinFiles
+        ? await _totalBytes(files)
+        : await _totalBytesInIsolate([for (final File f in files) f.path]);
     final Map<FileIconType, int> counts = {};
     for (final File file in files) {
-      if (await file.exists()) {
-        totalBytes += await file.length();
-      }
       final FileIconType format =
           FileIconType.fromFileName(p.basename(file.path));
       counts[format] = (counts[format] ?? 0) + 1;
@@ -51,6 +54,33 @@ class FileSetSummary {
       totalBytes: totalBytes,
       formatCounts: formatCounts,
     );
+  }
+
+  /// Fewest files sized on a background isolate. Smaller lists are sized in
+  /// place, which avoids the cost of starting one.
+  static const int _isolateMinFiles = 200;
+
+  static Future<int> _totalBytes(List<File> files) async {
+    int total = 0;
+    for (final File file in files) {
+      if (await file.exists()) {
+        total += await file.length();
+      }
+    }
+    return total;
+  }
+
+  static Future<int> _totalBytesInIsolate(List<String> paths) {
+    return Isolate.run(() {
+      int total = 0;
+      for (final String path in paths) {
+        final FileStat stat = FileStat.statSync(path);
+        if (stat.type == FileSystemEntityType.file) {
+          total += stat.size;
+        }
+      }
+      return total;
+    });
   }
 }
 

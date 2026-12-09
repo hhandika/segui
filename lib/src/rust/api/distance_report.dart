@@ -276,6 +276,9 @@ class DistanceReportServices {
     required this.path,
   });
 
+  static Future<DistanceReportServices> default_() => RustLib.instance.api
+      .crateApiDistanceReportDistanceReportServicesDefault();
+
   Future<DistanceReportData> load() =>
       RustLib.instance.api.crateApiDistanceReportDistanceReportServicesLoad(
         that: this,

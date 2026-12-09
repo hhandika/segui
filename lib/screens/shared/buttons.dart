@@ -16,7 +16,7 @@ import 'package:segui/services/types.dart';
 
 /// Runs a tool, then offers a new run and sharing after it succeeds.
 ///
-/// Editing the form after a successful run turns it into a re-run button,
+/// Editing the form after a successful run turns it into a rerun button,
 /// which runs again with the current input and options.
 class ExecutionButton extends ConsumerWidget {
   const ExecutionButton({
@@ -91,7 +91,7 @@ class ExecutionButton extends ConsumerWidget {
     if (isRunning) {
       return 'Running';
     }
-    return isSuccess ? 'Re-run' : label;
+    return isSuccess ? 'Rerun' : label;
   }
 
   String get _tooltip {
@@ -255,6 +255,38 @@ class SecondaryButton extends StatelessWidget {
       ),
       onPressed: onPressed,
       child: Text(text),
+    );
+  }
+}
+
+/// Opens the tool that made a report with its settings filled in. Shows a
+/// spinner while the report's files load.
+class LoadIntoToolButton extends StatelessWidget {
+  const LoadIntoToolButton({
+    super.key,
+    required this.onPressed,
+    this.isLoading = false,
+    this.icon = Icons.tune_outlined,
+  });
+
+  /// Null disables the button.
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: isLoading ? null : onPressed,
+      icon: isLoading
+          ? const SizedBox.square(
+              dimension: SeguiControlSize.iconSmall,
+              child: CircularProgressIndicator(
+                strokeWidth: SeguiStroke.regular,
+              ),
+            )
+          : Icon(icon),
+      label: Text(isLoading ? 'Loading...' : 'Load into tool'),
     );
   }
 }

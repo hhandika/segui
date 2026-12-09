@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<!-- SEGUI report layer: a small bar chart with the middle bar top at y=64,
+     where the greeting gull's feet rest. Shares the greeting layers' 96x96
+     view box and stacks under gull_body.svg and gull_wing.svg in ReportGull.
+     Colors are placeholders the app swaps for theme colors:
+     #005224 line, #FFD64F accent, #FFFFFF fill. -->
+<g fill="none" stroke="#005224" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5">
+<rect x="35" y="76" width="11" height="14" rx="1.5" fill="#FFD64F"/>
+<rect x="50" y="64" width="21" height="26" rx="1.5" fill="#FFFFFF"/>
+<rect x="75" y="70" width="11" height="20" rx="1.5" fill="#FFD64F"/>
+<path d="M30,90 H91" stroke-width="3"/>
+</g>
+</svg>

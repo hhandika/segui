@@ -20,6 +20,9 @@ class ArchiveServices {
     required this.inputFiles,
   });
 
+  static Future<ArchiveServices> default_() =>
+      RustLib.instance.api.crateApiArchiveArchiveServicesDefault();
+
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<ArchiveServices> newInstance() =>
       RustLib.instance.api.crateApiArchiveArchiveServicesNew();

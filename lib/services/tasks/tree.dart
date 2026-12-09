@@ -103,7 +103,7 @@ class TreeRenamingRunner {
   /// Remove or replace every regex match, not only the first.
   final bool isMatchAll;
 
-  /// Name file to use when [inputFiles] has none, such as from a replay.
+  /// Name file to use when [inputFiles] has none, such as from a rerun.
   final String? nameFile;
 
   /// Write NEXUS trees without a TRANSLATE block.
@@ -350,6 +350,118 @@ class TreeSummaryRunner {
   }
 }
 
+class TreeDistanceRunner {
+  const TreeDistanceRunner({
+    required this.inputFiles,
+    required this.outputDir,
+    required this.inputFormat,
+    required this.metrics,
+    this.prefix = '',
+    this.targetTree,
+    this.againstFiles = const [],
+    this.burnin = '0',
+    this.subsampleMode = 'none',
+    this.subsampleCount = '',
+    this.rootedMode = 'auto',
+    this.isPartialTaxaAllowed = false,
+    this.triangle = 'full',
+    this.diagonal = 'zero',
+    this.isLongFormat = false,
+    this.monitor,
+  });
+
+  final List<SegulInputFile> inputFiles;
+  final Directory outputDir;
+
+  /// A key of [treeInputFormat].
+  final String inputFormat;
+
+  /// Keys of [treeDistanceMetrics].
+  final List<String> metrics;
+  final String prefix;
+
+  /// Tree to compare every input tree with. Null compares the input trees
+  /// with each other or with [againstFiles].
+  final String? targetTree;
+
+  /// Tree files to compare the input trees with.
+  final List<String> againstFiles;
+
+  /// Trees to drop from the start of each file: a count, a percentage such
+  /// as `10%`, or a fraction.
+  final String burnin;
+
+  /// A key of [treeSubsampleModes].
+  final String subsampleMode;
+
+  /// Trees to keep, or the interval between kept trees, unless
+  /// [subsampleMode] is `none`.
+  final String subsampleCount;
+
+  /// A key of [treeRootedModes].
+  final String rootedMode;
+  final bool isPartialTaxaAllowed;
+
+  /// Keys of [distanceMatrixTriangles] and [distanceMatrixDiagonals].
+  final String triangle;
+  final String diagonal;
+
+  /// Also write every pairwise distance as a long table.
+  final bool isLongFormat;
+
+  /// Reports file progress and cancels the run. Null runs untracked.
+  final RunMonitor? monitor;
+
+  Future<void> run() async {
+    if (metrics.isEmpty) {
+      throw 'No distance metrics';
+    }
+    await TreeDistanceServices(
+      inputFiles: treePaths(inputFiles),
+      inputFmt: inputFormat,
+      outputDir: outputDir.path,
+      prefix: prefix.isEmpty ? null : prefix,
+      metrics: metrics,
+      targetTree: targetTree,
+      againstFiles: againstFiles,
+      burnin: burnin.trim().isEmpty ? '0' : burnin.trim(),
+      subsample: treeSubsampleSpec(subsampleMode, subsampleCount),
+      rootedMode: rootedMode,
+      allowPartialTaxa: isPartialTaxaAllowed,
+      triangle: triangle,
+      diagonal: diagonal,
+      longFormat: isLongFormat,
+    ).compute(monitor: monitor ?? RunMonitor());
+  }
+}
+
+/// The subsample SEGUL reads: `none`, `thin:<n>`, or `sample:<n>`.
+String treeSubsampleSpec(String mode, String count) {
+  return mode == 'none' ? 'none' : '$mode:${count.trim()}';
+}
+
+/// The mode and count in a SEGUL subsample such as `thin:100`, or null when
+/// [spec] is not one.
+(String, String)? parseTreeSubsample(String spec) {
+  final String value = spec.trim();
+  if (value.isEmpty || value == 'none') {
+    return ('none', '');
+  }
+  final List<String> parts = value.split(':');
+  if (parts.length != 2 ||
+      !['sample', 'thin'].contains(parts.first) ||
+      !isValidSubsampleCount(parts.last)) {
+    return null;
+  }
+  return (parts.first, parts.last.trim());
+}
+
+/// Whether [text] is a whole number of at least 1.
+bool isValidSubsampleCount(String text) {
+  final int? count = int.tryParse(text.trim());
+  return count != null && count >= 1;
+}
+
 /// Whether [text] is a burn-in SEGUL reads: a whole count, a percentage
 /// such as `10%`, or a fraction below 1.
 bool isValidBurnin(String text) {
@@ -373,21 +485,36 @@ bool isValidBurnin(String text) {
 /// path, or null when nothing was picked. Mobile pickers copy the file into
 /// the app first.
 Future<String?> pickTreeFile() async {
+  final List<String> trees = await pickTreeFiles(multiple: false);
+  return trees.isEmpty ? null : trees.first;
+}
+
+/// Lets the user pick tree files, such as trees to compare with. Returns
+/// their paths, or an empty list when nothing was picked. Mobile pickers
+/// copy the files into the app first.
+Future<List<String>> pickTreeFiles({
+  bool multiple = true,
+  String session = 'target',
+}) async {
   if (!MobileIoChannel.isSupported) {
-    final XFile? file = await openFile(acceptedTypeGroups: [treeTypeGroup]);
-    return file?.path;
+    if (!multiple) {
+      final XFile? file = await openFile(acceptedTypeGroups: [treeTypeGroup]);
+      return file == null ? const [] : [file.path];
+    }
+    final List<XFile> files =
+        await openFiles(acceptedTypeGroups: [treeTypeGroup]);
+    return files.map((file) => file.path).where(isTreePath).toList();
   }
   final InputCacheServices cache = await InputCacheServices.create();
-  final picked = await cache.withSessionDir('target', (destination) {
+  final picked = await cache.withSessionDir(session, (destination) {
     return MobileIoChannel.instance.pickFiles(
-      multiple: false,
+      multiple: multiple,
       extensions: treeTypeGroup.extensions ?? const [],
       typeIdentifiers: treeTypeGroup.uniformTypeIdentifiers ?? const [],
       destination: destination,
     );
   });
-  final List<String> trees = picked.paths.where(isTreePath).toList();
-  return trees.isEmpty ? null : trees.first;
+  return picked.paths.where(isTreePath).toList();
 }
 
 /// Taxon names from a comma-separated [text], trimmed, without blanks.

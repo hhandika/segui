@@ -125,7 +125,7 @@ Each file in `per_locus/` is a square distance matrix named after the input alig
 
 ### Distance report
 
-`report.json` holds every statistic of the run together with its inputs and parameters in one file. Open it with [`segul view summary`](/docs/cli-usage/view-summary/) or in SEGUI, and verify or replay it with [Reproducibility commands](/docs/cli-usage/reproducibility/). With `--prefix`, it is named `<PREFIX>_report.json`. The `statistics` section contains:
+`report.json` holds every statistic of the run together with its inputs and parameters in one file. Open it with [`segul view summary`](/docs/cli-usage/view-summary/) or in SEGUI, and verify or rerun it with [Reproducibility commands](/docs/cli-usage/reproducibility/). With `--prefix`, it is named `<PREFIX>_report.json`. The `statistics` section contains:
 
 - **Summary**: loci, samples, pairs, and undefined pairs, with the range, mean, and standard deviation of every pairwise distance across loci, the median of the locus means, and the mean compared sites per pair.
 - **Histogram**: counts of every pairwise distance across loci, in bins of 0.001 from zero. Distances of 10 or more go in the last bin.

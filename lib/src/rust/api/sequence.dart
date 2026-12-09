@@ -46,6 +46,9 @@ class AlignmentDistanceServices {
         that: this,
       );
 
+  static Future<AlignmentDistanceServices> default_() =>
+      RustLib.instance.api.crateApiSequenceAlignmentDistanceServicesDefault();
+
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<AlignmentDistanceServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceAlignmentDistanceServicesNew();
@@ -108,6 +111,9 @@ class AlignmentServices {
           outFmtStr: outFmtStr,
           partitionFmt: partitionFmt);
 
+  static Future<AlignmentServices> default_() =>
+      RustLib.instance.api.crateApiSequenceAlignmentServicesDefault();
+
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<AlignmentServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceAlignmentServicesNew();
@@ -158,6 +164,9 @@ class AlignmentTrimmingServices {
     required this.outputFmt,
     required this.params,
   });
+
+  static Future<AlignmentTrimmingServices> default_() =>
+      RustLib.instance.api.crateApiSequenceAlignmentTrimmingServicesDefault();
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<AlignmentTrimmingServices> newInstance() =>
@@ -318,6 +327,9 @@ class FilteringServices {
     this.partitionFmt,
   });
 
+  static Future<FilteringServices> default_() =>
+      RustLib.instance.api.crateApiSequenceFilteringServicesDefault();
+
   Future<void> filter() =>
       RustLib.instance.api.crateApiSequenceFilteringServicesFilter(
         that: this,
@@ -372,6 +384,9 @@ class IDExtractionServices {
     required this.isMap,
   });
 
+  static Future<IDExtractionServices> default_() =>
+      RustLib.instance.api.crateApiSequenceIdExtractionServicesDefault();
+
   Future<void> extractId() =>
       RustLib.instance.api.crateApiSequenceIdExtractionServicesExtractId(
         that: this,
@@ -424,6 +439,9 @@ class PartitionServices {
       RustLib.instance.api.crateApiSequencePartitionServicesConvertPartition(
         that: this,
       );
+
+  static Future<PartitionServices> default_() =>
+      RustLib.instance.api.crateApiSequencePartitionServicesDefault();
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<PartitionServices> newInstance() =>
@@ -482,6 +500,9 @@ class SequenceAdditionServices {
           .crateApiSequenceSequenceAdditionServicesAddSequenceToSingleFile(
               that: this, includeFilename: includeFilename);
 
+  static Future<SequenceAdditionServices> default_() =>
+      RustLib.instance.api.crateApiSequenceSequenceAdditionServicesDefault();
+
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<SequenceAdditionServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceSequenceAdditionServicesNew();
@@ -534,6 +555,9 @@ class SequenceConversionServices {
         that: this,
       );
 
+  static Future<SequenceConversionServices> default_() =>
+      RustLib.instance.api.crateApiSequenceSequenceConversionServicesDefault();
+
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<SequenceConversionServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceSequenceConversionServicesNew();
@@ -576,6 +600,9 @@ class SequenceExtraction {
     required this.outputFmt,
     required this.params,
   });
+
+  static Future<SequenceExtraction> default_() =>
+      RustLib.instance.api.crateApiSequenceSequenceExtractionDefault();
 
   Future<void> extract() =>
       RustLib.instance.api.crateApiSequenceSequenceExtractionExtract(
@@ -657,6 +684,9 @@ class SequenceFilteringServices {
     required this.params,
   });
 
+  static Future<SequenceFilteringServices> default_() =>
+      RustLib.instance.api.crateApiSequenceSequenceFilteringServicesDefault();
+
   Future<void> filterSequence() => RustLib.instance.api
           .crateApiSequenceSequenceFilteringServicesFilterSequence(
         that: this,
@@ -707,6 +737,9 @@ class SequenceRemoval {
     this.removeList,
   });
 
+  static Future<SequenceRemoval> default_() =>
+      RustLib.instance.api.crateApiSequenceSequenceRemovalDefault();
+
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<SequenceRemoval> newInstance() =>
       RustLib.instance.api.crateApiSequenceSequenceRemovalNew();
@@ -756,6 +789,9 @@ class SequenceRenaming {
     required this.outputFmt,
     required this.params,
   });
+
+  static Future<SequenceRenaming> default_() =>
+      RustLib.instance.api.crateApiSequenceSequenceRenamingDefault();
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<SequenceRenaming> newInstance() =>
@@ -829,6 +865,9 @@ class SequenceTransposeServices {
     required this.outputFmt,
   });
 
+  static Future<SequenceTransposeServices> default_() =>
+      RustLib.instance.api.crateApiSequenceSequenceTransposeServicesDefault();
+
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<SequenceTransposeServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceSequenceTransposeServicesNew();
@@ -880,6 +919,9 @@ class SplitAlignmentServices {
     required this.outputFmt,
     required this.isUncheck,
   });
+
+  static Future<SplitAlignmentServices> default_() =>
+      RustLib.instance.api.crateApiSequenceSplitAlignmentServicesDefault();
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<SplitAlignmentServices> newInstance() =>
@@ -936,6 +978,9 @@ class TranslationServices {
     required this.table,
     required this.readingFrame,
   });
+
+  static Future<TranslationServices> default_() =>
+      RustLib.instance.api.crateApiSequenceTranslationServicesDefault();
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<TranslationServices> newInstance() =>
@@ -1002,6 +1047,9 @@ class UnalignmentServices {
     required this.outputDir,
     required this.outputFmt,
   });
+
+  static Future<UnalignmentServices> default_() =>
+      RustLib.instance.api.crateApiSequenceUnalignmentServicesDefault();
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<UnalignmentServices> newInstance() =>

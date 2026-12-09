@@ -9,6 +9,7 @@ import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/io/output.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/viewers/run_report.dart';
 
@@ -145,6 +146,11 @@ ToolDataFlow dataFlowFor(HomeTool tool) {
           produces: ToolData.tree,
           inputGroup: treeTypeGroup,
         ),
+      TreeOperationType.distance => const ToolDataFlow(
+          accepts: {ToolData.tree},
+          produces: ToolData.report,
+          inputGroup: treeTypeGroup,
+        ),
     };
   }
   return switch (operation as SequenceOperationType) {
@@ -200,6 +206,7 @@ class WorkbenchRunHistory extends Notifier<List<File>> {
 
   void add(File report) {
     final String normalized = p.normalize(report.absolute.path);
+    ref.read(recentReportsProvider.notifier).record(normalized);
     if (state.any((item) => p.normalize(item.absolute.path) == normalized)) {
       return;
     }
@@ -331,12 +338,14 @@ class WorkbenchSuggestions {
 
   /// Builds the next steps after a run of [tool] that read [inputFiles] and
   /// wrote [outputFiles], passing on the files from [source]. Without a
-  /// [source], the files come from [defaultWorkbenchSource].
+  /// [source], the files come from [defaultWorkbenchSource]. A finished
+  /// workflow is listed only when it is the [activeWorkflow].
   factory WorkbenchSuggestions.after({
     required HomeTool tool,
     required List<File> inputFiles,
     required List<File> outputFiles,
     WorkbenchSource? source,
+    HomeWorkflow? activeWorkflow,
   }) {
     final WorkbenchSource chosen = source ?? defaultWorkbenchSource(tool);
     final _ChainSource chain = _ChainSource(
@@ -351,7 +360,9 @@ class WorkbenchSuggestions {
       for (final workflow in homeWorkflows)
         if (workflow.steps.contains(tool))
           _progress(workflow, workflow.steps.indexOf(tool), chain),
-    ];
+    ].where((progress) {
+      return !progress.isComplete || progress.workflow == activeWorkflow;
+    }).toList();
     final Set<HomeTool> nextSteps = {
       for (final progress in workflows)
         if (progress.next != null) progress.next!.tool,
@@ -493,6 +504,7 @@ final workbenchSuggestionsProvider = Provider<WorkbenchSuggestions?>((ref) {
         if (file.isNew) file.file,
     ],
     source: ref.watch(workbenchSourceProvider),
+    activeWorkflow: ref.watch(activeWorkflowProvider),
   );
 });
 
@@ -505,9 +517,10 @@ class WorkbenchNavigator {
 
   final Ref _ref;
 
-  Future<void> open(WorkbenchStep step) async {
+  /// Opens [step], as part of [workflow] when it is a workflow step.
+  Future<void> open(WorkbenchStep step, {HomeWorkflow? workflow}) async {
     // Opening a tool clears the input and output files.
-    _ref.read(homeToolNavigatorProvider).open(step.tool);
+    _ref.read(homeToolNavigatorProvider).open(step.tool, workflow: workflow);
     final FileInput input = _ref.read(fileInputProvider.notifier);
     for (final ChainInput chain in step.inputs) {
       await input.replaceType(

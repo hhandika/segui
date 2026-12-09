@@ -14,6 +14,7 @@ import 'package:segui/screens/viewers/report/layout.dart';
 import 'package:segui/screens/viewers/run_report.dart';
 import 'package:segui/services/providers/alignment_report.dart';
 import 'package:segui/services/viewers/alignment_report.dart';
+import 'package:segui/services/viewers/run_report.dart';
 import 'package:segui/src/rust/api/alignment_report.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -38,25 +39,34 @@ class AlignmentReportView extends StatelessWidget {
         title: Text(p.basename(file.path)),
         backgroundColor: getSEGULBackgroundColor(context),
         actions: [
-          RunReportActionButton(file: file),
           InfoButton(file: file),
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
-      body: SafeArea(child: AlignmentReportBody(path: file.path)),
+      body: SafeArea(
+          child: AlignmentReportBody(
+        path: file.path,
+        runReport: isRunReportFile(file) ? file : null,
+      )),
     );
   }
 }
 
 class AlignmentReportBody extends ConsumerWidget {
-  const AlignmentReportBody({super.key, required this.path});
+  const AlignmentReportBody({super.key, required this.path, this.runReport});
 
   final String path;
+
+  /// The v2 report, for the Run tab.
+  final File? runReport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(alignReportProvider(path)).when(
-          data: (report) => AlignmentReportContent(report: report),
+          data: (report) => AlignmentReportContent(
+            report: report,
+            runReport: runReport,
+          ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => EmptyScreen(
             title: 'Failed to read the report.',
@@ -69,9 +79,13 @@ class AlignmentReportBody extends ConsumerWidget {
 /// The report in tabs: an overview of the dataset, every locus and taxon,
 /// and distributions across loci.
 class AlignmentReportContent extends StatefulWidget {
-  const AlignmentReportContent({super.key, required this.report});
+  const AlignmentReportContent(
+      {super.key, required this.report, this.runReport});
 
   final AlignReportData report;
+
+  /// The v2 report, for the Run tab.
+  final File? runReport;
 
   @override
   State<AlignmentReportContent> createState() => _AlignmentReportContentState();
@@ -147,6 +161,7 @@ class _AlignmentReportContentState extends State<AlignmentReportContent> {
         ),
       ]),
       ReportTab(label: 'Distributions', sections: _distributions(report)),
+      if (widget.runReport != null) RunReportTab(file: widget.runReport!),
     ];
   }
 

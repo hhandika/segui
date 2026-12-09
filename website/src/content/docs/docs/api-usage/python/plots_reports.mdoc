@@ -87,11 +87,11 @@ The `from_dir` and `from_files` methods of the summary classes return a dictiona
 
 ## Reports
 
-Load the full Schema v2 `report.json` envelope (provenance, inputs, parameters, outputs, parent lineage, and statistics) with `load_report(path)`, or load just the parsed summary statistics dictionary with the typed helpers below (which read both v2 `report.json` and legacy v1 summary files):
+Load the full Schema v3 `report.json` envelope (provenance, inputs, parameters, outputs, parent lineage, and statistics) with `load_report(path)`, or load just the parsed summary statistics dictionary with the typed helpers below (which read v2 and v3 `report.json` and legacy v1 summary files):
 
 | Function | Returns |
 | --- | --- |
-| `load_report(path)` | Full unified v2 `report.json` dictionary |
+| `load_report(path)` | Full unified `report.json` dictionary (v2 or v3) |
 | `load_align_report(path)` | Alignment summary statistics |
 | `load_contig_report(path)` | Contig summary statistics |
 | `load_distance_report(path)` | Genetic distances statistics |
@@ -117,9 +117,9 @@ Pass `checksum` (`'none'`, `'outputs'`, `'inputs'`, or `'all'`) to any task clas
 | Function | Signature | Description |
 | --- | --- | --- |
 | `verify_report` | `(path, scope='all', input_dir=None, output_dir=None)` | Verify recorded SHA-256 digests and byte sizes (`scope` is `'all'`, `'inputs'`, or `'outputs'`) |
-| `run_report` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Replay any `report.json` (from CLI, SEGUI, or PySEGUL) into `output_dir` |
+| `run_report` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Rerun any `report.json` (from CLI, SEGUI, or PySEGUL) into `output_dir` |
 | `export_workflow` | `(report_paths, output_path, name=None)` | Build a `segul-workflow.json` recipe from chained or ordered report paths |
-| `run_workflow` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Replay every step of a `segul-workflow.json` into `output_dir` |
+| `run_workflow` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Rerun every step of a `segul-workflow.json` into `output_dir` |
 | `export_methods` | `(report_path, format='markdown', include_chain=True, output_path=None)` | Render Methods text (`'markdown'` or `'text'`) from a report, its lineage chain, or a workflow |
 
 ```python
@@ -146,4 +146,4 @@ print(rerun['outputs']['output_dir'])
 print(methods)
 ```
 
-See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/) for the Schema v2 specification and CLI/GUI interoperability.
+See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/) for the Schema v3 specification and CLI/GUI interoperability.

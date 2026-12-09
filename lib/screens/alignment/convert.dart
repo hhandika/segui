@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
@@ -45,6 +46,16 @@ class ConvertPageState extends ConsumerState<ConvertPage>
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _applyPendingRerun();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _ctr.dispose();
     super.dispose();
@@ -53,6 +64,11 @@ class ConvertPageState extends ConsumerState<ConvertPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
+      if (next != null && next.taskKind == 'align.convert') {
+        _applyPendingRerun();
+      }
+    });
     return ToolFormLayout(
       form: [
         const CardTitle(step: 1, title: 'Input'),
@@ -173,6 +189,28 @@ class ConvertPageState extends ConsumerState<ConvertPage>
         RunParameter('Interleaved format', _isInterleave ? 'Yes' : 'No'),
         RunParameter('Sort by sequence ID', _isSortSequence ? 'Yes' : 'No'),
       ];
+
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('align.convert');
+    if (rerun == null) {
+      return;
+    }
+    setState(() {
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? rawOut = rerun.stringParam('output_format');
+      if (rawOut != null) {
+        _isInterleave = rawOut.toLowerCase().endsWith('-int');
+      }
+      final bool? sortVal = rerun.boolParam('sort');
+      if (sortVal != null) {
+        _isSortSequence = sortVal;
+      }
+      if (_isInterleave || _isSortSequence) {
+        _isShowMore = true;
+      }
+    });
+  }
 
   Future<void> _execute(List<SegulInputFile> inputFiles) async {
     if (runningPlatform == PlatformType.isMobile) {

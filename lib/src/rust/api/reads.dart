@@ -87,6 +87,9 @@ class RawReadServices {
     required this.outputDir,
   });
 
+  static Future<RawReadServices> default_() =>
+      RustLib.instance.api.crateApiReadsRawReadServicesDefault();
+
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<RawReadServices> newInstance() =>
       RustLib.instance.api.crateApiReadsRawReadServicesNew();
@@ -932,6 +935,9 @@ class ReadReportServices {
   const ReadReportServices({
     required this.path,
   });
+
+  static Future<ReadReportServices> default_() =>
+      RustLib.instance.api.crateApiReadsReadReportServicesDefault();
 
   Future<ReadReportData> load() =>
       RustLib.instance.api.crateApiReadsReadReportServicesLoad(

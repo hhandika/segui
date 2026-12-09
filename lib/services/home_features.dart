@@ -502,6 +502,23 @@ const HomeTool treeSummaryTool = HomeTool(
   isBeta: true,
 );
 
+const HomeTool treeDistanceTool = HomeTool(
+  category: ToolCategory.tree,
+  operation: TreeOperationType.distance,
+  guide: 'tree-distance',
+  title: 'Compare trees',
+  description: 'Robinson-Foulds and branch score distances between trees.',
+  about: 'Compute RF, normalized RF, weighted RF, or branch score distances '
+      'among trees, against a target tree, or between two sets of trees. '
+      'Writes a distance matrix per metric and a summary.',
+  icon: SeguiIcons.treeDistanceOutlined,
+  filledIcon: SeguiIcons.treeDistanceFilled,
+  svgAsset: 'assets/icons/tree_distance_outlined.svg',
+  scene: 'tree_distance',
+  diagrams: ['tree-distance'],
+  isBeta: true,
+);
+
 /// Every tool available in SEGUI, grouped by category.
 const List<HomeTool> homeTools = [
   readSummaryTool,
@@ -529,6 +546,7 @@ const List<HomeTool> homeTools = [
   treeRenamingTool,
   treeInferenceTool,
   treeSummaryTool,
+  treeDistanceTool,
 ];
 
 const List<HomeWorkflow> homeWorkflows = [
@@ -588,6 +606,12 @@ const List<HomeWorkflow> homeWorkflows = [
         'gaps before realigning.',
     steps: [sequenceFilteringTool, unalignmentTool],
   ),
+  HomeWorkflow(
+    title: 'Compare gene trees',
+    description: 'Infer a tree per locus, summarize them into one tree, '
+        'then measure how far each gene tree is from it.',
+    steps: [treeInferenceTool, treeSummaryTool, treeDistanceTool],
+  ),
 ];
 
 /// Tools in [category] that match the search [query].
@@ -618,6 +642,20 @@ List<HomeTool> get sortedHomeTools {
   return [...homeTools]..sort((a, b) => a.title.compareTo(b.title));
 }
 
+final activeWorkflowProvider =
+    NotifierProvider<ActiveWorkflow, HomeWorkflow?>(ActiveWorkflow.new);
+
+/// Workflow the user is following, started from a workflow card or its
+/// Continue button. Null when a tool was opened on its own.
+class ActiveWorkflow extends Notifier<HomeWorkflow?> {
+  @override
+  HomeWorkflow? build() => null;
+
+  void start(HomeWorkflow? workflow) {
+    state = workflow;
+  }
+}
+
 final homeToolNavigatorProvider =
     Provider<HomeToolNavigator>((ref) => HomeToolNavigator(ref));
 
@@ -627,8 +665,11 @@ class HomeToolNavigator {
 
   final Ref _ref;
 
-  /// Switches to the page for [tool] and selects its operation.
-  void open(HomeTool tool) {
+  /// Switches to the page for [tool] and selects its operation. Opening
+  /// it as a step of [workflow] keeps that workflow active; otherwise, no
+  /// workflow is active.
+  void open(HomeTool tool, {HomeWorkflow? workflow}) {
+    _ref.read(activeWorkflowProvider.notifier).start(workflow);
     _ref.read(tabSelectionProvider.notifier).setTab(tool.category.tabIndex);
     final Enum operation = tool.operation;
     if (operation is GenomicOperationType) {

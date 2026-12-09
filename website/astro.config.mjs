@@ -16,6 +16,7 @@ export default defineConfig({
     "/docs/category/gui-usages": "/docs/gui-usage/intro/",
     "/docs/category/cli-usages": "/docs/cli-usage/intro/",
     "/docs/category/api-usages": "/docs/api-usage/",
+    "/docs/category/agent-usage": "/docs/agent-usage/intro/",
     "/docs/category/python": "/docs/api-usage/python/intro/",
     "/docs/category/advanced-guides": "/docs/advance-guides/architecture/",
     "/docs/category/tutorials": "/docs/tutorials/tutorial-1/",
@@ -84,6 +85,11 @@ export default defineConfig({
           items: [{ autogenerate: { directory: "docs/cli-usage" } }],
         },
         {
+          label: "Agent Usage",
+          collapsed: true,
+          items: [{ autogenerate: { directory: "docs/agent-usage" } }],
+        },
+        {
           label: "Python Usages",
           collapsed: true,
           items: [{ autogenerate: { directory: "docs/api-usage/python" } }],
@@ -118,6 +124,10 @@ export default defineConfig({
             {
               label: "Python",
               items: ["docs/tutorials/tutorial-5", "docs/tutorials/tutorial-6"],
+            },
+            {
+              label: "AI agent",
+              items: ["docs/tutorials/tutorial-7"],
             },
           ],
         },

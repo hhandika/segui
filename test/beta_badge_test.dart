@@ -17,6 +17,7 @@ void main() {
         treeRenamingTool,
         treeInferenceTool,
         treeSummaryTool,
+        treeDistanceTool,
       },
     );
   });

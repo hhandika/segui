@@ -7,7 +7,7 @@ import 'package:segui/services/io/directory.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/tree/rename.dart';
 import 'package:segui/services/tasks/sequences.dart';
 import 'package:segui/services/tasks/tree.dart';
@@ -243,6 +243,23 @@ void main() {
     }
   });
 
+  test('Tree subsample uses SEGUL names', () {
+    expect(treeSubsampleModes.keys, ['none', 'sample', 'thin']);
+    expect(treeSubsampleSpec('none', '50'), 'none');
+    expect(treeSubsampleSpec('thin', ' 100 '), 'thin:100');
+    expect(treeSubsampleSpec('sample', '2000'), 'sample:2000');
+    expect(parseTreeSubsample('thin:100'), ('thin', '100'));
+    expect(parseTreeSubsample('sample:2000'), ('sample', '2000'));
+    expect(parseTreeSubsample('none'), ('none', ''));
+    expect(parseTreeSubsample(''), ('none', ''));
+    for (final String invalid in ['thin:0', 'sample:x', 'none:3', 'keep:5']) {
+      expect(parseTreeSubsample(invalid), isNull, reason: invalid);
+    }
+    expect(isValidSubsampleCount('1'), isTrue);
+    expect(isValidSubsampleCount('0'), isFalse);
+    expect(isValidSubsampleCount('2.5'), isFalse);
+  });
+
   test('Tree summary rejects empty input', () {
     expect(
       () => TreeSummaryRunner(
@@ -253,6 +270,42 @@ void main() {
         outputFormat: 'newick',
       ).run(),
       throwsA('No input files'),
+    );
+  });
+
+  test('Tree distance compares trees and writes tables', () {
+    final ToolDataFlow flow = dataFlowFor(treeDistanceTool);
+    expect(flow.accepts, {ToolData.tree});
+    expect(flow.produces, ToolData.report);
+    expect(flow.inputGroup, treeTypeGroup);
+    expect(homeToolFor(TreeOperationType.distance), treeDistanceTool);
+    expect(toolForTaskKind('tree.distance'), treeDistanceTool);
+    expect(defaultOutputDir[SupportedTask.treeDistance], 'segui-tree-distance');
+  });
+
+  test('Tree distance options use SEGUL names', () {
+    expect(treeDistanceMetrics.keys, ['rf', 'nrf', 'wrf', 'kf']);
+    expect(treeDistanceModes.keys, ['all', 'target', 'against']);
+  });
+
+  test('Tree distance rejects empty input and no metrics', () {
+    expect(
+      () => TreeDistanceRunner(
+        inputFiles: const [],
+        outputDir: dir,
+        inputFormat: 'auto',
+        metrics: const ['rf'],
+      ).run(),
+      throwsA('No input files'),
+    );
+    expect(
+      () => TreeDistanceRunner(
+        inputFiles: const [],
+        outputDir: dir,
+        inputFormat: 'auto',
+        metrics: const [],
+      ).run(),
+      throwsA('No distance metrics'),
     );
   });
 }

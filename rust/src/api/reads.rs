@@ -30,6 +30,12 @@ pub struct ReadSummaryOutput {
     pub report_path: Option<String>,
 }
 
+impl Default for RawReadServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl RawReadServices {
     pub fn new() -> RawReadServices {
         RawReadServices {
@@ -120,6 +126,12 @@ impl RawReadServices {
 /// Loads `read-report.json` for the interactive read report.
 pub struct ReadReportServices {
     pub path: String,
+}
+
+impl Default for ReadReportServices {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl ReadReportServices {

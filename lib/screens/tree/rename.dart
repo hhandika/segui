@@ -13,7 +13,7 @@ import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/tasks/progress.dart';
 import 'package:segui/services/tasks/sequences.dart';
 import 'package:segui/services/tasks/tree.dart';
@@ -61,8 +61,8 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
   bool _isTranslateSkipped = false;
   bool _isGzipped = false;
 
-  /// Name file from a replayed report, used until another one is picked.
-  String? _replayNameFile;
+  /// Name file from a rerun report, used until another one is picked.
+  String? _rerunNameFile;
 
   @override
   bool get wantKeepAlive => true;
@@ -72,7 +72,7 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -88,9 +88,9 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'tree.rename') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -145,8 +145,8 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
               allowDirectorySelection: false,
             ),
             Text(
-              _replayNameFile != null
-                  ? 'Using ${p.basename(_replayNameFile!)} from the report.'
+              _rerunNameFile != null
+                  ? 'Using ${p.basename(_rerunNameFile!)} from the report.'
                   : 'A CSV or TSV file with old names, then new names.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -264,7 +264,7 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
       return false;
     }
     if (_option == RenamingOptions.renameFile) {
-      return _replayNameFile != null ||
+      return _rerunNameFile != null ||
           value.any((e) => e.type == SegulType.plainText);
     }
     if (_isReplace) {
@@ -316,42 +316,42 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
     ];
   }
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('tree.rename');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('tree.rename');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr);
-      final String? input = replay.stringParam('input_format');
+      rerun.applyIoDefaults(_ctr);
+      final String? input = rerun.stringParam('input_format');
       if (input != null && treeInputFormat.containsKey(input)) {
         _inputFormat = input;
       }
-      final String? output = replay.stringParam('output_format');
+      final String? output = rerun.stringParam('output_format');
       if (output != null && treeOutputFormat.containsKey(output)) {
         _outputFormat = output;
       }
-      final String? mode = replay.stringParam('mode');
+      final String? mode = rerun.stringParam('mode');
       if (mode != null && treeRenameModes.containsKey(mode)) {
         _option = treeRenameModes[mode];
       }
-      _find.text = replay.stringParam('from') ?? '';
-      _replaceWith.text = replay.stringParam('to') ?? '';
-      _isMatchAll = replay.boolParam('all_matches') ?? false;
-      final List<String>? names = replay.auxiliaryInputs['rename_map'];
+      _find.text = rerun.stringParam('from') ?? '';
+      _replaceWith.text = rerun.stringParam('to') ?? '';
+      _isMatchAll = rerun.boolParam('all_matches') ?? false;
+      final List<String>? names = rerun.auxiliaryInputs['rename_map'];
       if (names != null && names.isNotEmpty && File(names.first).existsSync()) {
-        _replayNameFile = names.first;
+        _rerunNameFile = names.first;
       }
-      final bool? translate = replay.boolParam('translate');
+      final bool? translate = rerun.boolParam('translate');
       if (translate != null) {
         _isTranslateSkipped = !translate;
       }
-      final bool? strip = replay.boolParam('strip_annotations');
+      final bool? strip = rerun.boolParam('strip_annotations');
       if (strip != null) {
         _isAnnotationStripped = strip;
       }
-      final bool? gzip = replay.boolParam('gzip');
+      final bool? gzip = rerun.boolParam('gzip');
       if (gzip != null) {
         _isGzipped = gzip;
       }
@@ -392,7 +392,7 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
         value: _find.text,
         replaceWith: _replaceWith.text,
         isMatchAll: _isMatchAll,
-        nameFile: _replayNameFile,
+        nameFile: _rerunNameFile,
         isTranslateSkipped: _isNexusOutput && _isTranslateSkipped,
         isAnnotationStripped: _isAnnotationStripped,
         isGzipped: _isGzipped,
@@ -418,7 +418,7 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
       _isAnnotationStripped = false;
       _isTranslateSkipped = false;
       _isGzipped = false;
-      _replayNameFile = null;
+      _rerunNameFile = null;
       _ctr.isSuccess = false;
       ref.invalidate(fileInputProvider);
       ref.invalidate(fileOutputProvider);

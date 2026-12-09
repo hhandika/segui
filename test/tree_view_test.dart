@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -888,6 +889,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final TreeViewData data = TreeViewData(source ?? _simple());
+      bool showSidebar = false;
       SharedPreferences.setMockInitialValues({});
       final SharedPreferences preferences =
           await SharedPreferences.getInstance();
@@ -901,7 +903,16 @@ void main() {
           child: MaterialApp(
             theme: SeguiTheme.lightTheme(),
             home: Scaffold(
-              body: TreeExplorer(fileName: 'simple.nwk', data: data),
+              // The parent owns the tree list toggle, as the file view does.
+              body: StatefulBuilder(
+                builder: (context, setState) => TreeExplorer(
+                  fileName: 'simple.nwk',
+                  data: data,
+                  showSidebar: showSidebar,
+                  onToggleSidebar: () =>
+                      setState(() => showSidebar = !showSidebar),
+                ),
+              ),
             ),
           ),
         ),
@@ -928,6 +939,68 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ListTile, 'Tree 1'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Opening another tree keeps the view and tree list',
+        (tester) async {
+      tester.view.physicalSize = const Size(1600, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final SharedPreferences preferences =
+          await SharedPreferences.getInstance();
+      final Completer<TreeViewData> second = Completer();
+      int index = 0;
+      bool showSidebar = true;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            settingProvider.overrideWithValue(preferences),
+            timescaleChartProvider.overrideWith(_NoTimescaleChart.new),
+            treeDataProvider.overrideWith(
+              (ref, args) => args.index == 0
+                  ? Future.value(TreeViewData(_simple()))
+                  : second.future,
+            ),
+          ],
+          child: MaterialApp(
+            theme: SeguiTheme.lightTheme(),
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (context, setState) => TreeViewBody(
+                  path: 'simple.nwk',
+                  index: index,
+                  treeCount: 2,
+                  onOpenTree: (next) => setState(() => index = next),
+                  showSidebar: showSidebar,
+                  onToggleSidebar: () =>
+                      setState(() => showSidebar = !showSidebar),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ListTile, 'Tree 2'));
+      await tester.pump();
+      // While the next tree loads, the current one stays on screen, and
+      // the progress bar waits a second.
+      expect(find.byType(TreeExplorer), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      // On top of the tree panel, not the toolbars.
+      expect(
+        tester.getTopLeft(find.byType(LinearProgressIndicator)),
+        tester.getTopLeft(find.byType(TreeSidebar)),
+      );
+
+      second.complete(TreeViewData(_simple()));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.byType(TreeSidebar), findsOneWidget);
     });
 
     testWidgets('Keys move the cursor and fold clades', (tester) async {

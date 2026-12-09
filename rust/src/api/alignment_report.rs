@@ -7,6 +7,12 @@ pub struct AlignReportServices {
     pub path: String,
 }
 
+impl Default for AlignReportServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AlignReportServices {
     pub fn new() -> AlignReportServices {
         AlignReportServices {

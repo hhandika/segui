@@ -7,6 +7,12 @@ pub struct DistanceReportServices {
     pub path: String,
 }
 
+impl Default for DistanceReportServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DistanceReportServices {
     pub fn new() -> DistanceReportServices {
         DistanceReportServices {

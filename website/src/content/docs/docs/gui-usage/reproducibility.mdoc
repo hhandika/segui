@@ -1,0 +1,91 @@
+---
+title: Reproducibility & Reports
+description: Find, check, rerun, and share SEGUI analyses with report.json.
+sidebar:
+  order: 97
+---
+
+Every SEGUI tool writes a run report, `report.json` (`<prefix>_report.json` when you set a prefix), to its output directory. The report records the task, its inputs, parameters, and outputs, the SEGUI and `segul-core` versions, and the reports of earlier steps it used. Reports from SEGUI, the SEGUL command line, and PySEGUL share one format, so a run made on a phone can be checked or rerun on a desktop, a cluster, or in Python.
+
+With a report, you can:
+
+- [Open it](#open-a-report) to see how a run was made.
+- [Check its files](#check-files) still match the run.
+- [Rerun the analysis](#rerun-an-analysis) with the same settings.
+- [Run a workflow on new samples](#run-a-workflow-on-new-samples), one set of files or a whole batch.
+- [Load it into its tool](#load-into-tool) to change settings before running.
+- [Export Methods text or a workflow](#export-methods-and-workflows) for a paper or a pipeline.
+
+## Open a report
+
+- **After a run**: the Workbench **Report** card shows the report the tool just wrote. Select **View report** for summary charts, or **Run details** for the run report.
+- **Any time**: open a `report.json` in the [Viewer](/docs/gui-usage/viewer/). Summary reports open with a **Run** tab, and other reports open in the [run report viewer](/docs/gui-usage/viewer/#run-reports).
+- **From the Run page**: pick a report and select **Details**.
+
+The run report viewer shows the task, versions, start time, run time, platform, settings, and every input and output file with its size.
+
+## Record checksums
+
+By default, reports record file sizes only. To also record SHA-256 digests, so [Check files](#check-files) can detect changed content, open **Reproducibility** settings and choose a **Report checksums** mode:
+
+- **None** (default): fastest; records sizes only.
+- **Outputs**: hashes the files a tool writes.
+- **Inputs**: hashes the files a tool reads.
+- **All**: hashes both.
+
+The mode applies to reports written from then on, including reruns. On phones, open **More** and select **Reproducibility** under **More settings**. On larger screens, Settings opens from the gear at the bottom of the navigation rail, or from **Settings** in the side menu.
+
+## Check files
+
+In the run report viewer, select **Check files**. SEGUI compares each recorded file with the one on disk, by size and, when recorded, by SHA-256 digest. The banner then says whether the files match or how many changed or are missing, and each file shows its result, with problems listed first. Select **Check again** after moving or restoring files.
+
+## Rerun an analysis
+
+The **Run** page reruns a past analysis from its `report.json`, or every step of a `segul-workflow.json`, like [`segul run`](/docs/cli-usage/reproducibility/#rerun-a-run-or-workflow). Open it from **More › Run** on phones, the **Run** button below the Viewer in the navigation rail, or **Run** in the side menu. **Guide** next to the page description opens this section.
+
+1. Select **Choose file**, drop a `report.json` or `segul-workflow.json` on the box (desktop), or pick one from **Recent**, in the panel on the left on desktop or below the form on phones and narrow windows. SEGUI remembers reports from tools you ran and reports you opened, across launches. The card that replaces the drop area shows what the file ran and when, with **Details**, **Change**, and a close button to clear it.
+2. Choose an **Output folder**. On phones, enter an output folder name instead (default `SEGUL-Rerun`).
+3. Optionally, choose an **Input folder** if the original inputs moved (`--input-dir`).
+4. Keep **Verify inputs** on to stop when inputs changed since the run (`--verify-inputs`).
+5. Select **Run**. When it finishes, select **Open** to view the new report.
+
+The rerun writes a new report in the output directory. In the run report viewer, **Rerun** does the same for the open report, asking only for an output folder. For a workflow, select **Open workflow** to see its steps and run it on new samples.
+
+{% aside type="tip" %}
+Remove a report from **Recent** with its close button, or select **Clear** to empty the list. This does not delete any files. Reports that were moved or deleted are marked **Missing**.
+{% /aside %}
+
+## Run a workflow on new samples
+
+The workflow page shows a saved `segul-workflow.json` step by step and runs it on the recorded files, on new files, or on a batch of samples. Open it with **Open workflow** on the Run page, **Open** after exporting a workflow, or from **Your workflows** in the home page's Workflows view.
+
+1. **Steps**: check what each step does, the settings it uses, and the files passed from one step to the next. Turn on **Pause here to review** for any step you want to inspect before the run goes on.
+2. **Inputs**: choose where the run takes its files.
+   - **Recorded**: the files the workflow first ran on.
+   - **New files**: choose files, or a folder, for each step that reads files. A folder adds the files whose extensions match the recorded ones. Steps that read a partition or other extra file can take a new one too.
+   - **Batch**: choose a folder of samples, then **Each folder** (one subfolder per sample) or **Each file**. Uncheck samples to leave them out.
+3. **Output**: choose the output directory. On phones, enter a directory name. In a batch, each sample gets its own folder inside it.
+4. Select **Run**.
+
+The **Run** section follows the run as it goes. Each step shows whether it is waiting, running, done, failed, or skipped, and how long it took. Select an output file under a finished step to open it in its viewer, such as the alignment, table, or tree viewer. When a run pauses, review the outputs, then select **Continue** or **Stop**. If a step fails, the rest of that sample is skipped, and **Retry** runs the step again after you fix the problem. In a batch, select a sample's chip to see its steps; a failed sample does not stop the others. When the batch ends, select **Open** on **Sample comparison** to compare the samples in a table.
+
+### Edit a workflow
+
+Select **Edit** on the workflow page to rename the workflow, change step output folders and settings, or remove steps that no other step reads from. Settings with nested values, such as filter criteria, stay as recorded. Select **Save copy** to save the changes as a new workflow file next to the original, which stays unchanged.
+
+## Load into tool
+
+**Load into tool** opens the tool that made the report, with its input files, output folder, and settings filled in, so you can change them before running. It is on the Run page for a single report and in the run report viewer.
+
+If the original inputs are no longer on disk, the tool opens with its settings and asks you to select inputs again.
+
+## Export Methods and workflows
+
+In the run report viewer:
+
+- **Export methods** drafts Methods text and a table of settings and versions for the run and the earlier steps it used. Choose **Markdown** or **Plain text**, then **Copy** or **Save**.
+- **Export workflow** saves the run and its earlier steps as a `segul-workflow.json` recipe. Select **Open** to [run it on new samples](#run-a-workflow-on-new-samples), or rerun it with `segul run` or PySEGUL's `run_workflow`.
+
+After running two or more tools in one session, the Workbench **Report** card can also export them as one workflow.
+
+See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/) for the report format and how reports work across the command line, SEGUI, and PySEGUL.

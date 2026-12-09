@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
@@ -60,7 +60,7 @@ class AlignmentDistancePageState extends ConsumerState<AlignmentDistancePage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -77,9 +77,9 @@ class AlignmentDistancePageState extends ConsumerState<AlignmentDistancePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'align.distance') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -379,28 +379,28 @@ class AlignmentDistancePageState extends ConsumerState<AlignmentDistancePage>
     return _ctr.isValid && _groupingParams.isValid(value);
   }
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('align.distance');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('align.distance');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr);
-      final String? model = replay.stringParam('model')?.toLowerCase();
+      rerun.applyIoDefaults(_ctr);
+      final String? model = rerun.stringParam('model')?.toLowerCase();
       if (model != null && distanceModels.containsKey(model)) {
         _model = model;
       }
-      final String? triangle = replay.stringParam('triangle')?.toLowerCase();
+      final String? triangle = rerun.stringParam('triangle')?.toLowerCase();
       if (triangle != null && distanceMatrixTriangles.containsKey(triangle)) {
         _triangle = triangle;
       }
-      final bool? longFmt = replay.boolParam('long_format');
+      final bool? longFmt = rerun.boolParam('long_format');
       if (longFmt != null) {
         _isLongFormat = longFmt;
       }
-      final Object? rawGroup = replay.parameters['grouping'] ??
-          replay.parameters['resolved_grouping'];
+      final Object? rawGroup =
+          rerun.parameters['grouping'] ?? rerun.parameters['resolved_grouping'];
       if (rawGroup is Map) {
         final String? method = rawGroup['method']?.toString();
         if (method == 'delimiter') {
@@ -420,7 +420,7 @@ class AlignmentDistancePageState extends ConsumerState<AlignmentDistancePage>
       }
       final Map<String, String> allowedDiagonals =
           _isGrouped ? distanceGroupMatrixDiagonals : distanceMatrixDiagonals;
-      final String? diagonal = replay.stringParam('diagonal')?.toLowerCase();
+      final String? diagonal = rerun.stringParam('diagonal')?.toLowerCase();
       if (diagonal != null && allowedDiagonals.containsKey(diagonal)) {
         _diagonal = diagonal;
         _isDiagonalChosen = true;

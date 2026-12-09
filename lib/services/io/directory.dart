@@ -36,6 +36,7 @@ const Map<SupportedTask, String> defaultOutputDir = {
   SupportedTask.treeRenaming: 'segui-tree-renaming',
   SupportedTask.treeInference: 'segui-tree-inference',
   SupportedTask.treeSummary: 'segui-tree-summary',
+  SupportedTask.treeDistance: 'segui-tree-distance',
 };
 
 class DirectorySelectionServices {

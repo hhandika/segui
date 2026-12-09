@@ -16,12 +16,12 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/markdoc": "2.1.5",
-    "@astrojs/starlight": "0.43.1",
+    "@astrojs/markdoc": "2.1.6",
+    "@astrojs/starlight": "0.43.2",
     "@astrojs/starlight-markdoc": "0.7.0",
     "@astrojs/starlight-tailwind": "^5.0.0",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "7.4.12",
+    "astro": "7.4.14",
     "cntl": "^1.0.0",
     "sharp": "^0.34.5",
     "tailwindcss": "^4.3.5"

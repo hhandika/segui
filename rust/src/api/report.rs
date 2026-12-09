@@ -1,13 +1,21 @@
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{OnceLock, RwLock};
 
 use flutter_rust_bridge::frb;
+use segul_core::report::batch::{
+    collect_step_files, discover_samples, write_batch_summary, SampleLayout, SampleOutcome,
+};
 use segul_core::report::methods::{render_methods_from_path, MethodsFormat};
+use segul_core::report::paths::resolve_base_dir;
 use segul_core::report::paths::resolve_portable_path;
-use segul_core::report::replay::{replay_report, replay_workflow, ReplayOptions};
+use segul_core::report::rerun::{
+    find_step_report_path, rerun_report, rerun_workflow, rerun_workflow_step, RerunOptions,
+};
+use segul_core::report::stats::ReportStatistics;
 use segul_core::report::verify::{verify_report, FileVerifyResult, FileVerifyStatus, VerifyScope};
-use segul_core::report::workflow::WorkflowRecipe;
+use segul_core::report::workflow::{WorkflowInputSource, WorkflowRecipe, WorkflowStep};
 use segul_core::report::{ChecksumMode, FrontendInfo, ReportContext, RunReport};
 
 const DEFAULT_SEGUI_VERSION: &str = "1.2.1";
@@ -41,7 +49,7 @@ pub(crate) fn current_report_context() -> ReportContext {
     ReportContext::new(FrontendInfo::gui(guard.1.clone()), mode)
 }
 
-/// Summary view of a v2 `RunReport` exposed across the Flutter Rust Bridge.
+/// Summary view of a `RunReport` exposed across the Flutter Rust Bridge.
 pub struct RunReportSummary {
     pub schema_version: u32,
     pub kind: String,
@@ -54,6 +62,14 @@ pub struct RunReportSummary {
     pub os: String,
     pub arch: String,
     pub threads: usize,
+    pub os_version: Option<String>,
+    pub target: String,
+    pub cpu_model: Option<String>,
+    pub cpu_cores: Option<usize>,
+    pub memory_bytes: Option<u64>,
+    pub gpu_accelerated: bool,
+    pub gpu_backend: Option<String>,
+    pub gpu_model: Option<String>,
     pub checksum_mode: String,
     pub source_mode: String,
     pub base_dir: String,
@@ -64,6 +80,16 @@ pub struct RunReportSummary {
     pub parent_reports: Vec<ParentReportDto>,
     pub parameters_json: String,
     pub has_statistics: bool,
+    /// File and item counts, for tasks that record only counts.
+    pub counts: Option<TaskCountsDto>,
+}
+
+/// Files and items a transform or utility task handled.
+pub struct TaskCountsDto {
+    pub files_read: usize,
+    pub files_written: usize,
+    pub items_processed: Option<usize>,
+    pub items_skipped: Option<usize>,
 }
 
 /// Input file entry recorded inside `report.json`.
@@ -124,8 +150,8 @@ pub struct VerifyFileDto {
     pub detail: Option<String>,
 }
 
-/// Parsed replay payload for hydrating a SEGUI tool form from `report.json`.
-pub struct ReplaySpecDto {
+/// Parsed rerun payload for hydrating a SEGUI tool form from `report.json`.
+pub struct RerunSpecDto {
     pub kind: String,
     pub base_dir: String,
     pub primary_paths: Vec<String>,
@@ -135,6 +161,65 @@ pub struct ReplaySpecDto {
     pub output_dir: String,
 }
 
+/// A `segul-workflow.json` recipe, with recorded input paths resolved.
+pub struct WorkflowDto {
+    pub name: String,
+    pub created_utc: String,
+    pub segul_core_version: String,
+    pub steps: Vec<WorkflowStepDto>,
+}
+
+/// One step of a workflow.
+pub struct WorkflowStepDto {
+    pub id: String,
+    pub kind: String,
+    pub kind_label: String,
+    /// Recorded input files, for steps that read files from outside the workflow.
+    pub files: Vec<String>,
+    /// Step whose outputs this step reads, if any.
+    pub from_step: Option<String>,
+    /// Output roles read from `from_step`; empty means all outputs.
+    pub roles: Vec<String>,
+    pub auxiliary: Vec<WorkflowAuxDto>,
+    pub parameters_json: String,
+    pub output_subdir: String,
+}
+
+/// Recorded auxiliary input of a workflow step, such as a partition file.
+pub struct WorkflowAuxDto {
+    pub role: String,
+    pub path: String,
+}
+
+/// New inputs for one workflow step.
+pub struct WorkflowInputDto {
+    pub step_id: String,
+    /// Primary files; empty keeps the recorded files.
+    pub files: Vec<String>,
+    pub aux_roles: Vec<String>,
+    pub aux_paths: Vec<String>,
+}
+
+/// A sample found in a batch folder.
+pub struct WorkflowSampleDto {
+    pub name: String,
+    pub step_id: String,
+    pub files: Vec<String>,
+}
+
+/// Changes to save into a workflow. Steps left out are removed.
+pub struct WorkflowEditDto {
+    pub name: String,
+    pub steps: Vec<WorkflowStepEditDto>,
+}
+
+/// New output folder and parameters for a workflow step.
+pub struct WorkflowStepEditDto {
+    pub id: String,
+    pub output_subdir: String,
+    pub parameters_json: String,
+}
+
 /// Operations on unified `report.json` and `segul-workflow.json` files.
 pub struct RunReportServices {}
 
@@ -142,6 +227,15 @@ impl RunReportServices {
     /// Inspect a v2 `report.json` file and return its provenance, manifests, and parameters.
     pub fn inspect(report_path: String) -> anyhow::Result<RunReportSummary> {
         let report = RunReport::from_path(Path::new(&report_path))?;
+        let counts = match report.typed_statistics() {
+            Ok(Some(ReportStatistics::Counts(c))) => Some(TaskCountsDto {
+                files_read: c.files_read,
+                files_written: c.files_written,
+                items_processed: c.items_processed,
+                items_skipped: c.items_skipped,
+            }),
+            _ => None,
+        };
         let parameters_json = serde_json::to_string_pretty(&report.parameters)?;
         let source_mode = serde_json::to_value(report.inputs.source_mode)?
             .as_str()
@@ -159,6 +253,14 @@ impl RunReportServices {
             os: report.run.platform.os,
             arch: report.run.platform.arch,
             threads: report.run.platform.threads,
+            os_version: report.run.platform.os_version,
+            target: report.run.platform.target,
+            cpu_model: report.run.platform.cpu_model,
+            cpu_cores: report.run.platform.cpu_cores,
+            memory_bytes: report.run.platform.memory_bytes,
+            gpu_accelerated: report.run.platform.gpu_accelerated,
+            gpu_backend: report.run.platform.gpu_backend,
+            gpu_model: report.run.platform.gpu_model,
             checksum_mode: report.run.checksum_mode.to_string(),
             source_mode,
             base_dir: report.inputs.base_dir,
@@ -208,6 +310,7 @@ impl RunReportServices {
                 .collect(),
             parameters_json,
             has_statistics: report.statistics.is_some(),
+            counts,
         })
     }
 
@@ -242,7 +345,7 @@ impl RunReportServices {
     }
 
     /// Resolve recorded paths and parameters from `report_path` so SEGUI can pre-fill a tool form.
-    pub fn load_replay_spec(report_path: String) -> anyhow::Result<ReplaySpecDto> {
+    pub fn load_rerun_spec(report_path: String) -> anyhow::Result<RerunSpecDto> {
         let report_file = Path::new(&report_path);
         let report = RunReport::from_path(report_file)?;
         let base = resolve_portable_path(Path::new("."), &report.inputs.base_dir);
@@ -267,7 +370,7 @@ impl RunReportServices {
             );
         }
         let parameters_json = serde_json::to_string_pretty(&report.parameters)?;
-        Ok(ReplaySpecDto {
+        Ok(RerunSpecDto {
             kind: report.kind.to_string(),
             base_dir: base.to_string_lossy().into_owned(),
             primary_paths,
@@ -280,8 +383,8 @@ impl RunReportServices {
         })
     }
 
-    /// Replay a `report.json` or `segul-workflow.json` into `output_dir`, returning the new report.
-    pub fn replay(
+    /// Rerun a `report.json` or `segul-workflow.json` into `output_dir`, returning the new report.
+    pub fn rerun(
         report_path: String,
         output_dir: String,
         input_dir: Option<String>,
@@ -293,16 +396,17 @@ impl RunReportServices {
             .as_deref()
             .map(|s| s.parse::<ChecksumMode>().map_err(anyhow::Error::msg))
             .transpose()?;
-        let opts = ReplayOptions {
+        let opts = RerunOptions {
             input_base: input_dir.map(PathBuf::from),
             output_dir: Some(PathBuf::from(&output_dir)),
             verify_inputs,
             checksum_mode: Some(parsed_checksum.unwrap_or(ctx.checksum_mode)),
             frontend: ctx.frontend,
+            ..Default::default()
         };
         let path = Path::new(&report_path);
         if RunReport::is_run_report_file(path) {
-            let new_report = replay_report(path, &opts)?;
+            let new_report = rerun_report(path, &opts)?;
             let prefix = extract_prefix(new_report.typed_parameters().ok());
             Ok(
                 segul_core::report::report_path(Path::new(&output_dir), prefix.as_deref())
@@ -310,7 +414,7 @@ impl RunReportServices {
                     .into_owned(),
             )
         } else {
-            let reports = replay_workflow(path, &opts)?;
+            let reports = rerun_workflow(path, &opts)?;
             let last_dir = reports
                 .last()
                 .map(|r| resolve_portable_path(Path::new("."), &r.outputs.output_dir))
@@ -347,6 +451,162 @@ impl RunReportServices {
         let recipe = WorkflowRecipe::from_report_paths(&paths, name.as_deref())?;
         recipe.write(Path::new(&output_path))?;
         Ok(output_path)
+    }
+
+    /// Read a `segul-workflow.json` recipe.
+    pub fn load_workflow(workflow_path: String) -> anyhow::Result<WorkflowDto> {
+        let recipe = WorkflowRecipe::from_path(Path::new(&workflow_path))?;
+        let steps = recipe
+            .steps
+            .iter()
+            .map(map_workflow_step)
+            .collect::<anyhow::Result<Vec<_>>>()?;
+        Ok(WorkflowDto {
+            name: recipe.name,
+            created_utc: recipe.created_utc,
+            segul_core_version: recipe.segul_core_version,
+            steps,
+        })
+    }
+
+    /// Apply `edit` to the workflow at `workflow_path` and write it to `output_path`.
+    pub fn save_workflow(
+        workflow_path: String,
+        output_path: String,
+        edit: WorkflowEditDto,
+    ) -> anyhow::Result<String> {
+        let mut recipe = WorkflowRecipe::from_path(Path::new(&workflow_path))?;
+        let edits: HashMap<String, WorkflowStepEditDto> = edit
+            .steps
+            .into_iter()
+            .map(|step| (step.id.clone(), step))
+            .collect();
+        recipe.steps.retain(|step| edits.contains_key(&step.id));
+        for step in &mut recipe.steps {
+            let Some(change) = edits.get(&step.id) else {
+                continue;
+            };
+            step.output_subdir = change.output_subdir.trim().to_string();
+            step.parameters = serde_json::from_str(&change.parameters_json)
+                .map_err(|e| anyhow::anyhow!("Invalid parameters for '{}': {e}", step.id))?;
+        }
+        if !edit.name.trim().is_empty() {
+            recipe.name = edit.name.trim().to_string();
+        }
+        recipe.validate()?;
+        recipe.write(Path::new(&output_path))?;
+        Ok(output_path)
+    }
+
+    /// Run step `index` of a workflow into `output_dir/<step folder>`, returning
+    /// the path of the new report. Earlier steps must have run into `output_dir`.
+    pub fn run_workflow_step(
+        workflow_path: String,
+        index: usize,
+        output_dir: String,
+        inputs: Vec<WorkflowInputDto>,
+    ) -> anyhow::Result<String> {
+        let recipe = WorkflowRecipe::from_path(Path::new(&workflow_path))?;
+        let ctx = current_report_context();
+        let mut opts = RerunOptions {
+            output_dir: Some(PathBuf::from(&output_dir)),
+            checksum_mode: Some(ctx.checksum_mode),
+            frontend: ctx.frontend,
+            ..Default::default()
+        };
+        for input in inputs {
+            if !input.files.is_empty() {
+                let files = input.files.iter().map(PathBuf::from).collect();
+                opts.input_overrides.insert(input.step_id.clone(), files);
+            }
+            let aux: HashMap<String, PathBuf> = input
+                .aux_roles
+                .into_iter()
+                .zip(input.aux_paths)
+                .map(|(role, path)| (role, PathBuf::from(path)))
+                .collect();
+            if !aux.is_empty() {
+                opts.aux_overrides.insert(input.step_id, aux);
+            }
+        }
+        let root = Path::new(&output_dir);
+        rerun_workflow_step(&recipe, index, root, &opts)?;
+        let step = &recipe.steps[index];
+        let path = find_step_report_path(&root.join(&step.output_subdir))?;
+        Ok(path.to_string_lossy().into_owned())
+    }
+
+    /// Find samples in `dir` for the workflow's first file-reading step.
+    /// `layout` is `folder` (each subfolder is a sample) or `file`.
+    pub fn discover_workflow_samples(
+        workflow_path: String,
+        dir: String,
+        layout: String,
+    ) -> anyhow::Result<Vec<WorkflowSampleDto>> {
+        let recipe = WorkflowRecipe::from_path(Path::new(&workflow_path))?;
+        let layout: SampleLayout = layout.parse().map_err(anyhow::Error::msg)?;
+        let samples = discover_samples(&recipe, Path::new(&dir), layout)?;
+        Ok(samples
+            .into_iter()
+            .flat_map(|sample| {
+                sample
+                    .input_overrides
+                    .into_iter()
+                    .map(move |(step_id, files)| WorkflowSampleDto {
+                        name: sample.name.clone(),
+                        step_id,
+                        files: files
+                            .iter()
+                            .map(|f| f.to_string_lossy().into_owned())
+                            .collect(),
+                    })
+            })
+            .collect())
+    }
+
+    /// Input files for a workflow step from a file or folder, matched by the
+    /// extensions of the files the step recorded.
+    pub fn collect_workflow_step_files(
+        workflow_path: String,
+        step_id: String,
+        path: String,
+    ) -> anyhow::Result<Vec<String>> {
+        let recipe = WorkflowRecipe::from_path(Path::new(&workflow_path))?;
+        let step = recipe
+            .steps
+            .iter()
+            .find(|s| s.id == step_id)
+            .ok_or_else(|| anyhow::anyhow!("No step '{step_id}' in workflow"))?;
+        let files = collect_step_files(step, Path::new(&path))?;
+        Ok(files
+            .iter()
+            .map(|f| f.to_string_lossy().into_owned())
+            .collect())
+    }
+
+    /// Write `batch-summary.csv` in `output_dir` from the sample folders in it.
+    /// `errors` lines up with `sample_names`; an empty string means no error.
+    pub fn write_workflow_batch_summary(
+        workflow_path: String,
+        output_dir: String,
+        sample_names: Vec<String>,
+        errors: Vec<String>,
+    ) -> anyhow::Result<String> {
+        let recipe = WorkflowRecipe::from_path(Path::new(&workflow_path))?;
+        let root = Path::new(&output_dir);
+        let outcomes: Vec<SampleOutcome> = sample_names
+            .iter()
+            .enumerate()
+            .map(|(i, name)| {
+                let mut outcome = SampleOutcome::from_dir(&recipe, name, &root.join(name));
+                if let Some(error) = errors.get(i).filter(|e| !e.is_empty()) {
+                    outcome.error = Some(error.clone());
+                }
+                outcome
+            })
+            .collect();
+        let path = write_batch_summary(root, &outcomes)?;
+        Ok(path.to_string_lossy().into_owned())
     }
 
     /// Render publication-ready Methods text (Markdown or plain text) from `report_path`.
@@ -396,6 +656,47 @@ fn map_verify_entry(entry: FileVerifyResult) -> VerifyFileDto {
     }
 }
 
+fn map_workflow_step(step: &WorkflowStep) -> anyhow::Result<WorkflowStepDto> {
+    let (files, from_step, roles) = match &step.inputs {
+        WorkflowInputSource::Files { base_dir, files } => {
+            let base = resolve_base_dir(base_dir, None);
+            let files = files
+                .iter()
+                .map(|f| {
+                    resolve_portable_path(&base, f)
+                        .to_string_lossy()
+                        .into_owned()
+                })
+                .collect();
+            (files, None, Vec::new())
+        }
+        WorkflowInputSource::FromStep { step_id, roles } => {
+            (Vec::new(), Some(step_id.clone()), roles.clone())
+        }
+    };
+    let auxiliary = step
+        .auxiliary
+        .iter()
+        .map(|a| WorkflowAuxDto {
+            role: a.role.clone(),
+            path: resolve_portable_path(&resolve_base_dir(&a.base_dir, None), &a.path)
+                .to_string_lossy()
+                .into_owned(),
+        })
+        .collect();
+    Ok(WorkflowStepDto {
+        id: step.id.clone(),
+        kind: step.kind.to_string(),
+        kind_label: step.kind.label().to_string(),
+        files,
+        from_step,
+        roles,
+        auxiliary,
+        parameters_json: serde_json::to_string_pretty(&step.parameters)?,
+        output_subdir: step.output_subdir.clone(),
+    })
+}
+
 fn extract_prefix(params: Option<segul_core::report::TaskParameters>) -> Option<String> {
     use segul_core::report::TaskParameters::*;
     match params? {
@@ -423,7 +724,7 @@ mod test {
     use crate::api::progress::RunMonitor;
 
     #[test]
-    fn test_report_inspect_verify_replay_and_exports() {
+    fn test_report_inspect_verify_rerun_and_exports() {
         let tmp = std::env::temp_dir().join("segui-test-report-api");
         let _ = fs::remove_dir_all(&tmp);
         let out1 = tmp.join("run1");
@@ -446,7 +747,9 @@ mod test {
         let report_path = contig_svc.summarize(None, &RunMonitor::new()).unwrap();
 
         let summary = RunReportServices::inspect(report_path.clone()).unwrap();
-        assert_eq!(summary.schema_version, 2);
+        assert_eq!(summary.schema_version, segul_core::report::SCHEMA_VERSION);
+        assert!(!summary.target.is_empty());
+        assert!(!summary.gpu_accelerated);
         assert_eq!(summary.frontend_name, "segui");
         assert_eq!(summary.checksum_mode, "all");
 
@@ -455,7 +758,7 @@ mod test {
                 .unwrap();
         assert!(verified.passed);
 
-        let replayed = RunReportServices::replay(
+        let rerun = RunReportServices::rerun(
             report_path.clone(),
             out2.to_string_lossy().into_owned(),
             None,
@@ -463,7 +766,7 @@ mod test {
             true,
         )
         .unwrap();
-        assert!(Path::new(&replayed).is_file());
+        assert!(Path::new(&rerun).is_file());
 
         let wf_path = tmp.join("segul-workflow.json");
         RunReportServices::export_workflow(
@@ -478,6 +781,119 @@ mod test {
             RunReportServices::export_methods(report_path, String::from("markdown"), true, None)
                 .unwrap();
         assert!(md.contains("SEGUL"));
+        let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_workflow_load_edit_step_run_and_batch() {
+        let tmp = std::env::temp_dir().join("segui-test-workflow-api");
+        let _ = fs::remove_dir_all(&tmp);
+        let run_dir = tmp.join("recorded");
+        fs::create_dir_all(&run_dir).unwrap();
+        let alignments = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src")
+            .join("tests")
+            .join("alignments");
+
+        let mut contig_svc = ContigServices::new();
+        contig_svc.files = vec![alignments.join("gene_1.fas").to_string_lossy().into_owned()];
+        contig_svc.file_fmt = String::from("fasta");
+        contig_svc.output_dir = run_dir.to_string_lossy().into_owned();
+        let report_path = contig_svc.summarize(None, &RunMonitor::new()).unwrap();
+        let wf_path = tmp
+            .join("segul-workflow.json")
+            .to_string_lossy()
+            .into_owned();
+        RunReportServices::export_workflow(report_path, wf_path.clone(), None).unwrap();
+
+        let workflow = RunReportServices::load_workflow(wf_path.clone()).unwrap();
+        assert_eq!(workflow.steps.len(), 1);
+        let step = &workflow.steps[0];
+        assert_eq!(step.files.len(), 1);
+        assert!(step.from_step.is_none());
+
+        // Rename and save as a new file.
+        let edited = tmp.join("edited.json").to_string_lossy().into_owned();
+        RunReportServices::save_workflow(
+            wf_path.clone(),
+            edited.clone(),
+            WorkflowEditDto {
+                name: String::from("renamed"),
+                steps: vec![WorkflowStepEditDto {
+                    id: step.id.clone(),
+                    output_subdir: String::from("contigs"),
+                    parameters_json: step.parameters_json.clone(),
+                }],
+            },
+        )
+        .unwrap();
+        let reloaded = RunReportServices::load_workflow(edited.clone()).unwrap();
+        assert_eq!(reloaded.name, "renamed");
+        assert_eq!(reloaded.steps[0].output_subdir, "contigs");
+
+        // Removing every step is refused.
+        assert!(RunReportServices::save_workflow(
+            wf_path.clone(),
+            tmp.join("empty.json").to_string_lossy().into_owned(),
+            WorkflowEditDto {
+                name: String::new(),
+                steps: Vec::new(),
+            },
+        )
+        .is_err());
+
+        // Run the step on a different file.
+        let out = tmp.join("new_run").to_string_lossy().into_owned();
+        let new_file = alignments.join("gene_2.fas").to_string_lossy().into_owned();
+        let new_report = RunReportServices::run_workflow_step(
+            edited.clone(),
+            0,
+            out,
+            vec![WorkflowInputDto {
+                step_id: step.id.clone(),
+                files: vec![new_file],
+                aux_roles: Vec::new(),
+                aux_paths: Vec::new(),
+            }],
+        )
+        .unwrap();
+        let summary = RunReportServices::inspect(new_report).unwrap();
+        assert!(summary.primary_inputs[0].path.ends_with("gene_2.fas"));
+
+        // Each file in the fixture folder is a sample.
+        let samples = RunReportServices::discover_workflow_samples(
+            edited.clone(),
+            alignments.to_string_lossy().into_owned(),
+            String::from("file"),
+        )
+        .unwrap();
+        assert!(samples.len() > 1);
+        assert!(samples.iter().all(|s| s.files.len() == 1));
+
+        let batch_dir = tmp.join("batch");
+        let name = samples[0].name.clone();
+        RunReportServices::run_workflow_step(
+            edited.clone(),
+            0,
+            batch_dir.join(&name).to_string_lossy().into_owned(),
+            vec![WorkflowInputDto {
+                step_id: samples[0].step_id.clone(),
+                files: samples[0].files.clone(),
+                aux_roles: Vec::new(),
+                aux_paths: Vec::new(),
+            }],
+        )
+        .unwrap();
+        let csv = RunReportServices::write_workflow_batch_summary(
+            edited,
+            batch_dir.to_string_lossy().into_owned(),
+            vec![name, String::from("missing")],
+            vec![String::new(), String::from("Stopped")],
+        )
+        .unwrap();
+        let text = fs::read_to_string(csv).unwrap();
+        assert!(text.lines().nth(1).unwrap().contains(",done,1/1,"));
+        assert!(text.lines().nth(2).unwrap().contains("missing,failed,0/1"));
         let _ = fs::remove_dir_all(&tmp);
     }
 
@@ -536,6 +952,7 @@ mod test {
             mode: String::from("all-vs-all"),
             metrics: vec![String::from("rf")],
             burnin: String::from("0"),
+            subsample: String::from("none"),
             rooted_mode: String::from("auto"),
             allow_partial_taxa: false,
             triangle: String::from("full"),

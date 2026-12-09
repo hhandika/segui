@@ -7,6 +7,12 @@ pub struct ContigReportServices {
     pub path: String,
 }
 
+impl Default for ContigReportServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ContigReportServices {
     pub fn new() -> ContigReportServices {
         ContigReportServices {

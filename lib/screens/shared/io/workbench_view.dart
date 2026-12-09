@@ -6,12 +6,15 @@ import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/info.dart';
 import 'package:segui/screens/shared/io/inspector_view.dart';
 import 'package:segui/screens/shared/io/summary_view.dart';
+import 'package:segui/screens/shared/report_gull.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/run_report.dart';
+import 'package:segui/screens/workflow/workflow_page.dart';
+import 'package:segui/services/home_features.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/viewers/run_report.dart';
 import 'package:segui/services/workbench.dart';
 import 'package:segui/src/rust/api/report.dart';
@@ -222,7 +225,9 @@ class NextStepsHint extends StatelessWidget {
   }
 }
 
-/// Report written by the last run, with a button that opens it.
+/// Report written by the last run, with the gull on a bar chart and a
+/// button that opens it. Plays a short entrance for each new report so it
+/// stands out from the cards around it.
 class RunReportCard extends StatelessWidget {
   const RunReportCard({super.key, required this.report});
 
@@ -232,29 +237,46 @@ class RunReportCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
     final TextTheme textTheme = Theme.of(context).textTheme;
-    final bool isRunReport = isRunReportFile(report);
+    final RunReportHeader? header = readRunReportHeader(report);
+    final bool isRunReport = header != null;
+    final String? toolTitle =
+        header == null ? null : toolForTaskKind(header.kind)?.title;
     final bool hasProviderScope =
         context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
                 null ||
             context.findAncestorWidgetOfExactType<ProviderScope>() != null;
-    return WorkbenchCard(
-      isHighlighted: true,
+    final Color settled = Color.alphaBlend(
+      colors.primaryContainer.withValues(alpha: 0.35),
+      colors.surfaceContainerLowest,
+    );
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(report.path),
+      tween: Tween(begin: reduceMotion ? 0 : 1, end: 0),
+      duration: reduceMotion ? Duration.zero : ReportGull.duration,
+      curve: Curves.easeOut,
+      builder: (context, glow, child) => WorkbenchCard(
+        isHighlighted: true,
+        color: Color.lerp(settled, colors.primaryContainer, glow),
+        child: child!,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PanelCardHeader(icon: Icons.insights_outlined, title: 'Report'),
           Row(
             children: [
+              ReportGull(
+                playKey: report.path,
+                size: SeguiControlSize.illustration,
+              ),
+              const SizedBox(width: SeguiSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      isRunReport
-                          ? 'Run report and verification'
-                          : 'Interactive charts of the run',
-                      style: textTheme.bodyMedium,
-                    ),
+                    Text('Report ready', style: textTheme.titleMedium),
+                    if (toolTitle != null)
+                      Text(toolTitle, style: textTheme.bodyMedium),
                     Text(
                       p.basename(report.path),
                       style: textTheme.bodySmall?.copyWith(
@@ -266,29 +288,22 @@ class RunReportCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: SeguiSpacing.md),
-              FilledButton.tonalIcon(
-                onPressed: () => openFileView(context, report),
-                icon: const Icon(Icons.insights_outlined),
-                label: const Text('View report'),
-              ),
             ],
+          ),
+          const SizedBox(height: SeguiSpacing.md),
+          FilledButton.icon(
+            onPressed: () => openFileView(context, report),
+            icon: const Icon(Icons.bar_chart_rounded),
+            label: const Text('View report'),
           ),
           if (isRunReport && !hasProviderScope) ...[
             const SizedBox(height: SeguiSpacing.sm),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => RunReportView(file: report),
-                    ),
-                  );
-                },
+                onPressed: () => _openRunDetails(context),
                 icon: const Icon(Icons.verified_outlined),
-                label: const Text('Provenance & verify'),
+                label: const Text('Run details'),
               ),
             ),
           ] else if (hasProviderScope)
@@ -298,6 +313,13 @@ class RunReportCard extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  void _openRunDetails(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => RunReportView(file: report)),
     );
   }
 }
@@ -334,7 +356,7 @@ class _WorkbenchRunReportActions extends ConsumerWidget {
                 );
               },
               icon: const Icon(Icons.verified_outlined),
-              label: const Text('Provenance & verify'),
+              label: const Text('Run details'),
             ),
           if (history.length >= 2)
             TextButton.icon(
@@ -371,7 +393,15 @@ class _WorkbenchRunReportActions extends ConsumerWidget {
           return;
         }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Saved ${p.basename(saved)}')),
+          SnackBar(
+            content: Text('Saved ${p.basename(saved)}'),
+            action: File(saved).existsSync()
+                ? SnackBarAction(
+                    label: 'Open',
+                    onPressed: () => openWorkflowPage(context, saved),
+                  )
+                : null,
+          ),
         );
       } finally {
         await tempDir.delete(recursive: true);
@@ -459,7 +489,6 @@ class WorkflowProgressCard extends ConsumerWidget {
     final WorkbenchStep? next = progress.next;
     final int stepCount = progress.workflow.steps.length;
     return WorkbenchCard(
-      isHighlighted: next != null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -518,7 +547,12 @@ class WorkflowProgressCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: SeguiSpacing.md),
                 FilledButton.tonalIcon(
-                  onPressed: () => openWorkbenchStep(context, ref, next),
+                  onPressed: () => openWorkbenchStep(
+                    context,
+                    ref,
+                    next,
+                    workflow: progress.workflow,
+                  ),
                   icon: const Icon(Icons.arrow_forward_rounded),
                   iconAlignment: IconAlignment.end,
                   label: const Text('Continue'),
@@ -725,18 +759,22 @@ class WorkbenchCard extends StatelessWidget {
     super.key,
     required this.child,
     this.isHighlighted = false,
+    this.color,
     this.padding = const EdgeInsets.all(SeguiSpacing.lg),
   });
 
   final Widget child;
   final bool isHighlighted;
+
+  /// Fill of the card, the lowest surface by default.
+  final Color? color;
   final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
     return Material(
-      color: colors.surfaceContainerLowest,
+      color: color ?? colors.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(SeguiRadius.lg),
         side: BorderSide(
@@ -762,18 +800,19 @@ String stepInputCaption(WorkbenchStep step) {
   return 'Uses $count $source $files$partition';
 }
 
-/// Opens [step]'s tool with its files, closing the files page on compact
-/// screens.
+/// Opens [step]'s tool with its files, as part of [workflow] when given,
+/// closing the files page on compact screens.
 Future<void> openWorkbenchStep(
   BuildContext context,
   WidgetRef ref,
-  WorkbenchStep step,
-) async {
+  WorkbenchStep step, {
+  HomeWorkflow? workflow,
+}) async {
   // Read first: popping the files page disposes this widget's ref.
   final WorkbenchNavigator workbench = ref.read(workbenchNavigatorProvider);
   final NavigatorState navigator = Navigator.of(context);
   if (navigator.canPop()) {
     navigator.pop();
   }
-  await workbench.open(step);
+  await workbench.open(step, workflow: workflow);
 }

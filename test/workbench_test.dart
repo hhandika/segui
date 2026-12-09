@@ -83,9 +83,11 @@ void main() {
     expect(names(supermatrix.next!.inputs.single.files),
         ['a_out.fas', 'b_out.fas']);
 
-    final WorkflowProgress loci = suggestions.workflows.firstWhere(
-        (progress) => progress.workflow.title.contains('genome alignments'));
-    expect(loci.isComplete, true);
+    // Filter ends this workflow, which the user did not start.
+    expect(
+        suggestions.workflows.where((progress) =>
+            progress.workflow.title.contains('genome alignments')),
+        isEmpty);
 
     final List<HomeTool> tools = [
       for (final step in suggestions.tools) step.tool,
@@ -97,6 +99,37 @@ void main() {
     expect(tools, contains(removalTool));
     expect(tools, isNot(contains(readSummaryTool)));
     expect(tools, isNot(contains(partitionTool)));
+  });
+
+  test('Finished workflows show only when started as a workflow', () {
+    final HomeWorkflow loci = homeWorkflows
+        .firstWhere((workflow) => workflow.title.contains('genome alignments'));
+    final WorkbenchSuggestions suggestions = WorkbenchSuggestions.after(
+      tool: filterTool,
+      inputFiles: writeFiles(['a.nex']),
+      outputFiles: writeFiles(['a_out.fas']),
+      activeWorkflow: loci,
+    );
+
+    final WorkflowProgress progress = suggestions.workflows
+        .firstWhere((progress) => progress.workflow == loci);
+    expect(progress.isComplete, true);
+    // Unfinished workflows still offer their next step.
+    expect(
+        suggestions.workflows.any((progress) => progress.next != null), true);
+  });
+
+  test('Opening a tool sets or clears the active workflow', () {
+    final ProviderContainer container = ProviderContainer();
+    addTearDown(container.dispose);
+    final HomeWorkflow workflow = homeWorkflows.first;
+    final HomeToolNavigator navigator =
+        container.read(homeToolNavigatorProvider);
+
+    navigator.open(workflow.steps.first, workflow: workflow);
+    expect(container.read(activeWorkflowProvider), workflow);
+    navigator.open(filterTool);
+    expect(container.read(activeWorkflowProvider), isNull);
   });
 
   test('Summaries pass their input to the next step', () {
@@ -320,7 +353,15 @@ void main() {
         findsOneWidget);
     expect(find.widgetWithText(FolderNameRow, 'out'), findsOneWidget);
     expect(find.text('Suggested workflows'), findsOneWidget);
-    expect(find.byType(WorkflowProgressCard), findsNWidgets(2));
+    expect(find.byType(WorkflowProgressCard), findsOneWidget);
+    // Only the report stands out; workflow cards are not highlighted.
+    expect(
+        tester
+            .widgetList<WorkbenchCard>(find.descendant(
+                of: find.byType(WorkflowProgressCard),
+                matching: find.byType(WorkbenchCard)))
+            .any((card) => card.isHighlighted),
+        false);
     expect(find.text('Next: Concatenate alignments'), findsOneWidget);
     expect(find.text('Uses 2 output files'), findsWidgets);
     expect(find.text('Other compatible tools'), findsOneWidget);
@@ -379,7 +420,7 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('Report'), findsOneWidget);
+    expect(find.text('Report ready'), findsOneWidget);
     expect(find.text('a_long_prefix_read-report.json'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'View report'), findsOneWidget);
     expect(tester.takeException(), isNull);

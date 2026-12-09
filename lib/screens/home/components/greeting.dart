@@ -8,7 +8,7 @@ import 'package:segui/services/utils.dart';
 /// The SEGUL gull greeting scene for [time].
 ///
 /// Plays once when shown: the sun rises or the moon and stars fade in, the
-/// gull glides onto its DNA helix, and it flaps twice. Tapping the gull replays the
+/// gull glides onto its DNA helix, and it flaps twice. Tapping the gull reruns the
 /// flap. With reduced motion the scene shows its final pose and stays still.
 class GreetingIllustration extends StatefulWidget {
   const GreetingIllustration({super.key, required this.time, this.size = 56});
@@ -158,7 +158,7 @@ class _GreetingIllustrationState extends State<GreetingIllustration>
     );
   }
 
-  /// Replays the flap once the gull has landed.
+  /// Reruns the flap once the gull has landed.
   void _flap() {
     if (_reduceMotion || _controller.value < GreetingIllustration.flapStart) {
       return;

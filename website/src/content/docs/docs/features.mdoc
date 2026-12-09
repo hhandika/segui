@@ -291,3 +291,11 @@ Summarizes many trees, such as bootstrap replicates, posterior samples, or gene 
 {% guides feature="tree-summary" /%}
 
 {% treesummary /%}
+
+### Tree Distance
+
+Compares phylogenetic trees with the Robinson-Foulds (RF), normalized RF, weighted RF, or Kuhner-Felsenstein branch score distance. Trees are compared with each other, with a target tree such as a species tree, or with a second set of trees. Burn-in drops the first trees of each file, and pairs with different taxa can be pruned to the taxa they share. SEGUL writes a matrix or table per metric and a summary.
+
+{% guides feature="tree-distance" /%}
+
+{% treedistance /%}

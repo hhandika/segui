@@ -1,0 +1,76 @@
+---
+import Arrow from "./Arrow.astro";
+import FileCard from "./FileCard.astro";
+import Figure from "./Figure.astro";
+
+// Robinson-Foulds distances among three trees.
+const ids = ["tree_1", "tree_2", "tree_3"];
+const matrix = [
+  [0, 2, 4],
+  [2, 0, 2],
+  [4, 2, 0],
+];
+const max = 4;
+const mx = 310;
+const my = 40;
+const size = 44;
+---
+
+<Figure
+  id="tree-distance"
+  viewBox="0 0 660 210"
+  title="Tree distance"
+  desc={`Three trees in gene_trees.nwk are compared pair by pair to give a 3 by 3 matrix of Robinson-Foulds distances. ${ids
+    .map((id, i) => `${id}: ${matrix[i].join(", ")}`)
+    .join("; ")}. The matrix is written as tree_distance_rf.csv.`}
+  caption="Computes RF, normalized RF, weighted RF, or branch score distances among trees, against a target tree, or between two sets of trees."
+>
+  <FileCard x={30} y={60} w={150} name="gene_trees.nwk" sub="Many trees" stack />
+  <Arrow x1={192} y1={92} x2={244} y2={92} />
+  <text x="218" y="80" text-anchor="middle" class="fx-muted">compare</text>
+  <text x={mx} y={my - 14} class="fx-title">RF distance</text>
+  {
+    ids.map((id, i) => (
+      <text
+        x={mx - 8}
+        y={my + i * size + (size - 3) / 2}
+        text-anchor="end"
+        dominant-baseline="central"
+        class="fx-mono fx-small"
+      >
+        {id}
+      </text>
+    ))
+  }
+  {
+    matrix.map((row, i) =>
+      row.map((d, j) => {
+        const strength = d / max;
+        return (
+          <g>
+            <rect x={mx + j * size} y={my + i * size} width={size - 3} height={size - 3} rx="4" class="fx-gap" />
+            <rect
+              x={mx + j * size}
+              y={my + i * size}
+              width={size - 3}
+              height={size - 3}
+              rx="4"
+              class="fx-on"
+              style={`fill-opacity: ${(0.1 + strength * 0.9).toFixed(2)}`}
+            />
+            <text
+              x={mx + j * size + (size - 3) / 2}
+              y={my + i * size + (size - 3) / 2}
+              text-anchor="middle"
+              dominant-baseline="central"
+              class={`fx-small fx-mono${strength > 0.5 ? " fx-cell-text" : ""}`}
+            >
+              {d}
+            </text>
+          </g>
+        );
+      }),
+    )
+  }
+  <FileCard x={462} y={60} w={190} name="tree_distance_rf.csv" sub="Matrix" accent />
+</Figure>

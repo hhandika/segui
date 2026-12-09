@@ -20,6 +20,7 @@ class SettingButtons extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
+      tooltip: 'Settings',
       icon: const Icon(Icons.settings_outlined),
       onPressed: () {
         Navigator.push(
@@ -31,6 +32,20 @@ class SettingButtons extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Rail button that shows the about dialog.
+class AboutIconButton extends StatelessWidget {
+  const AboutIconButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: 'About',
+      icon: const Icon(Icons.info_outline),
+      onPressed: () => showAppAbout(context),
     );
   }
 }

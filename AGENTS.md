@@ -14,7 +14,7 @@ SEGUI is the Flutter GUI for SEGUL, a Rust toolkit for phylogenomic data manipul
 - `assets/`: illustrations in `images/`, and app icons in `launcher/`. Tool and navigation icon SVGs live in `icons/` as outlined/filled pairs; tool cards draw these SVGs, and everything else uses the `SeguiIcons` font in `fonts/`, built from the same SVGs with nahpu-icon-generator (commands in `scripts/icons/anatomy.toml`). Ship `assets/fonts/segui_icons.ttf` and the generated `lib/styles/segui_icons.dart` together.
 - `website/`: Astro + Starlight documentation and website managed with Bun; docs are in `src/content/docs/docs/` (`.mdoc` for pages with Markdoc tags, registered in `markdoc.config.mjs`, and `.md` for plain Markdown; GUI screenshots in `src/assets/screenshots/gui/` come from `integration_test/screenshots_test.dart`), landing, get started, and about pages in `src/pages/` (Tailwind, with shared content in `src/data/site.ts`), Astro components in `src/components/`, sidebar and redirects in `astro.config.mjs`, and public assets in `public/`.
 - `android/`, `ios/`, `linux/`, `macos/`, and `windows/`: Native Flutter platform projects. The native assets hook builds and bundles the Rust library for these five platforms; SEGUI does not target web browsers.
-- `scripts.py` and `scripts/`: development and packaging helpers, including PowerShell scripts in `scripts/windows/`. `installer/` and `snap/` contain packaging configuration; `.github/workflows/` contains CI and release workflows.
+- `scripts/`: cross-platform developer CLI in `scripts/dev.py` (with unit tests in `scripts/tests/`), plus icon (`scripts/icons/`), illustration (`scripts/illustrations/`), and benchmark export (`scripts/docs/`) helpers. `snap/` contains Snap Store packaging configuration; `.github/workflows/` contains CI and release workflows.
 
 ## Build, Test, and Development Commands
 
@@ -24,12 +24,14 @@ Run Flutter and bridge commands from the repository root:
 - `flutter analyze`: analyze Dart code using `analysis_options.yaml`.
 - `flutter test`: run unit and widget tests in `test/`.
 - `dart run build_runner build --delete-conflicting-outputs`: regenerate Freezed code for the bridge models. Riverpod providers are written by hand with Riverpod 3 and need no generation.
-- `python3 scripts.py frb --generate`: regenerate native Rust/Dart bindings, run Freezed generation, then apply scoped constructor fixes and formatting. Use generator 2.13.0 to match the bridge dependencies. The helper runs fixes after Freezed generation.
+- `python3 scripts/dev.py setup`: install the pinned Rust toolchain from `rust/rust-toolchain.toml`, install `flutter_rust_bridge_codegen` matching `pubspec.yaml`, and run `flutter pub get` (pass `--website` to also install website dependencies).
+- `python3 scripts/dev.py frb generate`: verify the generator version against `pubspec.yaml`, regenerate native Rust/Dart bindings, run Freezed generation, then apply scoped constructor fixes and formatting (pass `--clean` to remove old generated bridge files first).
+- `python3 scripts/dev.py check`: run Flutter analyze/test and Rust check/clippy/test (supports `--dart-only`, `--rust-only`, `--docs`, and `--format`).
 - `flutter run -d <device-id>`: run the app on a configured device.
 - `flutter test integration_test -d <device-id>`: run startup, navigation, and file IO integration tests on a native target with the Rust library available.
 - `cargo check`, `cargo clippy`, and `cargo test`: run from `rust/` to check, lint, and test the Rust crate.
 
-For the documentation website, run `bun install`, `bun run dev`, `bun run check`, or `bun run build` from `website/`. Inspect legacy helper scripts before running them: some clean generated files, upgrade dependencies, or install an older bridge generator.
+For the documentation website, run `bun install`, `bun run dev`, `bun run check`, or `bun run build` from `website/`, or via `python3 scripts/dev.py docs <install|dev|check|build|upgrade>`.
 
 ## Coding Style & Naming Conventions
 

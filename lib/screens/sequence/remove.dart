@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
@@ -43,6 +44,16 @@ class SequenceRemovalPageState extends ConsumerState<SequenceRemovalPage>
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _applyPendingRerun();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _ctr.dispose();
     _idRegexController.dispose();
@@ -52,6 +63,11 @@ class SequenceRemovalPageState extends ConsumerState<SequenceRemovalPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
+      if (next != null && next.taskKind == 'sequence.remove') {
+        _applyPendingRerun();
+      }
+    });
     return ToolFormLayout(
       form: [
         const CardTitle(step: 1, title: 'Input'),
@@ -185,6 +201,26 @@ class SequenceRemovalPageState extends ConsumerState<SequenceRemovalPage>
         ),
         RunParameter('Output format', _ctr.outputFormatController ?? ''),
       ];
+
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('sequence.remove');
+    if (rerun == null) {
+      return;
+    }
+    setState(() {
+      rerun.applyIoDefaults(_ctr, outputFormats: outputFormat);
+      final String? regex = rerun.stringParam('regex');
+      final Object? ids = rerun.parameters['ids'];
+      if (rerun.stringParam('mode') == 'regex' && regex != null) {
+        _removalMethodController = RemovalOptions.regex;
+        _idRegexController.text = regex;
+      } else if (ids is List && ids.isNotEmpty) {
+        _removalMethodController = RemovalOptions.id;
+        _idRegexController.text = ids.join(';');
+      }
+    });
+  }
 
   Future<void> _execute(List<SegulInputFile> inputFiles) async {
     if (runningPlatform == PlatformType.isMobile) {

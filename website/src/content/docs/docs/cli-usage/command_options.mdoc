@@ -33,7 +33,7 @@ SEGUL groups its tasks by the kind of input they take. Each command has its own 
 | `maf`       | Multiple alignment format  | [`convert`](/docs/cli-usage/maf-convert/), [`summary`](/docs/cli-usage/maf-summary/) |
 | `read`      | FASTQ reads                | [`summary`](/docs/cli-usage/read-summary/) |
 | `contig`    | Contigs                    | [`summary`](/docs/cli-usage/contig-summary/) |
-| `run`       | `report.json` or `segul-workflow.json` | [Replay a saved run or workflow](/docs/cli-usage/reproducibility/#replay-a-run-or-workflow) |
+| `run`       | `report.json` or `segul-workflow.json` | [Rerun a saved run or workflow](/docs/cli-usage/reproducibility/#rerun-a-run-or-workflow) |
 | `report`    | `report.json`              | [`verify`](/docs/cli-usage/reproducibility/#verify-a-report), [`workflow`](/docs/cli-usage/reproducibility/#export-a-workflow-recipe), [`methods`](/docs/cli-usage/reproducibility/#export-publication-methods) |
 | `view`      | Alignments, summary reports | [`align`](/docs/cli-usage/view-align/), [`summary`](/docs/cli-usage/view-summary/) |
 
@@ -173,7 +173,7 @@ Tasks that write sequences take `--output-format` or `-F`. Most default to `nexu
 
 `--prefix` sets the name of the output files of tasks that write a single file or a summary, such as `align concat`, `align summary`, and `read summary`. `sequence id` also takes `-p` as a short form.
 
-Every task also writes `report.json` (`<prefix>_report.json` when `--prefix` is set) inside the output directory with inputs, parameters, outputs, optional SHA-256 checksums, and summary statistics. See [Reproducibility, Replay & Reports](/docs/cli-usage/reproducibility/).
+Every task also writes `report.json` (`<prefix>_report.json` when `--prefix` is set) inside the output directory with inputs, parameters, outputs, optional SHA-256 checksums, and summary statistics. See [Reproducibility, Rerun & Reports](/docs/cli-usage/reproducibility/).
 
 SEGUL records every run in `segul.log` in the current working directory. Use `--log` to write it elsewhere. See [Log file](/docs/cli-usage/log/).
 

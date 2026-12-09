@@ -9,7 +9,7 @@ import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 import 'progress.dart';
 part 'tree.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `options`, `options`, `parse`, `rename_parameters`, `rooting_method`
+// These functions are ignored because they are not marked as `pub`: `options`, `options`, `options`, `parse`, `rename_parameters`, `rooting_method`
 
 class TreeConversionServices {
   final List<String> inputFiles;
@@ -63,6 +63,89 @@ class TreeConversionServices {
           noTranslate == other.noTranslate &&
           stripAnnotations == other.stripAnnotations &&
           gzip == other.gzip;
+}
+
+class TreeDistanceServices {
+  final List<String> inputFiles;
+  final String inputFmt;
+  final String outputDir;
+  final String? prefix;
+  final List<String> metrics;
+  final String? targetTree;
+  final List<String> againstFiles;
+  final String burnin;
+  final String subsample;
+  final String rootedMode;
+  final bool allowPartialTaxa;
+  final String triangle;
+  final String diagonal;
+  final bool longFormat;
+
+  const TreeDistanceServices({
+    required this.inputFiles,
+    required this.inputFmt,
+    required this.outputDir,
+    this.prefix,
+    required this.metrics,
+    this.targetTree,
+    required this.againstFiles,
+    required this.burnin,
+    required this.subsample,
+    required this.rootedMode,
+    required this.allowPartialTaxa,
+    required this.triangle,
+    required this.diagonal,
+    required this.longFormat,
+  });
+
+  /// Compute pairwise distances between trees. `monitor` reports progress
+  /// and can cancel the run.
+  Future<void> compute({required RunMonitor monitor}) => RustLib.instance.api
+      .crateApiTreeTreeDistanceServicesCompute(that: this, monitor: monitor);
+
+  static Future<TreeDistanceServices> default_() =>
+      RustLib.instance.api.crateApiTreeTreeDistanceServicesDefault();
+
+  // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
+  static Future<TreeDistanceServices> newInstance() =>
+      RustLib.instance.api.crateApiTreeTreeDistanceServicesNew();
+
+  @override
+  int get hashCode =>
+      inputFiles.hashCode ^
+      inputFmt.hashCode ^
+      outputDir.hashCode ^
+      prefix.hashCode ^
+      metrics.hashCode ^
+      targetTree.hashCode ^
+      againstFiles.hashCode ^
+      burnin.hashCode ^
+      subsample.hashCode ^
+      rootedMode.hashCode ^
+      allowPartialTaxa.hashCode ^
+      triangle.hashCode ^
+      diagonal.hashCode ^
+      longFormat.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeDistanceServices &&
+          runtimeType == other.runtimeType &&
+          inputFiles == other.inputFiles &&
+          inputFmt == other.inputFmt &&
+          outputDir == other.outputDir &&
+          prefix == other.prefix &&
+          metrics == other.metrics &&
+          targetTree == other.targetTree &&
+          againstFiles == other.againstFiles &&
+          burnin == other.burnin &&
+          subsample == other.subsample &&
+          rootedMode == other.rootedMode &&
+          allowPartialTaxa == other.allowPartialTaxa &&
+          triangle == other.triangle &&
+          diagonal == other.diagonal &&
+          longFormat == other.longFormat;
 }
 
 class TreeInferenceServices {

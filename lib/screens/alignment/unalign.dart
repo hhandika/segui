@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
@@ -42,6 +43,16 @@ class UnalignmentPageState extends ConsumerState<UnalignmentPage>
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _applyPendingRerun();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _ctr.dispose();
     super.dispose();
@@ -50,6 +61,11 @@ class UnalignmentPageState extends ConsumerState<UnalignmentPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
+      if (next != null && next.taskKind == 'align.unalign') {
+        _applyPendingRerun();
+      }
+    });
     return ToolFormLayout(
       form: [
         const CardTitle(step: 1, title: 'Input'),
@@ -126,6 +142,21 @@ class UnalignmentPageState extends ConsumerState<UnalignmentPage>
 
   bool _isValid(List<SegulInputFile> value) {
     return _ctr.isValid;
+  }
+
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('align.unalign');
+    if (rerun == null) {
+      return;
+    }
+    setState(() {
+      rerun.applyIoDefaults(_ctr);
+      final String? rawOut = rerun.stringParam('output_format');
+      if (rawOut != null) {
+        _isInterleave = rawOut.toLowerCase().endsWith('-int');
+      }
+    });
   }
 
   Future<void> _execute(List<SegulInputFile> inputFiles) async {

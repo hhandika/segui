@@ -58,6 +58,10 @@ void main() {
       'ids.txt': FileIconType.text,
       'concat.partition': FileIconType.partition,
       'segul.log': FileIconType.log,
+      'report.json': FileIconType.report,
+      'tree_summary_report.json': FileIconType.report,
+      'align-summary-report.json': FileIconType.report,
+      'config.json': FileIconType.text,
       'output.zip': FileIconType.zip,
       'notes.docx': FileIconType.unknown,
     };

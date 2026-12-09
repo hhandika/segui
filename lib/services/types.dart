@@ -105,13 +105,29 @@ const Map<SequenceOperationType, String> sequenceOperationMap = {
   SequenceOperationType.transposition: 'Transpose sequences',
 };
 
-enum TreeOperationType { conversion, renaming, inference, summary }
+enum TreeOperationType { conversion, renaming, inference, summary, distance }
 
 const Map<TreeOperationType, String> treeOperationMap = {
   TreeOperationType.conversion: 'Convert tree formats',
   TreeOperationType.renaming: 'Rename tree tips',
   TreeOperationType.inference: 'Infer trees',
   TreeOperationType.summary: 'Summarize trees',
+  TreeOperationType.distance: 'Compare trees',
+};
+
+/// Tree distance metrics, keyed by the SEGUL metric name.
+const Map<String, String> treeDistanceMetrics = {
+  'rf': 'Robinson-Foulds (RF)',
+  'nrf': 'Normalized Robinson-Foulds (nRF)',
+  'wrf': 'Weighted Robinson-Foulds (wRF)',
+  'kf': 'Branch score (KF)',
+};
+
+/// What input trees are compared with.
+const Map<String, String> treeDistanceModes = {
+  'all': 'Each other',
+  'target': 'A target tree',
+  'against': 'Another set of trees',
 };
 
 /// Tree summary methods, keyed by the SEGUL method name.
@@ -132,6 +148,13 @@ bool isConsensusSummary(String method) =>
 bool isSelectedTreeSummary(String method) => method == 'mcc' || method == 'map';
 
 /// Whether input trees are read as rooted, keyed by the SEGUL name.
+/// Which trees to keep from each file after burn-in, keyed by the SEGUL name.
+const Map<String, String> treeSubsampleModes = {
+  'none': 'All trees',
+  'sample': 'Evenly spaced',
+  'thin': 'Every N-th tree',
+};
+
 const Map<String, String> treeRootedModes = {
   'auto': 'Detect from trees',
   'rooted': 'Rooted',

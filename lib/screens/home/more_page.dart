@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/home/components/pages.dart';
+import 'package:segui/screens/run/run_page.dart';
 import 'package:segui/screens/settings/about.dart';
 import 'package:segui/screens/settings/colors.dart';
 import 'package:segui/screens/settings/data_usage.dart';
 import 'package:segui/screens/settings/folder_access.dart';
 import 'package:segui/screens/settings/logs.dart';
+import 'package:segui/screens/settings/reproducibility.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/screens/shared/common.dart';
@@ -23,9 +25,9 @@ import 'package:url_launcher/url_launcher.dart';
 /// GUI guide on the documentation website.
 const String _guideUrl = '${segulDocUrl}docs/gui-usage/intro/';
 
-/// Phone tab with the Trees tools, shortcuts to the viewer, colors, logs,
-/// and guide, then settings: common ones change here, the rest open their
-/// pages.
+/// Phone tab with the Trees tools and viewer, shortcuts to rerun, colors,
+/// logs, and guide, then settings: common ones change here, the rest open
+/// their pages.
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
@@ -39,6 +41,8 @@ class MorePage extends StatelessWidget {
           padding: const EdgeInsets.all(SeguiSpacing.lg),
           children: const [
             TreesShortcutTile(),
+            SizedBox(height: SeguiSpacing.md),
+            ViewerShortcutTile(),
             SizedBox(height: SeguiSpacing.md),
             MoreShortcutGrid(),
             SettingTitle(title: 'Quick settings'),
@@ -70,26 +74,43 @@ class TreesShortcutTile extends ConsumerWidget {
       shortcut: MoreShortcut(
         icon: SeguiIcons.treesOutlined,
         title: 'Trees',
-        subtitle: 'Infer, summarize, and convert trees',
+        subtitle: 'Infer, summarize, compare, and convert trees',
         onTap: () => ref.read(tabSelectionProvider.notifier).setTab(treeTab),
       ),
     );
   }
 }
 
-/// Two-column tiles that open the viewer, colors, logs, and guide.
-class MoreShortcutGrid extends ConsumerWidget {
-  const MoreShortcutGrid({super.key});
+/// Full-width tile that opens the viewer.
+class ViewerShortcutTile extends ConsumerWidget {
+  const ViewerShortcutTile({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final int recents = ref.watch(viewerRecentsProvider).length;
-    final List<MoreShortcut> shortcuts = [
-      MoreShortcut(
+    return MoreShortcutTile(
+      shortcut: MoreShortcut(
         icon: Icons.visibility_outlined,
         title: 'Viewer',
         subtitle: recents == 0 ? 'Open files to view' : '$recents recent',
         onTap: () => _push(context, const ViewerPage()),
+      ),
+    );
+  }
+}
+
+/// Two-column tiles that open rerun, colors, logs, and guide.
+class MoreShortcutGrid extends StatelessWidget {
+  const MoreShortcutGrid({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final List<MoreShortcut> shortcuts = [
+      MoreShortcut(
+        icon: Icons.replay_outlined,
+        title: 'Run',
+        subtitle: 'Rerun past analyses',
+        onTap: () => _push(context, const RunPage()),
       ),
       MoreShortcut(
         icon: Icons.palette_outlined,
@@ -224,6 +245,13 @@ class MoreSettingsList extends ConsumerWidget {
             onTap: () {
               _push(context, const DataUsageScreen());
             },
+          ),
+          const CommonDivider(),
+          SettingTile(
+            title: 'Reproducibility',
+            subtitle: 'Report SHA-256 checksums for verification',
+            icon: Icons.verified_outlined,
+            onTap: () => _push(context, const ReproducibilitySettings()),
           ),
           if (FolderAccessChannel.isSupported) ...[
             const CommonDivider(),

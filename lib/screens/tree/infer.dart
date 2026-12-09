@@ -11,7 +11,7 @@ import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/io.dart';
-import 'package:segui/services/providers/replay.dart';
+import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/tasks/progress.dart';
 import 'package:segui/services/tasks/tree.dart';
 import 'package:segui/services/types.dart';
@@ -69,7 +69,7 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
   }
@@ -87,9 +87,9 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    ref.listen<PendingReplay?>(pendingReplayProvider, (_, next) {
+    ref.listen<PendingRerun?>(pendingRerunProvider, (_, next) {
       if (next != null && next.taskKind == 'tree.infer') {
-        _applyPendingReplay();
+        _applyPendingRerun();
       }
     });
     return ToolFormLayout(
@@ -360,51 +360,51 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
         RunParameter('Compress with gzip', _isGzipped ? 'Yes' : 'No'),
       ];
 
-  void _applyPendingReplay() {
-    final PendingReplay? replay =
-        ref.read(pendingReplayProvider.notifier).consumeFor('tree.infer');
-    if (replay == null) {
+  void _applyPendingRerun() {
+    final PendingRerun? rerun =
+        ref.read(pendingRerunProvider.notifier).consumeFor('tree.infer');
+    if (rerun == null) {
       return;
     }
     setState(() {
-      replay.applyIoDefaults(_ctr);
-      _method = _option(replay.stringParam('method'), treeMethods, _method);
-      _model = _option(replay.stringParam('model'), distanceModels, _model);
+      rerun.applyIoDefaults(_ctr);
+      _method = _option(rerun.stringParam('method'), treeMethods, _method);
+      _model = _option(rerun.stringParam('model'), distanceModels, _model);
       _search = _option(
-          replay.stringParam('parsimony_search'), parsimonySearches, _search);
-      _swap = _option(replay.stringParam('swap'), parsimonySwaps, _swap);
+          rerun.stringParam('parsimony_search'), parsimonySearches, _search);
+      _swap = _option(rerun.stringParam('swap'), parsimonySwaps, _swap);
       _gapMode =
-          _option(replay.stringParam('gap_mode'), parsimonyGapModes, _gapMode);
-      _branchLengths = _option(replay.stringParam('mp_branch_lengths'),
+          _option(rerun.stringParam('gap_mode'), parsimonyGapModes, _gapMode);
+      _branchLengths = _option(rerun.stringParam('mp_branch_lengths'),
           parsimonyBranchLengths, _branchLengths);
-      _rooting = _option(replay.stringParam('rooting'), treeRootings, _rooting);
+      _rooting = _option(rerun.stringParam('rooting'), treeRootings, _rooting);
       _outputFormat = _option(
-          replay.stringParam('output_format'), treeOutputFormat, _outputFormat);
-      final int? replicates = replay.intParam('replicates');
+          rerun.stringParam('output_format'), treeOutputFormat, _outputFormat);
+      final int? replicates = rerun.intParam('replicates');
       if (replicates != null) {
         _replicates.text = '$replicates';
       }
-      final int? bootstrap = replay.intParam('bootstrap');
+      final int? bootstrap = rerun.intParam('bootstrap');
       if (bootstrap != null) {
         _bootstrap.text = '$bootstrap';
       }
-      final int? seed = replay.intParam('seed');
+      final int? seed = rerun.intParam('seed');
       if (seed != null) {
         _seed.text = '$seed';
       }
-      final Object? outgroup = replay.parameters['outgroup'];
+      final Object? outgroup = rerun.parameters['outgroup'];
       if (outgroup is List) {
         _outgroup.text = outgroup.join(', ');
       }
-      final bool? singleFile = replay.boolParam('single_file');
+      final bool? singleFile = rerun.boolParam('single_file');
       if (singleFile != null) {
         _isSingleFile = singleFile;
       }
-      final bool? translate = replay.boolParam('translate');
+      final bool? translate = rerun.boolParam('translate');
       if (translate != null) {
         _isTranslateSkipped = !translate;
       }
-      final bool? gzip = replay.boolParam('gzip');
+      final bool? gzip = rerun.boolParam('gzip');
       if (gzip != null) {
         _isGzipped = gzip;
       }

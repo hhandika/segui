@@ -22,6 +22,7 @@ import 'package:segui/services/io/drop.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/io/mobile_io.dart';
+import 'package:segui/services/quick_start.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -627,7 +628,7 @@ class PickerDropZone extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.hint,
+    this.hint,
     required this.actions,
     this.compact = false,
     this.isDragging = false,
@@ -638,7 +639,9 @@ class PickerDropZone extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String hint;
+
+  /// Short note below the title, left out when the title says enough.
+  final String? hint;
   final List<PickerAction> actions;
   final bool compact;
 
@@ -710,7 +713,7 @@ class PickerDropZoneColumn extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.hint,
+    this.hint,
     required this.isLoading,
     required this.actions,
     this.progress,
@@ -719,7 +722,7 @@ class PickerDropZoneColumn extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String hint;
+  final String? hint;
   final bool isLoading;
   final List<PickerAction> actions;
   final InputCopyProgress? progress;
@@ -742,14 +745,16 @@ class PickerDropZoneColumn extends StatelessWidget {
             style: theme.textTheme.titleSmall,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: SeguiSpacing.xxs),
-          Text(
-            hint,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          if (hint != null) ...[
+            const SizedBox(height: SeguiSpacing.xxs),
+            Text(
+              hint!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
             ),
-            textAlign: TextAlign.center,
-          ),
+          ],
           const SizedBox(height: SeguiSpacing.lg),
           if (isLoading)
             PickerCopyProgress(progress: progress)
@@ -789,7 +794,7 @@ class PickerDropZoneRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.hint,
+    this.hint,
     required this.isLoading,
     required this.onBrowse,
     this.progress,
@@ -797,7 +802,7 @@ class PickerDropZoneRow extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String hint;
+  final String? hint;
   final bool isLoading;
   final VoidCallback onBrowse;
   final InputCopyProgress? progress;
@@ -930,10 +935,10 @@ class PickerSelectionCard extends StatelessWidget {
 
 /// Title over a muted subtitle in a picker row.
 class PickerText extends StatelessWidget {
-  const PickerText({super.key, required this.title, required this.subtitle});
+  const PickerText({super.key, required this.title, this.subtitle});
 
   final Widget title;
-  final String subtitle;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -948,14 +953,15 @@ class PickerText extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           child: title,
         ),
-        Text(
-          subtitle,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+        if (subtitle != null)
+          Text(
+            subtitle!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
       ],
     );
   }
@@ -1115,7 +1121,7 @@ class PickerActionSheet extends StatelessWidget {
             ],
             if (showInputGuide) ...[
               const SizedBox(height: SeguiSpacing.md),
-              const InputGuideButton(closesRoute: true),
+              const InputGuideButton(),
             ],
           ],
         ),
@@ -1160,7 +1166,7 @@ class PickerActionDialog extends StatelessWidget {
         ),
       ),
       actions: [
-        if (showInputGuide) const InputGuideButton(closesRoute: true),
+        if (showInputGuide) const InputGuideButton(),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
@@ -1170,34 +1176,133 @@ class PickerActionDialog extends StatelessWidget {
   }
 }
 
-/// Opens the quick start guide at the section that compares the ways to
-/// add input files.
+/// Shows how each way to add input files works, so users can pick one.
 class InputGuideButton extends StatelessWidget {
-  const InputGuideButton({super.key, this.closesRoute = false});
-
-  /// Closes the sheet or dialog holding the button before opening the
-  /// guide.
-  final bool closesRoute;
+  const InputGuideButton({super.key});
 
   @override
   Widget build(BuildContext context) {
     return TextButton.icon(
-      onPressed: () {
-        final NavigatorState navigator = Navigator.of(context);
-        if (closesRoute) {
-          navigator.pop();
-        }
-        navigator.push(
-          MaterialPageRoute(
-            builder: (context) => const QuickStartPage(showInputGuide: true),
-          ),
-        );
-      },
+      onPressed: () => showInputGuide(context),
       icon: const Icon(Icons.help_outline_rounded),
       label: const Text('Which option to use?'),
     );
   }
 }
+
+/// Shows the input guide in a bottom sheet on compact windows and in a
+/// dialog on medium and wider windows, matching the picker actions.
+Future<void> showInputGuide(BuildContext context) {
+  if (WindowSizeClass.of(context).isAtLeast(WindowSizeClass.medium)) {
+    return showDialog<void>(
+      context: context,
+      barrierLabel: 'Adding input files',
+      builder: (context) => const InputGuideDialog(),
+    );
+  }
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    // Lets the sheet grow past half the screen for the full guide.
+    isScrollControlled: true,
+    barrierLabel: 'Adding input files',
+    builder: (context) => const InputGuideSheet(),
+  );
+}
+
+/// Bottom sheet comparing the ways to add input files.
+class InputGuideSheet extends StatelessWidget {
+  const InputGuideSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+            SeguiSpacing.xl, 0, SeguiSpacing.xl, SeguiSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            QuickStartInputGuide(platform: InputPlatform.current),
+            const SizedBox(height: SeguiSpacing.md),
+            const Align(
+              alignment: Alignment.centerRight,
+              child: FullGuideButton(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Dialog comparing the ways to add input files.
+///
+/// Uses [Dialog] rather than [AlertDialog], whose intrinsic sizing does not
+/// support the guide's responsive grid.
+class InputGuideDialog extends StatelessWidget {
+  const InputGuideDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: inputGuideDialogWidth),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(SeguiSpacing.xxl,
+                    SeguiSpacing.xxl, SeguiSpacing.xxl, SeguiSpacing.lg),
+                child: QuickStartInputGuide(platform: InputPlatform.current),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  SeguiSpacing.xxl, 0, SeguiSpacing.xxl, SeguiSpacing.xxl),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  const FullGuideButton(),
+                  const SizedBox(width: SeguiSpacing.md),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Close'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Closes the input guide and opens the full quick start guide.
+class FullGuideButton extends StatelessWidget {
+  const FullGuideButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: () {
+        final NavigatorState navigator = Navigator.of(context);
+        navigator.pop();
+        navigator.push(
+          MaterialPageRoute(builder: (context) => const QuickStartPage()),
+        );
+      },
+      child: const Text('Full guide'),
+    );
+  }
+}
+
+/// Maximum width of the input guide dialog, wide enough for two guide
+/// cards side by side.
+const double inputGuideDialogWidth = 560;
 
 /// Content width of the picker action dialog, within the 280 to 560 dp
 /// range of Material dialogs.

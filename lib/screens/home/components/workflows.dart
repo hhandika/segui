@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/screens/home/components/tool_catalog.dart';
 import 'package:segui/screens/shared/equal_height_grid.dart';
 import 'package:segui/screens/shared/info.dart';
+import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/workflow/workflow_page.dart';
 import 'package:segui/services/home_features.dart';
+import 'package:segui/services/workflow/files.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/screens/shared/badges.dart';
@@ -50,6 +53,67 @@ class WorkflowPanel extends StatelessWidget {
   }
 }
 
+/// Most saved workflows listed on the home page.
+const int maxHomeSavedWorkflows = 5;
+
+/// Workflows the user saved or ran, to run again on new samples. Hidden
+/// when there are none.
+class SavedWorkflowList extends ConsumerWidget {
+  const SavedWorkflowList({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final List<SavedWorkflow> saved =
+        ref.watch(savedWorkflowsProvider).value ?? const [];
+    if (saved.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final List<SavedWorkflow> shown =
+        saved.take(maxHomeSavedWorkflows).toList();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: SeguiSpacing.xxl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Your workflows',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: SeguiSpacing.md),
+          OutlinedPanel(
+            child: Column(
+              children: [
+                for (final (int i, SavedWorkflow workflow)
+                    in shown.indexed) ...[
+                  if (i > 0) const CommonDivider(),
+                  ListTile(
+                    leading: Icon(
+                      Icons.account_tree_outlined,
+                      color: getIconColor(context),
+                    ),
+                    title: Text(
+                      workflow.header.name.isEmpty
+                          ? 'Workflow'
+                          : workflow.header.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      '${workflow.header.stepCount} steps',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => openWorkflowPage(context, workflow.path),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class WorkflowList extends StatelessWidget {
   const WorkflowList({super.key});
 
@@ -63,6 +127,7 @@ class WorkflowList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const SavedWorkflowList(),
         // Desktop has room for the note as a caption. Smaller screens
         // keep it behind an info icon.
         if (isDesktop) ...[
@@ -136,8 +201,9 @@ class WorkflowCard extends ConsumerWidget {
                     avatar: Icon(tool.icon),
                     label: Text(tool.title),
                     tooltip: tool.description,
-                    onPressed: () =>
-                        ref.read(homeToolNavigatorProvider).open(tool),
+                    onPressed: () => ref
+                        .read(homeToolNavigatorProvider)
+                        .open(tool, workflow: workflow),
                   ),
                 ],
               ],

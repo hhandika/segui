@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/home/components/quick_start.dart';
+import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/services/home_features.dart';
 import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/services/providers/settings.dart';
@@ -95,7 +96,9 @@ void main() {
   testWidgets('Quick start filters guides and opens a tool', (tester) async {
     final container = await pumpQuickStart(tester, const Size(1400, 1000));
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Genomics (4)'));
+    final genomics = find.widgetWithText(ChoiceChip, 'Genomics (4)');
+    await tester.ensureVisible(genomics);
+    await tester.tap(genomics);
     await tester.pumpAndSettle();
     expect(find.byType(FeatureGuideCard), findsNWidgets(4));
 
@@ -156,4 +159,61 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final (Size size, bool isDialog) in [
+    (const Size(390, 844), false),
+    (const Size(1024, 768), true),
+  ]) {
+    testWidgets(
+        'Input guide button opens a ${isDialog ? 'dialog' : 'bottom sheet'}',
+        (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [settingProvider.overrideWithValue(preferences)],
+        child: MaterialApp(
+          theme: SeguiTheme.lightTheme(),
+          home: const Scaffold(body: Center(child: InputGuideButton())),
+        ),
+      ));
+
+      await tester.tap(find.text('Which option to use?'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(QuickStartInputGuide), findsOneWidget);
+      expect(find.byType(InputGuideDialog),
+          isDialog ? findsOneWidget : findsNothing);
+      expect(
+          find.byType(BottomSheet), isDialog ? findsNothing : findsOneWidget);
+      expect(find.byType(QuickStartPage), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(find.text('Full guide'));
+      await tester.tap(find.text('Full guide'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(QuickStartPage), findsOneWidget);
+      expect(find.byType(InputGuideDialog), findsNothing);
+      expect(find.byType(BottomSheet), findsNothing);
+    });
+  }
+
+  testWidgets('Report guide shows every part of a report', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: SeguiTheme.lightTheme(),
+      home: const Scaffold(
+        body: SingleChildScrollView(child: QuickStartReportGuide()),
+      ),
+    ));
+
+    expect(find.text('Reading reports'), findsOneWidget);
+    for (final guideline in reportGuidelines) {
+      expect(find.text(guideline.title), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/shared/badges.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/pages.dart';
@@ -16,11 +17,11 @@ import 'package:segui/screens/viewers/run_report.dart';
 import 'package:segui/services/providers/distance_report.dart';
 import 'package:segui/services/viewers/alignment_report.dart';
 import 'package:segui/services/viewers/distance_report.dart';
+import 'package:segui/services/viewers/run_report.dart';
 import 'package:segui/src/rust/api/distance_report.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
-import 'package:segui/screens/shared/badges.dart';
 
 final NumberFormat _countFormat = NumberFormat('#,##0');
 
@@ -43,25 +44,34 @@ class DistanceReportView extends StatelessWidget {
         title: BetaTitle(text: p.basename(file.path), isBeta: true),
         backgroundColor: getSEGULBackgroundColor(context),
         actions: [
-          RunReportActionButton(file: file),
           InfoButton(file: file),
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
-      body: SafeArea(child: DistanceReportBody(path: file.path)),
+      body: SafeArea(
+          child: DistanceReportBody(
+        path: file.path,
+        runReport: isRunReportFile(file) ? file : null,
+      )),
     );
   }
 }
 
 class DistanceReportBody extends ConsumerWidget {
-  const DistanceReportBody({super.key, required this.path});
+  const DistanceReportBody({super.key, required this.path, this.runReport});
 
   final String path;
+
+  /// The v2 report, for the Run tab.
+  final File? runReport;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(distanceReportProvider(path)).when(
-          data: (report) => DistanceReportContent(report: report),
+          data: (report) => DistanceReportContent(
+            report: report,
+            runReport: runReport,
+          ),
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => EmptyScreen(
             title: 'Failed to read the report.',
@@ -74,9 +84,13 @@ class DistanceReportBody extends ConsumerWidget {
 /// The report in tabs: an overview, every locus, sample, and group, and
 /// the distance matrices.
 class DistanceReportContent extends StatefulWidget {
-  const DistanceReportContent({super.key, required this.report});
+  const DistanceReportContent(
+      {super.key, required this.report, this.runReport});
 
   final DistanceReportData report;
+
+  /// The v2 report, for the Run tab.
+  final File? runReport;
 
   @override
   State<DistanceReportContent> createState() => _DistanceReportContentState();
@@ -197,6 +211,7 @@ class _DistanceReportContentState extends State<DistanceReportContent> {
             ),
           ),
         ]),
+      if (widget.runReport != null) RunReportTab(file: widget.runReport!),
     ];
   }
 

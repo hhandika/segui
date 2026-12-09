@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/screens/shared/pages.dart';
 import 'package:segui/screens/tree/convert.dart';
+import 'package:segui/screens/tree/distance.dart';
 import 'package:segui/screens/tree/infer.dart';
 import 'package:segui/screens/tree/rename.dart';
 import 'package:segui/screens/tree/summary.dart';
@@ -37,6 +38,8 @@ class TreeOptions extends StatelessWidget {
         return const TreeInferenceView();
       case TreeOperationType.summary:
         return const TreeSummaryView();
+      case TreeOperationType.distance:
+        return const TreeDistanceView();
     }
   }
 }

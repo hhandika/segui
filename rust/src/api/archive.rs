@@ -15,6 +15,12 @@ pub struct ArchiveServices {
     pub input_files: Vec<String>,
 }
 
+impl Default for ArchiveServices {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ArchiveServices {
     pub fn new() -> ArchiveServices {
         ArchiveServices {

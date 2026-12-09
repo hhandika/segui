@@ -11,7 +11,10 @@ import 'package:segui/screens/home/large_screen.dart';
 import 'package:segui/screens/home/more_page.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/io/file_list.dart';
+import 'package:segui/screens/shared/panel_page.dart';
 import 'package:segui/screens/viewers/common.dart';
+import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/screens/viewers/viewer_page.dart';
 import 'package:segui/services/providers/alignment_view.dart';
 import 'package:segui/services/providers/navigation.dart';
@@ -76,8 +79,9 @@ void main() {
         ..record(ViewerRecent(path: write('old.txt').path, isFolder: false))
         ..record(ViewerRecent(path: dir.path, isFolder: true));
       await pump(tester, const ViewerPage());
-      expect(find.byTooltip('Open file'), findsOneWidget);
-      expect(find.byTooltip('Open folder'), findsOneWidget);
+      expect(find.text('Browse'), findsOneWidget);
+      expect(find.byType(ToolGuideButton), findsOneWidget);
+      expect(find.byType(ViewerSidePanel), findsNothing);
       expect(find.text('Open a file or folder to view'), findsOneWidget);
       expect(find.text('Recent'), findsOneWidget);
       expect(find.byType(ViewerRecentTile), findsNWidgets(2));
@@ -119,6 +123,89 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(find.byType(FileView), findsOneWidget);
+    });
+
+    testWidgets('Compact pages show open buttons in the header with files',
+        (tester) async {
+      container.read(viewerFilesProvider.notifier).addFiles([write('a.txt')]);
+      await pump(tester, const ViewerPage());
+      final Finder header = find.byType(PageHeader);
+      expect(
+        find.descendant(of: header, matching: find.text('Open file')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: header, matching: find.text('Open folder')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Wide pages show open buttons and recent files in a panel',
+        (tester) async {
+      container
+          .read(viewerRecentsProvider.notifier)
+          .record(ViewerRecent(path: write('old.txt').path, isFolder: false));
+      container.read(viewerFilesProvider.notifier).addFiles([write('a.txt')]);
+      await pump(tester, const ViewerPage(), width: 1280);
+      final Finder panel = find.byType(ViewerSidePanel);
+      expect(panel, findsOneWidget);
+      expect(
+        find.descendant(of: panel, matching: find.text('Open file')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: panel, matching: find.byType(ViewerRecentTile)),
+        findsWidgets,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(PageHeader),
+          matching: find.text('Open folder'),
+        ),
+        findsNothing,
+      );
+      expect(find.byType(ToolGuideButton), findsOneWidget);
+    });
+
+    testWidgets('Wide empty pages keep open buttons out of the panel',
+        (tester) async {
+      await pump(tester, const ViewerPage(), width: 1280);
+      expect(
+        find.descendant(
+          of: find.byType(ViewerSidePanel),
+          matching: find.text('Open file'),
+        ),
+        findsNothing,
+      );
+      expect(find.text('Open file'), findsOneWidget);
+    });
+
+    testWidgets('Long lists show files a page at a time', (tester) async {
+      container.read(viewerFilesProvider.notifier).addFiles([
+        for (int i = 0; i < 25; i++)
+          write('note_${i.toString().padLeft(2, '0')}.txt'),
+      ]);
+      await pump(tester, const ViewerPage(), width: 1280);
+      final Finder more = find.text('Show 5 more');
+      final Finder list = find
+          .descendant(
+            of: find.byType(PagedFileList),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(more, 200, scrollable: list);
+      Finder listed(String name) => find.descendant(
+            of: find.byType(ViewerFileList),
+            matching: find.text(name),
+          );
+      expect(listed('note_24.txt'), findsNothing);
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pump();
+      await tester.scrollUntilVisible(listed('note_24.txt'), 200,
+          scrollable: list);
+      expect(find.text('Show 5 more'), findsNothing);
     });
 
     testWidgets('Clear empties the list', (tester) async {
@@ -177,9 +264,11 @@ void main() {
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
       final Finder trees = find.byType(TreesShortcutTile);
-      final Finder viewer = find.widgetWithText(MoreShortcutTile, 'Viewer');
+      final Finder viewer = find.byType(ViewerShortcutTile);
+      final Finder run = find.widgetWithText(MoreShortcutTile, 'Run');
       expect(tester.getSize(trees).width,
-          greaterThan(tester.getSize(viewer).width * 1.5));
+          greaterThan(tester.getSize(run).width * 1.5));
+      expect(tester.getSize(viewer).width, tester.getSize(trees).width);
       expect(tester.getBottomLeft(trees).dy,
           lessThanOrEqualTo(tester.getTopLeft(viewer).dy));
 

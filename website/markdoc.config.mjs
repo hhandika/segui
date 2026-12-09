@@ -202,6 +202,10 @@ export default defineMarkdocConfig({
       render: component("./src/components/features/TreeSummary.astro"),
       selfClosing: true,
     },
+    treedistance: {
+      render: component("./src/components/features/TreeDistance.astro"),
+      selfClosing: true,
+    },
     partitionconversion: {
       render: component("./src/components/features/PartitionConversion.astro"),
       selfClosing: true,

@@ -56,6 +56,13 @@ abstract final class SeguiControlSize {
   static const double control = 40;
   static const double touchTarget = 48;
 
+  /// Width and height of a navigation rail item's indicator.
+  static const double railIndicatorWidth = 56;
+  static const double railIndicatorHeight = 32;
+
+  /// Height of a navigation drawer row.
+  static const double drawerTile = 56;
+
   /// Height of the primary run button on tool pages.
   static const double primaryAction = 52;
   static const double prominent = 64;
@@ -72,8 +79,14 @@ abstract final class SeguiControlSize {
   /// Height of the mascot art on the about sheet.
   static const double aboutArt = 128;
 
+  /// Height of the line that shows a metric's spread in a tree report.
+  static const double rangeStripHeight = 28;
+
   /// Tallest tool search suggestions view on larger screens.
   static const double searchViewMax = 520;
+
+  /// Tallest scrolling list inside a form card, such as batch samples.
+  static const double formListMax = 320;
 
   /// Lane beside scrolling content that holds its scrollbar, as wide as
   /// a hovered Material scrollbar, so the thumb never covers content.

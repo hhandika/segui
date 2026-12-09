@@ -22,6 +22,7 @@ import transpose from "../assets/icons/transpose_outlined.svg";
 import mafConvert from "../assets/icons/maf_convert_outlined.svg";
 import mafSummary from "../assets/icons/maf_summary_outlined.svg";
 import treeConvert from "../assets/icons/tree_convert_outlined.svg";
+import treeDistance from "../assets/icons/tree_distance_outlined.svg";
 import treeInfer from "../assets/icons/tree_infer_outlined.svg";
 import treeRename from "../assets/icons/tree_rename_outlined.svg";
 import genomics from "../assets/icons/genomics_outlined.svg";
@@ -269,6 +270,13 @@ export const tools: {
       description: "Build a consensus or MCC tree from many trees.",
       icon: trees,
       docs: "/docs/gui-usage/tree-summary/",
+    },
+    {
+      category: "tree",
+      title: "Compare trees",
+      description: "Robinson-Foulds and branch score distances between trees.",
+      icon: treeDistance,
+      docs: "/docs/gui-usage/tree-distance/",
     },
   ];
 

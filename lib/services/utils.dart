@@ -5,6 +5,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 const String segulDocUrl = 'https://www.segul.app/';
 
+/// The viewer's guide on the SEGUL website.
+const String viewerGuideUrl = '${segulDocUrl}docs/gui-usage/viewer/';
+
+/// The guide to rerunning an analysis on the SEGUL website.
+const String rerunGuideUrl =
+    '${segulDocUrl}docs/gui-usage/reproducibility/#rerun-an-analysis';
+
 /// The SEGUL paper to cite, as on the documentation website.
 const String segulArticleUrl = 'https://doi.org/10.1111/1755-0998.13964';
 

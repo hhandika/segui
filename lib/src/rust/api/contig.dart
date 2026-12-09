@@ -20,6 +20,9 @@ class ContigServices {
     required this.outputDir,
   });
 
+  static Future<ContigServices> default_() =>
+      RustLib.instance.api.crateApiContigContigServicesDefault();
+
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<ContigServices> newInstance() =>
       RustLib.instance.api.crateApiContigContigServicesNew();

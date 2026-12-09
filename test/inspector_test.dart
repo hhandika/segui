@@ -103,6 +103,36 @@ void main() {
     });
   });
 
+  test('Large lists leave out partitions and trees on isolates', () async {
+    const String tree = '#NEXUS\nbegin trees;\ntree t = (a,b);\nend;\n';
+    // A comment open past the quick check falls back to the full header.
+    final String commented = '#NEXUS\n[${'x' * 2000}]\nbegin data;\n'
+        'dimensions ntax=1 nchar=4;\nmatrix\na ACGT\n;\nend;\n';
+    final List<File> files = [
+      for (int i = 0; i < 250; i++) write('locus_$i.nex', _nexusAlignment),
+      write('sets.nex', _nexusPartition),
+      write('trees.nex', tree),
+      write('commented.nex', commented),
+      write('locus.fas', '>a\nACGT\n'),
+      write('notes.txt', 'done'),
+    ];
+    final List<String> names = [
+      for (final File file in await alignmentFilesOf(files))
+        p.basename(file.path),
+    ];
+    expect(names, hasLength(252));
+    expect(names, containsAll(['commented.nex', 'locus.fas', 'locus_0.nex']));
+    expect(names, isNot(contains('sets.nex')));
+    expect(names, isNot(contains('trees.nex')));
+  });
+
+  test('A sequence block counts only outside an open comment', () {
+    expect(hasNexusSequenceBlock('#NEXUS\nbegin data;'), isTrue);
+    expect(hasNexusSequenceBlock('#NEXUS\n[note] BEGIN DATA;'), isTrue);
+    expect(hasNexusSequenceBlock('#NEXUS\n[begin data;'), isFalse);
+    expect(hasNexusSequenceBlock('#NEXUS\nbegin sets;'), isFalse);
+  });
+
   test('Content kinds follow extension and name', () async {
     expect(
       await contentKindOf(write('concat_partition.txt', 'DNA, a = 1-4')),
