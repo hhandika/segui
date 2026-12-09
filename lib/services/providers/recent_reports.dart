@@ -57,6 +57,20 @@ class RecentReports extends Notifier<List<String>> {
   }
 }
 
+/// Report or workflow picked on the Run page, shared by its form and its
+/// recent list. Cleared when the page closes.
+final runReportProvider =
+    NotifierProvider.autoDispose<RunReport, String?>(RunReport.new);
+
+class RunReport extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void select(String path) => state = path;
+
+  void clear() => state = null;
+}
+
 /// What the report or workflow at a path holds.
 final reportFileInfoProvider =
     FutureProvider.autoDispose.family<ReportFileInfo, String>(

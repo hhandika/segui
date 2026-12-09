@@ -8,6 +8,9 @@ import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/screens/shared/io/picker_widget.dart';
+import 'package:segui/screens/shared/panel_page.dart';
+import 'package:segui/screens/shared/side_panel.dart';
+import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/screens/workflow/workflow_page.dart';
 import 'package:segui/services/io/directory.dart';
@@ -16,38 +19,40 @@ import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/providers/replay.dart';
 import 'package:segui/services/tasks/replay.dart';
 import 'package:segui/services/types.dart';
+import 'package:segui/services/utils.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/segui_icons.dart';
 
 /// Reruns a past analysis from its report or workflow, like `segul run`.
+///
+/// Laid out like the Viewer: wide windows list recent reports in a side
+/// panel beside the form; narrower ones list them below it.
 class RunPage extends StatelessWidget {
   const RunPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Run'),
-        backgroundColor: getSEGULBackgroundColor(context),
-      ),
-      backgroundColor: getSEGULBackgroundColor(context),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: SeguiContentWidth.form,
-            ),
-            child: const RunReportForm(),
+    return const PanelPage(
+      title: 'Run',
+      sidePanel: RecentReportsPanel(),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PageHeader(
+            title: 'Rerun Analysis',
+            description: 'Rerun a past analysis from its report or workflow',
+            guideUrl: rerunGuideUrl,
           ),
-        ),
+          Expanded(child: PanelPageContent(child: RunReportForm())),
+        ],
       ),
     );
   }
 }
 
-/// Report, output, and input choices for a rerun, then recent reports.
+/// Report, output, and input choices for a rerun, then recent reports on
+/// compact pages.
 class RunReportForm extends ConsumerStatefulWidget {
   const RunReportForm({super.key});
 
@@ -58,7 +63,6 @@ class RunReportForm extends ConsumerStatefulWidget {
 class _RunReportFormState extends ConsumerState<RunReportForm> {
   final TextEditingController _outputName =
       TextEditingController(text: defaultRerunDirName);
-  File? _report;
   Directory? _outputDir;
   Directory? _inputDir;
   bool _verifyInputs = true;
@@ -73,20 +77,17 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
   @override
   Widget build(BuildContext context) {
     final bool isMobile = runningPlatform == PlatformType.isMobile;
-    final ReportFileInfo? info = _report == null
+    final String? reportPath = ref.watch(runReportProvider);
+    final File? report = reportPath == null ? null : File(reportPath);
+    final ReportFileInfo? info = reportPath == null
         ? null
-        : ref.watch(reportFileInfoProvider(_report!.path)).value;
+        : ref.watch(reportFileInfoProvider(reportPath)).value;
     final bool isReport = info != null && info.isValid && !info.isWorkflow;
     final bool canRun = info != null &&
         info.isValid &&
         (isMobile || _outputDir != null) &&
         !_isRunning;
     return ListView(
-      padding: EdgeInsets.all(
-        isPhoneScreen(context)
-            ? SeguiPageMargin.compact
-            : SeguiPageMargin.regular,
-      ),
       children: [
         FormCard(
           children: [
@@ -95,7 +96,7 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
               child: ReportFileField(
                 info: info,
                 onPick: _pickReport,
-                onClear: () => setState(() => _report = null),
+                onClear: ref.read(runReportProvider.notifier).clear,
               ),
             ),
             if (isMobile)
@@ -146,13 +147,13 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
           children: [
             if (info != null && info.isValid && info.isWorkflow)
               OutlinedButton.icon(
-                onPressed: () => openWorkflowPage(context, _report!.path),
+                onPressed: () => openWorkflowPage(context, report!.path),
                 icon: const Icon(Icons.account_tree_outlined),
                 label: const Text('Open workflow'),
               ),
             if (isReport)
               TextButton.icon(
-                onPressed: () => openFileView(context, _report!),
+                onPressed: () => openFileView(context, report!),
                 icon: const Icon(Icons.info_outline),
                 label: const Text('Details'),
               ),
@@ -176,16 +177,18 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
             ),
           ],
         ),
-        RecentReportsSection(
-          selectedPath: _report?.path,
-          onSelected: _select,
-        ),
+        // Wide pages list recent reports in the side panel.
+        if (PanelPageScope.isCompactOf(context))
+          RecentReportsSection(
+            selectedPath: reportPath,
+            onSelected: _select,
+          ),
       ],
     );
   }
 
   void _select(String path) {
-    setState(() => _report = File(path));
+    ref.read(runReportProvider.notifier).select(path);
   }
 
   Future<void> _pickReport() async {
@@ -212,7 +215,7 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
   }
 
   Future<void> _run() async {
-    final File report = _report!;
+    final File report = File(ref.read(runReportProvider)!);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     setState(() => _isRunning = true);
     try {
@@ -251,7 +254,8 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
     final NavigatorState navigator = Navigator.of(context);
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     try {
-      final String? warning = await loadReportIntoTool(ref, _report!.path);
+      final String? warning =
+          await loadReportIntoTool(ref, ref.read(runReportProvider)!);
       if (warning != null) {
         messenger.showSnackBar(SnackBar(content: Text(warning)));
       }
@@ -427,6 +431,53 @@ class RecentReportsSection extends ConsumerWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Side panel that lists recent reports and workflows. Tapping one selects
+/// it in the form.
+class RecentReportsPanel extends ConsumerWidget {
+  const RecentReportsPanel({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final List<String> recents = ref.watch(recentReportsProvider);
+    final String? selected = ref.watch(runReportProvider);
+    final ThemeData theme = Theme.of(context);
+    return SidePanel(
+      width: toolListWidth,
+      children: [
+        SectionHeader(
+          title: 'Recent',
+          action: recents.isEmpty
+              ? null
+              : TextButton(
+                  onPressed: ref.read(recentReportsProvider.notifier).clear,
+                  child: const Text('Clear'),
+                ),
+        ),
+        if (recents.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: SeguiSpacing.md),
+            child: Text(
+              'No recent reports',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        for (final String path in recents)
+          // Material keeps ink splashes above the panel background.
+          Material(
+            type: MaterialType.transparency,
+            child: RecentReportTile(
+              path: path,
+              isSelected: path == selected,
+              onSelected: ref.read(runReportProvider.notifier).select,
+            ),
+          ),
       ],
     );
   }

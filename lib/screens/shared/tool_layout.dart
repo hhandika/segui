@@ -223,7 +223,7 @@ class ToolHeader extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: SeguiSpacing.sm),
-                  ToolGuideButton(tool: tool),
+                  ToolGuideButton(url: tool.guideUrl),
                 ],
               ),
             ],
@@ -234,11 +234,12 @@ class ToolHeader extends StatelessWidget {
   }
 }
 
-/// Opens the tool's guide on the SEGUL website.
+/// Opens a guide on the SEGUL website, such as a tool's guide.
 class ToolGuideButton extends StatelessWidget {
-  const ToolGuideButton({super.key, required this.tool});
+  const ToolGuideButton({super.key, required this.url});
 
-  final HomeTool tool;
+  /// The guide's page on the SEGUL website.
+  final String url;
 
   @override
   Widget build(BuildContext context) {
@@ -253,7 +254,7 @@ class ToolGuideButton extends StatelessWidget {
         ),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      onPressed: () => launchToolGuideUrl(tool.guideUrl),
+      onPressed: () => launchToolGuideUrl(url),
       icon: const Icon(Icons.menu_book_outlined),
       label: const Text('Guide'),
     );

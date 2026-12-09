@@ -470,7 +470,11 @@ Future<void> _captureViewer(
         file.copySync(p.join(folder.path, p.basename(file.path))),
     ];
   }
-  container.read(viewerFilesProvider.notifier).addFiles(copies);
+  // Opened as a folder, so Recent lists the folder rather than each file.
+  container.read(viewerRecentsProvider.notifier).clear();
+  await container
+      .read(viewerFilesProvider.notifier)
+      .addFolder(Directory(p.dirname(copies.first.path)));
   tester
       .state<NavigatorState>(find.byType(Navigator).first)
       .push(MaterialPageRoute(builder: (context) => const ViewerPage()));
