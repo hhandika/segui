@@ -11312,6 +11312,14 @@ impl SseDecode for crate::api::report::RunReportSummary {
         let mut var_os = <String>::sse_decode(deserializer);
         let mut var_arch = <String>::sse_decode(deserializer);
         let mut var_threads = <usize>::sse_decode(deserializer);
+        let mut var_osVersion = <Option<String>>::sse_decode(deserializer);
+        let mut var_target = <String>::sse_decode(deserializer);
+        let mut var_cpuModel = <Option<String>>::sse_decode(deserializer);
+        let mut var_cpuCores = <Option<usize>>::sse_decode(deserializer);
+        let mut var_memoryBytes = <Option<u64>>::sse_decode(deserializer);
+        let mut var_gpuAccelerated = <bool>::sse_decode(deserializer);
+        let mut var_gpuBackend = <Option<String>>::sse_decode(deserializer);
+        let mut var_gpuModel = <Option<String>>::sse_decode(deserializer);
         let mut var_checksumMode = <String>::sse_decode(deserializer);
         let mut var_sourceMode = <String>::sse_decode(deserializer);
         let mut var_baseDir = <String>::sse_decode(deserializer);
@@ -11339,6 +11347,14 @@ impl SseDecode for crate::api::report::RunReportSummary {
             os: var_os,
             arch: var_arch,
             threads: var_threads,
+            os_version: var_osVersion,
+            target: var_target,
+            cpu_model: var_cpuModel,
+            cpu_cores: var_cpuCores,
+            memory_bytes: var_memoryBytes,
+            gpu_accelerated: var_gpuAccelerated,
+            gpu_backend: var_gpuBackend,
+            gpu_model: var_gpuModel,
             checksum_mode: var_checksumMode,
             source_mode: var_sourceMode,
             base_dir: var_baseDir,
@@ -16277,6 +16293,14 @@ impl flutter_rust_bridge::IntoDart for crate::api::report::RunReportSummary {
             self.os.into_into_dart().into_dart(),
             self.arch.into_into_dart().into_dart(),
             self.threads.into_into_dart().into_dart(),
+            self.os_version.into_into_dart().into_dart(),
+            self.target.into_into_dart().into_dart(),
+            self.cpu_model.into_into_dart().into_dart(),
+            self.cpu_cores.into_into_dart().into_dart(),
+            self.memory_bytes.into_into_dart().into_dart(),
+            self.gpu_accelerated.into_into_dart().into_dart(),
+            self.gpu_backend.into_into_dart().into_dart(),
+            self.gpu_model.into_into_dart().into_dart(),
             self.checksum_mode.into_into_dart().into_dart(),
             self.source_mode.into_into_dart().into_dart(),
             self.base_dir.into_into_dart().into_dart(),
@@ -20337,6 +20361,14 @@ impl SseEncode for crate::api::report::RunReportSummary {
         <String>::sse_encode(self.os, serializer);
         <String>::sse_encode(self.arch, serializer);
         <usize>::sse_encode(self.threads, serializer);
+        <Option<String>>::sse_encode(self.os_version, serializer);
+        <String>::sse_encode(self.target, serializer);
+        <Option<String>>::sse_encode(self.cpu_model, serializer);
+        <Option<usize>>::sse_encode(self.cpu_cores, serializer);
+        <Option<u64>>::sse_encode(self.memory_bytes, serializer);
+        <bool>::sse_encode(self.gpu_accelerated, serializer);
+        <Option<String>>::sse_encode(self.gpu_backend, serializer);
+        <Option<String>>::sse_encode(self.gpu_model, serializer);
         <String>::sse_encode(self.checksum_mode, serializer);
         <String>::sse_encode(self.source_mode, serializer);
         <String>::sse_encode(self.base_dir, serializer);

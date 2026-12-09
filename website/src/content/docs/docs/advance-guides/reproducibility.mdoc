@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Every SEGUL task across the command line, SEGUI, PySEGUL, and the [MCP server (`segul-mcp`)](/docs/agent-usage/intro/) writes a unified Schema v2 JSON report named `report.json` (`<prefix>_report.json` when using an output prefix) to its output directory. Each report captures what ran, which inputs and outputs were used, optional SHA-256 digests, task parameters, parent lineage, and any summary statistics, so an analysis created in one interface can be verified, inspected, cited, or rerun in another.
+Every SEGUL task across the command line, SEGUI, PySEGUL, and the [MCP server (`segul-mcp`)](/docs/agent-usage/intro/) writes a unified Schema v3 JSON report named `report.json` (`<prefix>_report.json` when using an output prefix) to its output directory. Each report captures what ran, which inputs and outputs were used, optional SHA-256 digests, task parameters, parent lineage, and any summary statistics, so an analysis created in one interface can be verified, inspected, cited, or rerun in another.
 
 ## The unified report
 
@@ -13,14 +13,25 @@ All 21 SEGUL tasks emit `report.json` using the same structure:
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "kind": "align.summary",
   "run": {
     "segul_core_version": "0.26.0",
     "frontend": { "name": "segul-cli", "version": "0.26.0" },
     "timestamp_utc": "2026-11-27T16:00:00Z",
     "elapsed_ms": 142,
-    "platform": { "os": "linux", "arch": "x86_64", "threads": 8 },
+    "platform": {
+      "os": "linux",
+      "arch": "x86_64",
+      "threads": 8,
+      "os_version": "Linux (Ubuntu 26.04)",
+      "kernel_version": "7.0.0-43-generic",
+      "target": "x86_64-unknown-linux-gnu",
+      "cpu_model": "AMD Ryzen 9 7950X 16-Core Processor",
+      "cpu_cores": 16,
+      "memory_bytes": 68719476736,
+      "gpu_accelerated": false
+    },
     "checksum_mode": "outputs",
     "checksum_algorithm": "sha256",
     "parent_reports": []
@@ -53,11 +64,11 @@ All 21 SEGUL tasks emit `report.json` using the same structure:
 
 ### Report keys
 
-Keys marked optional are left out when they have no value.
+Keys marked optional are left out when they have no value. Only GPU-capable tasks (`align.distance`, `tree.distance`, and `tree.infer`) can record `gpu_accelerated: true`.
 
 | Key | Type | Description |
 | --- | --- | --- |
-| `schema_version` | integer | Report format version. Currently `2`. |
+| `schema_version` | integer | Report format version. Currently `3`; v2 reports still open. |
 | `kind` | string | Task that wrote the report, such as `align.summary`. See the task kinds below. |
 | `run` | object | When, where, and how the task ran. |
 | `run.segul_core_version` | string | `segul-core` version that ran the task. |
@@ -67,7 +78,16 @@ Keys marked optional are left out when they have no value.
 | `run.elapsed_ms` | integer | Run time in milliseconds. |
 | `run.platform.os` | string | Operating system, such as `linux`, `macos`, `windows`, `android`, or `ios`. |
 | `run.platform.arch` | string | CPU architecture, such as `x86_64` or `aarch64`. |
-| `run.platform.threads` | integer | Threads available to the run. |
+| `run.platform.threads` | integer | Threads used by the run. |
+| `run.platform.os_version` | string, optional | Operating system name and version, such as `Linux (Ubuntu 26.04)`. |
+| `run.platform.kernel_version` | string, optional | Kernel version. |
+| `run.platform.target` | string | Build target, such as `x86_64-unknown-linux-gnu`. |
+| `run.platform.cpu_model` | string, optional | CPU model name. |
+| `run.platform.cpu_cores` | integer, optional | Physical CPU cores. |
+| `run.platform.memory_bytes` | integer, optional | Total memory (RAM) in bytes. |
+| `run.platform.gpu_accelerated` | boolean | Whether the task ran on a GPU. |
+| `run.platform.gpu_backend` | string, optional | GPU backend, `wgpu`, `cuda`, or `hip`, when a GPU was used. |
+| `run.platform.gpu_model` | string, optional | GPU name, when a GPU was used. |
 | `run.checksum_mode` | string | Files with SHA-256 checksums: `none`, `inputs`, `outputs`, or `all`. |
 | `run.checksum_algorithm` | string, optional | `sha256` when any checksum was computed. |
 | `run.parent_reports` | array, optional | Earlier SEGUL runs whose outputs this run used. |

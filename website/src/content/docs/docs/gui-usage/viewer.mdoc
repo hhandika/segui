@@ -138,10 +138,10 @@ The reports work the same way:
 
 ## Run reports
 
-Every task writes a unified Schema v2 `report.json`. The `Run` tab of a summary report, `Run details` on the Workbench `Report` card, and any other `report.json` opened directly show the run details:
+Every task writes a unified Schema v3 `report.json`. The `Run` tab of a summary report, `Run details` on the Workbench `Report` card, and any other `report.json` opened directly show the run details:
 
 - **Status**: a banner at the top says whether the files were checked. `Check files` compares every recorded file size and SHA-256 digest with the files on disk. The banner then shows whether the files match or how many changed or are missing.
-- **Run**: the task, frontend and `segul-core` versions, start time in your time zone (hover for UTC), run time, platform and threads, and checksum mode. Tasks that only count files also show the files read and written.
+- **Run**: the task, frontend and `segul-core` versions, start time in your time zone (hover for UTC), run time, platform and threads, and checksum mode. CPU, memory, GPU, and build rows appear when the report records them. Tasks that only count files also show the files read and written.
 - **Parameters**: the recorded settings in words, with a button that copies them as JSON.
 - **Inputs, auxiliary inputs, and outputs**: file count and total size, with each file's size and SHA-256 (tap to copy). After a check, each file shows its result, the card shows counts of files that match, match by size only, or changed or went missing, and problems come first.
 - **Lineage**: the reports this run used as input. Select one to open it in its own viewer. Missing reports are marked `Not found`.

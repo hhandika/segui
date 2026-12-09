@@ -87,11 +87,11 @@ The `from_dir` and `from_files` methods of the summary classes return a dictiona
 
 ## Reports
 
-Load the full Schema v2 `report.json` envelope (provenance, inputs, parameters, outputs, parent lineage, and statistics) with `load_report(path)`, or load just the parsed summary statistics dictionary with the typed helpers below (which read both v2 `report.json` and legacy v1 summary files):
+Load the full Schema v3 `report.json` envelope (provenance, inputs, parameters, outputs, parent lineage, and statistics) with `load_report(path)`, or load just the parsed summary statistics dictionary with the typed helpers below (which read v2 and v3 `report.json` and legacy v1 summary files):
 
 | Function | Returns |
 | --- | --- |
-| `load_report(path)` | Full unified v2 `report.json` dictionary |
+| `load_report(path)` | Full unified `report.json` dictionary (v2 or v3) |
 | `load_align_report(path)` | Alignment summary statistics |
 | `load_contig_report(path)` | Contig summary statistics |
 | `load_distance_report(path)` | Genetic distances statistics |
@@ -146,4 +146,4 @@ print(rerun['outputs']['output_dir'])
 print(methods)
 ```
 
-See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/) for the Schema v2 specification and CLI/GUI interoperability.
+See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/) for the Schema v3 specification and CLI/GUI interoperability.

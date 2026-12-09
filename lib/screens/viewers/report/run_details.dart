@@ -313,11 +313,15 @@ class _RunDetailsContent extends StatelessWidget {
               tooltip: '${summary.timestampUtc} UTC',
             ),
             _KvRow(label: 'Run time', value: formatRuntime(summary.elapsedMs)),
-            _KvRow(
-              label: 'Platform',
-              value: '${summary.os} ${summary.arch}, '
-                  '${summary.threads} threads',
-            ),
+            _KvRow(label: 'Platform', value: summary.platformLabel),
+            if (summary.cpuLabel case final String cpu)
+              _KvRow(label: 'CPU', value: cpu),
+            if (summary.memoryLabel case final String memory)
+              _KvRow(label: 'Memory', value: memory),
+            if (summary.gpuLabel case final String gpu)
+              _KvRow(label: 'GPU', value: gpu),
+            if (summary.buildLabel case final String build)
+              _KvRow(label: 'Build', value: build),
             _KvRow(label: 'Checksums', value: summary.checksumMode),
             _KvRow(label: 'Report schema', value: 'v${summary.schemaVersion}'),
           ],

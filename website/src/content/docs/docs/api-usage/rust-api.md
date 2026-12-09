@@ -107,11 +107,11 @@ if let Some(dup) = &report.duplication {
 }
 ```
 
-To summarize many files and write the CSV, archive, and `report.json` outputs, use `GenomicReadSummary` with `SummaryMode::Complete` and call `try_summarize`. Read statistics back with `segul_core::stats::fastq::report::ReadReport::from_path` (which supports both unified Schema v2 `report.json` and legacy `read-report.json` files).
+To summarize many files and write the CSV, archive, and `report.json` outputs, use `GenomicReadSummary` with `SummaryMode::Complete` and call `try_summarize`. Read statistics back with `segul_core::stats::fastq::report::ReadReport::from_path` (which supports unified Schema v2 and v3 `report.json` and legacy `read-report.json` files).
 
 ### Run reports and reproducibility
 
-The `segul_core::report` module provides the Schema v2 `report.json` envelope, opt-in SHA-256 hashing, verification, cross-frontend rerun, workflow recipes, and publication Methods rendering:
+The `segul_core::report` module provides the Schema v3 `report.json` envelope, opt-in SHA-256 hashing, verification, cross-frontend rerun, workflow recipes, and publication Methods rendering:
 
 ```rust
 use std::path::Path;

@@ -8,13 +8,13 @@ use segul_core::report::batch::{
     collect_step_files, discover_samples, write_batch_summary, SampleLayout, SampleOutcome,
 };
 use segul_core::report::methods::{render_methods_from_path, MethodsFormat};
+use segul_core::report::paths::resolve_base_dir;
 use segul_core::report::paths::resolve_portable_path;
 use segul_core::report::rerun::{
     find_step_report_path, rerun_report, rerun_workflow, rerun_workflow_step, RerunOptions,
 };
 use segul_core::report::stats::ReportStatistics;
 use segul_core::report::verify::{verify_report, FileVerifyResult, FileVerifyStatus, VerifyScope};
-use segul_core::report::paths::resolve_base_dir;
 use segul_core::report::workflow::{WorkflowInputSource, WorkflowRecipe, WorkflowStep};
 use segul_core::report::{ChecksumMode, FrontendInfo, ReportContext, RunReport};
 
@@ -49,7 +49,7 @@ pub(crate) fn current_report_context() -> ReportContext {
     ReportContext::new(FrontendInfo::gui(guard.1.clone()), mode)
 }
 
-/// Summary view of a v2 `RunReport` exposed across the Flutter Rust Bridge.
+/// Summary view of a `RunReport` exposed across the Flutter Rust Bridge.
 pub struct RunReportSummary {
     pub schema_version: u32,
     pub kind: String,
@@ -62,6 +62,14 @@ pub struct RunReportSummary {
     pub os: String,
     pub arch: String,
     pub threads: usize,
+    pub os_version: Option<String>,
+    pub target: String,
+    pub cpu_model: Option<String>,
+    pub cpu_cores: Option<usize>,
+    pub memory_bytes: Option<u64>,
+    pub gpu_accelerated: bool,
+    pub gpu_backend: Option<String>,
+    pub gpu_model: Option<String>,
     pub checksum_mode: String,
     pub source_mode: String,
     pub base_dir: String,
@@ -245,6 +253,14 @@ impl RunReportServices {
             os: report.run.platform.os,
             arch: report.run.platform.arch,
             threads: report.run.platform.threads,
+            os_version: report.run.platform.os_version,
+            target: report.run.platform.target,
+            cpu_model: report.run.platform.cpu_model,
+            cpu_cores: report.run.platform.cpu_cores,
+            memory_bytes: report.run.platform.memory_bytes,
+            gpu_accelerated: report.run.platform.gpu_accelerated,
+            gpu_backend: report.run.platform.gpu_backend,
+            gpu_model: report.run.platform.gpu_model,
             checksum_mode: report.run.checksum_mode.to_string(),
             source_mode,
             base_dir: report.inputs.base_dir,
@@ -646,7 +662,11 @@ fn map_workflow_step(step: &WorkflowStep) -> anyhow::Result<WorkflowStepDto> {
             let base = resolve_base_dir(base_dir, None);
             let files = files
                 .iter()
-                .map(|f| resolve_portable_path(&base, f).to_string_lossy().into_owned())
+                .map(|f| {
+                    resolve_portable_path(&base, f)
+                        .to_string_lossy()
+                        .into_owned()
+                })
                 .collect();
             (files, None, Vec::new())
         }
@@ -727,7 +747,9 @@ mod test {
         let report_path = contig_svc.summarize(None, &RunMonitor::new()).unwrap();
 
         let summary = RunReportServices::inspect(report_path.clone()).unwrap();
-        assert_eq!(summary.schema_version, 2);
+        assert_eq!(summary.schema_version, segul_core::report::SCHEMA_VERSION);
+        assert!(!summary.target.is_empty());
+        assert!(!summary.gpu_accelerated);
         assert_eq!(summary.frontend_name, "segui");
         assert_eq!(summary.checksum_mode, "all");
 
@@ -778,7 +800,10 @@ mod test {
         contig_svc.file_fmt = String::from("fasta");
         contig_svc.output_dir = run_dir.to_string_lossy().into_owned();
         let report_path = contig_svc.summarize(None, &RunMonitor::new()).unwrap();
-        let wf_path = tmp.join("segul-workflow.json").to_string_lossy().into_owned();
+        let wf_path = tmp
+            .join("segul-workflow.json")
+            .to_string_lossy()
+            .into_owned();
         RunReportServices::export_workflow(report_path, wf_path.clone(), None).unwrap();
 
         let workflow = RunReportServices::load_workflow(wf_path.clone()).unwrap();

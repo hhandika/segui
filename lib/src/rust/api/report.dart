@@ -311,7 +311,7 @@ class RunReportServices {
       other is RunReportServices && runtimeType == other.runtimeType;
 }
 
-/// Summary view of a v2 `RunReport` exposed across the Flutter Rust Bridge.
+/// Summary view of a `RunReport` exposed across the Flutter Rust Bridge.
 class RunReportSummary {
   final int schemaVersion;
   final String kind;
@@ -324,6 +324,14 @@ class RunReportSummary {
   final String os;
   final String arch;
   final BigInt threads;
+  final String? osVersion;
+  final String target;
+  final String? cpuModel;
+  final BigInt? cpuCores;
+  final BigInt? memoryBytes;
+  final bool gpuAccelerated;
+  final String? gpuBackend;
+  final String? gpuModel;
   final String checksumMode;
   final String sourceMode;
   final String baseDir;
@@ -350,6 +358,14 @@ class RunReportSummary {
     required this.os,
     required this.arch,
     required this.threads,
+    this.osVersion,
+    required this.target,
+    this.cpuModel,
+    this.cpuCores,
+    this.memoryBytes,
+    required this.gpuAccelerated,
+    this.gpuBackend,
+    this.gpuModel,
     required this.checksumMode,
     required this.sourceMode,
     required this.baseDir,
@@ -376,6 +392,14 @@ class RunReportSummary {
       os.hashCode ^
       arch.hashCode ^
       threads.hashCode ^
+      osVersion.hashCode ^
+      target.hashCode ^
+      cpuModel.hashCode ^
+      cpuCores.hashCode ^
+      memoryBytes.hashCode ^
+      gpuAccelerated.hashCode ^
+      gpuBackend.hashCode ^
+      gpuModel.hashCode ^
       checksumMode.hashCode ^
       sourceMode.hashCode ^
       baseDir.hashCode ^
@@ -404,6 +428,14 @@ class RunReportSummary {
           os == other.os &&
           arch == other.arch &&
           threads == other.threads &&
+          osVersion == other.osVersion &&
+          target == other.target &&
+          cpuModel == other.cpuModel &&
+          cpuCores == other.cpuCores &&
+          memoryBytes == other.memoryBytes &&
+          gpuAccelerated == other.gpuAccelerated &&
+          gpuBackend == other.gpuBackend &&
+          gpuModel == other.gpuModel &&
           checksumMode == other.checksumMode &&
           sourceMode == other.sourceMode &&
           baseDir == other.baseDir &&

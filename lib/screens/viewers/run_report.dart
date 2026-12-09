@@ -8,7 +8,7 @@ import 'package:segui/screens/viewers/report/run_details.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
-/// Run details of a v2 `report.json` on their own page, for reports
+/// Run details of a unified `report.json` on their own page, for reports
 /// without charts.
 class RunReportView extends StatelessWidget {
   const RunReportView({super.key, required this.file});

@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-/// Summary categories inside a unified Schema v2 `report.json` that have
+import 'package:segui/src/rust/api/report.dart';
+
+/// Summary categories inside a unified `report.json` that have
 /// dedicated interactive chart/table viewers in SEGUI.
 enum RunReportSummaryKind {
   alignSummary,
@@ -54,7 +56,7 @@ final Map<String, ({int size, DateTime modified, RunReportHeader? header})>
     _headerCache = {};
 
 /// Inspect [file] synchronously and return its [RunReportHeader] if it is a
-/// valid Schema v2 `report.json`, or null otherwise.
+/// valid unified `report.json` (schema v2 or later), or null otherwise.
 ///
 /// Results are cached until the file changes, since widgets call this on
 /// every build and large runs write multi-megabyte reports.
@@ -141,7 +143,7 @@ RunReportHeader? _parseRunReportHeader(File file) {
   }
 }
 
-/// Whether [file] is a unified Schema v2 `report.json`.
+/// Whether [file] is a unified `report.json` (schema v2 or later).
 bool isRunReportFile(File file) => readRunReportHeader(file) != null;
 
 /// Name and step count of a `segul-workflow.json` recipe.
@@ -181,7 +183,7 @@ WorkflowHeader? readWorkflowHeader(File file) {
 /// Whether [file] is a `segul-workflow.json` recipe.
 bool isWorkflowFile(File file) => readWorkflowHeader(file) != null;
 
-/// Reads a JSON report and returns its statistics map, unwrapping Schema v2
+/// Reads a JSON report and returns its statistics map, unwrapping unified
 /// envelopes when present and falling back to the root object for legacy v1
 /// `*-report.json` files.
 Future<Map<String, dynamic>?> readReportStatisticsOrLegacy(File file) async {
@@ -208,6 +210,52 @@ String formatBytes(BigInt bytes) {
   return unit == 0
       ? '${bytes.toInt()} B'
       : '${value.toStringAsFixed(1)} ${units[unit]}';
+}
+
+/// Labels for the machine a run report recorded. Hardware details exist in
+/// schema v3 and later; the label is null when the report does not have it.
+extension RunReportHardware on RunReportSummary {
+  /// OS (with version when known), architecture, and threads used.
+  String get platformLabel {
+    final String system =
+        osVersion == null || osVersion!.isEmpty ? os : osVersion!;
+    return '$system $arch, $threads threads';
+  }
+
+  /// CPU model with its physical core count.
+  String? get cpuLabel {
+    final String? model = cpuModel;
+    final BigInt? cores = cpuCores;
+    if (model == null && cores == null) {
+      return null;
+    }
+    final String coreText = cores == null ? '' : '$cores cores';
+    if (model == null) {
+      return coreText;
+    }
+    return cores == null ? model : '$model, $coreText';
+  }
+
+  /// Total memory of the machine.
+  String? get memoryLabel {
+    final BigInt? bytes = memoryBytes;
+    return bytes == null ? null : formatBytes(bytes);
+  }
+
+  /// GPU model and backend, or Not used. Null for reports before schema v3.
+  String? get gpuLabel {
+    if (schemaVersion < 3) {
+      return null;
+    }
+    if (!gpuAccelerated) {
+      return 'Not used';
+    }
+    final String model = gpuModel ?? 'GPU';
+    return gpuBackend == null ? model : '$model ($gpuBackend)';
+  }
+
+  /// Target the SEGUL build was made for.
+  String? get buildLabel => target.isEmpty ? null : target;
 }
 
 /// Run time from [ms] milliseconds in ms, seconds, or minutes.

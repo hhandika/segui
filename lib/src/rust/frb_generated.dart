@@ -8800,8 +8800,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RunReportSummary dco_decode_run_report_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 22)
-      throw Exception('unexpected arr length: expect 22 but see ${arr.length}');
+    if (arr.length != 30)
+      throw Exception('unexpected arr length: expect 30 but see ${arr.length}');
     return RunReportSummary(
       schemaVersion: dco_decode_u_32(arr[0]),
       kind: dco_decode_String(arr[1]),
@@ -8814,17 +8814,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       os: dco_decode_String(arr[8]),
       arch: dco_decode_String(arr[9]),
       threads: dco_decode_usize(arr[10]),
-      checksumMode: dco_decode_String(arr[11]),
-      sourceMode: dco_decode_String(arr[12]),
-      baseDir: dco_decode_String(arr[13]),
-      outputDir: dco_decode_String(arr[14]),
-      primaryInputs: dco_decode_list_report_file_dto(arr[15]),
-      auxiliaryInputs: dco_decode_list_report_aux_file_dto(arr[16]),
-      outputs: dco_decode_list_report_output_file_dto(arr[17]),
-      parentReports: dco_decode_list_parent_report_dto(arr[18]),
-      parametersJson: dco_decode_String(arr[19]),
-      hasStatistics: dco_decode_bool(arr[20]),
-      counts: dco_decode_opt_box_autoadd_task_counts_dto(arr[21]),
+      osVersion: dco_decode_opt_String(arr[11]),
+      target: dco_decode_String(arr[12]),
+      cpuModel: dco_decode_opt_String(arr[13]),
+      cpuCores: dco_decode_opt_box_autoadd_usize(arr[14]),
+      memoryBytes: dco_decode_opt_box_autoadd_u_64(arr[15]),
+      gpuAccelerated: dco_decode_bool(arr[16]),
+      gpuBackend: dco_decode_opt_String(arr[17]),
+      gpuModel: dco_decode_opt_String(arr[18]),
+      checksumMode: dco_decode_String(arr[19]),
+      sourceMode: dco_decode_String(arr[20]),
+      baseDir: dco_decode_String(arr[21]),
+      outputDir: dco_decode_String(arr[22]),
+      primaryInputs: dco_decode_list_report_file_dto(arr[23]),
+      auxiliaryInputs: dco_decode_list_report_aux_file_dto(arr[24]),
+      outputs: dco_decode_list_report_output_file_dto(arr[25]),
+      parentReports: dco_decode_list_parent_report_dto(arr[26]),
+      parametersJson: dco_decode_String(arr[27]),
+      hasStatistics: dco_decode_bool(arr[28]),
+      counts: dco_decode_opt_box_autoadd_task_counts_dto(arr[29]),
     );
   }
 
@@ -13195,6 +13203,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_os = sse_decode_String(deserializer);
     var var_arch = sse_decode_String(deserializer);
     var var_threads = sse_decode_usize(deserializer);
+    var var_osVersion = sse_decode_opt_String(deserializer);
+    var var_target = sse_decode_String(deserializer);
+    var var_cpuModel = sse_decode_opt_String(deserializer);
+    var var_cpuCores = sse_decode_opt_box_autoadd_usize(deserializer);
+    var var_memoryBytes = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_gpuAccelerated = sse_decode_bool(deserializer);
+    var var_gpuBackend = sse_decode_opt_String(deserializer);
+    var var_gpuModel = sse_decode_opt_String(deserializer);
     var var_checksumMode = sse_decode_String(deserializer);
     var var_sourceMode = sse_decode_String(deserializer);
     var var_baseDir = sse_decode_String(deserializer);
@@ -13218,6 +13234,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         os: var_os,
         arch: var_arch,
         threads: var_threads,
+        osVersion: var_osVersion,
+        target: var_target,
+        cpuModel: var_cpuModel,
+        cpuCores: var_cpuCores,
+        memoryBytes: var_memoryBytes,
+        gpuAccelerated: var_gpuAccelerated,
+        gpuBackend: var_gpuBackend,
+        gpuModel: var_gpuModel,
         checksumMode: var_checksumMode,
         sourceMode: var_sourceMode,
         baseDir: var_baseDir,
@@ -17141,6 +17165,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.os, serializer);
     sse_encode_String(self.arch, serializer);
     sse_encode_usize(self.threads, serializer);
+    sse_encode_opt_String(self.osVersion, serializer);
+    sse_encode_String(self.target, serializer);
+    sse_encode_opt_String(self.cpuModel, serializer);
+    sse_encode_opt_box_autoadd_usize(self.cpuCores, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.memoryBytes, serializer);
+    sse_encode_bool(self.gpuAccelerated, serializer);
+    sse_encode_opt_String(self.gpuBackend, serializer);
+    sse_encode_opt_String(self.gpuModel, serializer);
     sse_encode_String(self.checksumMode, serializer);
     sse_encode_String(self.sourceMode, serializer);
     sse_encode_String(self.baseDir, serializer);

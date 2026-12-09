@@ -3154,7 +3154,7 @@ dependencies = [
 [[package]]
 name = "segul-core"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#527ab05d10b8a9c5d3fcb9ac42b8d82533e8da25"
+source = "git+https://github.com/hhandika/segul?branch=dev#cdb596c45382ba259e1caa5fa6ff8734de0fb85e"
 dependencies = [
  "ahash",
  "alphanumeric-sort",
@@ -3186,6 +3186,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "sysinfo",
  "tokio",
  "walkdir",
  "xxhash-rust",
