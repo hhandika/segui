@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flex_color_scheme/flex_color_scheme.dart';
 import 'package:segui/styles/decoration.dart';
+import 'package:segui/styles/design_tokens.dart';
 
 /// SEGUI's "leaf and pollen" palette, taken from the app icon: the field
 /// green of the icon background, an olive between that green and the
@@ -24,6 +25,7 @@ class SeguiTheme {
   static ThemeData lightTheme({SeguiColors? colors}) {
     return ThemeData(
       colorScheme: lightColorScheme,
+      inputDecorationTheme: inputDecorationTheme(lightColorScheme),
       useMaterial3: true,
       visualDensity: VisualDensity.adaptivePlatformDensity,
       drawerTheme: _drawerTheme,
@@ -34,10 +36,33 @@ class SeguiTheme {
   static ThemeData darkTheme({SeguiColors? colors}) {
     return ThemeData(
       colorScheme: darkColorScheme,
+      inputDecorationTheme: inputDecorationTheme(darkColorScheme),
       useMaterial3: true,
       visualDensity: VisualDensity.adaptivePlatformDensity,
       drawerTheme: _drawerTheme,
       extensions: [if (colors != null) colors],
+    );
+  }
+
+  /// The rounded, filled outline of SEGUL form fields, for every text
+  /// input in the app.
+  static InputDecorationThemeData inputDecorationTheme(ColorScheme colors) {
+    final OutlineInputBorder border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(SeguiFormLayout.fieldRadius),
+      borderSide: BorderSide(color: colors.outlineVariant),
+    );
+    return InputDecorationThemeData(
+      border: border,
+      enabledBorder: border,
+      focusedBorder: border.copyWith(
+        borderSide: BorderSide(
+          color: colors.primary,
+          width: SeguiStroke.regular,
+        ),
+      ),
+      filled: true,
+      fillColor: colors.surfaceContainerLowest,
+      helperMaxLines: 3,
     );
   }
 
