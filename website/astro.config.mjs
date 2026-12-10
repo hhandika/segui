@@ -24,13 +24,17 @@ export default defineConfig({
     // Genomic summary pages split into reads and contigs.
     "/docs/cli-usage/genomic-summary": "/docs/cli-usage/read-summary/",
     "/docs/gui-usage/genomic": "/docs/gui-usage/read-summary/",
-    "/docs/api-usage/python/genomic_summary": "/docs/api-usage/python/read_summary/",
+    "/docs/api-usage/python/genomic_summary":
+      "/docs/api-usage/python/read_summary/",
     // CLI installation methods now share one page.
-    "/docs/installation/install_binary": "/docs/installation/install_cli/#pre-compiled-binary",
+    "/docs/installation/install_binary":
+      "/docs/installation/install_cli/#pre-compiled-binary",
     "/docs/installation/install_conda": "/docs/installation/install_cli/#conda",
     "/docs/installation/install_cargo": "/docs/installation/install_cli/#cargo",
-    "/docs/installation/install_source": "/docs/installation/install_cli/#source-code",
-    "/docs/installation/install_dev": "/docs/installation/install_cli/#source-code",
+    "/docs/installation/install_source":
+      "/docs/installation/install_cli/#source-code",
+    "/docs/installation/install_dev":
+      "/docs/installation/install_cli/#source-code",
     // Pipeline integration moved to the command line tutorials.
     "/docs/advance-guides/pipeline": "/docs/tutorials/intro/#command-line",
   },

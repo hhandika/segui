@@ -36,6 +36,11 @@ import desktopSummaryScreenshot from "../assets/showcase/segui-desktop-summary.w
 import cliSummaryScreenshot from "../assets/showcase/segul-cli-summary.webp";
 import pythonSummaryChart from "../assets/charts/python/align-completeness.webp";
 import pythonDistanceChart from "../assets/charts/python/distance-group-mean.webp";
+import type { Store } from "../components/StoreBadge.astro";
+import guiConcatScreenshot from "../assets/screenshots/gui/align-concat-large.webp";
+import cliSummaryTableScreenshot from "../assets/screenshots/cli/view-summary-table.webp";
+import pythonPisChart from "../assets/charts/python/align-pis-vs-length.webp";
+import agentResultScreenshot from "../assets/screenshots/tutorials/agent-codex-result.webp";
 import phoneAlignmentViewer from "../assets/screenshots/gui/viewer-alignment-small.webp";
 import phoneReadReport from "../assets/screenshots/gui/genomic-read-report-small.webp";
 import phoneAlignmentReport from "../assets/screenshots/gui/align-summary-report-small.webp";
@@ -284,12 +289,12 @@ export const pillars = [
   {
     title: "Easy to use",
     description:
-      "A guided graphical app and a concise command line, backed by documentation for every feature.",
+      "A guided graphical app, a concise command line, a Python API, and AI agents through the MCP server, backed by documentation for every feature.",
   },
   {
     title: "Accessible and reproducible",
     description:
-      "Runs on phones, laptops, and clusters with no runtime dependencies, backed by unified report.json manifests with SHA-256 verification and cross-interface replay.",
+      "The app and command line run on phones, laptops, and clusters with no runtime dependencies. Every run writes a report.json with SHA-256 checksums that you can reproduce in any interface.",
   },
   {
     title: "Fast and memory efficient",
@@ -307,29 +312,81 @@ export const platforms = [
   { name: "Android", gui: true, cli: false, python: false },
 ];
 
-export const interfaces = [
+/// A shell command shown with a copy button. `label` names the platform when a
+/// card shows more than one; `prompt` defaults to `$`.
+export interface InstallCommand {
+  label?: string;
+  command: string;
+  prompt?: string;
+}
+
+export const interfaces: {
+  name: string;
+  title: string;
+  description: string;
+  commands: InstallCommand[];
+  href: string;
+  linkLabel: string;
+  image: ImageMetadata;
+  imageAlt: string;
+  /// Shown above the screenshot, like a window title.
+  imageLabel: string;
+  /// Store download buttons shown under the description.
+  stores?: Store[];
+}[] = [
   {
     name: "GUI",
     title: "SEGUI app",
     description:
       "Point-and-click tools for desktop, tablet, and phone. Install from your platform's app store.",
-    command: "",
+    commands: [],
     href: "/docs/installation/install_gui/",
+    linkLabel: "Installation guide",
+    image: guiConcatScreenshot,
+    imageAlt: "SEGUI concatenate alignments form with 4,040 NEXUS files selected",
+    imageLabel: "SEGUI · Concatenate alignments",
+    stores: ["microsoft", "app", "play", "snap"],
   },
   {
     name: "CLI",
     title: "Command line",
     description:
       "Script thousands of loci in a pipeline. Install a pre-built binary, or use Bioconda or Cargo.",
-    command: "curl -fsSL https://segul.app/install.sh | sh",
+    commands: [
+      { label: "macOS and Linux", command: "curl -fsSL https://segul.app/install.sh | sh" },
+      { label: "Windows", command: "irm https://segul.app/install.ps1 | iex", prompt: "PS>" },
+    ],
     href: "/docs/installation/intro/",
+    linkLabel: "Installation guide",
+    image: cliSummaryTableScreenshot,
+    imageAlt: "segul view summary showing a sortable table of 300 UCE loci in the terminal",
+    imageLabel: "$ segul view summary -i Align-Summary/alignment-report.json",
   },
   {
     name: "API",
     title: "Python and Rust",
-    description: "Call SEGUL from your own code with pysegul or the segul crate.",
-    command: "pip install pysegul",
+    description: "Call SEGUL from your own code with pysegul or the segul-core crate.",
+    commands: [
+      { label: "Python", command: "pip install pysegul" },
+      { label: "Rust", command: "cargo add segul-core" },
+    ],
     href: "/docs/api-usage/",
+    linkLabel: "Installation guide",
+    image: pythonPisChart,
+    imageAlt: "PySEGUL scatter plot of parsimony informative sites against alignment length",
+    imageLabel: "PySEGUL · AlignmentSummary chart",
+  },
+  {
+    name: "AI agent",
+    title: "MCP server",
+    description:
+      "Ask Claude, Codex, or other agents to run SEGUL tasks while your data stay private. Built into the CLI.",
+    commands: [],
+    href: "/docs/agent-usage/setup/",
+    linkLabel: "Setup guide",
+    image: agentResultScreenshot,
+    imageAlt: "Codex reporting that SEGUL summarized and concatenated 4,040 alignments",
+    imageLabel: "Codex · SEGUL MCP server",
   },
 ];
 

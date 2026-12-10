@@ -1,0 +1,85 @@
+---
+/// An excerpt of a run's report.json beside the commands that verify,
+/// reproduce, and describe it.
+import CommandLine from "../CommandLine.astro";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+
+/// One line of the excerpt: indent level, key, value, and whether it is a
+/// field called out in the tile.
+type Line = { indent: number; key?: string; value?: string; raw?: string; mark?: boolean };
+
+const report: Line[] = [
+  { indent: 0, raw: "{" },
+  { indent: 1, key: "kind", value: '"align.concat",' },
+  { indent: 1, key: "run", raw: "{" },
+  { indent: 2, key: "frontend", value: '{ "name": "segui", "version": "1.2.0" },', mark: true },
+  { indent: 2, key: "parent_reports", value: '["Align-Summary/report.json"]', mark: true },
+  { indent: 1, raw: "}," },
+  { indent: 1, key: "parameters", raw: "{" },
+  { indent: 2, key: "output_format", value: '"nexus",', mark: true },
+  { indent: 2, key: "partition_format", value: '"raxml"', mark: true },
+  { indent: 1, raw: "}," },
+  { indent: 1, key: "outputs", raw: "{" },
+  { indent: 2, key: "files", value: '[{ "path": "concat.nex", "sha256": "9f2c…e41a" }]', mark: true },
+  { indent: 1, raw: "}" },
+  { indent: 0, raw: "}" },
+];
+
+/// The excerpt as markup, built here so template whitespace stays out of
+/// the <pre>.
+const escape = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const reportHtml = report
+  .map((line) => {
+    const key = line.key ? `<span class="text-leaf-300">"${escape(line.key)}"</span>: ` : "";
+    const value = line.value ? `<span class="text-pollen-300">${escape(line.value)}</span>` : "";
+    const mark = line.mark ? " bg-leaf-400/15" : "";
+    return `<span class="block px-4${mark}">${"  ".repeat(line.indent)}${key}${value}${escape(line.raw ?? "")}</span>`;
+  })
+  .join("");
+
+const steps = [
+  { title: "Verify checksums", command: "segul report verify report.json" },
+  { title: "Reproduce in any interface", command: "segul run report.json" },
+  { title: "Export Methods text", command: "segul report methods report.json" },
+];
+---
+
+<div class:list={["flex flex-col", className]}>
+  <p class="inline-flex w-fit rounded-full border border-leaf-600 px-3 py-1 text-xs font-semibold text-leaf-700 dark:border-leaf-300 dark:text-leaf-300">
+    Reproducibility
+  </p>
+  <h3 class="mt-4 text-2xl font-semibold text-leaf-950 dark:text-leaf-50">
+    Every run is traceable
+  </h3>
+  <p class="mt-2 max-w-2xl text-leaf-900/75 dark:text-leaf-100/70">
+    Each task writes a <code class="font-mono text-sm">report.json</code> with its inputs,
+    parameters, SHA-256 checksums, and parent runs.
+  </p>
+  <div class="mt-6 grid grid-cols-1 gap-5">
+    <pre
+      class="sg-scroll-x m-0 overflow-x-auto rounded-2xl bg-[#0b120e] py-4 font-mono text-xs leading-relaxed text-leaf-50"
+      aria-label="Excerpt of a report.json file"><code class="block w-max min-w-full" set:html={reportHtml} /></pre>
+    <div class="grid grid-cols-1 gap-4">
+      {
+        steps.map((step) => (
+          <div>
+            <p class="mb-1.5 text-sm font-semibold text-leaf-950 dark:text-leaf-50">{step.title}</p>
+            <CommandLine command={step.command} />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <a
+    href="/docs/advance-guides/reproducibility/"
+    class="mt-auto pt-6 text-sm font-semibold text-leaf-700 no-underline hover:underline dark:text-leaf-300"
+  >
+    Reproducibility guide →
+  </a>
+</div>

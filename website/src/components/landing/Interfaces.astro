@@ -1,0 +1,133 @@
+---
+/// Tabs for each way to use SEGUL. Each tab shows how to get it and a
+/// screenshot of it in use.
+import { Image } from "astro:assets";
+import CommandLine from "../CommandLine.astro";
+import StoreBadges from "../StoreBadges.astro";
+import { interfaces } from "../../data/site";
+
+const id = (name: string) => `interface-${name.toLowerCase().replace(/[^a-z]+/g, "-")}`;
+---
+
+<div class="sg-reveal sg-interfaces mt-10" data-interfaces>
+  <div
+    role="tablist"
+    aria-label="SEGUL interfaces"
+    class="grid grid-cols-2 gap-2 rounded-3xl bg-leaf-50 p-2 sm:grid-cols-4 dark:bg-leaf-950/60"
+  >
+    {
+      interfaces.map((item, index) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${id(item.name)}-tab`}
+          aria-controls={`${id(item.name)}-panel`}
+          aria-selected={index === 0 ? "true" : "false"}
+          tabindex={index === 0 ? 0 : -1}
+          class="rounded-2xl px-4 py-3 text-left transition-colors hover:bg-white/55 focus-visible:outline-2 focus-visible:outline-leaf-600 aria-selected:bg-white aria-selected:shadow-sm dark:hover:bg-white/5 dark:aria-selected:bg-leaf-800/70"
+        >
+          <span class="block text-xs font-bold tracking-widest text-leaf-600 uppercase dark:text-leaf-300">
+            {item.name}
+          </span>
+          <span class="mt-0.5 block font-semibold text-leaf-950 dark:text-leaf-50">
+            {item.title}
+          </span>
+        </button>
+      ))
+    }
+  </div>
+
+  {
+    interfaces.map((item, index) => (
+      <div
+        role="tabpanel"
+        id={`${id(item.name)}-panel`}
+        aria-labelledby={`${id(item.name)}-tab`}
+        tabindex="0"
+        hidden={index !== 0}
+        class="mt-5 grid grid-cols-1 items-center gap-8 rounded-3xl border border-leaf-100 p-6 sm:p-8 lg:grid-cols-2 dark:border-leaf-900"
+      >
+        <div>
+          <h3 class="text-2xl font-semibold text-leaf-950 dark:text-leaf-50">{item.title}</h3>
+          <p class="mt-2 text-leaf-900/75 dark:text-leaf-100/70">{item.description}</p>
+          {item.commands.length > 0 && (
+            <div class="mt-5 space-y-3">
+              {item.commands.map((entry) => (
+                <div>
+                  {entry.label && (
+                    <p class="mb-1.5 text-xs font-semibold text-leaf-700 dark:text-leaf-300">
+                      {entry.label}
+                    </p>
+                  )}
+                  <CommandLine command={entry.command} prompt={entry.prompt} />
+                </div>
+              ))}
+            </div>
+          )}
+          {item.stores && <StoreBadges stores={item.stores} />}
+          <a
+            href={item.href}
+            class="mt-6 block w-fit text-sm font-semibold text-leaf-700 no-underline hover:underline dark:text-leaf-300"
+          >
+            {item.linkLabel} →
+          </a>
+        </div>
+        <figure class="overflow-hidden rounded-2xl border border-leaf-200/80 bg-white shadow-xl shadow-leaf-900/10 dark:border-leaf-800 dark:bg-[#0b120e] dark:shadow-black/40">
+          <figcaption class="flex items-center gap-2 border-b border-leaf-100 px-4 py-2.5 dark:border-leaf-900">
+            <span class="flex gap-1.5" aria-hidden="true">
+              <span class="h-2.5 w-2.5 rounded-full bg-leaf-200 dark:bg-leaf-800" />
+              <span class="h-2.5 w-2.5 rounded-full bg-leaf-200 dark:bg-leaf-800" />
+              <span class="h-2.5 w-2.5 rounded-full bg-leaf-200 dark:bg-leaf-800" />
+            </span>
+            <span class="min-w-0 truncate font-mono text-xs text-leaf-900/70 dark:text-leaf-100/65">
+              {item.imageLabel}
+            </span>
+          </figcaption>
+          <Image
+            src={item.image}
+            alt={item.imageAlt}
+            widths={[640, 960, 1400]}
+            sizes="(min-width: 1024px) 540px, 100vw"
+            class="block aspect-[16/10] w-full object-cover object-left-top"
+          />
+        </figure>
+      </div>
+    ))
+  }
+</div>
+
+
+<script>
+  /// Shows the panel of the picked tab. Arrow keys, Home, and End move
+  /// between tabs.
+  document.querySelectorAll<HTMLElement>("[data-interfaces]").forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+
+    const select = (next: HTMLButtonElement, focus: boolean) => {
+      tabs.forEach((tab) => {
+        const selected = tab === next;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+        if (panel) panel.hidden = !selected;
+      });
+      if (focus) next.focus();
+    };
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => select(tab, false));
+      tab.addEventListener("keydown", (event) => {
+        const last = tabs.length - 1;
+        const target = {
+          ArrowRight: index === last ? 0 : index + 1,
+          ArrowLeft: index === 0 ? last : index - 1,
+          Home: 0,
+          End: last,
+        }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        select(tabs[target], true);
+      });
+    });
+  });
+</script>

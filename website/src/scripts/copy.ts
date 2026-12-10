@@ -11,7 +11,7 @@ async function copy(button: HTMLButtonElement): Promise<void> {
   const text = button.dataset.copy ?? "";
   const status = button.parentElement?.querySelector<HTMLElement>("[data-copy-status]");
   if (!(await writeClipboard(text))) {
-    if (status) status.textContent = "Copy failed. Select the command to copy it.";
+    if (status) status.textContent = "Copy failed. Select the text to copy it.";
     return;
   }
   setState(button, "done");

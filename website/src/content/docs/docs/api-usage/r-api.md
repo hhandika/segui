@@ -4,6 +4,10 @@ sidebar:
   order: 3
 ---
 
+:::note[No official R package]
+SEGUL does not have an official R package. You can build your own with `rextendr`, as shown below and in the [rsegul](https://github.com/hhandika/rsegul) example.
+:::
+
 ## Using SEGUL API in R
 
 We recommend to use the R package [`rextendr`](https://extendr.github.io/rextendr/index.html) to interact with SEGUL API. Check out [rsegul](https://github.com/hhandika/rsegul) to see how to use `rextendr` to interact with SEGUL API. A comprehensive list of available SEGUL functions and how to use them is available in the [SEGUL API documentation](https://docs.rs/segul/latest/segul/index.html).
@@ -22,7 +26,7 @@ install.packages("rextendr")
 
 ### Load `rextendr`
 
-```python
+```r
 library(rextendr)
 ```
 

@@ -9,9 +9,9 @@ const kicker = "text-xs font-semibold uppercase tracking-[0.2em] text-olive-600 
 const sectionTitle = "mt-3 text-3xl font-bold tracking-tight text-leaf-950 sm:text-4xl dark:text-leaf-50";
 const card = "sg-reveal rounded-3xl border border-leaf-100 bg-white p-6 sm:p-8 dark:border-leaf-900 dark:bg-[#141a16]";
 
-const cliOptions = [
+const cliOptions: { label: string; command: string; prompt?: string; href: string }[] = [
   { label: "Pre-built binary (Linux and macOS)", command: "curl -fsSL https://segul.app/install.sh | sh", href: "/docs/installation/install_cli/#installer-script" },
-  { label: "Pre-built binary (Windows)", command: "irm https://segul.app/install.ps1 | iex", href: "/docs/installation/install_cli/#installer-script" },
+  { label: "Pre-built binary (Windows)", command: "irm https://segul.app/install.ps1 | iex", prompt: "PS>", href: "/docs/installation/install_cli/#installer-script" },
   { label: "Bioconda (Linux and macOS)", command: "conda install bioconda::segul", href: "/docs/installation/install_cli/#conda" },
   { label: "Cargo (any platform with Rust)", command: "cargo install segul", href: "/docs/installation/install_cli/#cargo" },
 ];
@@ -28,8 +28,7 @@ const comparison = [
 
 const apiOptions = [
   { label: "Python", command: "pip install pysegul", href: "/docs/api-usage/python/intro/" },
-  { label: "Rust", command: "cargo add segul", href: "/docs/api-usage/rust-api/" },
-  { label: "R", command: "", href: "/docs/api-usage/r-api/" },
+  { label: "Rust", command: "cargo add segul-core", href: "/docs/api-usage/rust-api/" },
 ];
 
 const datasets = [
@@ -79,7 +78,7 @@ const datasets = [
               cliOptions.map((option) => (
                 <li>
                   <a href={option.href} class="text-sm font-semibold text-leaf-950 no-underline hover:text-leaf-600 dark:text-leaf-50 dark:hover:text-leaf-300">{option.label} →</a>
-                  {option.command && <CommandLine command={option.command} class="mt-3" />}
+                  {option.command && <CommandLine command={option.command} prompt={option.prompt} class="mt-3" />}
                 </li>
               ))
             }

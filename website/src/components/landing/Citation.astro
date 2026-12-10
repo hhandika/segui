@@ -1,0 +1,47 @@
+---
+/// The SEGUL citation with its DOI and a button that copies both.
+import { citation } from "../../data/site";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+const copyText = `${citation.text} ${citation.doi}`;
+---
+
+<blockquote
+  class:list={[
+    "sg-reveal relative rounded-2xl border-l-4 border-pollen-300 bg-white py-6 pr-14 pl-6 leading-relaxed text-leaf-950 shadow-sm dark:bg-[#141a16] dark:text-leaf-50",
+    className,
+  ]}
+>
+  {citation.text}{" "}
+  <a
+    href={citation.doi}
+    class="font-semibold text-leaf-700 underline dark:text-leaf-300"
+  >
+    {citation.doi}
+  </a>
+  <button
+    type="button"
+    class="sg-copy absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-lg text-leaf-700 transition-colors hover:bg-leaf-100 hover:text-leaf-950 focus-visible:outline-2 focus-visible:outline-leaf-600 dark:text-leaf-300 dark:hover:bg-leaf-900 dark:hover:text-white"
+    data-copy={copyText}
+    aria-label="Copy citation"
+    title="Copy citation"
+  >
+    <svg data-state="idle" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+      <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
+    </svg>
+    <svg data-state="done" class="hidden h-4 w-4 text-leaf-600 dark:text-pollen-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5"></path>
+    </svg>
+  </button>
+  <span class="sr-only" aria-live="polite" data-copy-status></span>
+</blockquote>
+
+<script>
+  import { bindCopyButtons } from "../../scripts/copy";
+  bindCopyButtons();
+</script>

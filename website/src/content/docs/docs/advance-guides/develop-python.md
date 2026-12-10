@@ -30,17 +30,17 @@ maturin new
 ### Add SEGUL API as a dependency
 
 ```bash
-cargo add segul
+cargo add segul-core
 ```
 
 Or add it manually in your `Cargo.toml` file:
 
 ```toml
 [dependencies]
-segul = "0.*"
+segul-core = "0.*"
 ```
 
-Find out more about available SEGUL functions and how to use them in the [SEGUL API documentation](https://docs.rs/segul/latest/segul/index.html).
+Find out more about available SEGUL functions and how to use them in the [SEGUL API documentation](https://docs.rs/segul-core).
 
 ### Add Python binding
 
@@ -49,7 +49,7 @@ Add the following code in your `src/lib.rs`:
 ```rust
 use pyo3::prelude::*;
 
-use segul::helper::alphabet::DNA_STR_UPPERCASE;
+use segul_core::helper::alphabet::DNA_STR_UPPERCASE;
 
 // pyO3 recommend the same function name as the module name
 #[pymodule]
