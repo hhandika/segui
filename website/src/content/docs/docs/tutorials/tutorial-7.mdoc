@@ -215,6 +215,10 @@ concat the alignments. Name the output prefix essel-2021
 
 The agent lists the mounts, looks up the options of each task, and checks them with SEGUL before running anything.
 
+{% aside type="tip" title="If the agent skips SEGUL" %}
+Agents may write their own scripts or use other tools instead. Add *"with SEGUL"* to the prompt so the agent uses the SEGUL tools.
+{% /aside %}
+
 ## 5. Approve the run
 
 Before SEGUL reads or writes files, the app asks for your approval and shows the exact settings. Here, the agent chains both tasks into one workflow: `align.summary`, then `align.concat` with NEXUS output, NEXUS partitions, and the prefix `essel-2021`.

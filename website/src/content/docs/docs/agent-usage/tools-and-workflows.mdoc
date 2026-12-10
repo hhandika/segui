@@ -92,12 +92,12 @@ The agent calls `segul_describe_task` and `segul_plan_workflow`, validates every
 
 With `--mount reads=/data/fastq --mount-rw out=/data/results`:
 
-> *"Run a complete FASTQ read summary on `reads`, generate SVG charts in `out/qc`, and verify the output checksums."*
+> *"With SEGUL, run a complete FASTQ read summary on `reads`, generate SVG charts in `out/qc`, and verify the output checksums."*
 
 The agent runs `segul_analyze` (`read.summary`), `segul_plot` (`format: "svg"`), and `segul_analyze` (`verify_run_id: "run_001"`). It receives only opaque receipts and pass/fail verification counts. You open `/data/results/qc/report.json` locally in [`segul view summary`](/docs/cli-usage/view-summary/) or the [SEGUI Viewer](/docs/gui-usage/viewer/) to inspect every chart and sample privately, or verify and rerun saved runs in [SEGUI Reproducibility & Reports](/docs/gui-usage/reproducibility/).
 
 ### 3. Chained pipeline with opt-in pseudonymized triage
 
-> *"Summarize `loci`, then let me review pseudonymized taxon missingness so we can remove any outlier taxon and concatenate the remaining alignments."*
+> *"Use SEGUL to summarize `loci`, then let me review pseudonymized taxon missingness so we can remove any outlier taxon and concatenate the remaining alignments."*
 
 The agent runs `align.summary` (`run_001`), requests `segul_disclose(run_id: "run_001", scope: "pseudonymized")`, waits for your Elicitation approval or `segul mcp grant run_001 --scope pseudonymized`, identifies the outlier token (`taxon_014`), calls `segul_transform` (`sequence.remove` with `ids: ["taxon_014"]`), and chains `from_run: "run_002"` into `align.concat`. Your real taxon names and sequences never enter the agent's context.
