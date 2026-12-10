@@ -1,23 +1,26 @@
-import 'dart:convert';
 import 'dart:io';
 
-import 'package:csv/csv.dart';
+import 'package:segui/src/rust/api/csv.dart';
 
-class CsvParser {
-  CsvParser();
+/// Reads the rows of a delimited file, header first.
+typedef TableLoader = Future<List<List<dynamic>>> Function(File file);
 
-  Future<List<List<dynamic>>> parse(File file) async {
-    return await _parse(file);
-  }
+/// Reads a CSV or TSV file in Rust. Cells that hold numbers become [num];
+/// the rest stay text.
+Future<List<List<dynamic>>> readTable(File file) async {
+  final List<List<String>> rows =
+      await readDelimitedTable(inputPath: file.path);
+  return typedRows(rows);
+}
 
-  Future<List<List<dynamic>>> _parse(File file) async {
-    final handler = file.openRead();
-    // The decoder detects line endings; keep number parsing from csv 6.
-    final lines = await handler
-        .transform(utf8.decoder)
-        .transform(const CsvDecoder(fieldDelimiter: ',', dynamicTyping: true))
-        .toList();
+/// Turns cells that hold finite numbers into [num].
+List<List<dynamic>> typedRows(List<List<String>> rows) {
+  return [
+    for (final List<String> row in rows) [for (final cell in row) _typed(cell)],
+  ];
+}
 
-    return lines;
-  }
+dynamic _typed(String cell) {
+  final num? value = num.tryParse(cell.trim());
+  return value != null && value.isFinite ? value : cell;
 }

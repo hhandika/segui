@@ -12,6 +12,7 @@ import 'package:segui/services/providers/inspector.dart';
 import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/viewers/inspector.dart';
 import 'package:segui/services/viewers/alignment.dart';
+import 'package:segui/services/viewers/csv.dart';
 import 'package:segui/styles/themes.dart';
 
 const String _nexusPartition = '''#nexus
@@ -198,8 +199,10 @@ void main() {
   });
 
   group('FileInspector', () {
-    const FileInspector inspector =
-        FileInspector(loadAlignment: _fakeAlignment);
+    const FileInspector inspector = FileInspector(
+      loadAlignment: _fakeAlignment,
+      loadTable: _fakeTable,
+    );
 
     Map<String, String> details(FileInspection inspection) => {
           for (final detail in inspection.details) detail.label: detail.value,
@@ -333,6 +336,14 @@ void main() {
     }
     expect(find.text('No sequence files to view.'), findsOneWidget);
   });
+}
+
+/// Splits on commas, standing in for the Rust reader.
+Future<List<List<dynamic>>> _fakeTable(File file) async {
+  return typedRows([
+    for (final line in await file.readAsLines())
+      if (line.isNotEmpty) line.split(','),
+  ]);
 }
 
 Future<AlignmentViewData> _failingLoader(String path) {

@@ -16,9 +16,14 @@ import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 class TabulatedFileView extends StatelessWidget {
-  const TabulatedFileView({super.key, required this.file});
+  const TabulatedFileView({
+    super.key,
+    required this.file,
+    this.loadTable = readTable,
+  });
 
   final File file;
+  final TableLoader loadTable;
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +66,10 @@ class TabulatedFileView extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(SeguiSpacing.md),
                       decoration: getContainerDecoration(context),
-                      child: TabulatedFileViewBody(file: file),
+                      child: TabulatedFileViewBody(
+                        file: file,
+                        loadTable: loadTable,
+                      ),
                     ),
                   ),
                 ],
@@ -73,9 +81,14 @@ class TabulatedFileView extends StatelessWidget {
 }
 
 class TabulatedFileViewBody extends StatefulWidget {
-  const TabulatedFileViewBody({super.key, required this.file});
+  const TabulatedFileViewBody({
+    super.key,
+    required this.file,
+    this.loadTable = readTable,
+  });
 
   final File file;
+  final TableLoader loadTable;
 
   @override
   State<TabulatedFileViewBody> createState() => _TabulatedFileViewBodyState();
@@ -119,8 +132,7 @@ class _TabulatedFileViewBodyState extends State<TabulatedFileViewBody> {
 
   Future<List<List<dynamic>>> _parseContent() async {
     try {
-      final parser = CsvParser();
-      return await parser.parse(widget.file);
+      return await widget.loadTable(widget.file);
     } catch (e) {
       return [];
     }

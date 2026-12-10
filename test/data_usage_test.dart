@@ -9,6 +9,7 @@ import 'package:segui/screens/settings/data_usage_tree.dart';
 import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/screens/viewers/tabulated.dart';
 import 'package:segui/services/io/data_usage.dart';
+import 'package:segui/services/viewers/csv.dart';
 import 'package:segui/styles/themes.dart';
 
 void main() {
@@ -454,7 +455,12 @@ void main() {
       final File csv = createFile(['empty.csv']);
       csv.writeAsStringSync('sample,reads\n');
 
-      await tester.pumpWidget(wrap(TabulatedFileView(file: csv)));
+      await tester.pumpWidget(wrap(TabulatedFileView(
+        file: csv,
+        loadTable: (file) async => typedRows([
+          for (final line in await file.readAsLines()) line.split(','),
+        ]),
+      )));
       // The file is read off the test clock, so wait for it in real time.
       for (int i = 0; i < 5; i++) {
         await tester.runAsync(

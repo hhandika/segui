@@ -6,8 +6,15 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `is_id_column_names`, `match_type_id_column`, `select_columns`
+// These functions are ignored because they are not marked as `pub`: `field_delimiter`, `is_id_column_names`, `match_type_id_column`, `select_columns`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `get_dataframe`, `get_dataframe`
+
+/// Reads a CSV or TSV file into rows of cells, header first.
+///
+/// Tabs separate fields in `.tsv` and `.tab` files, commas otherwise. Rows
+/// may differ in length.
+Future<List<List<String>>> readDelimitedTable({required String inputPath}) =>
+    RustLib.instance.api.crateApiCsvReadDelimitedTable(inputPath: inputPath);
 
 enum CsvSegulType {
   /// Locus summary from alignment summary

@@ -9,6 +9,7 @@ crate-type = ["cdylib"]
 [dependencies]
 anyhow = "1"
 chrono = "0.4.*"
+csv = "1"
 flate2 = "1"
 flutter_rust_bridge = "=2.13.0"
 fs4 = "1"

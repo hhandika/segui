@@ -337,9 +337,13 @@ typedef AlignmentLoader = Future<AlignmentViewData> Function(String path);
 
 /// Reads a file's kind, size, and content counts for the inspector.
 class FileInspector {
-  const FileInspector({required this.loadAlignment});
+  const FileInspector({
+    required this.loadAlignment,
+    this.loadTable = readTable,
+  });
 
   final AlignmentLoader loadAlignment;
+  final TableLoader loadTable;
 
   Future<FileInspection> inspect(File file) async {
     final FileIconType format =
@@ -428,7 +432,7 @@ class FileInspector {
           if (sites > 0) InspectionDetail('Sites', _countFormat.format(sites)),
         ];
       case FileContentKind.table:
-        final List<List<dynamic>> rows = await CsvParser().parse(file);
+        final List<List<dynamic>> rows = await loadTable(file);
         return [
           InspectionDetail(
             'Rows',
