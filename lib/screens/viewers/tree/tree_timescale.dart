@@ -327,20 +327,20 @@ class TreeTimescaleSettings extends ConsumerWidget {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          title: Text('Show bands', style: text.bodySmall),
+          title: Text('Show bands', style: text.bodyMedium),
           value: settings.show,
           onChanged: (v) => notifier.update(settings.copyWith(show: v)),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          title: Text('Shade behind the tree', style: text.bodySmall),
+          title: Text('Shade behind the tree', style: text.bodyMedium),
           value: settings.shading,
           onChanged: settings.show
               ? (v) => notifier.update(settings.copyWith(shading: v))
               : null,
         ),
-        Text('Divisions', style: text.bodySmall),
+        Text('Divisions', style: text.bodyMedium),
         const SizedBox(height: SeguiSpacing.xs),
         Wrap(
           spacing: SeguiSpacing.xs,
@@ -363,7 +363,7 @@ class TreeTimescaleSettings extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: SeguiSpacing.sm),
-        Text('Colors', style: text.bodySmall),
+        Text('Colors', style: text.bodyMedium),
         const SizedBox(height: SeguiSpacing.xs),
         Wrap(
           spacing: SeguiSpacing.xs,
@@ -380,7 +380,7 @@ class TreeTimescaleSettings extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: SeguiSpacing.sm),
-        Text('Node ages in', style: text.bodySmall),
+        Text('Node ages in', style: text.bodyMedium),
         const SizedBox(height: SeguiSpacing.xs),
         Wrap(
           spacing: SeguiSpacing.xs,

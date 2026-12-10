@@ -96,6 +96,8 @@ double treeNameWidth(
   TreeSummary summary, [
   TreeViewStyle viewStyle = const TreeViewStyle(),
 ]) {
+  // Without names, the branches take the whole width.
+  if (!viewStyle.showTipNames) return 0;
   final TreeCanvasStyle style =
       TreeCanvasStyle.of(Theme.of(context)).withTips(viewStyle);
   final TextPainter painter = TextPainter(
@@ -840,7 +842,8 @@ class TreePainter extends CustomPainter {
         } else {
           canvas.drawLine(Offset(x1, y), Offset(x2, y), paintFor(b.node));
         }
-        final String? text = marks[b.node]?.text;
+        final String? text =
+            viewStyle.showBranchLabels ? marks[b.node]?.text : null;
         final bool isTip = page.items.any((i) => i.node == b.node);
         if (text != null && !isTip) {
           // Above the branch, right before the node and its symbol, when
@@ -909,6 +912,7 @@ class TreePainter extends CustomPainter {
             Paint()..color = style.folded.withValues(alpha: 0.35),
           );
           x += half * 1.5 + SeguiSpacing.xs;
+          if (!viewStyle.showTipNames) continue;
           final String tips = '${item.tips} tips';
           labelStyle = labelStyle.copyWith(color: style.folded);
           final String text =
@@ -923,6 +927,17 @@ class TreePainter extends CustomPainter {
           );
           continue;
         }
+        if (!viewStyle.showTipNames) {
+          // Without names, matches still show as a mark at the tip.
+          if (matches.contains(item.node)) {
+            canvas.drawCircle(
+              Offset(x, y),
+              SeguiTreeLayout.nodeSymbol / 2,
+              Paint()..color = style.match,
+            );
+          }
+          continue;
+        }
         if (alignedX != null && x < alignedX) {
           _dottedLine(canvas, x, alignedX - SeguiSpacing.xs, y, leader);
           x = alignedX;
@@ -935,7 +950,8 @@ class TreePainter extends CustomPainter {
           right,
           matches.contains(item.node),
         );
-        final String? values = marks[item.node]?.text;
+        final String? values =
+            viewStyle.showBranchLabels ? marks[item.node]?.text : null;
         final double valueX = end + SeguiSpacing.md;
         if (values != null && valueX < right) {
           final TextPainter value =

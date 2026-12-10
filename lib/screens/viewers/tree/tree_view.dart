@@ -663,11 +663,22 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     );
   }
 
-  // Fits the whole tree in the panel, or brings back readable rows, both at
-  // the fitted width.
+  // Shows the tree's outline, every row in the panel, or readable rows, all
+  // at the fitted width.
   void _applySizePreset(TreeSizePreset preset) {
+    final TreeViewStyleNotifier styles =
+        ref.read(treeViewStyleProvider.notifier);
+    // The outline drops names and labels; the others bring them back.
+    final bool hasLabels = preset != TreeSizePreset.shape;
+    styles.update(
+      ref.read(treeViewStyleProvider).copyWith(
+            showTipNames: hasLabels,
+            showBranchLabels: hasLabels,
+          ),
+    );
     _controller.fit();
     switch (preset) {
+      case TreeSizePreset.shape:
       case TreeSizePreset.fitPanel:
         _fitHeight();
       case TreeSizePreset.readable:
@@ -899,7 +910,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   double _fittedRowHeight() {
     if (!_vertical.hasClients || _controller.rowCount == 0) return _rowHeight;
     final double view = _vertical.position.viewportDimension - _barSpace;
-    return view / _controller.rowCount;
+    return (view / _controller.rowCount)
+        .clamp(treeRowHeightFloor, treeRowHeightMax)
+        .toDouble();
   }
 
   void _fitHeight() {

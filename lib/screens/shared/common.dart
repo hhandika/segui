@@ -418,12 +418,7 @@ class SheetSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: SeguiSpacing.sm,
       children: [
-        Text(
-          label,
-          style: theme.textTheme.labelMedium!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        Text(label, style: theme.textTheme.titleSmall),
         child,
       ],
     );

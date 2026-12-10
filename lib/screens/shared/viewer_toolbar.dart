@@ -133,12 +133,7 @@ class ViewerSectionHeading extends StatelessWidget {
           const Divider(height: SeguiStroke.thin),
           const SizedBox(height: SeguiSpacing.md),
         ],
-        Text(
-          label,
-          style: theme.textTheme.labelMedium!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
+        Text(label, style: theme.textTheme.titleSmall),
         const SizedBox(height: SeguiSpacing.xs),
       ],
     );

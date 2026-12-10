@@ -67,10 +67,12 @@ class TreeSupportSettings extends ConsumerWidget {
             key: const ValueKey('tree-support-symbols'),
             contentPadding: EdgeInsets.zero,
             dense: true,
-            title: Text('Show symbols', style: text.bodySmall),
+            title: Text('Show symbols', style: text.bodyMedium),
             subtitle: Text(
               'Filled for strong, open for weak support.',
-              style: text.bodySmall,
+              style: text.bodySmall!.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             value: preset != null,
             onChanged: (v) => notifier.update(
@@ -110,7 +112,7 @@ class TreeSupportSettings extends ConsumerWidget {
               if (info.parts.length > 1)
                 Row(
                   children: [
-                    Expanded(child: Text('Value', style: text.bodySmall)),
+                    Expanded(child: Text('Value', style: text.bodyMedium)),
                     DropdownButton<int>(
                       key: const ValueKey('tree-support-part'),
                       isDense: true,
@@ -200,17 +202,21 @@ class TreeSupportSettings extends ConsumerWidget {
         ] else
           Padding(
             padding: const EdgeInsets.symmetric(vertical: SeguiSpacing.xs),
-            child:
-                Text('No support values in this tree.', style: text.bodySmall),
+            child: Text('No support values in this tree.',
+                style: text.bodySmall!.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                )),
           ),
         SwitchListTile(
           key: const ValueKey('tree-legend'),
           contentPadding: EdgeInsets.zero,
           dense: true,
-          title: Text('Show legend', style: text.bodySmall),
+          title: Text('Show legend', style: text.bodyMedium),
           subtitle: Text(
             'Keys to symbols, branch colors, and node bars.',
-            style: text.bodySmall,
+            style: text.bodySmall!.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           value: style.showLegend,
           onChanged: (v) => notifier.update(style.copyWith(showLegend: v)),
@@ -273,12 +279,14 @@ class TreeCollapseSettings extends StatelessWidget {
               key: const ValueKey('tree-collapse'),
               contentPadding: EdgeInsets.zero,
               dense: true,
-              title: Text('Collapse weak branches', style: text.bodySmall),
+              title: Text('Collapse weak branches', style: text.bodyMedium),
               subtitle: Text(
                 cutoff == null
                     ? 'Turn low support into polytomies.'
                     : '${controller.summary.collapsed} collapsed.',
-                style: text.bodySmall,
+                style: text.bodySmall!.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               value: cutoff != null,
               onChanged: (v) => collapse(v ? defaultCutoff : null),
@@ -358,7 +366,7 @@ class _TreeSupportNamesState extends State<TreeSupportNames> {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Value names', style: text.bodySmall)),
+              Expanded(child: Text('Value names', style: text.bodyMedium)),
               TextButton(
                 onPressed:
                     widget.isRenamed ? () => widget.onChanged(const []) : null,
@@ -421,7 +429,7 @@ class TreeCutoffStepper extends StatelessWidget {
 
     return Row(
       children: [
-        Expanded(child: Text(label, style: text.bodySmall)),
+        Expanded(child: Text(label, style: text.bodyMedium)),
         IconButton(
           tooltip: 'Lower',
           visualDensity: VisualDensity.compact,

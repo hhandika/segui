@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
@@ -437,8 +438,12 @@ void main() {
       expect(container.read(treeViewStyleProvider).rowHeight, 28);
       notifier.setRowHeight(500);
       expect(container.read(treeViewStyleProvider).rowHeight, treeRowHeightMax);
-      notifier.setRowHeight(1);
-      expect(container.read(treeViewStyleProvider).rowHeight, treeRowHeightMin);
+      // Fitting long trees may go below the usual minimum, to the floor.
+      notifier.setRowHeight(0);
+      expect(
+        container.read(treeViewStyleProvider).rowHeight,
+        treeRowHeightFloor,
+      );
       const TreeViewStyle style = TreeViewStyle(labelDecimals: 2);
       expect(style.copyWith().labelDecimals, 2);
       expect(style.copyWith(labelDecimals: () => null).labelDecimals, isNull);
@@ -1055,12 +1060,9 @@ void main() {
       expect(find.text('1'), findsOneWidget);
     });
 
-    testWidgets('A ruler sits above the tree and a scale bar below',
-        (tester) async {
+    testWidgets('Rulers start off and a scale bar sits below', (tester) async {
       await pumpExplorer(tester);
-      expect(find.byType(TreeRuler), findsOneWidget);
-      expect(find.byType(TreeRuler).evaluate().single.widget,
-          isA<TreeRuler>().having((r) => r.edge, 'edge', TreeRulerEdge.top));
+      expect(find.byType(TreeRuler), findsNothing);
       expect(
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)))
               .read(treeViewStyleProvider)
@@ -1129,6 +1131,12 @@ void main() {
       final SegmentedButton<TreeLayoutScale> scales =
           tester.widget(find.byType(SegmentedButton<TreeLayoutScale>));
       expect(scales.selected, {TreeLayoutScale.heights});
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      container.read(treeViewStyleProvider.notifier).update(
+            container.read(treeViewStyleProvider).copyWith(showTopRuler: true),
+          );
+      await tester.pumpAndSettle();
       expect(find.byType(TreeRuler), findsOneWidget);
       expect(find.text('Node bars'), findsOneWidget);
       expect(
@@ -1168,7 +1176,7 @@ void main() {
       TreeViewStyle style() => container.read(treeViewStyleProvider);
       await tester.tap(find.byTooltip('Style'));
       await tester.pumpAndSettle();
-      expect(find.text('Tip names'), findsOneWidget);
+      expect(find.byType(TreeTipNameSettings), findsOneWidget);
       await tester.tap(find.text('Bold'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilterChip, 'Align'));
@@ -1366,6 +1374,8 @@ void main() {
       // The scale bar starts on, with its options; they hide with the bar.
       expect(container.read(treeViewStyleProvider).showScaleBar, isTrue);
       expect(find.text('End marks'), findsOneWidget);
+      await tester.ensureVisible(find.text('Scale bar'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Scale bar'));
       await tester.pumpAndSettle();
       expect(find.text('End marks'), findsNothing);
@@ -1373,6 +1383,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('End marks'), findsOneWidget);
       // Both rulers and the scale bar show together.
+      await tester.tap(find.text('Top ruler'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Bottom ruler'));
       await tester.pumpAndSettle();
       expect(find.byType(TreeRuler), findsNWidgets(2));
@@ -1849,6 +1861,79 @@ void main() {
       expect(find.byType(TreeSelectionList), findsOneWidget);
     });
 
+    testWidgets('Shape hides labels so the branches use the width',
+        (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      TreeViewStyle style() => container.read(treeViewStyleProvider);
+      await tester.tap(find.byTooltip('Tree size'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Shape'));
+      await tester.pumpAndSettle();
+      expect(style().showTipNames, isFalse);
+      expect(style().showBranchLabels, isFalse);
+      final TreeCanvas canvas = tester.widget(find.byType(TreeCanvas));
+      expect(canvas.nameWidth, 0);
+      final TreeSizePresetCard shape = tester.widget(
+        find.widgetWithText(TreeSizePresetCard, 'Shape'),
+      );
+      expect(shape.isSelected, isTrue);
+
+      await tester.tap(find.text('Readable'));
+      await tester.pumpAndSettle();
+      expect(style().showTipNames, isTrue);
+      expect(style().showBranchLabels, isTrue);
+      expect(style().rowHeight, SeguiTreeLayout.row);
+    });
+
+    testWidgets('Style switches hide tip names and branch labels',
+        (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      TreeViewStyle style() => container.read(treeViewStyleProvider);
+      await tester.tap(find.byTooltip('Style'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Branch labels'));
+      await tester.pumpAndSettle();
+      expect(style().showBranchLabels, isFalse);
+      await tester.tap(find.widgetWithText(SwitchListTile, 'Tip names'));
+      await tester.pumpAndSettle();
+      expect(style().showTipNames, isFalse);
+      // Tip name settings hide with the names.
+      expect(find.byType(TreeTipNameSettings), findsNothing);
+
+      // Labels read a step above helper text.
+      final Text title = tester.widget(find.text('Show selection'));
+      final Text helper = tester
+          .widget(find.text('Off draws the selected node like the others.'));
+      final ThemeData theme =
+          Theme.of(tester.element(find.text('Show selection')));
+      expect(title.style!.fontSize, theme.textTheme.bodyMedium!.fontSize);
+      expect(helper.style!.color, theme.colorScheme.onSurfaceVariant);
+    });
+
+    testWidgets('Sheet sections head with title text', (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('View settings'));
+      await tester.pumpAndSettle();
+      final Text scale = tester.widget(
+        find.descendant(
+          of: find.byType(SheetSection),
+          matching: find.text('Scale'),
+        ),
+      );
+      final ThemeData theme = Theme.of(tester.element(find.text('Scale')));
+      expect(scale.style, theme.textTheme.titleSmall);
+    });
+
+    test('The phone hint names the tree gestures', () {
+      expect(treeNodeStatus(null, isTouch: true), contains('hold for actions'));
+    });
+
     testWidgets('Phone tree size opens in its own sheet', (tester) async {
       await pumpExplorer(tester, size: const Size(412, 915));
       await tester.pumpAndSettle();
@@ -1871,7 +1956,7 @@ void main() {
       expect(controller.widthFactor, greaterThan(1));
 
       // Presets are cards that say what they do.
-      expect(find.byType(TreeSizePresetCard), findsNWidgets(2));
+      expect(find.byType(TreeSizePresetCard), findsNWidgets(3));
       await tester.tap(find.text('Fit to panel'));
       await tester.pumpAndSettle();
       expect(controller.widthFactor, 1);
@@ -2075,6 +2160,16 @@ void main() {
 
     testWidgets('Cladogram turns off the length ruler', (tester) async {
       await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      container.read(treeViewStyleProvider.notifier).update(
+            container.read(treeViewStyleProvider).copyWith(
+                  showTopRuler: true,
+                  showBottomRuler: true,
+                ),
+          );
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeRuler), findsNWidgets(2));
       await tester.tap(find.text('Cladogram').first);
       await tester.pump();
       expect(find.byType(TreeRuler), findsOneWidget);

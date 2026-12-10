@@ -476,10 +476,11 @@ class TreeOverviewPanel extends StatelessWidget {
 }
 
 /// Ways to size the tree in one tap.
-enum TreeSizePreset { fitPanel, readable }
+enum TreeSizePreset { shape, fitPanel, readable }
 
-/// Row height and tree width in a sheet on phones: presets that fit the
-/// whole tree in the panel or bring back readable rows, then sliders.
+/// Row height and tree width in a sheet on phones: presets for the tree's
+/// outline without names, every row in the panel, or readable rows, then
+/// sliders.
 class TreeSizeSheet extends StatelessWidget {
   const TreeSizeSheet({
     super.key,
@@ -507,15 +508,20 @@ class TreeSizeSheet extends StatelessWidget {
         builder: (context, ref, _) {
           final double rowHeight =
               ref.watch(treeViewStyleProvider.select((s) => s.rowHeight));
+          final bool hasNames =
+              ref.watch(treeViewStyleProvider.select((s) => s.showTipNames));
           final bool isFitted =
               controller.widthFactor == 1 && controller.zoom == treeZoomMin;
+          final bool rowsFit = (rowHeight - fittedRowHeight()).abs() < 0.5;
           final TreeSizePreset? preset = !isFitted
               ? null
-              : (rowHeight - fittedRowHeight()).abs() < 0.5
-                  ? TreeSizePreset.fitPanel
-                  : rowHeight == SeguiTreeLayout.row
-                      ? TreeSizePreset.readable
-                      : null;
+              : !hasNames
+                  ? (rowsFit ? TreeSizePreset.shape : null)
+                  : rowsFit
+                      ? TreeSizePreset.fitPanel
+                      : rowHeight == SeguiTreeLayout.row
+                          ? TreeSizePreset.readable
+                          : null;
           // Fitted rows can be shorter than the usual minimum.
           final double rowMin = math.min(treeRowHeightMin, rowHeight);
           return Column(
@@ -523,28 +529,41 @@ class TreeSizeSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: SeguiSpacing.lg,
             children: [
-              Row(
-                spacing: SeguiSpacing.md,
-                children: [
-                  Expanded(
-                    child: TreeSizePresetCard(
-                      icon: Icons.fit_screen_rounded,
-                      label: 'Fit to panel',
-                      description: 'Whole tree in view',
-                      isSelected: preset == TreeSizePreset.fitPanel,
-                      onTap: () => onPreset(TreeSizePreset.fitPanel),
+              // Cards share one height, the tallest card's.
+              IntrinsicHeight(
+                child: Row(
+                  spacing: SeguiSpacing.sm,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: TreeSizePresetCard(
+                        icon: Icons.account_tree_outlined,
+                        label: 'Shape',
+                        description: 'Outline, no names',
+                        isSelected: preset == TreeSizePreset.shape,
+                        onTap: () => onPreset(TreeSizePreset.shape),
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: TreeSizePresetCard(
-                      icon: Icons.text_fields_rounded,
-                      label: 'Readable',
-                      description: 'Names at full size',
-                      isSelected: preset == TreeSizePreset.readable,
-                      onTap: () => onPreset(TreeSizePreset.readable),
+                    Expanded(
+                      child: TreeSizePresetCard(
+                        icon: Icons.fit_screen_rounded,
+                        label: 'Fit to panel',
+                        description: 'All rows, named',
+                        isSelected: preset == TreeSizePreset.fitPanel,
+                        onTap: () => onPreset(TreeSizePreset.fitPanel),
+                      ),
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: TreeSizePresetCard(
+                        icon: Icons.text_fields_rounded,
+                        label: 'Readable',
+                        description: 'Full-size names',
+                        isSelected: preset == TreeSizePreset.readable,
+                        onTap: () => onPreset(TreeSizePreset.readable),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               SheetSection(
                 label: 'Row height · ${rowHeight.toStringAsFixed(0)} px',
@@ -639,7 +658,7 @@ class TreeSizePresetCard extends StatelessWidget {
                 ),
                 Text(
                   description,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall!.copyWith(
                     color: isSelected
@@ -1937,19 +1956,24 @@ class TreeStatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final bool hasSelection =
+        controller.isSelected && controller.cursorInfo != null;
     return Row(
       children: [
         Expanded(
           child: Text(
             // Without a selection, the hint shows how to select.
             treeNodeStatus(
-              controller.isSelected ? controller.cursorInfo : null,
+              hasSelection ? controller.cursorInfo : null,
               isTouch: isTouch,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            // The selected node reads first; the hint stays muted.
             style: theme.textTheme.bodySmall!.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+              color: hasSelection
+                  ? theme.colorScheme.onSurface
+                  : theme.colorScheme.onSurfaceVariant,
             ),
           ),
         ),
@@ -1967,7 +1991,7 @@ class TreeStatusBar extends StatelessWidget {
 /// Status line for [info], such as `Clade · 12 tips · Support 98`.
 String treeNodeStatus(TreeNodeInfo? info, {bool isTouch = false}) {
   final String hint = isTouch
-      ? 'Tap a node to select it, twice to fold a clade'
+      ? 'Tap to select · tap again to fold · hold for actions'
       : 'Click a node to select it, twice to fold a clade · '
           '${PlatformKeys.primaryLabel}+F finds tips';
   if (info == null) return hint;
@@ -2129,44 +2153,12 @@ class TreeStylePanel extends ConsumerWidget {
     final TreeViewStyleNotifier notifier =
         ref.read(treeViewStyleProvider.notifier);
     final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle helper = text.bodySmall!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     // The first section has no divider above it.
     final String first =
         style.shape == TreeViewShape.circular ? 'Circular tree' : 'Selection';
-    Widget heading(String label) =>
-        ViewerSectionHeading(label, isFirst: label == first);
-    Widget slider({
-      required String label,
-      required double value,
-      required double min,
-      required double max,
-      required int divisions,
-      required String shown,
-      required ValueChanged<double> onChanged,
-    }) {
-      return Row(
-        children: [
-          SizedBox(
-            width: SeguiTreeLayout.styleLabel,
-            child: Text(label, style: text.bodySmall),
-          ),
-          Expanded(
-            child: Slider(
-              value: value.clamp(min, max),
-              min: min,
-              max: max,
-              divisions: divisions,
-              label: shown,
-              onChanged: onChanged,
-            ),
-          ),
-          SizedBox(
-            width: SeguiSpacing.xxxl,
-            child: Text(shown, style: text.bodySmall),
-          ),
-        ],
-      );
-    }
-
     return SizedBox(
       width: isSheet ? double.infinity : SeguiTreeLayout.stylePanel,
       child: Padding(
@@ -2181,8 +2173,9 @@ class TreeStylePanel extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (style.shape == TreeViewShape.circular) ...[
-              heading('Circular tree'),
-              slider(
+              ViewerSectionHeading('Circular tree',
+                  isFirst: first == 'Circular tree'),
+              TreeStyleSlider(
                 label: 'Opening',
                 value: style.openAngle,
                 min: 30,
@@ -2192,21 +2185,21 @@ class TreeStylePanel extends ConsumerWidget {
                 onChanged: (v) => notifier.update(style.copyWith(openAngle: v)),
               ),
             ],
-            heading('Selection'),
+            ViewerSectionHeading('Selection', isFirst: first == 'Selection'),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              title: Text('Show selection', style: text.bodySmall),
+              title: Text('Show selection', style: text.bodyMedium),
               subtitle: Text(
                 'Off draws the selected node like the others.',
-                style: text.bodySmall,
+                style: helper,
               ),
               value: style.showSelection,
               onChanged: (v) =>
                   notifier.update(style.copyWith(showSelection: v)),
             ),
-            heading('Branches'),
-            slider(
+            ViewerSectionHeading('Branches', isFirst: first == 'Branches'),
+            TreeStyleSlider(
               label: 'Width',
               value: style.branchWidth,
               min: 0.5,
@@ -2215,16 +2208,32 @@ class TreeStylePanel extends ConsumerWidget {
               shown: style.branchWidth.toStringAsFixed(2),
               onChanged: (v) => notifier.update(style.copyWith(branchWidth: v)),
             ),
-            ..._tipNames(
-              context,
-              style,
-              notifier,
-              heading,
-              slider,
-              checkTipFormat ?? (_) => null,
+            ViewerSectionHeading('Labels', isFirst: first == 'Labels'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text('Tip names', style: text.bodyMedium),
+              value: style.showTipNames,
+              onChanged: (v) =>
+                  notifier.update(style.copyWith(showTipNames: v)),
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text('Branch labels', style: text.bodyMedium),
+              subtitle: Text('Layer values on branches', style: helper),
+              value: style.showBranchLabels,
+              onChanged: (v) =>
+                  notifier.update(style.copyWith(showBranchLabels: v)),
+            ),
+            if (style.showTipNames)
+              TreeTipNameSettings(
+                style: style,
+                notifier: notifier,
+                check: checkTipFormat ?? (_) => null,
+              ),
             if (hasBars) ...[
-              heading('Node bars'),
+              ViewerSectionHeading('Node bars', isFirst: first == 'Node bars'),
               Wrap(
                 spacing: SeguiSpacing.xs,
                 runSpacing: SeguiSpacing.xs,
@@ -2240,7 +2249,7 @@ class TreeStylePanel extends ConsumerWidget {
                     ),
                 ],
               ),
-              slider(
+              TreeStyleSlider(
                 label: 'Opacity',
                 value: style.barOpacity,
                 min: 0.1,
@@ -2250,7 +2259,7 @@ class TreeStylePanel extends ConsumerWidget {
                 onChanged: (v) =>
                     notifier.update(style.copyWith(barOpacity: v)),
               ),
-              slider(
+              TreeStyleSlider(
                 label: 'Thickness',
                 value: style.barThickness,
                 min: 0.2,
@@ -2267,7 +2276,7 @@ class TreeStylePanel extends ConsumerWidget {
                 controller: controller,
               ),
             if (hasAges) const TreeTimescaleSettings(),
-            heading('Axis'),
+            ViewerSectionHeading('Axis', isFirst: first == 'Axis'),
             Wrap(
               spacing: SeguiSpacing.xs,
               runSpacing: SeguiSpacing.xs,
@@ -2306,7 +2315,7 @@ class TreeStylePanel extends ConsumerWidget {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: Text('End marks', style: text.bodySmall),
+                title: Text('End marks', style: text.bodyMedium),
                 value: style.scaleBarEnds,
                 onChanged: (v) =>
                     notifier.update(style.copyWith(scaleBarEnds: v)),
@@ -2314,7 +2323,7 @@ class TreeStylePanel extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Length position', style: text.bodySmall),
+                  const TreeControlLabel('Length position'),
                   const SizedBox(height: SeguiSpacing.xxs),
                   SegmentedButton<TreeScaleBarLabel>(
                     showSelectedIcon: false,
@@ -2344,7 +2353,7 @@ class TreeStylePanel extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Place', style: text.bodySmall),
+                  const TreeControlLabel('Place'),
                   const SizedBox(height: SeguiSpacing.xxs),
                   SegmentedButton<bool>(
                     showSelectedIcon: false,
@@ -2365,7 +2374,7 @@ class TreeStylePanel extends ConsumerWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Align', style: text.bodySmall),
+                  const TreeControlLabel('Align'),
                   const SizedBox(height: SeguiSpacing.xxs),
                   SegmentedButton<TreeScaleBarAlign>(
                     showSelectedIcon: false,
@@ -2404,7 +2413,7 @@ class TreeStylePanel extends ConsumerWidget {
               onChanged: (v) =>
                   notifier.update(style.copyWith(axisDecimals: () => v)),
             ),
-            heading('Values'),
+            ViewerSectionHeading('Values', isFirst: first == 'Values'),
             TreeDecimalsField(
               label: 'Value decimals',
               value: style.labelDecimals,
@@ -2418,148 +2427,239 @@ class TreeStylePanel extends ConsumerWidget {
   }
 }
 
-// Tip name size, weight, alignment, renaming, and italics.
-List<Widget> _tipNames(
-  BuildContext context,
-  TreeViewStyle style,
-  TreeViewStyleNotifier notifier,
-  Widget Function(String) heading,
-  Widget Function({
-    required String label,
-    required double value,
-    required double min,
-    required double max,
-    required int divisions,
-    required String shown,
-    required ValueChanged<double> onChanged,
-  }) slider,
-  String? Function(TreeTipFormat format) check,
-) {
-  final TextTheme text = Theme.of(context).textTheme;
-  final double themeSize = text.bodySmall?.fontSize ?? 12;
-  // Errors of the rename and the italic pattern, checked apart.
-  final String? renameError =
-      check(style.copyWith(italicRule: TreeItalicRule.off).tipFormat);
-  final String? italicError = style.italicRule == TreeItalicRule.pattern
-      ? check(style.copyWith(tipFind: '').tipFormat)
-      : null;
-  Widget chip(String label, bool selected, ValueChanged<bool> onSelected) =>
-      FilterChip(
-        label: Text(label),
-        visualDensity: VisualDensity.compact,
-        selected: selected,
-        onSelected: onSelected,
-      );
-  return [
-    heading('Tip names'),
-    slider(
-      label: 'Size',
-      value: style.tipFontSize ?? themeSize,
-      min: treeTipFontMin,
-      max: treeTipFontMax,
-      divisions: (treeTipFontMax - treeTipFontMin).round(),
-      shown: '${(style.tipFontSize ?? themeSize).round()}',
-      // Rows grow to fit larger names.
-      onChanged: (v) => notifier.update(style.copyWith(
-        tipFontSize: () => v,
-        rowHeight: math.max(style.rowHeight, v + SeguiSpacing.sm),
-      )),
-    ),
-    Wrap(
-      spacing: SeguiSpacing.xs,
-      runSpacing: SeguiSpacing.xs,
+/// Tip name size, weight, alignment, renaming, and italics.
+class TreeTipNameSettings extends StatelessWidget {
+  const TreeTipNameSettings({
+    super.key,
+    required this.style,
+    required this.notifier,
+    required this.check,
+  });
+
+  final TreeViewStyle style;
+  final TreeViewStyleNotifier notifier;
+
+  /// Error of a tip format, or null when it is valid.
+  final String? Function(TreeTipFormat format) check;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final double themeSize = text.bodySmall?.fontSize ?? 12;
+    // Errors of the rename and the italic pattern, checked apart.
+    final String? renameError =
+        check(style.copyWith(italicRule: TreeItalicRule.off).tipFormat);
+    final String? italicError = style.italicRule == TreeItalicRule.pattern
+        ? check(style.copyWith(tipFind: '').tipFormat)
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        chip('Bold', style.boldTips,
-            (v) => notifier.update(style.copyWith(boldTips: v))),
-        chip('Align', style.alignTips,
-            (v) => notifier.update(style.copyWith(alignTips: v))),
-        chip('_ as space', style.tipSpaces,
-            (v) => notifier.update(style.copyWith(tipSpaces: v))),
-      ],
-    ),
-    const SizedBox(height: SeguiSpacing.sm),
-    Text('Italic', style: text.bodySmall),
-    const SizedBox(height: SeguiSpacing.xxs),
-    Wrap(
-      spacing: SeguiSpacing.xs,
-      runSpacing: SeguiSpacing.xs,
-      children: [
-        for (final MapEntry<TreeItalicRule, String> rule
-            in TreeStylePanel._italicRules.entries)
-          ChoiceChip(
-            label: Text(rule.value),
-            visualDensity: VisualDensity.compact,
-            selected: style.italicRule == rule.key,
-            onSelected: (_) =>
-                notifier.update(style.copyWith(italicRule: rule.key)),
-          ),
-      ],
-    ),
-    if (style.italicRule == TreeItalicRule.firstWords)
-      Row(
-        children: [
-          Expanded(child: Text('Words', style: text.bodySmall)),
-          IconButton(
-            tooltip: 'Fewer words',
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.remove_rounded),
-            onPressed: style.italicWords > 1
-                ? () => notifier
-                    .update(style.copyWith(italicWords: style.italicWords - 1))
-                : null,
-          ),
-          SizedBox(
-            width: SeguiSpacing.xxxl,
-            child: Text(
-              '${style.italicWords}',
-              textAlign: TextAlign.center,
-              style: text.labelMedium,
+        const ViewerSectionHeading('Tip names'),
+        TreeStyleSlider(
+          label: 'Size',
+          value: style.tipFontSize ?? themeSize,
+          min: treeTipFontMin,
+          max: treeTipFontMax,
+          divisions: (treeTipFontMax - treeTipFontMin).round(),
+          shown: '${(style.tipFontSize ?? themeSize).round()}',
+          // Rows grow to fit larger names.
+          onChanged: (v) => notifier.update(style.copyWith(
+            tipFontSize: () => v,
+            rowHeight: math.max(style.rowHeight, v + SeguiSpacing.sm),
+          )),
+        ),
+        Wrap(
+          spacing: SeguiSpacing.xs,
+          runSpacing: SeguiSpacing.xs,
+          children: [
+            FilterChip(
+              label: const Text('Bold'),
+              visualDensity: VisualDensity.compact,
+              selected: style.boldTips,
+              onSelected: (v) => notifier.update(style.copyWith(boldTips: v)),
             ),
+            FilterChip(
+              label: const Text('Align'),
+              visualDensity: VisualDensity.compact,
+              selected: style.alignTips,
+              onSelected: (v) => notifier.update(style.copyWith(alignTips: v)),
+            ),
+            FilterChip(
+              label: const Text('_ as space'),
+              visualDensity: VisualDensity.compact,
+              selected: style.tipSpaces,
+              onSelected: (v) => notifier.update(style.copyWith(tipSpaces: v)),
+            ),
+          ],
+        ),
+        const SizedBox(height: SeguiSpacing.sm),
+        TreeControlLabel('Italic'),
+        const SizedBox(height: SeguiSpacing.xxs),
+        Wrap(
+          spacing: SeguiSpacing.xs,
+          runSpacing: SeguiSpacing.xs,
+          children: [
+            for (final MapEntry<TreeItalicRule, String> rule
+                in TreeStylePanel._italicRules.entries)
+              ChoiceChip(
+                label: Text(rule.value),
+                visualDensity: VisualDensity.compact,
+                selected: style.italicRule == rule.key,
+                onSelected: (_) =>
+                    notifier.update(style.copyWith(italicRule: rule.key)),
+              ),
+          ],
+        ),
+        if (style.italicRule == TreeItalicRule.firstWords)
+          Row(
+            children: [
+              const Expanded(child: TreeControlLabel('Words')),
+              IconButton(
+                tooltip: 'Fewer words',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.remove_rounded),
+                onPressed: style.italicWords > 1
+                    ? () => notifier.update(
+                        style.copyWith(italicWords: style.italicWords - 1))
+                    : null,
+              ),
+              SizedBox(
+                width: SeguiSpacing.xxxl,
+                child: Text(
+                  '${style.italicWords}',
+                  textAlign: TextAlign.center,
+                  style: TreeStyleSlider.valueStyle(context),
+                ),
+              ),
+              IconButton(
+                tooltip: 'More words',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.add_rounded),
+                onPressed: () => notifier
+                    .update(style.copyWith(italicWords: style.italicWords + 1)),
+              ),
+            ],
           ),
-          IconButton(
-            tooltip: 'More words',
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.add_rounded),
-            onPressed: () => notifier
-                .update(style.copyWith(italicWords: style.italicWords + 1)),
+        if (style.italicRule == TreeItalicRule.pattern)
+          TreeTipTextField(
+            fieldKey: const ValueKey('tree-italic-pattern'),
+            label: 'Italic regex',
+            value: style.italicPattern,
+            errorText: italicError == null ? null : 'Invalid regex',
+            onChanged: (v) => notifier.update(style.copyWith(italicPattern: v)),
           ),
-        ],
-      ),
-    if (style.italicRule == TreeItalicRule.pattern)
-      TreeTipTextField(
-        fieldKey: const ValueKey('tree-italic-pattern'),
-        label: 'Italic regex',
-        value: style.italicPattern,
-        errorText: italicError == null ? null : 'Invalid regex',
-        onChanged: (v) => notifier.update(style.copyWith(italicPattern: v)),
-      ),
-    TreeTipTextField(
-      fieldKey: const ValueKey('tree-tip-find'),
-      label: 'Find',
-      value: style.tipFind,
-      errorText: renameError == null ? null : 'Invalid regex',
-      onChanged: (v) => notifier.update(style.copyWith(tipFind: v)),
-    ),
-    TreeTipTextField(
-      fieldKey: const ValueKey('tree-tip-replace'),
-      label: 'Replace',
-      value: style.tipReplace,
-      hint: style.tipRegex ? r'Text or $1' : 'Text',
-      onChanged: (v) => notifier.update(style.copyWith(tipReplace: v)),
-    ),
-    const SizedBox(height: SeguiSpacing.xs),
-    Wrap(
-      spacing: SeguiSpacing.xs,
-      runSpacing: SeguiSpacing.xs,
-      children: [
-        chip('Regex', style.tipRegex,
-            (v) => notifier.update(style.copyWith(tipRegex: v))),
-        if (style.tipRegex)
-          chip('All matches', style.tipAllMatches,
-              (v) => notifier.update(style.copyWith(tipAllMatches: v))),
+        TreeTipTextField(
+          fieldKey: const ValueKey('tree-tip-find'),
+          label: 'Find',
+          value: style.tipFind,
+          errorText: renameError == null ? null : 'Invalid regex',
+          onChanged: (v) => notifier.update(style.copyWith(tipFind: v)),
+        ),
+        TreeTipTextField(
+          fieldKey: const ValueKey('tree-tip-replace'),
+          label: 'Replace',
+          value: style.tipReplace,
+          hint: style.tipRegex ? r'Text or $1' : 'Text',
+          onChanged: (v) => notifier.update(style.copyWith(tipReplace: v)),
+        ),
+        const SizedBox(height: SeguiSpacing.xs),
+        Wrap(
+          spacing: SeguiSpacing.xs,
+          runSpacing: SeguiSpacing.xs,
+          children: [
+            FilterChip(
+              label: const Text('Regex'),
+              visualDensity: VisualDensity.compact,
+              selected: style.tipRegex,
+              onSelected: (v) => notifier.update(style.copyWith(tipRegex: v)),
+            ),
+            if (style.tipRegex)
+              FilterChip(
+                label: const Text('All matches'),
+                visualDensity: VisualDensity.compact,
+                selected: style.tipAllMatches,
+                onSelected: (v) =>
+                    notifier.update(style.copyWith(tipAllMatches: v)),
+              ),
+          ],
+        ),
       ],
-    ),
-  ];
+    );
+  }
+}
+
+/// A setting's name above or beside its control, a step below section
+/// headings.
+class TreeControlLabel extends StatelessWidget {
+  const TreeControlLabel(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(label, style: Theme.of(context).textTheme.bodyMedium);
+  }
+}
+
+/// A named slider with its value after it, for style settings.
+class TreeStyleSlider extends StatelessWidget {
+  const TreeStyleSlider({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.shown,
+    required this.onChanged,
+  });
+
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final int divisions;
+
+  /// The value as shown, such as `24°` or `50%`.
+  final String shown;
+  final ValueChanged<double> onChanged;
+
+  /// Muted figures that line up, for setting values.
+  static TextStyle valueStyle(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return theme.textTheme.labelMedium!.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: SeguiTreeLayout.styleLabel,
+          child: TreeControlLabel(label),
+        ),
+        Expanded(
+          child: Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: divisions,
+            label: shown,
+            onChanged: onChanged,
+          ),
+        ),
+        SizedBox(
+          width: SeguiSpacing.xxxl,
+          child: Text(shown, style: valueStyle(context)),
+        ),
+      ],
+    );
+  }
 }
 
 /// A labeled text field for tip name settings, following changes made

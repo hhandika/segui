@@ -92,6 +92,9 @@ enum TreeLegendCorner { bottomLeft, bottomRight, topLeft, topRight }
 
 /// Row heights, in pixels, the tree viewer allows.
 const double treeRowHeightMin = 12;
+
+/// Shortest rows fitting gets, so long trees fit the panel as an outline.
+const double treeRowHeightFloor = 1;
 const double treeRowHeightMax = 60;
 
 /// Pixels added or removed per taller or shorter step.
@@ -113,7 +116,7 @@ class TreeViewStyle {
     this.barColor = TreeBarColor.primary,
     this.barOpacity = 0.28,
     this.barThickness = 0.2,
-    this.showTopRuler = true,
+    this.showTopRuler = false,
     this.showBottomRuler = false,
     this.showGrid = false,
     this.showScaleBar = true,
@@ -149,6 +152,8 @@ class TreeViewStyle {
     this.showLegend = false,
     this.legendCorner = TreeLegendCorner.bottomLeft,
     this.showSettings = true,
+    this.showTipNames = true,
+    this.showBranchLabels = true,
   });
 
   /// Height of one tip row.
@@ -246,6 +251,12 @@ class TreeViewStyle {
   /// Hiding them leaves more room for the tree.
   final bool showSettings;
 
+  /// Draws tip names; without them the branches use the full width.
+  final bool showTipNames;
+
+  /// Draws layer values on branches and beside tips.
+  final bool showBranchLabels;
+
   /// Rename and italic settings for the tree in Rust.
   TreeTipFormat get tipFormat => TreeTipFormat(
         find: tipFind,
@@ -300,10 +311,12 @@ class TreeViewStyle {
     bool? showLegend,
     TreeLegendCorner? legendCorner,
     bool? showSettings,
+    bool? showTipNames,
+    bool? showBranchLabels,
   }) {
     return TreeViewStyle(
       rowHeight: (rowHeight ?? this.rowHeight)
-          .clamp(treeRowHeightMin, treeRowHeightMax)
+          .clamp(treeRowHeightFloor, treeRowHeightMax)
           .toDouble(),
       branchWidth: branchWidth ?? this.branchWidth,
       barColor: barColor ?? this.barColor,
@@ -350,6 +363,8 @@ class TreeViewStyle {
       showLegend: showLegend ?? this.showLegend,
       legendCorner: legendCorner ?? this.legendCorner,
       showSettings: showSettings ?? this.showSettings,
+      showTipNames: showTipNames ?? this.showTipNames,
+      showBranchLabels: showBranchLabels ?? this.showBranchLabels,
     );
   }
 }

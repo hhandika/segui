@@ -759,7 +759,7 @@ class TreeShapePainter extends CustomPainter {
         background: style.scheme.surface,
       );
     }
-    _paintNames(canvas, points);
+    if (viewStyle.showTipNames) _paintNames(canvas, points);
     if (viewStyle.showScaleBar && !controller.cladogram) {
       _paintScaleBar(canvas, size);
     }
