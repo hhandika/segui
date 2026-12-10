@@ -1,12 +1,11 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/forms.dart';
+import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_overview.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
-import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/providers/alignment_view.dart';
 import 'package:segui/services/viewers/alignment.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
@@ -14,14 +13,6 @@ import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 final NumberFormat _siteFormat = NumberFormat('#,###');
-
-/// Shortcut that shows or hides the display settings: Cmd + \ on Apple
-/// platforms, Ctrl + \ elsewhere.
-SingleActivator get alignmentSettingsShortcut => SingleActivator(
-      LogicalKeyboardKey.backslash,
-      meta: PlatformKeys.isApple,
-      control: !PlatformKeys.isApple,
-    );
 
 /// Taxa, sites, and data type of [data] in one line.
 String alignmentSummary(AlignmentViewData data) {
@@ -73,7 +64,6 @@ class AlignmentHeaderBar extends ConsumerWidget {
         ref.read(alignmentViewSettingsProvider.notifier);
     final ThemeData theme = Theme.of(context);
     final Widget? leading = this.leading;
-    final String shortcut = '${PlatformKeys.primaryLabel} + \\';
     // The buttons stay level with the first line when the rest wraps.
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,15 +104,8 @@ class AlignmentHeaderBar extends ConsumerWidget {
             selectedIcon: const Icon(Icons.view_sidebar_rounded),
             onPressed: notifier.toggleWindowList,
           ),
-        IconButton(
-          tooltip: settings.showSettings
-              ? 'Hide settings ($shortcut)'
-              : 'Show settings ($shortcut)',
-          icon: Icon(
-            settings.showSettings
-                ? Icons.keyboard_arrow_up_rounded
-                : Icons.tune_rounded,
-          ),
+        ViewerSettingsToggle(
+          isShown: settings.showSettings,
           onPressed: notifier.toggleSettings,
         ),
       ],
@@ -151,13 +134,13 @@ class AlignmentToolbar extends StatelessWidget {
       runSpacing: SeguiSpacing.md,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        const _ToolbarGroup(
+        const ViewerToolbarGroup(
           isFirst: true,
           label: 'Color',
           child: AlignmentColorControls(),
         ),
-        const _ToolbarGroup(label: 'Zoom', child: AlignmentZoomControls()),
-        _ToolbarGroup(
+        const ViewerToolbarGroup(label: 'Zoom', child: AlignmentZoomControls()),
+        ViewerToolbarGroup(
           label: 'Window',
           child: AlignmentWindowControls(
             data: data,
@@ -165,7 +148,7 @@ class AlignmentToolbar extends StatelessWidget {
             onNext: onNext,
           ),
         ),
-        const _ToolbarGroup(
+        const ViewerToolbarGroup(
           label: 'Overview',
           child: AlignmentOverviewModeControl(),
         ),
@@ -177,7 +160,10 @@ class AlignmentToolbar extends StatelessWidget {
 /// Picks what the overview shows: a sheet of choices on phones, a menu
 /// elsewhere.
 class AlignmentOverviewModeControl extends ConsumerWidget {
-  const AlignmentOverviewModeControl({super.key});
+  const AlignmentOverviewModeControl({super.key, this.isSheet = false});
+
+  /// Whether the modes list as radio buttons, as in the settings sheet.
+  final bool isSheet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -185,6 +171,16 @@ class AlignmentOverviewModeControl extends ConsumerWidget {
         ref.watch(alignmentViewSettingsProvider.select((s) => s.overviewMode));
     final AlignmentViewSettingsNotifier notifier =
         ref.read(alignmentViewSettingsProvider.notifier);
+    if (isSheet) {
+      return SheetRadioChoice<AlignmentOverviewMode>(
+        value: mode,
+        choices: [
+          for (final AlignmentOverviewMode m in AlignmentOverviewMode.values)
+            (value: m, label: m.label),
+        ],
+        onSelected: notifier.setOverviewMode,
+      );
+    }
     if (isPhoneScreen(context)) {
       return ChoiceSheetButton<AlignmentOverviewMode>(
         title: 'Overview',
@@ -214,8 +210,9 @@ class AlignmentOverviewModeControl extends ConsumerWidget {
 
 /// Phone header: [leading], such as the file switcher, on its own row,
 /// then zoom beside buttons that open the window list and the display
-/// settings as sheets. Without [leading], the app bar names the file.
-class AlignmentPhoneHeader extends StatelessWidget {
+/// settings as sheets, and the button that folds the overview away.
+/// Without [leading], the app bar names the file.
+class AlignmentPhoneHeader extends ConsumerWidget {
   const AlignmentPhoneHeader({
     super.key,
     required this.onShowWindows,
@@ -228,8 +225,10 @@ class AlignmentPhoneHeader extends StatelessWidget {
   final Widget? leading;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final Widget? leading = this.leading;
+    final bool showOverview =
+        ref.watch(alignmentViewSettingsProvider.select((s) => s.showSettings));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -244,6 +243,12 @@ class AlignmentPhoneHeader extends StatelessWidget {
               onPressed: onShowWindows,
             ),
             ReportSettingsButton(onPressed: onShowSettings),
+            ViewerFoldToggle(
+              isShown: showOverview,
+              onPressed: ref
+                  .read(alignmentViewSettingsProvider.notifier)
+                  .toggleSettings,
+            ),
           ],
         ),
       ],
@@ -348,11 +353,15 @@ class AlignmentWindowControls extends ConsumerWidget {
     required this.data,
     required this.onPrevious,
     required this.onNext,
+    this.isSheet = false,
   });
 
   final AlignmentViewData data;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+
+  /// Whether window sizes list as radio buttons, as in the settings sheet.
+  final bool isSheet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -363,6 +372,50 @@ class AlignmentWindowControls extends ConsumerWidget {
     final AlignmentWindows windows =
         AlignmentWindows(length: data.length, size: settings.windowSize);
     final int window = windows.clamp(settings.window);
+    // Kept together, so the arrows never wrap away from the range.
+    final Widget navigator = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Previous window',
+          visualDensity: controlDensity(context),
+          icon: const Icon(Icons.chevron_left_rounded),
+          onPressed: window > 0 ? onPrevious : null,
+        ),
+        Flexible(
+          child: Text(
+            '${_siteFormat.format(windows.startOf(window) + 1)}–'
+            '${_siteFormat.format(windows.endOf(window))} '
+            '(${window + 1} of ${windows.count})',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        IconButton(
+          tooltip: 'Next window',
+          visualDensity: controlDensity(context),
+          icon: const Icon(Icons.chevron_right_rounded),
+          onPressed: window < windows.count - 1 ? onNext : null,
+        ),
+      ],
+    );
+    if (isSheet) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SheetRadioChoice<int>(
+            value: settings.windowSize,
+            choices: [
+              for (final int size in alignmentWindowSizes)
+                (value: size, label: '${_siteFormat.format(size)} sites'),
+            ],
+            onSelected: notifier.setWindowSize,
+          ),
+          navigator,
+        ],
+      );
+    }
     return Wrap(
       spacing: SeguiSpacing.sm,
       runSpacing: SeguiSpacing.xs,
@@ -395,33 +448,7 @@ class AlignmentWindowControls extends ConsumerWidget {
               if (size != null) notifier.setWindowSize(size);
             },
           ),
-        // Kept together, so the arrows never wrap away from the range.
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: 'Previous window',
-              visualDensity: controlDensity(context),
-              icon: const Icon(Icons.chevron_left_rounded),
-              onPressed: window > 0 ? onPrevious : null,
-            ),
-            Flexible(
-              child: Text(
-                '${_siteFormat.format(windows.startOf(window) + 1)}–'
-                '${_siteFormat.format(windows.endOf(window))} '
-                '(${window + 1} of ${windows.count})',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            IconButton(
-              tooltip: 'Next window',
-              visualDensity: controlDensity(context),
-              icon: const Icon(Icons.chevron_right_rounded),
-              onPressed: window < windows.count - 1 ? onNext : null,
-            ),
-          ],
-        ),
+        navigator,
       ],
     );
   }
@@ -475,11 +502,12 @@ class AlignmentSettingsSheet extends StatelessWidget {
             data: data,
             onPrevious: onPrevious,
             onNext: onNext,
+            isSheet: true,
           ),
         ),
         const SheetSection(
           label: 'Overview',
-          child: AlignmentOverviewModeControl(),
+          child: AlignmentOverviewModeControl(isSheet: true),
         ),
         AlignmentGoToField(
           controller: siteController,
@@ -628,54 +656,6 @@ class _AlignmentGoToFieldState extends State<AlignmentGoToField> {
           ),
         );
       },
-    );
-  }
-}
-
-/// Controls with an optional muted label, set off from the previous group
-/// by a divider. Controls wrap when the group is wider than the toolbar.
-class _ToolbarGroup extends StatelessWidget {
-  const _ToolbarGroup({
-    required this.child,
-    this.label,
-    this.isFirst = false,
-  });
-
-  final Widget child;
-  final String? label;
-  final bool isFirst;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final String? label = this.label;
-    return Container(
-      padding: EdgeInsets.only(
-        left: isFirst ? 0 : SeguiSpacing.lg,
-        right: SeguiSpacing.lg,
-      ),
-      decoration: isFirst
-          ? null
-          : BoxDecoration(
-              border: Border(
-                left: BorderSide(color: theme.colorScheme.outlineVariant),
-              ),
-            ),
-      child: Wrap(
-        spacing: SeguiSpacing.sm,
-        runSpacing: SeguiSpacing.xs,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (label != null)
-            Text(
-              label,
-              style: theme.textTheme.labelSmall!.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          child,
-        ],
-      ),
     );
   }
 }

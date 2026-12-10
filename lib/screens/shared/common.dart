@@ -354,15 +354,28 @@ class SheetContent extends StatelessWidget {
     required this.title,
     required this.child,
     this.actions = const [],
+    this.hasDone = false,
   });
 
   final String title;
   final Widget child;
   final List<Widget> actions;
 
+  /// Adds a Done button that closes a dialog. Bottom sheets on phones skip
+  /// it, as they close with a swipe or a tap outside.
+  final bool hasDone;
+
   @override
   Widget build(BuildContext context) {
     final bool isCompact = isPhoneScreen(context);
+    final List<Widget> actions = [
+      ...this.actions,
+      if (hasDone && !isCompact)
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Done'),
+        ),
+    ];
     return Padding(
       padding: EdgeInsets.fromLTRB(SeguiSpacing.xxl,
           isCompact ? 0 : SeguiSpacing.xxl, SeguiSpacing.xxl, SeguiSpacing.xl),

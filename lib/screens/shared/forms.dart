@@ -7,6 +7,7 @@ import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/themes.dart';
 import 'package:segui/screens/shared/badges.dart';
 
 /// Tells the enclosing tool form that the user changed a field.
@@ -207,26 +208,10 @@ class FormFieldTheme extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ColorScheme colors = theme.colorScheme;
-    final OutlineInputBorder border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(SeguiFormLayout.fieldRadius),
-      borderSide: BorderSide(color: colors.outlineVariant),
-    );
     return Theme(
       data: theme.copyWith(
-        inputDecorationTheme: theme.inputDecorationTheme.copyWith(
-          border: border,
-          enabledBorder: border,
-          focusedBorder: border.copyWith(
-            borderSide: BorderSide(
-              color: colors.primary,
-              width: SeguiStroke.regular,
-            ),
-          ),
-          filled: true,
-          fillColor: colors.surfaceContainerLowest,
-          helperMaxLines: 3,
-        ),
+        inputDecorationTheme:
+            SeguiTheme.inputDecorationTheme(theme.colorScheme),
       ),
       child: child,
     );

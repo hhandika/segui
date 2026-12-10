@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/shared/viewer_toolbar.dart';
+import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
@@ -1515,8 +1517,322 @@ void main() {
       // Layout overflows fail the test.
       await pumpExplorer(tester, size: const Size(412, 915));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Zoom out'), findsOneWidget);
-      expect(find.text('Overview: Tip depth along rows'), findsOneWidget);
+      expect(find.byType(TreePhoneHeader), findsOneWidget);
+      // Style and find sit in the header.
+      expect(
+        find.descendant(
+          of: find.byType(TreePhoneHeader),
+          matching: find.byType(TreeStyleMenu),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Find tip'), findsOneWidget);
+      // Style sits just before view settings.
+      expect(
+        tester.getTopRight(find.byType(TreeStyleMenu)).dx,
+        lessThanOrEqualTo(
+            tester.getTopLeft(find.byTooltip('View settings')).dx),
+      );
+      // The toolbar moves into a sheet.
+      expect(find.byType(TreeToolbar), findsNothing);
+      expect(find.byTooltip('View settings'), findsOneWidget);
+      // Zoom sits in the status bar under the tree, not over it.
+      expect(
+        find.descendant(
+          of: find.byType(TreeStatusBar),
+          matching: find.byTooltip('Zoom out'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(find.byTooltip('Zoom out')).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.byType(TreeCanvas)).dy,
+        ),
+      );
+      // The overview sits apart from the controls, under its own label.
+      expect(
+        find.descendant(
+          of: find.byType(TreeOverviewPanel),
+          matching: find.byType(TreeOverview),
+        ),
+        findsOneWidget,
+      );
+      // Its label names the plot it shows.
+      expect(
+        find.descendant(
+          of: find.byType(TreeOverviewPanel),
+          matching: find.text('Root-to-tip'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('The phone overview folds away for a taller tree',
+        (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      final double top = tester.getTopLeft(find.byType(TreeCanvas)).dy;
+      await tester.tap(find.byTooltip('Hide overview'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeOverview), findsNothing);
+      expect(tester.getTopLeft(find.byType(TreeCanvas)).dy, lessThan(top));
+      await tester.tap(find.byTooltip('Show overview'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeOverview), findsOneWidget);
+    });
+
+    testWidgets('Phone sheets hold the settings and the tree list',
+        (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('View settings'));
+      await tester.pumpAndSettle();
+      for (final String section in [
+        'Scale',
+        'Shape',
+        'Clade order',
+        'Selection',
+      ]) {
+        expect(find.text(section), findsOneWidget);
+      }
+      // Style moved to the header.
+      expect(find.text('Style'), findsNothing);
+      // Selection actions are rows; ones that cannot run are off.
+      // The first tip starts selected, and tips cannot rotate.
+      final ListTile rotate = tester.widget(
+        find.widgetWithText(ListTile, 'Rotate selected branch'),
+      );
+      expect(rotate.enabled, isFalse);
+      expect(find.text('Tips have nothing to rotate'), findsOneWidget);
+      final ListTile midpoint =
+          tester.widget(find.widgetWithText(ListTile, 'Midpoint root'));
+      expect(midpoint.enabled, isTrue);
+      // Bottom sheets close with a swipe, so they have no Done.
+      expect(find.text('Done'), findsNothing);
+      // The tree stays in view while finding, so find is not in the sheet.
+      expect(find.byType(TreeFindField), findsNothing);
+      await tester.tap(find.text('Cladogram'));
+      await tester.pumpAndSettle();
+      final TreeCanvas canvas = tester.widget(find.byType(TreeCanvas));
+      expect(canvas.controller.scale, TreeLayoutScale.cladogram);
+      final ProviderContainer styles =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      final Finder larger = find.text('Larger clades first');
+      await tester.ensureVisible(larger);
+      await tester.tap(larger);
+      await tester.pumpAndSettle();
+      expect(styles.read(treeViewStyleProvider).ladder, TreeLadder.largerFirst);
+
+      // Color by and the overview list their choices as radio buttons.
+      final Finder support = find.descendant(
+        of: find.byType(SheetRadioChoice<int?>),
+        matching: find.text('Support'),
+      );
+      await tester.ensureVisible(support);
+      await tester.tap(support);
+      await tester.pumpAndSettle();
+      expect(canvas.controller.colorBy?.layer, isNotNull);
+      final Finder lineages = find.descendant(
+        of: find.byType(SheetRadioChoice<TreeOverviewKind>),
+        matching: find.text('Lineages through time'),
+      );
+      await tester.ensureVisible(lineages);
+      await tester.tap(lineages);
+      await tester.pumpAndSettle();
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      expect(
+        container.read(treeViewStyleProvider).overview,
+        TreeOverviewKind.lineages,
+      );
+      // Tall sheets reach the top, so close it as a swipe would.
+      Navigator.of(tester.element(find.byType(TreeSettingsSheet))).pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Trees and clades'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ListTile, 'Tree 1'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ListTile, 'Tree 1'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeSidebar), findsNothing);
+    });
+
+    testWidgets('Phone sheet picks the shape from radio buttons',
+        (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('View settings'));
+      await tester.pumpAndSettle();
+      final Finder circular = find.descendant(
+        of: find.byType(SheetRadioChoice<TreeViewShape>),
+        matching: find.text('Circular'),
+      );
+      await tester.ensureVisible(circular);
+      await tester.tap(circular);
+      await tester.pumpAndSettle();
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      expect(
+        container.read(treeViewStyleProvider).shape,
+        TreeViewShape.circular,
+      );
+    });
+
+    testWidgets('Overviews name their plot once', (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      final TreeViewStyle style = container.read(treeViewStyleProvider);
+      container
+          .read(treeViewStyleProvider.notifier)
+          .update(style.copyWith(overview: TreeOverviewKind.lineages));
+      await tester.pumpAndSettle();
+      // The lineages note repeats the axis, so only the name shows.
+      expect(find.text('Lineages through time'), findsOneWidget);
+      expect(find.textContaining('test plot'), findsNothing);
+    });
+
+    test('Overview notes leave out what the axis says', () {
+      expect(treeOverviewNote(TreeOverviewKind.lineages, 'up to 9'), isEmpty);
+      expect(
+        treeOverviewNote(TreeOverviewKind.branchLengths, '3 tip, 2 internal'),
+        '3 tip, 2 internal',
+      );
+    });
+
+    testWidgets('Phone tree size opens in its own sheet', (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Tree size'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeSizeSheet), findsOneWidget);
+      expect(find.byType(Slider), findsNWidgets(2));
+      // The tree stays in view above the short sheet.
+      expect(
+        tester.getTopLeft(find.byType(TreeSizeSheet)).dy,
+        greaterThan(915 / 2),
+      );
+      final TreeCanvas canvas = tester.widget(find.byType(TreeCanvas));
+      final TreeViewController controller = canvas.controller;
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+
+      await tester.drag(find.byType(Slider).last, const Offset(80, 0));
+      await tester.pumpAndSettle();
+      expect(controller.widthFactor, greaterThan(1));
+
+      await tester.tap(find.text('Fit to panel'));
+      await tester.pumpAndSettle();
+      expect(controller.widthFactor, 1);
+      final double fitted = container.read(treeViewStyleProvider).rowHeight;
+      expect(fitted, isNot(SeguiTreeLayout.row));
+
+      await tester.tap(find.text('Readable'));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(treeViewStyleProvider).rowHeight,
+        SeguiTreeLayout.row,
+      );
+      expect(controller.zoom, treeZoomMin);
+    });
+
+    testWidgets('Phone find takes over the header row', (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Find tip'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeFindField), findsOneWidget);
+      // Slim, so it fits the header row.
+      expect(
+        tester.getSize(find.byType(TreeFindField)).height,
+        lessThanOrEqualTo(SeguiControlSize.avatar),
+      );
+      expect(find.byTooltip('Find tip'), findsNothing);
+      // The tree stays on screen while finding.
+      expect(find.byType(TreeCanvas), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField), 'taxon');
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Taxon_A · Lengths 0.12'), findsOneWidget);
+      await tester.tap(find.byTooltip('Next match'));
+      await tester.pump();
+      expect(find.text('Taxon_B · Lengths 0.34'), findsOneWidget);
+      await tester.tap(find.byTooltip('Previous match'));
+      await tester.pump();
+      expect(find.text('Taxon_A · Lengths 0.12'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close find'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeFindField), findsNothing);
+      expect(find.byTooltip('Find tip'), findsOneWidget);
+    });
+
+    test('Short overview plots leave out the zero label', () {
+      expect(treeAxisFitsZero(SeguiTreeLayout.overview, 16, 16), isTrue);
+      expect(
+        treeAxisFitsZero(SeguiTreeLayout.overviewCompact, 16, 16),
+        isFalse,
+      );
+    });
+
+    testWidgets('The toolbar groups controls under labels', (tester) async {
+      await pumpExplorer(tester);
+      // Zoom moved to the status bar under the tree.
+      expect(
+        find.descendant(
+          of: find.byType(TreeStatusBar),
+          matching: find.byTooltip('Zoom in'),
+        ),
+        findsOneWidget,
+      );
+      for (final String label in [
+        'Scale',
+        'Size',
+        'Layout',
+        'Selection',
+        'Style',
+        'Overview',
+        'Layers',
+        'Color by',
+      ]) {
+        expect(
+          find.descendant(
+            of: find.byType(ViewerToolbarGroup),
+            matching: find.text(label),
+          ),
+          findsWidgets,
+          reason: label,
+        );
+      }
+    });
+
+    testWidgets('The settings hide and come back with the shortcut',
+        (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      await tester.tap(find.byTooltip(RegExp(r'^Hide settings')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeToolbar), findsNothing);
+      expect(find.byType(TreeLayerBar), findsNothing);
+      // The header row stays.
+      expect(find.text('simple.nwk'), findsOneWidget);
+      expect(find.byType(TreeFindField), findsOneWidget);
+      expect(container.read(treeViewStyleProvider).showSettings, isFalse);
+
+      final SingleActivator shortcut = viewerSettingsShortcut;
+      final LogicalKeyboardKey modifier = shortcut.meta
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backslash);
+      await tester.sendKeyUpEvent(modifier);
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeToolbar), findsOneWidget);
+      expect(container.read(treeViewStyleProvider).showSettings, isTrue);
     });
 
     testWidgets('Overview switches to a plot', (tester) async {
@@ -1525,7 +1841,7 @@ void main() {
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
       final Finder menu = find.byType(TreeOverviewMenu);
       expect(
-        find.descendant(of: menu, matching: find.text('Tip depth along rows')),
+        find.descendant(of: menu, matching: find.text('Root-to-tip')),
         findsOneWidget,
       );
       await tester.tap(find.byType(DropdownButton<int>));

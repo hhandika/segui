@@ -233,6 +233,14 @@ class ToolSearchField extends StatelessWidget {
           borderRadius: BorderRadius.circular(SeguiRadius.full),
           borderSide: BorderSide.none,
         ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(SeguiRadius.full),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(SeguiRadius.full),
+          borderSide: BorderSide.none,
+        ),
       ),
     );
   }

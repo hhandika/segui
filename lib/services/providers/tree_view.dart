@@ -148,6 +148,7 @@ class TreeViewStyle {
     this.nodeShape = TreeNodeShape.circle,
     this.showLegend = false,
     this.legendCorner = TreeLegendCorner.bottomLeft,
+    this.showSettings = true,
   });
 
   /// Height of one tip row.
@@ -241,6 +242,10 @@ class TreeViewStyle {
   final bool showLegend;
   final TreeLegendCorner legendCorner;
 
+  /// Shows the display settings, layers, and overview above the tree.
+  /// Hiding them leaves more room for the tree.
+  final bool showSettings;
+
   /// Rename and italic settings for the tree in Rust.
   TreeTipFormat get tipFormat => TreeTipFormat(
         find: tipFind,
@@ -294,6 +299,7 @@ class TreeViewStyle {
     TreeNodeShape? nodeShape,
     bool? showLegend,
     TreeLegendCorner? legendCorner,
+    bool? showSettings,
   }) {
     return TreeViewStyle(
       rowHeight: (rowHeight ?? this.rowHeight)
@@ -343,6 +349,7 @@ class TreeViewStyle {
       nodeShape: nodeShape ?? this.nodeShape,
       showLegend: showLegend ?? this.showLegend,
       legendCorner: legendCorner ?? this.legendCorner,
+      showSettings: showSettings ?? this.showSettings,
     );
   }
 }
@@ -360,6 +367,10 @@ class TreeViewStyleNotifier extends Notifier<TreeViewStyle> {
   /// Rows one step taller, or shorter with a negative [steps].
   void stepRowHeight(int steps) =>
       setRowHeight(state.rowHeight + steps * treeRowHeightStep);
+
+  /// Shows or hides the display settings above the tree.
+  void toggleSettings() =>
+      state = state.copyWith(showSettings: !state.showSettings);
 }
 
 final treeViewStyleProvider =

@@ -346,7 +346,9 @@ void main() {
       // The sheet stays open, so the direction can be set too.
       await tester.tap(find.text('Largest first'));
       await tester.pump();
-      await tester.tap(find.text('Done'));
+      expect(find.text('Done'), findsNothing);
+      // Close the sheet as a swipe would.
+      Navigator.of(tester.element(find.text('Largest first'))).pop();
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(listedNames(tester).first, 'cc.fas');

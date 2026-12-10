@@ -246,7 +246,8 @@ void main() {
     expect(find.byType(BottomSheet), findsOneWidget);
     await tester.tap(find.text('Table'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Done'));
+    // Bottom sheets have no Done; close it as a swipe would.
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.byType(PagedTable<int>), findsOneWidget);

@@ -357,12 +357,6 @@ class _FileSortButton extends ConsumerWidget {
           context: context,
           builder: (context) => SheetContent(
             title: 'Sort files',
-            actions: [
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Done'),
-              ),
-            ],
             child: const _FileSortChoices(),
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/services/providers/timescale.dart';
@@ -322,10 +323,7 @@ class TreeTimescaleSettings extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: SeguiSpacing.md),
-          child: Text('Geologic timescale', style: text.titleSmall),
-        ),
+        const ViewerSectionHeading('Geologic timescale'),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,

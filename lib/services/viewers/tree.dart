@@ -1388,6 +1388,16 @@ class TreeViewController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sets the tree width to [factor] times its fitted width, within the
+  /// width limits.
+  void setWidthFactor(double factor) {
+    final double next = factor.clamp(treeWidthMin, treeWidthMax).toDouble();
+    if (next == widthFactor) return;
+    widthFactor = next;
+    zoomAnchorX = null;
+    notifyListeners();
+  }
+
   /// Zoom times tree width: how much wider than fitted the tree is.
   double get stretch => zoom * widthFactor;
 

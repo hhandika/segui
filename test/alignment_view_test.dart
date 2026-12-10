@@ -737,15 +737,31 @@ void main() {
       );
     });
 
+    testWidgets('The overview folds away for a taller grid', (tester) async {
+      await pumpPhone(tester);
+      final double top = tester.getTopLeft(find.byType(AlignmentGrid)).dy;
+      await tester.tap(find.byTooltip('Hide overview'));
+      await pumpSheet(tester);
+      expect(find.byType(AlignmentOverview), findsNothing);
+      expect(settingsOf(tester).showSettings, isFalse);
+      expect(tester.getTopLeft(find.byType(AlignmentGrid)).dy, lessThan(top));
+      await tester.tap(find.byTooltip('Show overview'));
+      await pumpSheet(tester);
+      expect(find.byType(AlignmentOverview), findsOneWidget);
+    });
+
     testWidgets('Settings open in a sheet', (tester) async {
       await pumpPhone(tester);
       await tester.tap(find.byTooltip('View settings'));
       await pumpSheet(tester);
       expect(find.byType(AlignmentSettingsSheet), findsOneWidget);
       expect(
-        find.byType(ChoiceSheetButton<AlignmentOverviewMode>),
+        find.byType(SheetRadioChoice<AlignmentOverviewMode>),
         findsOneWidget,
       );
+      expect(find.byType(SheetRadioChoice<int>), findsOneWidget);
+      // Bottom sheets close with a swipe, so they have no Done.
+      expect(find.text('Done'), findsNothing);
       // Color modes are saved, which needs preferences; letters are not.
       await tester.tap(find.text('Letters'));
       await tester.pump();

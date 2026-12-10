@@ -9,6 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/buttons.dart';
+import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
@@ -22,6 +24,9 @@ import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+
+/// How long showing or hiding the display settings takes.
+const Duration _settingsDuration = Duration(milliseconds: 200);
 
 /// Foldable, zoomable view of a Newick, NEXUS, PhyloXML, or NeXML tree
 /// file. Files with several trees step between them.
@@ -46,7 +51,13 @@ class _TreeFileViewState extends ConsumerState<TreeFileView> {
     final bool isCompact = isPhoneScreen(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(p.basename(path)),
+        title: TreeFileTitle(
+          name: p.basename(path),
+          // Phones name the open tree here, as the panel has no room.
+          position: isCompact && treeHasMany(count)
+              ? treePosition(_index, count)
+              : null,
+        ),
         backgroundColor: getSEGULBackgroundColor(context),
         actions: [InfoButton(file: widget.file)],
       ),
@@ -193,6 +204,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   final GlobalKey _canvasKey = GlobalKey();
   Set<int> _matches = const {};
   int? _matchCount;
+  // On phones, the header row holds the find field while finding.
+  bool _isFinding = false;
   int _revealed = 0;
   late double _shownZoom = _controller.stretch;
 
@@ -282,49 +295,16 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         );
       }
     });
-    final Widget header = Container(
-      decoration: getContainerDecoration(context),
-      padding: EdgeInsets.all(isCompact ? SeguiSpacing.md : SeguiSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TreeHeaderBar(
-            fileName: widget.fileName,
-            controller: controller,
-            treeIndex: widget.data.index,
-            treeCount: widget.treeCount,
-            onOpenTree: _openTree,
-            findController: _find,
-            findFocus: _findFocus,
-            matchCount: _matchCount,
-            onFind: _onFind,
-            onFindNext: () => controller.findNext(_find.text),
-            onCopy: _copySubtree,
-            onRoot: _root,
-            onRotate: _rotate,
-            rowHeight: viewStyle.rowHeight,
-            onRowStep: (step) =>
-                _setRowHeight(viewStyle.rowHeight + step * treeRowHeightStep),
-            onFitHeight: _fitHeight,
-            showSidebar: isCompact ? null : widget.showSidebar,
-            onToggleSidebar: isCompact ? null : widget.onToggleSidebar,
-          ),
-          const SizedBox(height: SeguiSpacing.sm),
-          TreeLayerBar(controller: controller),
-          const SizedBox(height: SeguiSpacing.sm),
-          TreeOverview(
-            controller: controller,
-            vertical: _vertical,
-            horizontal: _horizontal,
-            canvasKey: _canvasKey,
-            nameWidth: nameWidth,
-            rowHeight: viewStyle.rowHeight,
-            height: isCompact
-                ? SeguiTreeLayout.overviewCompact
-                : SeguiTreeLayout.overview,
-          ),
-        ],
-      ),
+    final Widget overview = TreeOverview(
+      controller: controller,
+      vertical: _vertical,
+      horizontal: _horizontal,
+      canvasKey: _canvasKey,
+      nameWidth: nameWidth,
+      rowHeight: viewStyle.rowHeight,
+      height: isCompact
+          ? SeguiTreeLayout.overviewCompact
+          : SeguiTreeLayout.overview,
     );
     // A Material, not a decorated box, so sidebar tiles can paint their
     // selection and ink.
@@ -464,20 +444,234 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         ],
       ),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        header,
-        const SizedBox(height: SeguiSpacing.sm),
-        Expanded(child: canvasPanel),
-        Padding(
-          padding: const EdgeInsets.only(
-            left: SeguiSpacing.md,
-            top: SeguiSpacing.xs,
+    final Widget status =
+        TreeStatusBar(controller: controller, isTouch: isCompact);
+    if (isCompact) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            decoration: getContainerDecoration(context),
+            // Icon buttons sit at both edges, so the padding stays slim.
+            padding: const EdgeInsets.all(SeguiSpacing.xxs),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TreePhoneHeader(
+                  controller: controller,
+                  onShowTrees: _showTreesSheet,
+                  onShowSettings: _showSettingsSheet,
+                  onShowSize: _showSizeSheet,
+                  isFinding: _isFinding,
+                  onStartFind: _startFind,
+                  findController: _find,
+                  findFocus: _findFocus,
+                  matchCount: _matchCount,
+                  onFind: _onFind,
+                  onFindNext: () => controller.findNext(_find.text),
+                  onFindPrevious: () =>
+                      controller.findNext(_find.text, forward: false),
+                  onCloseFind: _closeFind,
+                ),
+                // Folding the overview leaves the view more room.
+                AnimatedSize(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : _settingsDuration,
+                  curve: Curves.easeInOut,
+                  alignment: Alignment.topCenter,
+                  child: viewStyle.showSettings
+                      ? Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            SeguiSpacing.xs,
+                            SeguiSpacing.xxs,
+                            SeguiSpacing.xs,
+                            SeguiSpacing.xs,
+                          ),
+                          child: TreeOverviewPanel(child: overview),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
+              ],
+            ),
           ),
-          child: TreeStatusBar(controller: controller, isTouch: isCompact),
+          const SizedBox(height: SeguiSpacing.sm),
+          Expanded(child: canvasPanel),
+          Padding(
+            padding: const EdgeInsets.only(left: SeguiSpacing.md),
+            child: status,
+          ),
+        ],
+      );
+    }
+    return CustomScrollView(
+      // The canvas scrolls on its own. This only scrolls the header away
+      // when the window is too short for it and the tree, so it draws no
+      // scrollbar over the canvas's own.
+      primary: false,
+      scrollBehavior:
+          ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      slivers: [
+        SliverToBoxAdapter(
+          child: Container(
+            decoration: getContainerDecoration(context),
+            padding: const EdgeInsets.all(SeguiSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TreeHeaderBar(
+                  fileName: widget.fileName,
+                  controller: controller,
+                  treeIndex: widget.data.index,
+                  treeCount: widget.treeCount,
+                  onOpenTree: _openTree,
+                  findController: _find,
+                  findFocus: _findFocus,
+                  matchCount: _matchCount,
+                  onFind: _onFind,
+                  onFindNext: () => controller.findNext(_find.text),
+                  showSidebar: widget.showSidebar,
+                  onToggleSidebar: widget.onToggleSidebar,
+                ),
+                // Hiding the settings leaves the tree more room.
+                AnimatedSize(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : _settingsDuration,
+                  curve: Curves.easeInOut,
+                  alignment: Alignment.topCenter,
+                  child: viewStyle.showSettings
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: SeguiSpacing.md),
+                            const Divider(height: SeguiStroke.thin),
+                            const SizedBox(height: SeguiSpacing.md),
+                            TreeToolbar(
+                              controller: controller,
+                              rowHeight: viewStyle.rowHeight,
+                              onRowStep: _stepRows,
+                              onFitHeight: _fitHeight,
+                              onRoot: _root,
+                              onRotate: _rotate,
+                              onCopy: _copySubtree,
+                            ),
+                            const SizedBox(height: SeguiSpacing.md),
+                            TreeLayerBar(controller: controller),
+                            const SizedBox(height: SeguiSpacing.md),
+                            TreeOverviewPanel(child: overview),
+                          ],
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverLayoutBuilder(
+          builder: (context, constraints) => SliverToBoxAdapter(
+            child: SizedBox(
+              height: math.max(
+                SeguiTreeLayout.canvasMin,
+                constraints.viewportMainAxisExtent -
+                    constraints.precedingScrollExtent,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: SeguiSpacing.md),
+                  Expanded(child: canvasPanel),
+                  // Inset like the panels' content.
+                  Padding(
+                    padding: const EdgeInsets.only(left: SeguiSpacing.lg),
+                    child: status,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
+    );
+  }
+
+  /// Phones show the display settings in a sheet.
+  Future<void> _showSettingsSheet() {
+    return showResponsiveSheet<void>(
+      context: context,
+      builder: (context) => SheetContent(
+        title: 'View settings',
+        hasDone: true,
+        child: TreeSettingsSheet(
+          controller: _controller,
+          treeIndex: () => widget.data.index,
+          treeCount: widget.treeCount,
+          // The sheet follows this tree's controller, so it closes before
+          // another tree opens.
+          onOpenTree: (index) {
+            Navigator.of(context).pop();
+            _openTree(index);
+          },
+          onRoot: _root,
+          onRotate: _rotate,
+          onCopy: _copySubtree,
+        ),
+      ),
+    );
+  }
+
+  /// Phones size the tree from a short sheet, with the tree in view above.
+  Future<void> _showSizeSheet() {
+    return showResponsiveSheet<void>(
+      context: context,
+      builder: (context) => SheetContent(
+        title: 'Tree size',
+        hasDone: true,
+        child: TreeSizeSheet(
+          controller: _controller,
+          fittedRowHeight: _fittedRowHeight,
+          onRowHeight: _setRowHeight,
+          onFitHeight: _fitHeight,
+          onPreset: _applySizePreset,
+        ),
+      ),
+    );
+  }
+
+  // Fits the whole tree in the panel, or brings back readable rows, both at
+  // the fitted width.
+  void _applySizePreset(TreeSizePreset preset) {
+    _controller.fit();
+    switch (preset) {
+      case TreeSizePreset.fitPanel:
+        _fitHeight();
+      case TreeSizePreset.readable:
+        _setRowHeight(SeguiTreeLayout.row);
+    }
+  }
+
+  /// Phones show the trees and named clades in a sheet that closes on a
+  /// pick.
+  Future<void> _showTreesSheet() {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: SeguiTreeLayout.sheetHeight,
+        child: SafeArea(
+          top: false,
+          child: TreeSidebar(
+            controller: _controller,
+            treeIndex: widget.data.index,
+            treeCount: widget.treeCount,
+            onOpenTree: _openTree,
+            width: double.infinity,
+            onPicked: () => Navigator.of(sheetContext).pop(),
+          ),
+        ),
+      ),
     );
   }
 
@@ -524,6 +718,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           )
         : 10;
     return {
+      viewerSettingsShortcut:
+          ref.read(treeViewStyleProvider.notifier).toggleSettings,
       const SingleActivator(LogicalKeyboardKey.escape): c.clearSelection,
       const SingleActivator(LogicalKeyboardKey.arrowUp): () => c.moveRow(-1),
       const SingleActivator(LogicalKeyboardKey.arrowDown): () => c.moveRow(1),
@@ -673,12 +869,17 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   // Rows as tall as fits every row in the view above the scale bar, within
   // the allowed range.
+  // Row height that fits every row in the view, or the current height
+  // before the view has a size.
+  double _fittedRowHeight() {
+    if (!_vertical.hasClients || _controller.rowCount == 0) return _rowHeight;
+    final double view = _vertical.position.viewportDimension - _barSpace;
+    return view / _controller.rowCount;
+  }
+
   void _fitHeight() {
     if (!_vertical.hasClients || _controller.rowCount == 0) return;
-    final double view = _vertical.position.viewportDimension - _barSpace;
-    ref
-        .read(treeViewStyleProvider.notifier)
-        .setRowHeight(view / _controller.rowCount);
+    ref.read(treeViewStyleProvider.notifier).setRowHeight(_fittedRowHeight());
     _vertical.jumpTo(0);
   }
 
@@ -700,6 +901,22 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     final int? count = widget.treeCount;
     if (index < 0 || (count != null && index >= count)) return;
     widget.onOpenTree?.call(index);
+  }
+
+  // Swaps the phone header's controls for the find field.
+  void _startFind() {
+    setState(() => _isFinding = true);
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _findFocus.requestFocus();
+    });
+  }
+
+  // Clears the search and brings the phone header's controls back.
+  void _closeFind() {
+    _find.clear();
+    _findFocus.unfocus();
+    setState(() => _isFinding = false);
+    _onFind('');
   }
 
   Future<void> _onFind(String query) async {

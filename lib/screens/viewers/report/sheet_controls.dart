@@ -77,6 +77,46 @@ class ChoiceSheetButton<T> extends StatelessWidget {
   }
 }
 
+/// Choices listed as radio buttons, for sheets with room to show them all
+/// in place of a dropdown. Values may be null, such as a "None" choice.
+class SheetRadioChoice<T> extends StatelessWidget {
+  const SheetRadioChoice({
+    super.key,
+    required this.value,
+    required this.choices,
+    required this.onSelected,
+  });
+
+  final T value;
+  final List<SheetChoice<T>> choices;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    // Indices stand for the values, so a null value is a choice too.
+    final int selected = choices.indexWhere((c) => c.value == value);
+    return RadioGroup<int>(
+      groupValue: selected < 0 ? null : selected,
+      onChanged: (i) {
+        if (i != null && i != selected) onSelected(choices[i].value);
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (int i = 0; i < choices.length; i++)
+            RadioListTile<int>(
+              value: i,
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              title: Text(choices[i].label),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A choice that adapts to the screen: a labeled dropdown menu, or on
 /// phones a button opening a sheet of choices. Values may be null, such as
 /// a "None" choice.
@@ -302,12 +342,7 @@ Future<void> showReportSettings({
     context: context,
     builder: (context) => SheetContent(
       title: title,
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Done'),
-        ),
-      ],
+      hasDone: true,
       child: StatefulBuilder(
         builder: (context, setSheetState) =>
             builder(context, () => setSheetState(() {})),

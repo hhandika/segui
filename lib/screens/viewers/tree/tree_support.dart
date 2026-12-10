@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/settings/color_previews.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/services/providers/tree_view.dart';
@@ -60,10 +61,7 @@ class TreeSupportSettings extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: SeguiSpacing.md),
-          child: Text('Node support', style: text.titleSmall),
-        ),
+        const ViewerSectionHeading('Node support'),
         if (info.hasSupport) ...[
           SwitchListTile(
             key: const ValueKey('tree-support-symbols'),
@@ -382,7 +380,6 @@ class _TreeSupportNamesState extends State<TreeSupportNames> {
                     decoration: InputDecoration(
                       isDense: true,
                       labelText: 'Value ${i + 1}',
-                      border: const OutlineInputBorder(),
                     ),
                     onChanged: (_) => widget.onChanged([
                       for (final TextEditingController field in _fields)

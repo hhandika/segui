@@ -377,12 +377,6 @@ class _SampleSortButton extends ConsumerWidget {
           context: context,
           builder: (context) => SheetContent(
             title: 'Sort samples',
-            actions: [
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Done'),
-              ),
-            ],
             child: const _SampleSortChoices(),
           ),
         ),

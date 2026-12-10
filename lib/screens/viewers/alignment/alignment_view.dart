@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_axes.dart';
 import 'package:segui/screens/viewers/alignment/alignment_files.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
@@ -67,7 +68,7 @@ class _AlignmentFileViewState extends ConsumerState<AlignmentFileView> {
         hasOtherFiles && settings.showFileList && !isCompact;
     return CallbackShortcuts(
       bindings: {
-        alignmentSettingsShortcut:
+        viewerSettingsShortcut:
             ref.read(alignmentViewSettingsProvider.notifier).toggleSettings,
         if (hasOtherFiles) ...{
           const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () =>
@@ -502,9 +503,9 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
             decoration: getContainerDecoration(context),
             padding: const EdgeInsets.fromLTRB(
               SeguiSpacing.md,
-              SeguiSpacing.xs,
-              SeguiSpacing.xs,
-              SeguiSpacing.md,
+              SeguiSpacing.xxs,
+              SeguiSpacing.xxs,
+              SeguiSpacing.xxs,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -514,9 +515,22 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                   onShowWindows: _showWindowSheet,
                   onShowSettings: _showSettingsSheet,
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(right: SeguiSpacing.sm),
-                  child: overview,
+                // Folding the overview leaves the view more room.
+                AnimatedSize(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : _settingsDuration,
+                  curve: Curves.easeInOut,
+                  alignment: Alignment.topCenter,
+                  child: settings.showSettings
+                      ? Padding(
+                          padding: const EdgeInsets.only(
+                            right: SeguiSpacing.sm,
+                            bottom: SeguiSpacing.sm,
+                          ),
+                          child: overview,
+                        )
+                      : const SizedBox(width: double.infinity),
                 ),
               ],
             ),
@@ -663,12 +677,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       context: context,
       builder: (context) => SheetContent(
         title: 'View settings',
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done'),
-          ),
-        ],
+        hasDone: true,
         child: AlignmentSettingsSheet(
           data: widget.data,
           siteController: _siteController,
