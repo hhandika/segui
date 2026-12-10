@@ -230,8 +230,10 @@ abstract final class SeguiTreeLayout {
 
   /// Height of one geologic timescale band row.
   static const double timescaleRow = 18;
-  static const double overview = 40;
-  static const double overviewCompact = 24;
+  static const double overview = 56;
+
+  /// Phones keep room for the axis value and zero.
+  static const double overviewCompact = 40;
   static const double sidebar = 200;
 
   /// Share of the screen height the tree list sheet fills on phones.

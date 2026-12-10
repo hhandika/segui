@@ -1536,7 +1536,15 @@ void main() {
       // The toolbar moves into a sheet.
       expect(find.byType(TreeToolbar), findsNothing);
       expect(find.byTooltip('View settings'), findsOneWidget);
-      // Zoom sits in the status bar under the tree, not over it.
+      // Phones fold zoom in the status bar to one button.
+      expect(find.byTooltip('Zoom out'), findsNothing);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TreeZoomToggle),
+          matching: find.byType(TextButton),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(
         find.descendant(
           of: find.byType(TreeStatusBar),
@@ -1550,6 +1558,9 @@ void main() {
           tester.getBottomLeft(find.byType(TreeCanvas)).dy,
         ),
       );
+      await tester.tap(find.byTooltip('Hide zoom'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Zoom out'), findsNothing);
       // The overview sits apart from the controls, under its own label.
       expect(
         find.descendant(
@@ -1592,22 +1603,13 @@ void main() {
         'Scale',
         'Shape',
         'Clade order',
-        'Selection',
       ]) {
         expect(find.text(section), findsOneWidget);
       }
       // Style moved to the header.
       expect(find.text('Style'), findsNothing);
-      // Selection actions are rows; ones that cannot run are off.
-      // The first tip starts selected, and tips cannot rotate.
-      final ListTile rotate = tester.widget(
-        find.widgetWithText(ListTile, 'Rotate selected branch'),
-      );
-      expect(rotate.enabled, isFalse);
-      expect(find.text('Tips have nothing to rotate'), findsOneWidget);
-      final ListTile midpoint =
-          tester.widget(find.widgetWithText(ListTile, 'Midpoint root'));
-      expect(midpoint.enabled, isTrue);
+      // Selection has its own sheet.
+      expect(find.byType(TreeSelectionList), findsNothing);
       // Bottom sheets close with a swipe, so they have no Done.
       expect(find.text('Done'), findsNothing);
       // The tree stays in view while finding, so find is not in the sheet.
@@ -1702,6 +1704,151 @@ void main() {
       );
     });
 
+    testWidgets('Phone selection opens in its own sheet', (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Selection'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeSelectionList), findsOneWidget);
+      // The tree stays in view above the short sheet.
+      expect(
+        tester.getTopLeft(find.byType(TreeSelectionList)).dy,
+        greaterThan(915 / 2),
+      );
+      // The first tip starts selected, and tips cannot rotate.
+      final ListTile rotate = tester.widget(
+        find.widgetWithText(ListTile, 'Rotate selected branch'),
+      );
+      expect(rotate.enabled, isFalse);
+      expect(find.text('Tips have nothing to rotate'), findsOneWidget);
+      final ListTile midpoint =
+          tester.widget(find.widgetWithText(ListTile, 'Midpoint root'));
+      expect(midpoint.enabled, isTrue);
+    });
+
+    testWidgets('Zoom buttons and fit reach whole tree shapes', (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      container
+          .read(treeViewStyleProvider.notifier)
+          .update(const TreeViewStyle(shape: TreeViewShape.circular));
+      await tester.pumpAndSettle();
+      double shapeZoom() {
+        final CustomPaint paint = tester.widget(
+          find.byWidgetPredicate(
+            (w) => w is CustomPaint && w.painter is TreeShapePainter,
+          ),
+        );
+        return (paint.painter! as TreeShapePainter).fit.zoom;
+      }
+
+      expect(shapeZoom(), 1);
+      await tester.tap(find.byTooltip('Zoom in'));
+      await tester.pumpAndSettle();
+      expect(shapeZoom(), greaterThan(1));
+      await tester.tap(find.byTooltip('Fit to window'));
+      await tester.pumpAndSettle();
+      expect(shapeZoom(), 1);
+    });
+
+    testWidgets('Pinching up and down changes row height', (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      final double before = container.read(treeViewStyleProvider).rowHeight;
+      final Offset middle = tester.getCenter(find.byType(TreeCanvas));
+      final TestGesture top = await tester.startGesture(
+        middle - const Offset(0, 40),
+        pointer: 1,
+      );
+      final TestGesture bottom = await tester.startGesture(
+        middle + const Offset(0, 40),
+        pointer: 2,
+      );
+      await tester.pump();
+      await top.moveBy(const Offset(0, -40));
+      await bottom.moveBy(const Offset(0, 40));
+      await tester.pump();
+      await top.up();
+      await bottom.up();
+      await tester.pumpAndSettle();
+      expect(
+        container.read(treeViewStyleProvider).rowHeight,
+        greaterThan(before),
+      );
+    });
+
+    testWidgets('Double-tapping empty space fits the tree', (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      final TreeCanvas canvas = tester.widget(find.byType(TreeCanvas));
+      canvas.controller.zoomBy(2);
+      await tester.pumpAndSettle();
+      expect(canvas.controller.zoom, greaterThan(treeZoomMin));
+      // Below the last row, where no node is.
+      final Offset empty =
+          tester.getBottomLeft(find.byType(TreeCanvas)) + const Offset(8, -8);
+      await tester.tapAt(empty);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(empty);
+      await tester.pumpAndSettle();
+      expect(canvas.controller.zoom, treeZoomMin);
+    });
+
+    test('Double taps must be close in time and place', () {
+      final TreeEmptyDoubleTap taps = TreeEmptyDoubleTap();
+      final DateTime start = DateTime(2026);
+      expect(taps.tap(Offset.zero, now: start), isFalse);
+      expect(
+        taps.tap(
+          const Offset(4, 4),
+          now: start.add(const Duration(milliseconds: 100)),
+        ),
+        isTrue,
+      );
+      expect(taps.tap(Offset.zero, now: start), isFalse);
+      expect(
+        taps.tap(Offset.zero, now: start.add(const Duration(seconds: 1))),
+        isFalse,
+      );
+      expect(
+        taps.tap(
+          const Offset(300, 0),
+          now: start.add(const Duration(milliseconds: 1100)),
+        ),
+        isFalse,
+      );
+    });
+
+    testWidgets('Long-pressing a node on phones opens its actions',
+        (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      final TreeCanvas canvas = tester.widget(find.byType(TreeCanvas));
+      final Rect box = tester.getRect(find.byType(TreeCanvas));
+      final TreeGeometry geometry = TreeGeometry(
+        controller: canvas.controller,
+        viewportWidth: box.width,
+        nameWidth: canvas.nameWidth,
+        rowHeight: canvas.viewStyle.rowHeight,
+      );
+      // A point on the second row that picks a node.
+      final double y = geometry.rowCenter(1);
+      Offset? hit;
+      for (double x = 0; x < box.width; x += 4) {
+        if (nodeAt(canvas.controller, geometry, Offset(x, y)) != null) {
+          hit = Offset(x, y);
+          break;
+        }
+      }
+      expect(hit, isNotNull);
+      await tester.longPressAt(box.topLeft + hit!);
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeSelectionList), findsOneWidget);
+    });
+
     testWidgets('Phone tree size opens in its own sheet', (tester) async {
       await pumpExplorer(tester, size: const Size(412, 915));
       await tester.pumpAndSettle();
@@ -1723,6 +1870,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.widthFactor, greaterThan(1));
 
+      // Presets are cards that say what they do.
+      expect(find.byType(TreeSizePresetCard), findsNWidgets(2));
       await tester.tap(find.text('Fit to panel'));
       await tester.pumpAndSettle();
       expect(controller.widthFactor, 1);
@@ -1772,8 +1921,9 @@ void main() {
 
     test('Short overview plots leave out the zero label', () {
       expect(treeAxisFitsZero(SeguiTreeLayout.overview, 16, 16), isTrue);
+      expect(treeAxisFitsZero(SeguiTreeLayout.overviewCompact, 16, 16), isTrue);
       expect(
-        treeAxisFitsZero(SeguiTreeLayout.overviewCompact, 16, 16),
+        treeAxisFitsZero(24, 16, 16),
         isFalse,
       );
     });

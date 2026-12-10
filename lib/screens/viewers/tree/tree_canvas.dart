@@ -132,6 +132,7 @@ class TreeCanvas extends StatefulWidget {
     this.viewStyle = const TreeViewStyle(),
     this.onRowHeight,
     this.shades,
+    this.onNodeLongPress,
   });
 
   final TreeViewController controller;
@@ -154,6 +155,9 @@ class TreeCanvas extends StatefulWidget {
   /// tree `treeWidth` pixels wide: from and to positions, and color.
   final TreeShadeBuilder? shades;
 
+  /// Runs after a long press selects a node, such as to open its actions.
+  final VoidCallback? onNodeLongPress;
+
   @override
   State<TreeCanvas> createState() => _TreeCanvasState();
 }
@@ -164,6 +168,10 @@ class _TreeCanvasState extends State<TreeCanvas> {
   double? _pinchDistance;
   double _pinchZoom = treeZoomMin;
   double _panZoomStart = treeZoomMin;
+  // Fingers set further apart up and down than across pinch row height.
+  bool _isRowPinch = false;
+  double _pinchRowHeight = SeguiTreeLayout.row;
+  final TreeEmptyDoubleTap _doubleTap = TreeEmptyDoubleTap();
 
   TreeViewController get controller => widget.controller;
 
@@ -221,10 +229,15 @@ class _TreeCanvasState extends State<TreeCanvas> {
     if (!_isPinching || start == null || start == 0) return;
     final (double distance, Offset middle) = _pinchSpan();
     final RenderBox? box = context.findRenderObject() as RenderBox?;
-    controller.setZoom(
-      _pinchZoom * distance / start,
-      anchorX: box?.globalToLocal(middle).dx,
-    );
+    final Offset? at = box?.globalToLocal(middle);
+    if (_isRowPinch) {
+      widget.onRowHeight?.call(
+        _pinchRowHeight * distance / start,
+        at?.dy ?? 0,
+      );
+      return;
+    }
+    controller.setZoom(_pinchZoom * distance / start, anchorX: at?.dx);
   }
 
   void _onUp(PointerEvent event) {
@@ -235,6 +248,10 @@ class _TreeCanvasState extends State<TreeCanvas> {
   void _startPinch() {
     _pinchDistance = _pinchSpan().$1;
     _pinchZoom = controller.zoom;
+    _pinchRowHeight = widget.viewStyle.rowHeight;
+    final List<Offset> points = _touches.values.take(2).toList();
+    final Offset span = points[0] - points[1];
+    _isRowPinch = widget.onRowHeight != null && span.dy.abs() > span.dx.abs();
   }
 
   // Distance between the first two touches and the point between them.
@@ -307,6 +324,10 @@ class _TreeCanvasState extends State<TreeCanvas> {
                         behavior: HitTestBehavior.opaque,
                         onTapUp: (details) =>
                             _tap(geometry, details.localPosition),
+                        onLongPressStart: widget.onNodeLongPress == null
+                            ? null
+                            : (details) =>
+                                _longPress(geometry, details.localPosition),
                         child: CustomPaint(
                           // At least the view tall, so gestures below a
                           // short tree still reach the canvas.
@@ -352,14 +373,63 @@ class _TreeCanvasState extends State<TreeCanvas> {
     );
     if (node == null) {
       controller.clearSelection();
+      // Double-tapping empty space fits the tree; taps on nodes keep
+      // selecting and folding.
+      if (_doubleTap.tap(position)) controller.fit();
       return;
     }
+    _doubleTap.reset();
     if (node == controller.cursor && controller.isSelected) {
       final TreeNodeInfo? info = controller.cursorInfo;
       if (info != null && !info.isLeaf) controller.toggleFold(node);
     } else {
       controller.select(node, reveal: false);
     }
+  }
+
+  // Selects the pressed node and opens its actions.
+  void _longPress(TreeGeometry geometry, Offset position) {
+    final int? node = nodeAt(
+      controller,
+      geometry,
+      position,
+      shape: widget.viewStyle.shape,
+    );
+    if (node == null) return;
+    controller.select(node, reveal: false);
+    widget.onNodeLongPress?.call();
+  }
+}
+
+/// Tells when a tap on empty space follows another one close by in time
+/// and place, as a double tap, without delaying single taps on nodes.
+class TreeEmptyDoubleTap {
+  DateTime? _at;
+  Offset? _where;
+
+  /// Records a tap at [position], returning whether it completes a double
+  /// tap.
+  bool tap(Offset position, {DateTime? now}) {
+    final DateTime time = now ?? DateTime.now();
+    final DateTime? at = _at;
+    final Offset? where = _where;
+    final bool isDouble = at != null &&
+        where != null &&
+        time.difference(at) <= kDoubleTapTimeout &&
+        (position - where).distance <= kDoubleTapSlop;
+    if (isDouble) {
+      reset();
+    } else {
+      _at = time;
+      _where = position;
+    }
+    return isDouble;
+  }
+
+  /// Forgets the last tap.
+  void reset() {
+    _at = null;
+    _where = null;
   }
 }
 

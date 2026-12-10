@@ -349,6 +349,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                     showSelection: viewStyle.showSelection,
                                     viewStyle: viewStyle,
                                     timescale: _timescaleLayer(),
+                                    onNodeLongPress:
+                                        isCompact ? _showSelectionSheet : null,
                                     onRectangular: () => ref
                                         .read(treeViewStyleProvider.notifier)
                                         .update(
@@ -384,6 +386,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                           matches: _matches,
                                           viewStyle: viewStyle,
                                           shades: _timescaleShades(),
+                                          onNodeLongPress: isCompact
+                                              ? _showSelectionSheet
+                                              : null,
                                           onRowHeight: (height, anchorY) =>
                                               _setRowHeight(height,
                                                   anchorY: anchorY),
@@ -462,6 +467,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                   onShowTrees: _showTreesSheet,
                   onShowSettings: _showSettingsSheet,
                   onShowSize: _showSizeSheet,
+                  onShowSelection: _showSelectionSheet,
                   isFinding: _isFinding,
                   onStartFind: _startFind,
                   findController: _find,
@@ -612,9 +618,28 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             Navigator.of(context).pop();
             _openTree(index);
           },
+        ),
+      ),
+    );
+  }
+
+  /// Phones root, rotate, and copy the selection from a short sheet, with
+  /// the tree in view above.
+  Future<void> _showSelectionSheet() {
+    return showResponsiveSheet<void>(
+      context: context,
+      builder: (sheetContext) => SheetContent(
+        title: 'Selection',
+        hasDone: true,
+        child: TreeSelectionList(
+          controller: _controller,
           onRoot: _root,
           onRotate: _rotate,
-          onCopy: _copySubtree,
+          // Closes first, so the copied note shows.
+          onCopy: () {
+            Navigator.of(sheetContext).pop();
+            _copySubtree();
+          },
         ),
       ),
     );

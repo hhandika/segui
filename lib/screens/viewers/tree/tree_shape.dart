@@ -28,6 +28,7 @@ class TreeShapeView extends StatefulWidget {
     this.viewStyle = const TreeViewStyle(),
     this.onRectangular,
     this.timescale,
+    this.onNodeLongPress,
   });
 
   final TreeViewController controller;
@@ -57,6 +58,9 @@ class TreeShapeView extends StatefulWidget {
   /// rings behind circular ones.
   final TimescaleLayer? timescale;
 
+  /// Runs after a long press selects a node, such as to open its actions.
+  final VoidCallback? onNodeLongPress;
+
   @override
   State<TreeShapeView> createState() => _TreeShapeViewState();
 }
@@ -72,6 +76,10 @@ class _TreeShapeViewState extends State<TreeShapeView> {
   double _scaleStart = 1;
   Offset _panStart = Offset.zero;
   Offset _focalStart = Offset.zero;
+  // Controller zoom last applied, so the zoom buttons and fit reach the
+  // drawing too.
+  double _syncedZoom = treeZoomMin;
+  final TreeEmptyDoubleTap _doubleTap = TreeEmptyDoubleTap();
 
   TreeViewController get controller => widget.controller;
 
@@ -84,6 +92,7 @@ class _TreeShapeViewState extends State<TreeShapeView> {
   @override
   void initState() {
     super.initState();
+    _syncedZoom = controller.zoom;
     controller.addListener(_onChanged);
   }
 
@@ -102,7 +111,25 @@ class _TreeShapeViewState extends State<TreeShapeView> {
     super.dispose();
   }
 
-  void _onChanged() => setState(() {});
+  void _onChanged() => setState(_syncZoom);
+
+  // Applies zoom button changes around the middle of the view; fit shows
+  // the whole drawing again.
+  void _syncZoom() {
+    final double next = controller.zoom;
+    if (next == _syncedZoom) return;
+    if (next == treeZoomMin) {
+      _zoom = 1;
+      _pan = Offset.zero;
+    } else {
+      final double ratio = next / _syncedZoom;
+      final Size size = context.size ?? Size.zero;
+      final Offset middle = size.center(Offset.zero);
+      _zoom = (_zoom * ratio).clamp(0.2, 50).toDouble();
+      _pan = middle - (middle - _pan) * ratio;
+    }
+    _syncedZoom = next;
+  }
 
   // Loads the layout again when the rows, scale, or shape change.
   void _load() {
@@ -220,6 +247,14 @@ class _TreeShapeViewState extends State<TreeShapeView> {
               _pan = _panStart + details.localFocalPoint - _focalStart;
             }),
             onTapUp: (details) => _tap(fit, details.localPosition, bands),
+            onLongPressStart: widget.onNodeLongPress == null
+                ? null
+                : (details) {
+                    final int? node = fit.nodeAt(details.localPosition);
+                    if (node == null) return;
+                    controller.select(node, reveal: false);
+                    widget.onNodeLongPress?.call();
+                  },
             child: CustomPaint(
               size: size,
               painter: TreeShapePainter(
@@ -267,11 +302,21 @@ class _TreeShapeViewState extends State<TreeShapeView> {
     final int? nearest = fit.nodeAt(position);
     if (nearest == null) {
       controller.clearSelection();
+      // Double-tapping empty space shows the whole drawing again.
+      if (_doubleTap.tap(position)) {
+        setState(() {
+          _zoom = 1;
+          _pan = Offset.zero;
+        });
+        controller.fit();
+        return;
+      }
       if (bands?.bandAt(position) case final TimescaleBand band) {
         showTimescaleBand(context, band);
       }
       return;
     }
+    _doubleTap.reset();
     if (nearest == controller.cursor && controller.isSelected) {
       final TreeNodeInfo? info = controller.cursorInfo;
       if (info != null && !info.isLeaf) controller.toggleFold(nearest);
