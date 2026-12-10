@@ -234,6 +234,9 @@ abstract final class SeguiTreeLayout {
   static const double overviewCompact = 24;
   static const double sidebar = 200;
 
+  /// Share of the screen height the tree list sheet fills on phones.
+  static const double sheetHeight = 0.7;
+
   /// Shortest the tree panel gets; shorter windows scroll the viewer.
   static const double canvasMin = 320;
 
