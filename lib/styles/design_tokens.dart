@@ -232,6 +232,9 @@ abstract final class SeguiTreeLayout {
   static const double timescaleRow = 18;
   static const double overview = 56;
 
+  /// Space between the tree and the rounded outline of its panel.
+  static const double panelInset = SeguiSpacing.sm;
+
   /// Phones keep room for the axis value and zero.
   static const double overviewCompact = 40;
   static const double sidebar = 200;

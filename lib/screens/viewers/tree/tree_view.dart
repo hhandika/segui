@@ -328,109 +328,123 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                 const VerticalDivider(width: SeguiStroke.thin),
               ],
               Expanded(
-                child: CallbackShortcuts(
-                  bindings: _shortcuts(),
-                  child: Focus(
-                    focusNode: _canvasFocus,
-                    autofocus: true,
-                    child: Listener(
-                      // Clicks give the canvas the keyboard back from the field.
-                      onPointerDown: (_) => _canvasFocus.requestFocus(),
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: viewStyle.shape.isWhole
-                                ? TreeShapeView(
-                                    controller: controller,
-                                    shape: viewStyle.shape,
-                                    nameWidth: nameWidth,
-                                    openAngle: viewStyle.openAngle,
-                                    branchWidth: viewStyle.branchWidth,
-                                    showSelection: viewStyle.showSelection,
-                                    viewStyle: viewStyle,
-                                    timescale: _timescaleLayer(),
-                                    onNodeLongPress:
-                                        isCompact ? _showSelectionSheet : null,
-                                    onRectangular: () => ref
-                                        .read(treeViewStyleProvider.notifier)
-                                        .update(
-                                          viewStyle.copyWith(
-                                            shape: TreeViewShape.rectangular,
+                // Inset, so the tree stays clear of the panel's outline.
+                child: Padding(
+                  padding: const EdgeInsets.all(SeguiTreeLayout.panelInset),
+                  child: CallbackShortcuts(
+                    bindings: _shortcuts(),
+                    child: Focus(
+                      focusNode: _canvasFocus,
+                      autofocus: true,
+                      child: Listener(
+                        // Clicks give the canvas the keyboard back from the field.
+                        onPointerDown: (_) => _canvasFocus.requestFocus(),
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: viewStyle.shape.isWhole
+                                  ? TreeShapeView(
+                                      controller: controller,
+                                      shape: viewStyle.shape,
+                                      nameWidth: nameWidth,
+                                      openAngle: viewStyle.openAngle,
+                                      branchWidth: viewStyle.branchWidth,
+                                      showSelection: viewStyle.showSelection,
+                                      viewStyle: viewStyle,
+                                      timescale: _timescaleLayer(),
+                                      onNodeLongPress: isCompact
+                                          ? _showSelectionSheet
+                                          : null,
+                                      onRectangular: () => ref
+                                          .read(treeViewStyleProvider.notifier)
+                                          .update(
+                                            viewStyle.copyWith(
+                                              shape: TreeViewShape.rectangular,
+                                            ),
                                           ),
-                                        ),
-                                  )
-                                : Column(
-                                    key: _canvasKey,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      // Rulers come and go with the axis style.
-                                      if (viewStyle.showTopRuler) ...[
-                                        TreeRuler(
-                                          controller: controller,
-                                          horizontal: _horizontal,
-                                          nameWidth: nameWidth,
-                                          decimals: viewStyle.axisDecimals,
-                                        ),
-                                        const Divider(height: SeguiStroke.thin),
-                                      ],
-                                      // Keyed, so the canvas and its scroll views stay when
-                                      // the rulers around it come and go.
-                                      Expanded(
-                                        key: const ValueKey('tree-canvas'),
-                                        child: TreeCanvas(
-                                          controller: controller,
-                                          vertical: _vertical,
-                                          horizontal: _horizontal,
-                                          nameWidth: nameWidth,
-                                          matches: _matches,
-                                          viewStyle: viewStyle,
-                                          shades: _timescaleShades(),
-                                          onNodeLongPress: isCompact
-                                              ? _showSelectionSheet
-                                              : null,
-                                          onRowHeight: (height, anchorY) =>
-                                              _setRowHeight(height,
-                                                  anchorY: anchorY),
-                                        ),
+                                    )
+                                  // Vertical trees are the rectangular tree
+                                  // turned, so they size and scroll alike.
+                                  : RotatedBox(
+                                      quarterTurns:
+                                          treeQuarterTurns(viewStyle.shape),
+                                      child: Column(
+                                        key: _canvasKey,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          // Rulers come and go with the axis style.
+                                          if (viewStyle.showTopRuler) ...[
+                                            TreeRuler(
+                                              controller: controller,
+                                              horizontal: _horizontal,
+                                              nameWidth: nameWidth,
+                                              decimals: viewStyle.axisDecimals,
+                                            ),
+                                            const Divider(
+                                                height: SeguiStroke.thin),
+                                          ],
+                                          // Keyed, so the canvas and its scroll views stay when
+                                          // the rulers around it come and go.
+                                          Expanded(
+                                            key: const ValueKey('tree-canvas'),
+                                            child: TreeCanvas(
+                                              controller: controller,
+                                              vertical: _vertical,
+                                              horizontal: _horizontal,
+                                              nameWidth: nameWidth,
+                                              matches: _matches,
+                                              viewStyle: viewStyle,
+                                              shades: _timescaleShades(),
+                                              onNodeLongPress: isCompact
+                                                  ? _showSelectionSheet
+                                                  : null,
+                                              onRowHeight: (height, anchorY) =>
+                                                  _setRowHeight(height,
+                                                      anchorY: anchorY),
+                                            ),
+                                          ),
+                                          // Cladograms have no lengths to measure.
+                                          if (viewStyle.showBottomRuler &&
+                                              !controller.cladogram) ...[
+                                            const Divider(
+                                                height: SeguiStroke.thin),
+                                            TreeRuler(
+                                              controller: controller,
+                                              horizontal: _horizontal,
+                                              nameWidth: nameWidth,
+                                              edge: TreeRulerEdge.bottom,
+                                              decimals: viewStyle.axisDecimals,
+                                            ),
+                                          ],
+                                          // Geologic timescale under dated trees.
+                                          TreeTimescaleBand(
+                                            controller: controller,
+                                            horizontal: _horizontal,
+                                            nameWidth: nameWidth,
+                                          ),
+                                        ],
                                       ),
-                                      // Cladograms have no lengths to measure.
-                                      if (viewStyle.showBottomRuler &&
-                                          !controller.cladogram) ...[
-                                        const Divider(height: SeguiStroke.thin),
-                                        TreeRuler(
-                                          controller: controller,
-                                          horizontal: _horizontal,
-                                          nameWidth: nameWidth,
-                                          edge: TreeRulerEdge.bottom,
-                                          decimals: viewStyle.axisDecimals,
-                                        ),
-                                      ],
-                                      // Geologic timescale under dated trees.
-                                      TreeTimescaleBand(
-                                        controller: controller,
-                                        horizontal: _horizontal,
-                                        nameWidth: nameWidth,
-                                      ),
-                                    ],
-                                  ),
-                          ),
-                          if (viewStyle.showLegend)
-                            Align(
-                              alignment:
-                                  treeLegendAlignment(viewStyle.legendCorner),
-                              child: Padding(
-                                padding: const EdgeInsets.all(SeguiSpacing.md),
-                                // Taps reach the tree below.
-                                child: IgnorePointer(
-                                  child: TreeLegend(
-                                    controller: controller,
-                                    viewStyle: viewStyle,
+                                    ),
+                            ),
+                            if (viewStyle.showLegend)
+                              Align(
+                                alignment:
+                                    treeLegendAlignment(viewStyle.legendCorner),
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.all(SeguiSpacing.md),
+                                  // Taps reach the tree below.
+                                  child: IgnorePointer(
+                                    child: TreeLegend(
+                                      controller: controller,
+                                      viewStyle: viewStyle,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -663,7 +677,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     );
   }
 
-  // Shows the tree's outline, every row in the panel, or readable rows, all
+  // Shows the tree's outline, every tip in the panel, or readable tips, all
   // at the fitted width.
   void _applySizePreset(TreeSizePreset preset) {
     final TreeViewStyleNotifier styles =
@@ -677,6 +691,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           ),
     );
     _controller.fit();
+    // Whole shapes fit every tip at once, so they have no rows to set.
+    if (ref.read(treeViewStyleProvider).shape.isWhole) return;
     switch (preset) {
       case TreeSizePreset.shape:
       case TreeSizePreset.fitPanel:

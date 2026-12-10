@@ -89,6 +89,15 @@ class TreeGeometry {
   double yCenter(double y) => topSpace + y * rowHeight + rowHeight / 2;
 }
 
+/// Quarter turns that draw [shape] with the rectangular canvas: vertical
+/// trees turn it so the root sits at the top, or at the bottom for
+/// [TreeViewShape.verticalUp].
+int treeQuarterTurns(TreeViewShape shape) => switch (shape) {
+      TreeViewShape.vertical => 1,
+      TreeViewShape.verticalUp => 3,
+      _ => 0,
+    };
+
 /// Room for the longest tip name of [summary] in bold, as at the cursor,
 /// with the gap after the tip and the padding before the edge.
 double treeNameWidth(
@@ -251,7 +260,12 @@ class _TreeCanvasState extends State<TreeCanvas> {
     _pinchDistance = _pinchSpan().$1;
     _pinchZoom = controller.zoom;
     _pinchRowHeight = widget.viewStyle.rowHeight;
-    final List<Offset> points = _touches.values.take(2).toList();
+    // Measured in the canvas's own axes, which turn with vertical trees.
+    final RenderBox? box = context.findRenderObject() as RenderBox?;
+    final List<Offset> points = [
+      for (final Offset point in _touches.values.take(2))
+        box?.globalToLocal(point) ?? point,
+    ];
     final Offset span = points[0] - points[1];
     _isRowPinch = widget.onRowHeight != null && span.dy.abs() > span.dx.abs();
   }

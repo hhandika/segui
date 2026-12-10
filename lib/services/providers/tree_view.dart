@@ -71,11 +71,7 @@ enum TreeViewShape {
   unrooted;
 
   /// Whether the shape draws the whole tree at once instead of in rows.
-  bool get isWhole =>
-      this == vertical ||
-      this == verticalUp ||
-      this == circular ||
-      this == unrooted;
+  bool get isWhole => this == circular || this == unrooted;
 
   /// Whether depth runs up or down the view instead of across it.
   bool get isVertical => this == vertical || this == verticalUp;

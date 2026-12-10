@@ -1,0 +1,188 @@
+/// The tree list sidebar and the status bar under the tree.
+library;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:segui/services/keyboard.dart';
+import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/src/rust/api/tree_view.dart';
+import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/screens/viewers/tree/tree_panels.dart';
+
+/// Trees in the file and named clades.
+class TreeSidebar extends StatefulWidget {
+  const TreeSidebar({
+    super.key,
+    required this.controller,
+    required this.treeIndex,
+    required this.treeCount,
+    required this.onOpenTree,
+    this.width = SeguiTreeLayout.sidebar,
+    this.onPicked,
+  });
+
+  final TreeViewController controller;
+  final int treeIndex;
+  final int? treeCount;
+  final ValueChanged<int> onOpenTree;
+  final double width;
+
+  /// Called after a tree or clade is picked, such as to close a sheet.
+  final VoidCallback? onPicked;
+
+  @override
+  State<TreeSidebar> createState() => _TreeSidebarState();
+}
+
+class _TreeSidebarState extends State<TreeSidebar> {
+  late Future<List<TreeClade>> _clades = widget.controller.source.namedClades();
+  late int _rootVersion = widget.controller.rootVersion;
+
+  @override
+  void didUpdateWidget(TreeSidebar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Rooting renumbers nodes, so clades are read again.
+    if (!identical(oldWidget.controller.source, widget.controller.source) ||
+        widget.controller.rootVersion != _rootVersion) {
+      _rootVersion = widget.controller.rootVersion;
+      _clades = widget.controller.source.namedClades();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final int trees = widget.treeCount ?? widget.treeIndex + 1;
+    return SizedBox(
+      width: widget.width,
+      child: DefaultTabController(
+        length: 2,
+        child: Column(
+          children: [
+            const TabBar(tabs: [Tab(text: 'Trees'), Tab(text: 'Clades')]),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  ListView.builder(
+                    itemCount: trees,
+                    itemBuilder: (context, i) => ListTile(
+                      dense: true,
+                      selected: i == widget.treeIndex,
+                      title: Text('Tree ${treeCountFormat.format(i + 1)}'),
+                      onTap: () {
+                        widget.onPicked?.call();
+                        widget.onOpenTree(i);
+                      },
+                    ),
+                  ),
+                  FutureBuilder<List<TreeClade>>(
+                    future: _clades,
+                    builder: (context, snapshot) {
+                      final List<TreeClade>? clades = snapshot.data;
+                      if (clades == null) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (clades.isEmpty) {
+                        return const Center(child: Text('No named clades'));
+                      }
+                      return ListView.builder(
+                        itemCount: clades.length,
+                        itemBuilder: (context, i) => ListTile(
+                          dense: true,
+                          selected: clades[i].node == widget.controller.cursor,
+                          title: Text(
+                            clades[i].name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing:
+                              Text(treeCountFormat.format(clades[i].tips)),
+                          onTap: () {
+                            widget.onPicked?.call();
+                            widget.controller.goTo(clades[i].node);
+                          },
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Details of the node at the cursor.
+class TreeStatusBar extends StatelessWidget {
+  const TreeStatusBar({
+    super.key,
+    required this.controller,
+    this.isTouch = false,
+  });
+
+  final TreeViewController controller;
+  final bool isTouch;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool hasSelection =
+        controller.isSelected && controller.cursorInfo != null;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            // Without a selection, the hint shows how to select.
+            treeNodeStatus(
+              hasSelection ? controller.cursorInfo : null,
+              isTouch: isTouch,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            // The selected node reads first; the hint stays muted.
+            style: theme.textTheme.bodySmall!.copyWith(
+              color: hasSelection
+                  ? theme.colorScheme.onSurface
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        // Zoom sits under the tree, so it never covers tip names. Phones
+        // fold it to one button, leaving the status more room.
+        if (isTouch)
+          TreeZoomToggle(controller: controller)
+        else
+          TreeZoomControls(controller: controller),
+      ],
+    );
+  }
+}
+
+/// Status line for [info], such as `Clade · 12 tips · Support 98`.
+String treeNodeStatus(TreeNodeInfo? info, {bool isTouch = false}) {
+  final String hint = isTouch
+      ? 'Tap to select · tap again to fold · hold for actions'
+      : 'Click a node to select it, twice to fold a clade · '
+          '${PlatformKeys.primaryLabel}+F finds tips';
+  if (info == null) return hint;
+  final List<String> parts = [];
+  final String? label =
+      info.label == null || info.label!.isEmpty ? null : info.label;
+  if (info.isLeaf) {
+    parts.add(label ?? 'Unnamed tip');
+  } else {
+    final String kind = info.isRoot ? 'Root' : 'Clade';
+    // Numeric labels are support values, listed with the layers.
+    parts.add(label != null && double.tryParse(label) == null
+        ? '$kind $label'
+        : kind);
+    parts.add('${treeCountFormat.format(info.tips)} tips'
+        '${info.isFolded ? ' (folded)' : ''}');
+  }
+  if (info.hybrid != null) parts.add('hybrid ${info.hybrid}');
+  for (final TreeLayerValue value in info.values) {
+    parts.add('${value.name} ${value.value}');
+  }
+  return parts.join(' · ');
+}

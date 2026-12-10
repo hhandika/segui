@@ -1159,11 +1159,11 @@ void main() {
       await tester.tapAt(origin + const Offset(1100, 3 * 40 + 20));
       await tester.pump();
       expect(find.text('Taxon_D · Lengths 0.2'), findsOneWidget);
-      await tester.tap(find.byTooltip('Taller rows'));
+      await tester.tap(find.byTooltip('Farther tips'));
       await tester.pump();
       expect(container.read(treeViewStyleProvider).rowHeight, 44);
       // Five rows fit the canvas many times over, so rows reach the cap.
-      await tester.tap(find.byTooltip('Fit height'));
+      await tester.tap(find.byTooltip('Fit all tips'));
       await tester.pump();
       expect(container.read(treeViewStyleProvider).rowHeight, treeRowHeightMax);
       container.read(treeViewStyleProvider.notifier).setRowHeight(20);
@@ -1443,7 +1443,7 @@ void main() {
       expect(container.read(treeViewStyleProvider).labelDecimals, 0);
     });
 
-    testWidgets('Fit height leaves room for the scale bar', (tester) async {
+    testWidgets('Fit all tips leaves room for the scale bar', (tester) async {
       // A star of 60 tips, too many to reach the tallest rows.
       final MemoryTreeSource star = MemoryTreeSource([
         const MemoryTreeNode(),
@@ -1457,7 +1457,7 @@ void main() {
           container.read(treeViewStyleProvider.notifier);
       notifier.update(const TreeViewStyle(showScaleBar: true));
       await tester.pump();
-      await tester.tap(find.byTooltip('Fit height'));
+      await tester.tap(find.byTooltip('Fit all tips'));
       await tester.pump();
       final TreeViewStyle style = container.read(treeViewStyleProvider);
       final double space = scaleBarSpace(
@@ -1859,6 +1859,103 @@ void main() {
       await tester.longPressAt(box.topLeft + hit!);
       await tester.pumpAndSettle();
       expect(find.byType(TreeSelectionList), findsOneWidget);
+    });
+
+    testWidgets('Vertical trees turn the canvas and size like rows',
+        (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      TreeViewStyle style() => container.read(treeViewStyleProvider);
+      final TreeViewStyleNotifier styles =
+          container.read(treeViewStyleProvider.notifier);
+      for (final (TreeViewShape shape, int turns) in [
+        (TreeViewShape.vertical, 1),
+        (TreeViewShape.verticalUp, 3),
+      ]) {
+        styles.update(style().copyWith(shape: shape));
+        await tester.pumpAndSettle();
+        expect(find.byType(TreeShapeView), findsNothing);
+        final RotatedBox box = tester.widget(
+          find.ancestor(
+            of: find.byType(TreeCanvas),
+            matching: find.byType(RotatedBox),
+          ),
+        );
+        expect(box.quarterTurns, turns, reason: shape.name);
+      }
+      // The size sheet sets tip spacing as it does for rectangular trees.
+      await tester.tap(find.byTooltip('Tree size'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeSizePresetCard), findsNWidgets(3));
+      await tester.tap(find.text('Readable'));
+      await tester.pumpAndSettle();
+      expect(style().rowHeight, SeguiTreeLayout.row);
+      await tester.tap(find.text('Shape'));
+      await tester.pumpAndSettle();
+      expect(style().showTipNames, isFalse);
+      // Few tips here, so fitting spreads them across the panel's width.
+      expect(style().rowHeight, greaterThan(SeguiTreeLayout.row));
+    });
+
+    testWidgets('Circular trees size as a whole drawing', (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      final TreeViewStyleNotifier styles =
+          container.read(treeViewStyleProvider.notifier);
+      styles.update(
+        container
+            .read(treeViewStyleProvider)
+            .copyWith(shape: TreeViewShape.circular),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Tree size'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeSizePresetCard), findsNWidgets(2));
+      expect(find.text('Readable'), findsNothing);
+      expect(find.byType(Slider), findsNothing);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(TreeSizePresetCard, 'Shape'),
+          matching: find.byIcon(Icons.donut_large_rounded),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Shape'));
+      await tester.pumpAndSettle();
+      expect(container.read(treeViewStyleProvider).showTipNames, isFalse);
+      final TreeSizePresetCard shape = tester.widget(
+        find.widgetWithText(TreeSizePresetCard, 'Shape'),
+      );
+      expect(shape.isSelected, isTrue);
+    });
+
+    testWidgets('The tree keeps clear of the panel outline', (tester) async {
+      await pumpExplorer(tester);
+      expect(
+        find.ancestor(
+          of: find.byType(TreeCanvas),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is Padding &&
+                w.padding == const EdgeInsets.all(SeguiTreeLayout.panelInset),
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Size controls speak of tips', (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Tree size'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Tip spacing'), findsOneWidget);
+      expect(find.text('Every tip, named'), findsOneWidget);
+      expect(find.byTooltip('Fit all tips'), findsOneWidget);
     });
 
     testWidgets('Shape hides labels so the branches use the width',
