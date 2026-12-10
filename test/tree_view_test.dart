@@ -239,6 +239,10 @@ void main() {
   group('TreeViewController', () {
     test('Moves between rows, parents, and children', () {
       final TreeViewController c = TreeViewController(_simple());
+      // Trees open with nothing selected; the first move selects the cursor.
+      expect(c.isSelected, isFalse);
+      c.moveRow(1);
+      expect(c.isSelected, isTrue);
       expect(_label(c), 'Taxon_A');
       c.moveRow(1);
       expect(_label(c), 'Taxon_B');
@@ -630,6 +634,7 @@ void main() {
 
     test('Rotate flips clades and a ladder pick drops it', () {
       final TreeViewController c = TreeViewController(_simple());
+      c.select(c.cursor);
       String? first() => c.source.nodeInfo(c.source.rowNode(0)!)!.label;
       expect(c.rotate(), 'Tips have no clades to rotate');
       c.select(0);
@@ -666,6 +671,7 @@ void main() {
     test('Moves to the rooted node and reloads rows', () {
       final _RootingSource source = _RootingSource();
       final TreeViewController c = TreeViewController(source);
+      c.select(c.cursor);
       c.moveRow(2);
       final int layout = c.layoutVersion;
       expect(c.root(TreeRootAction.branch), isNull);
@@ -680,6 +686,7 @@ void main() {
 
     test('Returns the reason rooting failed', () {
       final TreeViewController c = TreeViewController(_simple());
+      c.select(c.cursor);
       expect(c.root(TreeRootAction.branch), 'Rooting needs the Rust tree');
       expect(c.rootVersion, 0);
       c.dispose();
@@ -690,6 +697,7 @@ void main() {
     test('Collapses, keeps the cursor, and follows the symbols', () {
       final _CollapsingSource source = _CollapsingSource();
       final TreeViewController c = TreeViewController(source);
+      c.select(c.cursor);
       c.moveRow(2);
       final int layout = c.layoutVersion;
       expect(c.setCollapse(70), isNull);
@@ -741,7 +749,7 @@ void main() {
       final List<TreeShapePoint> points = await _simple().shapeLayout(
         shape == TreeViewShape.circular
             ? TreeShapeKind.circular
-            : TreeShapeKind.vertical,
+            : TreeShapeKind.unrooted,
         TreeLayoutScale.lengths,
         360,
       );
@@ -758,24 +766,10 @@ void main() {
       );
     }
 
-    test('Upward trees put the root below the tips', () async {
-      final TreeShapeFit down = await fitOf(TreeViewShape.vertical);
-      final TreeShapeFit up = await fitOf(TreeViewShape.verticalUp);
-      TreeShapePoint node(TreeShapeFit fit, int id) =>
-          fit.points.firstWhere((p) => p.node == id);
-      expect(down.toScreen(node(down, 0)).dy,
-          lessThan(down.toScreen(node(down, 2)).dy));
-      expect(up.toScreen(node(up, 0)).dy,
-          greaterThan(up.toScreen(node(up, 2)).dy));
-      // Names get room above the tips.
-      expect(up.toScreen(node(up, 7)).dy, greaterThanOrEqualTo(60));
-    });
-
     test('Taps on a branch pick the node it leads to', () async {
       for (final TreeViewShape shape in [
-        TreeViewShape.vertical,
-        TreeViewShape.verticalUp,
         TreeViewShape.circular,
+        TreeViewShape.unrooted,
       ]) {
         final TreeShapeFit fit = await fitOf(shape);
         // Taxon_B hangs off the clade at node 1, 0.34 long.
@@ -786,7 +780,7 @@ void main() {
           TreeViewShape.circular => fit.toScreenXY(0, 0) +
               Offset(math.cos(tip.angle), math.sin(tip.angle)) *
                   fit.toLength(parent.depth),
-          _ => Offset(at.dx, fit.toScreen(parent).dy),
+          _ => fit.toScreen(parent),
         };
         expect(fit.nodeAt((start + at) / 2), 3, reason: shape.name);
         expect(fit.nodeAt(const Offset(-200, -200)), isNull);
@@ -800,35 +794,19 @@ void main() {
       expect(circular.reserve.bottom, greaterThan(0));
       final ShapeScaleBar flat =
           circular.scaleBar(size, viewStyle, style, TextScaler.noScaling)!;
-      expect(flat.isVertical, isFalse);
       expect(
           flat.end.dx - flat.start.dx,
           closeTo(
               double.parse(flat.label.plainText) * circular.depthPixels, 1e-6));
 
-      final TreeShapeFit vertical =
-          await fitOf(TreeViewShape.vertical, viewStyle: viewStyle);
-      expect(vertical.reserve.left, greaterThan(0));
-      final ShapeScaleBar bar =
-          vertical.scaleBar(size, viewStyle, style, TextScaler.noScaling)!;
-      expect(bar.isVertical, isTrue);
-      expect(bar.start.dx, lessThan(vertical.reserve.left));
-      // Below the tree by default, so it ends at the tips.
-      expect(bar.end.dy, closeTo(vertical.depthRange.$2, 1e-6));
-
-      const TreeViewStyle right = TreeViewStyle(
-        scaleBarAlign: TreeScaleBarAlign.right,
-        scaleBarTop: true,
-      );
-      final TreeShapeFit onRight =
-          await fitOf(TreeViewShape.verticalUp, viewStyle: right);
-      expect(onRight.reserve.right, greaterThan(0));
-      final ShapeScaleBar top =
-          onRight.scaleBar(size, right, style, TextScaler.noScaling)!;
-      expect(top.start.dx, greaterThan(size.width - onRight.reserve.right));
-      expect(top.start.dy, closeTo(onRight.depthRange.$1, 1e-6));
+      // Above the tree, the room moves to the top.
+      const TreeViewStyle above = TreeViewStyle(scaleBarTop: true);
+      final TreeShapeFit onTop =
+          await fitOf(TreeViewShape.unrooted, viewStyle: above);
+      expect(onTop.reserve.top, greaterThan(0));
+      expect(onTop.reserve.bottom, 0);
       // Without a scale bar, no room is kept.
-      final TreeShapeFit none = await fitOf(TreeViewShape.vertical);
+      final TreeShapeFit none = await fitOf(TreeViewShape.circular);
       expect(none.reserve, EdgeInsets.zero);
     });
   });
@@ -930,6 +908,14 @@ void main() {
       return data;
     }
 
+    // Selects the cursor node, as trees open with nothing selected.
+    Future<void> selectCursor(WidgetTester tester) async {
+      final TreeViewController controller =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      controller.select(controller.cursor, reveal: false);
+      await tester.pump();
+    }
+
     testWidgets('Shows the summary, layers, canvas, and status',
         (tester) async {
       await pumpExplorer(tester);
@@ -938,6 +924,9 @@ void main() {
       expect(find.widgetWithText(FilterChip, 'Support'), findsOneWidget);
       expect(find.widgetWithText(FilterChip, 'Lengths'), findsOneWidget);
       expect(find.byType(TreeCanvas), findsOneWidget);
+      // Nothing is selected on open, so the status shows the hint.
+      expect(find.text(treeNodeStatus(null)), findsOneWidget);
+      await selectCursor(tester);
       expect(find.text('Taxon_A · Lengths 0.12'), findsOneWidget);
     });
 
@@ -1011,8 +1000,28 @@ void main() {
       expect(find.byType(TreeSidebar), findsOneWidget);
     });
 
+    testWidgets('Tapping away from the tree clears the selection',
+        (tester) async {
+      await pumpExplorer(tester);
+      await selectCursor(tester);
+      final TreeViewController controller =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      // Controls that act on the selection keep it.
+      await tester.tap(find.byTooltip('Root'));
+      await tester.pumpAndSettle();
+      expect(controller.isSelected, isTrue);
+      await tester.tap(find.text('Midpoint root'));
+      await tester.pumpAndSettle();
+      expect(controller.isSelected, isTrue);
+      // The status bar is outside the tree, so a tap there clears it.
+      await tester.tap(find.byType(TreeStatusBar));
+      await tester.pump();
+      expect(controller.isSelected, isFalse);
+    });
+
     testWidgets('Keys move the cursor and fold clades', (tester) async {
       await pumpExplorer(tester);
+      await selectCursor(tester);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.pump();
       expect(find.text('Taxon_B · Lengths 0.34'), findsOneWidget);
@@ -1074,6 +1083,7 @@ void main() {
 
     testWidgets('Root menu lists the rooting actions', (tester) async {
       await pumpExplorer(tester);
+      await selectCursor(tester);
       await tester.tap(find.byTooltip('Root'));
       await tester.pumpAndSettle();
       expect(find.text('Root on selected branch'), findsOneWidget);
@@ -1719,6 +1729,7 @@ void main() {
     testWidgets('Phone selection opens in its own sheet', (tester) async {
       await pumpExplorer(tester, size: const Size(412, 915));
       await tester.pumpAndSettle();
+      await selectCursor(tester);
       await tester.tap(find.byTooltip('Selection'));
       await tester.pumpAndSettle();
       expect(find.byType(TreeSelectionList), findsOneWidget);
@@ -1727,7 +1738,7 @@ void main() {
         tester.getTopLeft(find.byType(TreeSelectionList)).dy,
         greaterThan(915 / 2),
       );
-      // The first tip starts selected, and tips cannot rotate.
+      // The first tip is selected, and tips cannot rotate.
       final ListTile rotate = tester.widget(
         find.widgetWithText(ListTile, 'Rotate selected branch'),
       );
@@ -2235,6 +2246,7 @@ void main() {
 
     testWidgets('Show selection off keeps keys moving', (tester) async {
       await pumpExplorer(tester);
+      await selectCursor(tester);
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
       container

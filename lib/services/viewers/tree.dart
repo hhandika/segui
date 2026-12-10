@@ -1147,9 +1147,10 @@ class TreeViewController extends ChangeNotifier {
     _resetRows();
   }
 
-  /// Whether the cursor node is selected and drawn highlighted. Clearing
+  /// Whether the cursor node is selected and drawn highlighted. Trees open
+  /// with nothing selected. Clearing
   /// keeps the cursor, so the next move starts from it.
-  bool isSelected = true;
+  bool isSelected = false;
 
   /// Hides the selection; the cursor stays for the next move.
   void clearSelection() {

@@ -371,33 +371,39 @@ class _RootMenu extends StatelessWidget {
     final TreeNodeInfo? info = controller.cursorInfo;
     final TreeSummary summary = controller.summary;
     return MenuAnchor(
+      // Taps in the menu count as the tree's, so they keep the selection.
       menuChildren: [
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.call_split_rounded),
-          onPressed: info == null || info.isRoot || !controller.isSelected
-              ? null
-              : () => onRoot(TreeRootAction.branch),
-          child: const Text('Root on selected branch'),
-        ),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.vertical_align_center_rounded),
-          onPressed:
-              summary.hasLengths ? () => onRoot(TreeRootAction.midpoint) : null,
-          child: const Text('Midpoint root'),
-        ),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.restore_rounded),
-          onPressed:
-              summary.isRerooted ? () => onRoot(TreeRootAction.original) : null,
-          child: const Text('Restore original root'),
-        ),
-        MenuItemButton(
-          leadingIcon: const Icon(Icons.swap_vert_rounded),
-          onPressed: info == null || info.isLeaf || !controller.isSelected
-              ? null
-              : onRotate,
-          child: const Text('Rotate selected branch'),
-        ),
+        for (final Widget item in [
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.call_split_rounded),
+            onPressed: info == null || info.isRoot || !controller.isSelected
+                ? null
+                : () => onRoot(TreeRootAction.branch),
+            child: const Text('Root on selected branch'),
+          ),
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.vertical_align_center_rounded),
+            onPressed: summary.hasLengths
+                ? () => onRoot(TreeRootAction.midpoint)
+                : null,
+            child: const Text('Midpoint root'),
+          ),
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.restore_rounded),
+            onPressed: summary.isRerooted
+                ? () => onRoot(TreeRootAction.original)
+                : null,
+            child: const Text('Restore original root'),
+          ),
+          MenuItemButton(
+            leadingIcon: const Icon(Icons.swap_vert_rounded),
+            onPressed: info == null || info.isLeaf || !controller.isSelected
+                ? null
+                : onRotate,
+            child: const Text('Rotate selected branch'),
+          ),
+        ])
+          TapRegion(groupId: treeTapGroup, child: item),
       ],
       builder: (context, menu, _) => IconButton(
         tooltip: 'Root',
@@ -408,6 +414,10 @@ class _RootMenu extends StatelessWidget {
     );
   }
 }
+
+/// Tap region group of the tree and the controls that act on its
+/// selection. Taps outside the group clear the selection.
+const Symbol treeTapGroup = #treeExplorer;
 
 /// Layers to show as labels, the layer coloring the branches, and the
 /// layer drawn as node bars: toolbar groups, or sheet sections on phones.

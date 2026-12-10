@@ -9,6 +9,7 @@ import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_support.dart';
 import 'package:segui/screens/viewers/tree/tree_timescale.dart';
+import 'package:segui/screens/viewers/tree/tree_toolbar.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -80,12 +81,16 @@ class TreeStyleMenu extends StatelessWidget {
     }
     return MenuAnchor(
       menuChildren: [
-        TreeStylePanel(
-          hasBars: hasBars,
-          hasAges: hasAges,
-          checkTipFormat: checkTipFormat,
-          supportInfo: supportInfo,
-          controller: controller,
+        // Styling keeps the selection, as taps here count as the tree's.
+        TapRegion(
+          groupId: treeTapGroup,
+          child: TreeStylePanel(
+            hasBars: hasBars,
+            hasAges: hasAges,
+            checkTipFormat: checkTipFormat,
+            supportInfo: supportInfo,
+            controller: controller,
+          ),
         ),
       ],
       builder: (context, menu, _) => IconButton(
