@@ -5,6 +5,7 @@
 
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'tree_load.dart';
 
 // These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `from_overview`, `has_support`, `mark`, `node`, `refresh_tip_varies`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
@@ -43,6 +44,15 @@ abstract class TreeHandle implements RustOpaqueInterface {
   static Future<TreeHandle> open({required String path, required int index}) =>
       RustLib.instance.api
           .crateApiTreeViewTreeHandleOpen(path: path, index: index);
+
+  /// Opens tree `index` like [`TreeHandle::open`], reporting to
+  /// `progress` as the file is read and the tree laid out.
+  static Future<TreeHandle> openWithProgress(
+          {required String path,
+          required int index,
+          required TreeLoadProgress progress}) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleOpenWithProgress(
+          path: path, index: index, progress: progress);
 
   /// Mean tip distance from the root for `bins` runs of rows, from 0 to 1.
   Future<Float64List> overview(

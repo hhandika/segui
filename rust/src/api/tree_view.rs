@@ -19,10 +19,12 @@ use segul_core::core::tree::support::{
 };
 use segul_core::core::tree::tip_label::{ItalicRule, TipFormat, TipRename};
 use segul_core::core::tree::view::{
-    annotation_keys, count_trees, read_tree_at, support_layers, tip_values_vary, AnnotationLayer,
+    annotation_keys, count_trees, support_layers, tip_values_vary, AnnotationLayer,
     BranchLengthLayer, Ladder, LayerValue, Segment, TreeLayer, TreeScale, TreeView,
 };
 use segul_core::parser::tree::{NodeId, Rootedness, Tree, TreeFmt};
+
+use crate::api::tree_load::TreeLoadProgress;
 
 /// How the viewer places nodes across.
 pub enum TreeLayoutScale {
@@ -393,7 +395,18 @@ impl TreeHandle {
     /// Opens tree `index` (zero-based) of a Newick, NEXUS, PhyloXML, or
     /// NeXML file, detecting the format from the contents.
     pub fn open(path: String, index: u32) -> anyhow::Result<TreeHandle> {
-        let tree = read_tree_at(Path::new(&path), TreeFmt::Auto, index as usize)?;
+        Self::open_with_progress(path, index, &TreeLoadProgress::new())
+    }
+
+    /// Opens tree `index` like [`TreeHandle::open`], reporting to
+    /// `progress` as the file is read and the tree laid out.
+    pub fn open_with_progress(
+        path: String,
+        index: u32,
+        progress: &TreeLoadProgress,
+    ) -> anyhow::Result<TreeHandle> {
+        let tree = progress.read_tree(Path::new(&path), index as usize)?;
+        progress.start_building();
         if tree.is_empty() {
             anyhow::bail!("Failed finding a tree in {path}");
         }

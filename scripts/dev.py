@@ -244,6 +244,7 @@ class FrbManager:
                 "fix",
                 "--apply",
                 "--code=prefer_const_constructors",
+                "--code=prefer_is_empty",
                 generated_dart,
             ]
         )

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/file_loading.dart';
 import 'package:segui/screens/shared/io/file_list.dart';
 import 'package:segui/screens/shared/io/inspector_view.dart';
 import 'package:segui/screens/shared/io/picker_widget.dart';
@@ -99,13 +100,14 @@ class ViewerOpenButtons extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final bool isBusy = ref.watch(viewerBusyProvider) != null;
     final Widget openFile = FilledButton.icon(
-      onPressed: () => openViewerFiles(context, ref),
+      onPressed: isBusy ? null : () => openViewerFiles(context, ref),
       icon: const Icon(Icons.file_open_outlined),
       label: const Text('Open file'),
     );
     final Widget openFolder = OutlinedButton.icon(
-      onPressed: () => openViewerFolder(context, ref),
+      onPressed: isBusy ? null : () => openViewerFolder(context, ref),
       icon: const Icon(Icons.folder_open_outlined),
       label: const Text('Open folder'),
     );
@@ -135,6 +137,7 @@ class ViewerWorkspace extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bool isCompact = PanelPageScope.isCompactOf(context);
     final List<File> files = ref.watch(viewerFilesProvider);
+    final String? busy = ref.watch(viewerBusyProvider);
     return FileDropTarget(
       onDropped: (items) => _addDropped(context, ref, items),
       builder: (context, isDragging, _) => Column(
@@ -153,11 +156,19 @@ class ViewerWorkspace extends ConsumerWidget {
           Expanded(
             child: PanelPageContent(
               child: files.isEmpty
-                  ? ViewerEmptyState(
-                      isDragging: isDragging,
-                      showRecents: isCompact,
-                    )
-                  : ViewerFileList(files: files),
+                  ? busy == null
+                      ? ViewerEmptyState(
+                          isDragging: isDragging,
+                          showRecents: isCompact,
+                        )
+                      : FileLoadingIndicator(label: busy)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (busy != null) ViewerBusyBar(label: busy),
+                        Expanded(child: ViewerFileList(files: files)),
+                      ],
+                    ),
             ),
           ),
         ],
@@ -170,9 +181,12 @@ class ViewerWorkspace extends ConsumerWidget {
     WidgetRef ref,
     List<DropItem> items,
   ) async {
-    final List<String> paths = await openDroppedItems(items);
-    final int added =
-        await ref.read(viewerFilesProvider.notifier).addPaths(paths);
+    final ViewerBusy busy = ref.read(viewerBusyProvider.notifier);
+    if (busy.isBusy) return;
+    final int added = await busy.run('Adding files', () async {
+      final List<String> paths = await openDroppedItems(items);
+      return ref.read(viewerFilesProvider.notifier).addPaths(paths);
+    });
     if (added == 0 && context.mounted) {
       showViewerMessage(context, 'No files to view');
     }
@@ -182,7 +196,17 @@ class ViewerWorkspace extends ConsumerWidget {
 /// Lets the user pick files and lists them. A single file opens right
 /// away.
 Future<void> openViewerFiles(BuildContext context, WidgetRef ref) async {
-  final List<File> picked = await pickViewerFiles();
+  final ViewerBusy busy = ref.read(viewerBusyProvider.notifier);
+  if (busy.isBusy) return;
+  final List<File> picked;
+  try {
+    // Android copies picked files into the app cache after the picker
+    // closes, which takes a while for large or cloud files.
+    picked =
+        await pickViewerFiles(onCopying: () => busy.start('Copying files'));
+  } finally {
+    busy.stop();
+  }
   if (picked.isEmpty || !context.mounted) return;
   ref.read(viewerFilesProvider.notifier).addFiles(picked);
   if (picked.length == 1) {
@@ -196,11 +220,45 @@ Future<void> openViewerFiles(BuildContext context, WidgetRef ref) async {
 
 /// Lets the user pick a folder and lists its viewable files.
 Future<void> openViewerFolder(BuildContext context, WidgetRef ref) async {
+  final ViewerBusy busy = ref.read(viewerBusyProvider.notifier);
+  if (busy.isBusy) return;
   final Directory? dir = await pickDirectory();
   if (dir == null || !context.mounted) return;
-  final int added = await ref.read(viewerFilesProvider.notifier).addFolder(dir);
+  final int added = await busy.run(
+    'Opening folder',
+    () => ref.read(viewerFilesProvider.notifier).addFolder(dir),
+  );
   if (added == 0 && context.mounted) {
     showViewerMessage(context, 'No files to view in ${p.basename(dir.path)}');
+  }
+}
+
+/// Thin progress bar with what the viewer is loading, shown above the
+/// file list.
+class ViewerBusyBar extends StatelessWidget {
+  const ViewerBusyBar({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: SeguiSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: SeguiSpacing.xs),
+          const LinearProgressIndicator(),
+        ],
+      ),
+    );
   }
 }
 
@@ -297,6 +355,8 @@ class ViewerRecentTile extends ConsumerWidget {
   }
 
   Future<void> _reopen(BuildContext context, WidgetRef ref) async {
+    final ViewerBusy busy = ref.read(viewerBusyProvider.notifier);
+    if (busy.isBusy) return;
     if (!recent.exists) {
       ref.read(viewerRecentsProvider.notifier).remove(recent);
       showViewerMessage(context, 'Open ${recent.name} again to view it');
@@ -304,7 +364,10 @@ class ViewerRecentTile extends ConsumerWidget {
     }
     final ViewerFiles files = ref.read(viewerFilesProvider.notifier);
     if (recent.isFolder) {
-      await files.addFolder(Directory(recent.path));
+      await busy.run(
+        'Opening folder',
+        () => files.addFolder(Directory(recent.path)),
+      );
       return;
     }
     final File file = File(recent.path);

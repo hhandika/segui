@@ -34,11 +34,16 @@ Future<List<File>> listViewerFiles(Directory dir) async {
 }
 
 /// Lets the user pick files to view. Android uses its own picker, which
-/// copies the files into the app cache first.
-Future<List<File>> pickViewerFiles() async {
+/// copies the files into the app cache first; [onCopying] runs when that
+/// copy starts, after the picker closes.
+Future<List<File>> pickViewerFiles({void Function()? onCopying}) async {
   if (Platform.isAndroid) {
-    final List<PlatformFile> picked =
-        await FilePicker.pickFiles(type: FileType.any);
+    final List<PlatformFile> picked = await FilePicker.pickFiles(
+      type: FileType.any,
+      onFileLoading: (status) {
+        if (status == FilePickerStatus.picking) onCopying?.call();
+      },
+    );
     return picked
         .map((file) => file.path)
         .whereType<String>()

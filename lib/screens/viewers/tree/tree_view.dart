@@ -10,9 +10,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
+import 'package:segui/screens/viewers/tree/tree_loading.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
 import 'package:segui/screens/viewers/tree/tree_support.dart';
@@ -45,11 +47,19 @@ class _TreeFileViewState extends ConsumerState<TreeFileView> {
   int _index = 0;
   // Kept here so the tree list stays open while stepping between trees.
   bool _showSidebar = false;
+  // Whether a tree has been shown, so trees are counted only then.
+  bool _hasOpened = false;
 
   @override
   Widget build(BuildContext context) {
     final String path = widget.file.path;
-    final int? count = ref.watch(treeCountProvider(path)).value;
+    // Counting reads the whole file, so it waits for the open tree rather
+    // than reading a large file twice at once. The body watches the same
+    // tree, so this does not load it again.
+    _hasOpened = _hasOpened ||
+        ref.watch(treeDataProvider((path: path, index: _index))).hasValue;
+    final int? count =
+        _hasOpened ? ref.watch(treeCountProvider(path)).value : null;
     final bool isCompact = isPhoneScreen(context);
     return Scaffold(
       appBar: AppBar(
@@ -142,15 +152,15 @@ class _TreeViewBodyState extends ConsumerState<TreeViewBody> {
     final TreeViewData? shown =
         shownKey == null ? null : ref.watch(treeDataProvider(shownKey)).value;
     if (data case AsyncError(:final error)) {
-      return Center(
-        child: Text(
-          'Could not open this file as a tree. $error',
-          textAlign: TextAlign.center,
-        ),
+      return FileErrorView(
+        file: File(widget.path),
+        error: error,
+        content: 'a tree',
+        onRetry: () => ref.invalidate(treeDataProvider(key)),
       );
     }
     _trackLoading(data.isLoading);
-    if (shown == null) return const Center(child: CircularProgressIndicator());
+    if (shown == null) return TreeLoadingIndicator(treeKey: key);
     return TreeExplorer(
       fileName: p.basename(widget.path),
       data: shown,

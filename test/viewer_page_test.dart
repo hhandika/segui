@@ -11,6 +11,7 @@ import 'package:segui/screens/home/large_screen.dart';
 import 'package:segui/screens/home/more_page.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/file_loading.dart';
 import 'package:segui/screens/shared/io/file_list.dart';
 import 'package:segui/screens/shared/panel_page.dart';
 import 'package:segui/screens/viewers/common.dart';
@@ -117,12 +118,20 @@ void main() {
       await tester.pump();
       expect(find.byType(ViewerFileTile), findsOneWidget);
 
-      await tester.runAsync(() async {
-        await tester.tap(find.text('note_3.txt'));
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-      });
-      await tester.pumpAndSettle();
+      await tester.tap(find.text('note_3.txt'));
+      // The viewer opens at once, then reads the file.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(FileOpenPage), findsOneWidget);
+      for (int i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
       expect(find.byType(FileView), findsOneWidget);
+      expect(find.byType(FileLoadingIndicator), findsNothing);
+      expect(find.text('line 3\n'), findsOneWidget);
     });
 
     testWidgets('Compact pages show open buttons in the header with files',
@@ -138,6 +147,38 @@ void main() {
         find.descendant(of: header, matching: find.text('Open folder')),
         findsOneWidget,
       );
+    });
+
+    testWidgets('Shows progress while a folder opens', (tester) async {
+      container.read(viewerBusyProvider.notifier).start('Opening folder');
+      await pump(tester, const ViewerPage());
+      expect(find.byType(FileLoadingIndicator), findsOneWidget);
+      expect(find.text('Opening folder'), findsOneWidget);
+      expect(find.text('Open a file or folder to view'), findsNothing);
+
+      await tester.pump(fileLoadingHintDelay);
+      expect(find.text('Opening folder (2 s)'), findsOneWidget);
+
+      container.read(viewerBusyProvider.notifier).stop();
+      await tester.pump();
+      expect(find.byType(FileLoadingIndicator), findsNothing);
+      expect(find.text('Open a file or folder to view'), findsOneWidget);
+    });
+
+    testWidgets('Open buttons wait while files load', (tester) async {
+      container.read(viewerFilesProvider.notifier).addFiles([write('a.txt')]);
+      container.read(viewerBusyProvider.notifier).start('Copying files');
+      await pump(tester, const ViewerPage());
+      expect(find.byType(ViewerBusyBar), findsOneWidget);
+      expect(find.text('Copying files'), findsOneWidget);
+      final FilledButton openFile = tester.widget(
+        find.ancestor(
+          of: find.text('Open file'),
+          matching: find.byWidgetPredicate((w) => w is FilledButton),
+        ),
+      );
+      expect(openFile.onPressed, isNull);
+      expect(find.byType(ViewerFileTile), findsOneWidget);
     });
 
     testWidgets('Wide pages show open buttons and recent files in a panel',

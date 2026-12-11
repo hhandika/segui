@@ -161,6 +161,7 @@ class FrbManagerTest(unittest.TestCase):
                         "fix",
                         "--apply",
                         "--code=prefer_const_constructors",
+                        "--code=prefer_is_empty",
                         expected_dart_dir,
                     ],
                     ["dart", "format", expected_dart_dir],

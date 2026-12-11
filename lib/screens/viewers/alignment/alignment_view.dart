@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/file_error_view.dart';
+import 'package:segui/screens/shared/file_loading.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_axes.dart';
 import 'package:segui/screens/viewers/alignment/alignment_files.dart';
@@ -49,12 +51,19 @@ class AlignmentFileView extends ConsumerStatefulWidget {
 }
 
 class _AlignmentFileViewState extends ConsumerState<AlignmentFileView> {
-  late final AlignmentFileList _files = AlignmentFileList(
-    widget.file,
-    widget.siblings,
-    order: ref.read(fileOrderProvider),
-  );
+  late AlignmentFileList _files = _collectFiles();
   late int _index = _files.indexOf(widget.file);
+
+  @override
+  void didUpdateWidget(covariant AlignmentFileView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Siblings can arrive after the viewer opens; keep the shown file.
+    if (oldWidget.siblings != widget.siblings) {
+      final File shown = _files.files[_index];
+      _files = _collectFiles();
+      _index = math.max(0, _files.indexOf(shown));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -171,6 +180,14 @@ class _AlignmentFileViewState extends ConsumerState<AlignmentFileView> {
     );
   }
 
+  AlignmentFileList _collectFiles() {
+    return AlignmentFileList(
+      widget.file,
+      widget.siblings,
+      order: ref.read(fileOrderProvider),
+    );
+  }
+
   /// Opens the file at [index]. Sequence selections and the window belong
   /// to one file, so they reset.
   void _select(int index) {
@@ -237,14 +254,29 @@ class AlignmentViewBody extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: leading,
             ),
-          const Expanded(child: Center(child: CircularProgressIndicator())),
+          const Expanded(child: FileLoadingIndicator()),
         ],
       ),
-      error: (error, _) => Center(
-        child: Text(
-          'Could not open this file as an alignment. $error',
-          textAlign: TextAlign.center,
-        ),
+      error: (error, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Keeps the file switcher, so other files can still be opened.
+          if (leading != null)
+            Container(
+              decoration: getContainerDecoration(context),
+              padding: const EdgeInsets.all(SeguiSpacing.lg),
+              alignment: Alignment.centerLeft,
+              child: leading,
+            ),
+          Expanded(
+            child: FileErrorView(
+              file: File(path),
+              error: error,
+              content: 'an alignment',
+              onRetry: () => ref.invalidate(alignmentDataProvider(path)),
+            ),
+          ),
+        ],
       ),
     );
   }

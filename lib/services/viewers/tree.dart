@@ -5,14 +5,26 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
+import 'package:segui/src/rust/api/tree_load.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/src/rust/api/tree_view.dart' as rust show tipFormatError;
 
 /// Opens tree [index] (zero-based) of the file at [path]. The tree stays in
-/// Rust and its rows are laid out as the viewer shows them. Call
-/// [TreeViewData.dispose] when done.
-Future<TreeViewData> loadTreeView(String path, int index) async {
-  final TreeHandle handle = await TreeHandle.open(path: path, index: index);
+/// Rust and its rows are laid out as the viewer shows them. [progress]
+/// reports how far the file has been read. Call [TreeViewData.dispose]
+/// when done.
+Future<TreeViewData> loadTreeView(
+  String path,
+  int index, {
+  TreeLoadProgress? progress,
+}) async {
+  final TreeHandle handle = progress == null
+      ? await TreeHandle.open(path: path, index: index)
+      : await TreeHandle.openWithProgress(
+          path: path,
+          index: index,
+          progress: progress,
+        );
   return TreeViewData(RustTreeSource(handle), index: index);
 }
 

@@ -122,3 +122,30 @@ class ViewerRecents extends Notifier<List<ViewerRecent>> {
     }
   }
 }
+
+/// What the viewer page is busy loading, such as a folder being listed or
+/// picked files being copied, or null when idle. The page shows it so a
+/// slow load does not look frozen.
+final viewerBusyProvider =
+    NotifierProvider<ViewerBusy, String?>(ViewerBusy.new);
+
+class ViewerBusy extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  bool get isBusy => state != null;
+
+  /// Shows [label] until [task] finishes.
+  Future<T> run<T>(String label, Future<T> Function() task) async {
+    state = label;
+    try {
+      return await task();
+    } finally {
+      state = null;
+    }
+  }
+
+  void start(String label) => state = label;
+
+  void stop() => state = null;
+}

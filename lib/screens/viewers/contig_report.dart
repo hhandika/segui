@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/file_error_view.dart';
+import 'package:segui/screens/shared/file_loading.dart';
 import 'package:segui/screens/shared/pages.dart';
 import 'package:segui/screens/viewers/alignment_report.dart';
 import 'package:segui/screens/viewers/alignment_report/items.dart';
@@ -68,10 +70,12 @@ class ContigReportBody extends ConsumerWidget {
             report: report,
             runReport: runReport,
           ),
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => EmptyScreen(
-            title: 'Failed to read the report.',
-            description: error.toString(),
+          loading: () => const FileLoadingIndicator(),
+          error: (error, _) => FileErrorView(
+            file: File(path),
+            error: error,
+            content: 'a report',
+            onRetry: () => ref.invalidate(contigReportProvider(path)),
           ),
         );
   }

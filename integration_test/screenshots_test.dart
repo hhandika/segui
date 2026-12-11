@@ -56,6 +56,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/main.dart';
+import 'package:segui/screens/shared/file_loading.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
 import 'package:segui/screens/viewers/alignment_report.dart';
 import 'package:segui/screens/viewers/common.dart';
@@ -499,11 +500,14 @@ Future<void> _captureViewer(
         .firstWhere((finder) => finder.evaluate().isNotEmpty);
     await tester.tap(firstFile.first);
   }
-  // Opening reads the file and its siblings first, which takes a while for
-  // large datasets, so wait until the file list is covered.
+  // The viewer opens at once and reads the file inside, which takes a while
+  // for large datasets, so wait until the grid shows.
   for (int i = 0; i < 100; i++) {
     await _settle(tester);
-    if (find.byType(ViewerFileList).hitTestable().evaluate().isEmpty) break;
+    if (find.byType(AlignmentGrid).evaluate().isNotEmpty &&
+        find.byType(FileLoadingIndicator).evaluate().isEmpty) {
+      break;
+    }
   }
   await _settle(tester);
   if (_viewerSite > 1) {
@@ -552,7 +556,10 @@ Future<void> _captureReport(
   openFileView(navigator.context, report);
   for (int i = 0; i < 50; i++) {
     await _settle(tester);
-    if (find.text(p.basename(report.path)).evaluate().isNotEmpty) break;
+    if (find.text(p.basename(report.path)).evaluate().isNotEmpty &&
+        find.byType(FileLoadingIndicator).evaluate().isEmpty) {
+      break;
+    }
   }
   await _settle(tester);
   if (_reportTab.isNotEmpty) {

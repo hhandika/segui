@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/src/rust/api/tree_load.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 
@@ -16,13 +19,41 @@ final treeDataProvider =
       isDisposed = true;
       data?.dispose();
     });
-    final TreeViewData loaded = await loadTreeView(args.path, args.index);
+    // Rust counts bytes as it reads; the viewer polls the count.
+    final ValueNotifier<TreeLoadStatus?> status =
+        ref.watch(treeLoadStatusProvider(args));
+    final TreeLoadProgress progress = TreeLoadProgress();
+    final Timer poll = Timer.periodic(treeLoadPollInterval, (_) {
+      if (!isDisposed) status.value = progress.status();
+    });
+    ref.onDispose(poll.cancel);
+    final TreeViewData loaded;
+    try {
+      loaded = await loadTreeView(args.path, args.index, progress: progress);
+    } finally {
+      poll.cancel();
+      progress.dispose();
+    }
     if (isDisposed) {
       loaded.dispose();
     } else {
       data = loaded;
     }
     return loaded;
+  },
+);
+
+/// How often the viewer checks how far a tree has been read.
+const Duration treeLoadPollInterval = Duration(milliseconds: 250);
+
+/// How far the tree at a path and index has been read, null until the
+/// first check. Kept alive by [treeDataProvider] while it loads.
+final treeLoadStatusProvider = Provider.autoDispose
+    .family<ValueNotifier<TreeLoadStatus?>, ({String path, int index})>(
+  (ref, args) {
+    final ValueNotifier<TreeLoadStatus?> status = ValueNotifier(null);
+    ref.onDispose(status.dispose);
+    return status;
   },
 );
 

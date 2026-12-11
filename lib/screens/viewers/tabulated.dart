@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:path/path.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/file_error_view.dart';
+import 'package:segui/screens/shared/file_loading.dart';
 import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/screens/shared/pages.dart';
 import 'package:segui/screens/viewers/report/data_bar.dart';
@@ -111,13 +113,18 @@ class _TabulatedFileViewBodyState extends State<TabulatedFileViewBody> {
     return FutureBuilder(
         future: _content,
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return FileErrorView(
+              file: widget.file,
+              error: snapshot.error!,
+              content: 'a table',
+              onRetry: () => setState(() => _content = _parseContent()),
+            );
+          }
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const FileLoadingIndicator();
           }
           final List<List<dynamic>> content = snapshot.data!;
-          if (content.isEmpty) {
-            return const Center(child: Text('Failed to parse file.'));
-          }
           if (content.length < 2) {
             return const Center(
               child: EmptyScreen(
@@ -130,13 +137,7 @@ class _TabulatedFileViewBodyState extends State<TabulatedFileViewBody> {
         });
   }
 
-  Future<List<List<dynamic>>> _parseContent() async {
-    try {
-      return await widget.loadTable(widget.file);
-    } catch (e) {
-      return [];
-    }
-  }
+  Future<List<List<dynamic>>> _parseContent() => widget.loadTable(widget.file);
 }
 
 /// Rows of a delimited file in a sortable table shown a page at a time,

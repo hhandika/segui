@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -2357,6 +2358,41 @@ void main() {
       expect(style.legendBackground, TreeLegendBackground.outline);
       expect(style.legendItems.contains(TreeLegendItem.bars), isFalse);
     });
+  });
+
+  testWidgets('Trees are counted after the open tree loads', (tester) async {
+    tester.view.physicalSize = const Size(1600, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final SharedPreferences preferences = await SharedPreferences.getInstance();
+    final Completer<TreeViewData> tree = Completer();
+    int counts = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingProvider.overrideWithValue(preferences),
+          timescaleChartProvider.overrideWith(_NoTimescaleChart.new),
+          treeDataProvider.overrideWith((ref, args) => tree.future),
+          treeCountProvider.overrideWith((ref, path) {
+            counts++;
+            return Future.value(2);
+          }),
+        ],
+        child: MaterialApp(
+          theme: SeguiTheme.lightTheme(),
+          home: TreeFileView(file: File('simple.nwk')),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(counts, 0);
+
+    tree.complete(TreeViewData(_simple()));
+    await tester.pump();
+    await tester.pump();
+    expect(counts, 1);
+    expect(find.byType(TreeExplorer), findsOneWidget);
   });
 }
 
