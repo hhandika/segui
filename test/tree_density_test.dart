@@ -154,6 +154,32 @@ void main() {
     });
   });
 
+  test('Zoom and tip spacing stay in range and fit again', () {
+    final TreeDensityController c = TreeDensityController(
+        path: path, loader: (_) async => FakeDensitySource());
+    int changes = 0;
+    c.addListener(() => changes++);
+    expect(c.isFitted, isTrue);
+    c.zoomBy(-1);
+    expect(c.zoom, 1);
+    expect(changes, 0);
+    c.zoomBy(2);
+    expect(c.zoom, closeTo(2.25, 1e-9));
+    c.setZoom(100);
+    expect(c.zoom, treeDensityZoomMax);
+    c.fittedRowHeight = 6;
+    // At or below the fitted height, rows fit the panel.
+    c.setRowHeight(4);
+    expect(c.rowHeight, isNull);
+    c.setRowHeight(100);
+    expect(c.rowHeight, treeDensityRowMax);
+    expect(c.isFitted, isFalse);
+    c.fit();
+    expect(c.zoom, 1);
+    expect(c.rowHeight, isNull);
+    c.dispose();
+  });
+
   test('Lines join every node to its parent, by group', () {
     final FakeDensitySource source = FakeDensitySource();
     final TreeDensityLines elbows =

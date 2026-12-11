@@ -240,6 +240,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   // Every tree of the file drawn at once, kept while trees switch.
   TreeDensityController? _density;
   bool _isDensity = false;
+  // Whether the open tree was picked in the density legend.
+  bool _isFromDensity = false;
 
   @override
   void initState() {
@@ -281,6 +283,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       _density?.dispose();
       _density = null;
       _isDensity = false;
+      _isFromDensity = false;
     }
     if (!identical(oldWidget.data, widget.data)) {
       // Compared with the tree that was open; no setState while updating.
@@ -523,7 +526,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                                 ),
                                               ),
                               ),
-                              if (viewStyle.showLegend)
+                              if (viewStyle.showLegend && !_isDensity)
                                 Align(
                                   alignment: treeLegendAlignment(
                                       viewStyle.legendCorner),
@@ -538,6 +541,24 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                         compare: _compare,
                                         fileName: widget.fileName,
                                       ),
+                                    ),
+                                  ),
+                                ),
+                              // A tree opened from the density legend leads
+                              // back to it.
+                              if (_isFromDensity && !_isDensity)
+                                Align(
+                                  alignment: Alignment.topLeft,
+                                  child: Padding(
+                                    padding:
+                                        const EdgeInsets.all(SeguiSpacing.sm),
+                                    child: FilledButton.tonalIcon(
+                                      key: const ValueKey(
+                                          'tree-back-to-density'),
+                                      icon:
+                                          const Icon(Icons.arrow_back_rounded),
+                                      label: const Text('Back to density'),
+                                      onPressed: () => _setDensity(true),
                                     ),
                                   ),
                                 ),
@@ -917,6 +938,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   }
 
   Map<ShortcutActivator, VoidCallback> _shortcuts() {
+    if (_isDensity && _density != null) return _densityShortcuts(_density!);
     final TreeViewController c = _controller;
     final int page = _vertical.hasClients
         ? math.max(
@@ -1109,6 +1131,34 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         ?.showSnackBar(SnackBar(content: Text(error)));
   }
 
+  // Keys of the density tree: zoom, fit, clear the highlight, and back to
+  // one tree.
+  Map<ShortcutActivator, VoidCallback> _densityShortcuts(
+    TreeDensityController d,
+  ) =>
+      {
+        viewerSettingsShortcut:
+            ref.read(treeViewStyleProvider.notifier).toggleSettings,
+        const SingleActivator(LogicalKeyboardKey.keyD): () =>
+            _setDensity(false),
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (d.highlight case final int g) d.toggleHighlight(g);
+        },
+        const SingleActivator(LogicalKeyboardKey.equal): () => d.zoomBy(1),
+        const SingleActivator(LogicalKeyboardKey.minus): () => d.zoomBy(-1),
+        const SingleActivator(LogicalKeyboardKey.digit0): d.fit,
+        const SingleActivator(LogicalKeyboardKey.equal, control: true): () =>
+            d.zoomBy(1),
+        const SingleActivator(LogicalKeyboardKey.equal, meta: true): () =>
+            d.zoomBy(1),
+        const SingleActivator(LogicalKeyboardKey.minus, control: true): () =>
+            d.zoomBy(-1),
+        const SingleActivator(LogicalKeyboardKey.minus, meta: true): () =>
+            d.zoomBy(-1),
+        const SingleActivator(LogicalKeyboardKey.digit0, control: true): d.fit,
+        const SingleActivator(LogicalKeyboardKey.digit0, meta: true): d.fit,
+      };
+
   // Draws every tree of the file at once, or one tree again.
   void _setDensity(bool on) {
     if (on == _isDensity) return;
@@ -1124,13 +1174,19 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       _compare?.dispose();
       _compare = null;
     }
-    setState(() => _isDensity = on);
+    setState(() {
+      _isDensity = on;
+      _isFromDensity = false;
+    });
     _canvasFocus.requestFocus();
   }
 
   // Opens a tree picked in the density legend, as a single tree.
   void _openTreeFromDensity(int index) {
-    setState(() => _isDensity = false);
+    setState(() {
+      _isDensity = false;
+      _isFromDensity = true;
+    });
     _openTree(index);
   }
 

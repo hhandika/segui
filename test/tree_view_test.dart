@@ -2589,6 +2589,86 @@ void main() {
       expect(opened, [2]);
       expect(find.byType(TreeDensityPanel), findsNothing);
       expect(find.byType(TreeToolbar), findsOneWidget);
+      // The opened tree leads back to the density tree.
+      await tester.tap(find.byKey(const ValueKey('tree-back-to-density')));
+      await tester.pump();
+      expect(find.byType(TreeDensityPanel), findsOneWidget);
+      expect(find.byKey(const ValueKey('tree-back-to-density')), findsNothing);
+      expect(find.text('Heatmap'), findsOneWidget);
+      expect(find.text('Glow'), findsNothing);
+      // Slanted at first, as DensiTree draws; rectangular on request.
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      expect(container.read(treeViewStyleProvider).densitySlanted, isTrue);
+      await tester.tap(find.text('Rectangular'));
+      await tester.pump();
+      expect(container.read(treeViewStyleProvider).densitySlanted, isFalse);
+      container
+          .read(treeViewStyleProvider.notifier)
+          .update(const TreeViewStyle());
+    });
+
+    testWidgets('Density zooms and spaces tips', (tester) async {
+      await pumpExplorer(
+        tester,
+        path: 'posterior.trees',
+        treeCount: 3,
+        densityLoader: (_) async => _DensitySource(),
+      );
+      await tester.tap(find.text('Density'));
+      await tester.pump();
+      await tester.pump();
+      final TreeDensityPanel panel =
+          tester.widget(find.byType(TreeDensityPanel));
+      final TreeDensityController d = panel.controller;
+      await tester.tap(find.byTooltip('Zoom in'));
+      await tester.pump();
+      expect(d.zoom, treeDensityZoomStep);
+      expect(find.text('1.5×'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.equal);
+      await tester.pump();
+      expect(d.zoom, closeTo(2.25, 1e-9));
+      // The canvas grows past the panel and scrolls.
+      final Size canvas = tester.getSize(find.byType(TreeDensityCanvas));
+      final Size view = tester.getSize(find.byType(TreeDensityPanel));
+      expect(canvas.width, greaterThan(view.width));
+      d.setRowHeight(treeDensityRowMax);
+      await tester.pump();
+      expect(tester.getSize(find.byType(TreeDensityCanvas)).height,
+          greaterThanOrEqualTo(3 * treeDensityRowMax));
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit0);
+      await tester.pump();
+      expect(d.isFitted, isTrue);
+    });
+
+    testWidgets('Density axis sets its unit and hides', (tester) async {
+      final Finder densityAxis = find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is TreeDensityAxisPainter,
+      );
+      await pumpExplorer(
+        tester,
+        path: 'posterior.trees',
+        treeCount: 3,
+        densityLoader: (_) async => _DensitySource(),
+      );
+      await tester.tap(find.text('Density'));
+      await tester.pump();
+      await tester.pump();
+      expect(densityAxis, findsOneWidget);
+      await tester.tap(find.byTooltip('Axis'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeDensityAxisSettings), findsOneWidget);
+      await tester.tap(find.text('Ma'));
+      await tester.pump();
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      expect(container.read(treeViewStyleProvider).axisUnit, 'Ma');
+      await tester.tap(find.byKey(const ValueKey('tree-density-axis')));
+      await tester.pump();
+      expect(densityAxis, findsNothing);
+      container
+          .read(treeViewStyleProvider.notifier)
+          .update(const TreeViewStyle());
     });
 
     testWidgets('D switches density on and off', (tester) async {

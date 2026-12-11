@@ -113,7 +113,7 @@ enum TreeScaleBarAlign { left, center, right }
 
 /// How density trees color their lines: by topology, or as a heatmap of
 /// how many trees pass.
-enum TreeDensityColor { topology, glow }
+enum TreeDensityColor { topology, heatmap }
 
 /// Shape of node support symbols: filled for strong support, open for weak.
 enum TreeNodeShape { circle, square, diamond, triangle }
@@ -176,6 +176,7 @@ class TreeViewStyle {
     this.densityOpacity = 1,
     this.densitySummary = true,
     this.densitySlanted = true,
+    this.densityAxis = true,
     this.shape = TreeViewShape.rectangular,
     this.openAngle = 360,
     this.overview = TreeOverviewKind.profile,
@@ -261,6 +262,9 @@ class TreeViewStyle {
   /// Whether density trees join nodes straight, as DensiTree does, rather
   /// than with elbows.
   final bool densitySlanted;
+
+  /// Whether density trees show the axis below.
+  final bool densityAxis;
   final TreeViewShape shape;
 
   /// How far a circular tree goes around, in degrees: 360 for a circle,
@@ -379,6 +383,7 @@ class TreeViewStyle {
     double? densityOpacity,
     bool? densitySummary,
     bool? densitySlanted,
+    bool? densityAxis,
     TreeViewShape? shape,
     double? openAngle,
     TreeOverviewKind? overview,
@@ -440,6 +445,7 @@ class TreeViewStyle {
           (densityOpacity ?? this.densityOpacity).clamp(0.1, 4).toDouble(),
       densitySummary: densitySummary ?? this.densitySummary,
       densitySlanted: densitySlanted ?? this.densitySlanted,
+      densityAxis: densityAxis ?? this.densityAxis,
       shape: shape ?? this.shape,
       openAngle: (openAngle ?? this.openAngle).clamp(30, 360).toDouble(),
       overview: overview ?? this.overview,

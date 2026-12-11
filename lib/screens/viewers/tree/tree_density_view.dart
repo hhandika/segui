@@ -1,5 +1,5 @@
 /// Density trees: the trees of one file drawn over each other, colored by
-/// topology or as a glowing heatmap, with their controls and legend.
+/// topology or as a heatmap, with their controls and legend.
 library;
 
 import 'dart:async';
@@ -7,17 +7,21 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
-import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree_density.dart';
 import 'package:segui/src/rust/api/tree_density.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/themes.dart';
 
 /// Colors of the topology groups: the three most common, then the rest.
 List<Color> treeDensityColors(ColorScheme colors) => [
@@ -41,9 +45,8 @@ class TreeDensityPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
-    final List<Color> heatmap =
-        ref.watch(seguiColorsProvider(theme.brightness)).heatmap;
+    // The heatmap set under Settings › Colors, as the other views use.
+    final List<Color> heatmap = SeguiColors.of(context).heatmap;
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
@@ -98,8 +101,9 @@ class TreeDensityError extends StatelessWidget {
   }
 }
 
-// The canvas, names, and axis of a loaded density tree.
-class _TreeDensityBody extends StatelessWidget {
+// The canvas, names, and axis of a loaded density tree. Scrolls when zoom
+// or tip spacing makes it bigger than the panel.
+class _TreeDensityBody extends StatefulWidget {
   const _TreeDensityBody({
     super.key,
     required this.data,
@@ -114,8 +118,26 @@ class _TreeDensityBody extends StatelessWidget {
   final List<Color> heatmap;
 
   @override
+  State<_TreeDensityBody> createState() => _TreeDensityBodyState();
+}
+
+class _TreeDensityBodyState extends State<_TreeDensityBody> {
+  final ScrollController _horizontal = ScrollController();
+  final ScrollController _vertical = ScrollController();
+
+  @override
+  void dispose() {
+    _horizontal.dispose();
+    _vertical.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final TreeDensitySource data = widget.data;
+    final TreeViewStyle viewStyle = widget.viewStyle;
+    final TreeDensityController controller = widget.controller;
     final TextStyle nameStyle = theme.textTheme.labelSmall!;
     final List<String> tips = [
       for (final String tip in data.summary.tips)
@@ -124,42 +146,106 @@ class _TreeDensityBody extends StatelessWidget {
     final double nameWidth = viewStyle.showTipNames
         ? _nameWidth(context, tips, nameStyle)
         : SeguiSpacing.sm;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) => TreeDensityCanvas(
-              data: data,
-              controller: controller,
-              viewStyle: viewStyle,
-              heatmap: heatmap,
-              tips: viewStyle.showTipNames ? tips : const [],
-              nameStyle: nameStyle,
-              nameWidth: nameWidth,
-              size: constraints.biggest,
-            ),
-          ),
-        ),
-        const Divider(height: SeguiStroke.thin),
-        SizedBox(
-          height: SeguiTreeLayout.ruler,
-          child: CustomPaint(
-            painter: TreeDensityAxisPainter(
-              xMax: data.summary.xMax,
-              isAge: data.summary.isTipAligned,
-              unit: viewStyle.axisUnit,
-              decimals: viewStyle.axisDecimals,
-              nameWidth: nameWidth,
-              style: nameStyle.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double viewWidth = constraints.maxWidth;
+        final double axisHeight =
+            viewStyle.densityAxis ? SeguiTreeLayout.ruler + 1 : 0;
+        final double viewHeight =
+            math.max(0, constraints.maxHeight - axisHeight);
+        final int rows = math.max(1, tips.length);
+        controller.fittedRowHeight = viewHeight / rows;
+        final double treeWidth = math.max(0, viewWidth - nameWidth);
+        final double width = treeWidth * controller.zoom + nameWidth;
+        final double height = math.max(
+          viewHeight,
+          (controller.rowHeight ?? 0) * rows,
+        );
+        return Listener(
+          onPointerSignal: (event) => _zoomByWheel(event, viewWidth),
+          child: Scrollbar(
+            controller: _horizontal,
+            child: SingleChildScrollView(
+              controller: _horizontal,
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: width,
+                height: constraints.maxHeight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Scrollbar(
+                        controller: _vertical,
+                        child: SingleChildScrollView(
+                          controller: _vertical,
+                          // The horizontal bar is drawn by the outer view.
+                          primary: false,
+                          child: TreeDensityCanvas(
+                            data: data,
+                            controller: controller,
+                            viewStyle: viewStyle,
+                            heatmap: widget.heatmap,
+                            tips: viewStyle.showTipNames ? tips : const [],
+                            nameStyle: nameStyle,
+                            nameWidth: nameWidth,
+                            size: Size(width, height),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (viewStyle.densityAxis) ...[
+                      const Divider(height: SeguiStroke.thin),
+                      SizedBox(
+                        height: SeguiTreeLayout.ruler,
+                        child: CustomPaint(
+                          painter: TreeDensityAxisPainter(
+                            xMax: data.summary.xMax,
+                            isAge: data.summary.isTipAligned,
+                            unit: viewStyle.axisUnit,
+                            decimals: viewStyle.axisDecimals,
+                            nameWidth: nameWidth,
+                            style: nameStyle.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            lineColor: theme.colorScheme.outlineVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              lineColor: theme.colorScheme.outlineVariant,
             ),
           ),
-        ),
-      ],
+        );
+      },
     );
+  }
+
+  // Ctrl (Cmd on macOS) with the wheel zooms, keeping the spot under the
+  // pointer in place.
+  void _zoomByWheel(PointerSignalEvent event, double viewWidth) {
+    if (event is! PointerScrollEvent) return;
+    final HardwareKeyboard keys = HardwareKeyboard.instance;
+    if (!keys.isControlPressed && !keys.isMetaPressed) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
+      final double delta = (event as PointerScrollEvent).scrollDelta.dy;
+      if (delta == 0) return;
+      final double before = widget.controller.zoom;
+      widget.controller.zoomBy(delta < 0 ? 1 : -1);
+      final double ratio = widget.controller.zoom / before;
+      if (ratio == 1 || !_horizontal.hasClients) return;
+      final double anchor = event.localPosition.dx;
+      final double offset = (_horizontal.offset + anchor) * ratio - anchor;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!_horizontal.hasClients) return;
+        _horizontal.jumpTo(offset.clamp(
+          0,
+          _horizontal.position.maxScrollExtent,
+        ));
+      });
+    });
   }
 
   // Room for the longest name, up to half the panel.
@@ -180,7 +266,7 @@ class _TreeDensityBody extends StatelessWidget {
 }
 
 /// Paints the trees of [data] fitted to [size], with [tips] on the right.
-/// Keeps its lines, and the glow image, until the size or look changes.
+/// Keeps its lines, and the heatmap image, until the size or look changes.
 class TreeDensityCanvas extends StatefulWidget {
   const TreeDensityCanvas({
     super.key,
@@ -235,8 +321,9 @@ class _TreeDensityCanvasState extends State<TreeDensityCanvas> {
         slanted: slanted,
       );
     }
-    final bool isGlow = widget.viewStyle.densityColor == TreeDensityColor.glow;
-    if (isGlow) _requestHeat(area);
+    final bool isHeatmap =
+        widget.viewStyle.densityColor == TreeDensityColor.heatmap;
+    if (isHeatmap) _requestHeat(area);
     final List<Color> colors = treeDensityColors(theme.colorScheme);
     return RepaintBoundary(
       child: CustomPaint(
@@ -250,7 +337,7 @@ class _TreeDensityCanvasState extends State<TreeDensityCanvas> {
           ),
           strokeWidth: widget.viewStyle.branchWidth,
           highlight: widget.controller.highlight,
-          heat: isGlow ? _heat : null,
+          heat: isHeatmap ? _heat : null,
           summaryColor: widget.viewStyle.densitySummary
               ? theme.colorScheme.onSurface
               : null,
@@ -270,7 +357,7 @@ class _TreeDensityCanvasState extends State<TreeDensityCanvas> {
         math.max(0, widget.size.height),
       );
 
-  // Builds the glow image for [area] once per size and colormap.
+  // Builds the heatmap image for [area] once per size and colormap.
   void _requestHeat(Size area) {
     final Object key = (area, widget.heatmap, widget.viewStyle.densitySlanted);
     if (key == _heatKey || area.isEmpty) return;
@@ -306,10 +393,15 @@ Future<ui.Image> treeDensityHeatImage(
   List<Color> colormap,
   int trees,
 ) async {
-  final int width = math.max(1, area.width.round());
-  final int height = math.max(1, area.height.round());
+  // Large zoomed trees count at a lower resolution, drawn stretched.
+  final double scale = math.min(
+    1,
+    math.sqrt(_heatPixelsMax / math.max(1, area.width * area.height)),
+  );
+  final int width = math.max(1, (area.width * scale).round());
+  final int height = math.max(1, (area.height * scale).round());
   final ui.PictureRecorder recorder = ui.PictureRecorder();
-  final Canvas canvas = Canvas(recorder);
+  final Canvas canvas = Canvas(recorder)..scale(scale);
   // Every line adds the same small amount, so overlaps count up.
   final int step = math.max(1, 255 ~/ math.max(1, trees));
   final Paint paint = Paint()
@@ -345,7 +437,10 @@ Future<ui.Image> treeDensityHeatImage(
   return done.future;
 }
 
-/// Draws density lines by topology group, the rarest first, or the glow
+// Most pixels a heatmap image counts.
+const double _heatPixelsMax = 8e6;
+
+/// Draws density lines by topology group, the rarest first, or the heatmap
 /// image; then the summary tree and the tip names.
 class TreeDensityPainter extends CustomPainter {
   TreeDensityPainter({
@@ -370,7 +465,7 @@ class TreeDensityPainter extends CustomPainter {
   /// Group drawn in front with the others faded, or null.
   final int? highlight;
 
-  /// The glow image, drawn instead of colored lines, or null.
+  /// The heatmap image, drawn instead of colored lines, or null.
   final ui.Image? heat;
 
   /// Color of the summary tree, or null to leave it out.
@@ -384,7 +479,16 @@ class TreeDensityPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final ui.Image? heat = this.heat;
     if (heat != null) {
-      canvas.drawImage(heat, Offset.zero, Paint());
+      canvas.drawImageRect(
+        heat,
+        Offset.zero & Size(heat.width.toDouble(), heat.height.toDouble()),
+        Offset.zero &
+            Size(
+              math.max(0, size.width - nameWidth - SeguiSpacing.xs),
+              size.height,
+            ),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
     } else {
       final Paint paint = Paint()
         ..strokeWidth = strokeWidth
@@ -590,6 +694,7 @@ class TreeDensityControls extends ConsumerWidget {
               ],
             ),
           ),
+          ('Size', TreeDensitySizeControls(controller: controller)),
           (
             'Color by',
             Wrap(
@@ -608,8 +713,9 @@ class TreeDensityControls extends ConsumerWidget {
                       label: Text('Topology'),
                     ),
                     ButtonSegment(
-                      value: TreeDensityColor.glow,
-                      label: Text('Glow'),
+                      value: TreeDensityColor.heatmap,
+                      label: Text('Heatmap'),
+                      tooltip: 'Colors by how many trees share a path',
                     ),
                   ],
                   selected: {style.densityColor},
@@ -669,6 +775,16 @@ class TreeDensityControls extends ConsumerWidget {
             ),
           ),
           (
+            'Axis',
+            isStacked
+                ? const TreeDensityAxisSettings()
+                : const TreeStylePopover(
+                    tooltip: 'Axis',
+                    icon: Icons.straighten_rounded,
+                    child: TreeDensityAxisSettings(isPopover: true),
+                  ),
+          ),
+          (
             'Line up',
             SegmentedButton<TreeDensityAlign>(
               showSelectedIcon: false,
@@ -694,6 +810,11 @@ class TreeDensityControls extends ConsumerWidget {
               showSelectedIcon: false,
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
               segments: const [
+                ButtonSegment(
+                  value: TreeDensityOrder.fewerCrossings,
+                  label: Text('Fewer crossings'),
+                  tooltip: 'Flip clades so fewer lines cross',
+                ),
                 ButtonSegment(
                   value: TreeDensityOrder.topTopology,
                   label: Text('Most common'),
@@ -754,6 +875,124 @@ class _StackedGroup extends StatelessWidget {
       children: [
         Text(label, style: theme.textTheme.labelMedium),
         child,
+      ],
+    );
+  }
+}
+
+/// Axis settings that apply to density trees: whether it shows, its unit,
+/// and its decimals.
+class TreeDensityAxisSettings extends ConsumerWidget {
+  const TreeDensityAxisSettings({super.key, this.isPopover = false});
+
+  /// Whether it sits in a toolbar popover, which gets a set width.
+  final bool isPopover;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    final TreeViewStyleNotifier notifier =
+        ref.read(treeViewStyleProvider.notifier);
+    final TextTheme text = Theme.of(context).textTheme;
+    return SizedBox(
+      width: isPopover ? SeguiTreeLayout.stylePanel : null,
+      child: Padding(
+        padding: isPopover
+            ? const EdgeInsets.symmetric(
+                horizontal: SeguiSpacing.lg,
+                vertical: SeguiSpacing.sm,
+              )
+            : EdgeInsets.zero,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: SeguiSpacing.sm,
+          children: [
+            SwitchListTile(
+              key: const ValueKey('tree-density-axis'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text('Show axis', style: text.bodyMedium),
+              value: style.densityAxis,
+              onChanged: (v) => notifier.update(style.copyWith(densityAxis: v)),
+            ),
+            if (style.densityAxis) ...[
+              TreeAxisUnitSetting(
+                unit: style.axisUnit,
+                onChanged: (v) => notifier.update(style.copyWith(axisUnit: v)),
+              ),
+              TreeDecimalsField(
+                label: 'Axis decimals',
+                value: style.axisDecimals,
+                onChanged: (v) =>
+                    notifier.update(style.copyWith(axisDecimals: () => v)),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Zoom across, tip spacing, and fit for a density tree.
+class TreeDensitySizeControls extends StatelessWidget {
+  const TreeDensitySizeControls({super.key, required this.controller});
+
+  final TreeDensityController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final VisualDensity density = controlDensity(context);
+    final double fitted = controller.fittedRowHeight
+        .clamp(treeDensityRowMin, treeDensityRowMax)
+        .toDouble();
+    final double spacing = (controller.rowHeight ?? fitted)
+        .clamp(treeDensityRowMin, treeDensityRowMax)
+        .toDouble();
+    return Wrap(
+      spacing: SeguiSpacing.xs,
+      runSpacing: SeguiSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        IconButton(
+          tooltip: 'Zoom out',
+          visualDensity: density,
+          icon: const Icon(Icons.zoom_out_rounded),
+          onPressed: controller.zoom > 1 ? () => controller.zoomBy(-1) : null,
+        ),
+        Text(
+          '${controller.zoom.toStringAsFixed(controller.zoom < 10 ? 1 : 0)}×',
+          style: theme.textTheme.labelMedium,
+        ),
+        IconButton(
+          tooltip: 'Zoom in',
+          visualDensity: density,
+          icon: const Icon(Icons.zoom_in_rounded),
+          onPressed: controller.zoom < treeDensityZoomMax
+              ? () => controller.zoomBy(1)
+              : null,
+        ),
+        IconButton(
+          tooltip: 'Fit to window',
+          visualDensity: density,
+          icon: const Icon(Icons.fit_screen_rounded),
+          onPressed: controller.isFitted ? null : controller.fit,
+        ),
+        Tooltip(
+          message: 'Tip spacing',
+          child: SizedBox(
+            width: SeguiTreeLayout.densitySlider,
+            child: Slider(
+              key: const ValueKey('tree-density-spacing'),
+              min: treeDensityRowMin,
+              max: treeDensityRowMax,
+              value: spacing,
+              onChanged: controller.setRowHeight,
+            ),
+          ),
+        ),
       ],
     );
   }

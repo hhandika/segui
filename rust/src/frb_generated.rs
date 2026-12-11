@@ -13651,6 +13651,7 @@ impl SseDecode for crate::api::tree_density::TreeDensityOrder {
         return match inner {
             0 => crate::api::tree_density::TreeDensityOrder::TopTopology,
             1 => crate::api::tree_density::TreeDensityOrder::FirstTree,
+            2 => crate::api::tree_density::TreeDensityOrder::FewerCrossings,
             _ => unreachable!("Invalid variant for TreeDensityOrder: {}", inner),
         };
     }
@@ -19111,6 +19112,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree_density::TreeDensityOrde
         match self {
             Self::TopTopology => 0.into_dart(),
             Self::FirstTree => 1.into_dart(),
+            Self::FewerCrossings => 2.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -23183,6 +23185,7 @@ impl SseEncode for crate::api::tree_density::TreeDensityOrder {
             match self {
                 crate::api::tree_density::TreeDensityOrder::TopTopology => 0,
                 crate::api::tree_density::TreeDensityOrder::FirstTree => 1,
+                crate::api::tree_density::TreeDensityOrder::FewerCrossings => 2,
                 _ => {
                     unimplemented!("");
                 }

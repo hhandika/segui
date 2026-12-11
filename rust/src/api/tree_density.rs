@@ -26,6 +26,8 @@ pub enum TreeDensityOrder {
     /// The first tree with the most common topology.
     TopTopology,
     FirstTree,
+    /// The most common topology with clades flipped to cross fewer lines.
+    FewerCrossings,
 }
 
 /// What a density tree holds.
@@ -80,6 +82,7 @@ impl TreeDensityHandle {
             order: match order {
                 TreeDensityOrder::TopTopology => DensityOrder::TopTopology,
                 TreeDensityOrder::FirstTree => DensityOrder::FirstTree,
+                TreeDensityOrder::FewerCrossings => DensityOrder::FewerCrossings,
             },
         };
         let layout = density_layout(Path::new(&path), TreeFmt::Auto, &options)?;

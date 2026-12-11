@@ -63,6 +63,9 @@ enum TreeDensityOrder {
   /// The first tree with the most common topology.
   topTopology,
   firstTree,
+
+  /// The most common topology with clades flipped to cross fewer lines.
+  fewerCrossings,
   ;
 }
 

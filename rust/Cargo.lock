@@ -3278,7 +3278,7 @@ dependencies = [
 [[package]]
 name = "segul-core"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#03b55472e9344a953e130538d564ceaea487b5d0"
+source = "git+https://github.com/hhandika/segul?branch=dev#7dbc857f47e5a950698b5101d145009d332b4c71"
 dependencies = [
  "ahash",
  "alphanumeric-sort",
@@ -3322,7 +3322,7 @@ dependencies = [
 [[package]]
 name = "segul-plot"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#03b55472e9344a953e130538d564ceaea487b5d0"
+source = "git+https://github.com/hhandika/segul?branch=dev#7dbc857f47e5a950698b5101d145009d332b4c71"
 dependencies = [
  "anyhow",
  "colorous",
@@ -3512,9 +3512,9 @@ checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
 name = "socket2"
-version = "0.6.6"
+version = "0.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72eb374a00caee87801f0a1743c2bd95da0118975f115310ed9a40e5c269f589"
+checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",

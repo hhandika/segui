@@ -17,6 +17,16 @@ const int treeDensityGroups = 4;
 /// Trees kept at most, by default.
 const int treeDensityMaxTrees = 1000;
 
+/// Widest a density tree gets, as a multiple of the panel width.
+const double treeDensityZoomMax = 16;
+
+/// Change of zoom per step.
+const double treeDensityZoomStep = 1.5;
+
+/// Shortest and tallest tip rows set by hand.
+const double treeDensityRowMin = 2;
+const double treeDensityRowMax = 40;
+
 /// Choices for the most trees drawn; 0 draws every tree.
 const List<int> treeDensityTreeCaps = [100, 500, 1000, 0];
 
@@ -116,7 +126,7 @@ class TreeDensityController extends ChangeNotifier {
     this.burninPercent = 10,
     this.maxTrees = treeDensityMaxTrees,
     this.align = TreeDensityAlign.auto,
-    this.order = TreeDensityOrder.topTopology,
+    this.order = TreeDensityOrder.fewerCrossings,
   });
 
   final String path;
@@ -139,6 +149,48 @@ class TreeDensityController extends ChangeNotifier {
 
   /// Topology group drawn in front with the others faded, or null.
   int? highlight;
+
+  /// Tree width as a multiple of the panel width, from 1.
+  double zoom = 1;
+
+  /// Tip row height in pixels, or null to fit every tip in the panel.
+  double? rowHeight;
+
+  /// Row height that fits every tip in the panel, set by the canvas.
+  double fittedRowHeight = treeDensityRowMin;
+
+  /// Whether the tree is wider or taller than the panel.
+  bool get isFitted => zoom == 1 && rowHeight == null;
+
+  /// Zooms in for positive [steps], out for negative ones.
+  void zoomBy(int steps) => setZoom(
+        zoom * math.pow(treeDensityZoomStep, steps).toDouble(),
+      );
+
+  void setZoom(double value) {
+    final double next = value.clamp(1, treeDensityZoomMax).toDouble();
+    if (next == zoom) return;
+    zoom = next;
+    notifyListeners();
+  }
+
+  /// Sets the tip row height; null, or the fitted height or less, fits.
+  void setRowHeight(double? height) {
+    final double? next = height == null || height <= fittedRowHeight
+        ? null
+        : height.clamp(treeDensityRowMin, treeDensityRowMax).toDouble();
+    if (next == rowHeight) return;
+    rowHeight = next;
+    notifyListeners();
+  }
+
+  /// Fits the whole tree in the panel again.
+  void fit() {
+    if (isFitted) return;
+    zoom = 1;
+    rowHeight = null;
+    notifyListeners();
+  }
 
   // Loads started; only the newest one's result is kept.
   int _generation = 0;
