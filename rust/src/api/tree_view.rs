@@ -14,14 +14,15 @@ use segul_core::core::tree::collapse::CollapseRule;
 use segul_core::core::tree::overview::{overview_kinds, overview_plot, OverviewKind};
 use segul_core::core::tree::shape::{shape_layout, TreeShape};
 use segul_core::core::tree::support::{
-    node_support, SupportClass, SupportClassifier, SupportParts, SupportScheme,
+    node_support, support_sources, SupportClass, SupportClassifier, SupportParts, SupportScheme,
+    SupportSource,
 };
 use segul_core::core::tree::tip_label::{ItalicRule, TipFormat, TipRename};
 use segul_core::core::tree::view::{
     annotation_keys, count_trees, read_tree_at, support_layers, tip_values_vary, AnnotationLayer,
     BranchLengthLayer, Ladder, LayerValue, Segment, TreeLayer, TreeScale, TreeView,
 };
-use segul_core::parser::tree::{NodeId, Rootedness, TreeFmt};
+use segul_core::parser::tree::{NodeId, Rootedness, Tree, TreeFmt};
 
 /// How the viewer places nodes across.
 pub enum TreeLayoutScale {
@@ -396,15 +397,8 @@ impl TreeHandle {
         if tree.is_empty() {
             anyhow::bail!("Failed finding a tree in {path}");
         }
-        let mut layers = support_layers(&tree, None);
-        let support_count = layers.len();
-        layers.push(Box::new(BranchLengthLayer));
-        for key in annotation_keys(&tree) {
-            layers.push(Box::new(AnnotationLayer::new(&key)));
-        }
-        let has_support = tree
-            .preorder()
-            .any(|id| !node_support(&tree, id).is_empty());
+        let (layers, support_count) = tree_layers(&tree, None);
+        let has_support = has_support(&tree);
         let mut handle = TreeHandle {
             view: TreeView::new(tree),
             layers,
@@ -537,6 +531,47 @@ impl TreeHandle {
             self.symbols = Some(self.classifier(symbols.scheme, part));
         }
         self.refresh_tip_varies();
+    }
+
+    /// Where support can be read: `auto`, then `node-label` when internal
+    /// labels hold numbers, then each value key with numbers, such as IQ-TREE
+    /// `label`, `gCF`, or `sCF`.
+    #[frb(sync)]
+    pub fn support_sources(&self) -> Vec<String> {
+        std::iter::once(SupportSource::Auto)
+            .chain(support_sources(self.view.source_tree()))
+            .map(|source| source.to_string())
+            .collect()
+    }
+
+    /// Where support is read from now, one of [`TreeHandle::support_sources`].
+    #[frb(sync)]
+    pub fn support_source(&self) -> String {
+        self.view.support_source().to_string()
+    }
+
+    /// Reads support from `source`, one of [`TreeHandle::support_sources`].
+    /// Layers are listed again, and a collapse by support is redone, so node
+    /// numbers can change; returns the new number of `node`. Fails when the
+    /// new values cannot collapse the tree, which is then shown whole.
+    #[frb(sync)]
+    pub fn set_support_source(&mut self, source: String, node: u32) -> anyhow::Result<u32> {
+        let kept = self.node(node).map(|id| self.view.source_id(id));
+        let source = source.parse::<SupportSource>().unwrap_or_default();
+        let result = self.view.set_support_source(source);
+        let names = (!self.support_names.is_empty()).then_some(self.support_names.as_slice());
+        let (layers, support_count) = tree_layers(self.view.tree(), names);
+        self.layers = layers;
+        self.support_count = support_count;
+        self.has_support = has_support(self.view.source_tree());
+        if let Some(symbols) = &self.symbols {
+            let part = Some(to_u32(symbols.part()));
+            self.symbols = Some(self.classifier(symbols.scheme, part));
+        }
+        self.refresh_tip_varies();
+        result?;
+        let id = kept.map_or_else(|| self.view.tree().root(), |id| self.view.collapsed_id(id));
+        Ok(to_u32(id.index()))
     }
 
     /// `label` as shown, in italic and regular runs.
@@ -889,6 +924,15 @@ impl TreeHandle {
         self.view.tree().node_id(node as usize)
     }
 
+    // The laid out tree, for comparing two open trees.
+    pub(crate) fn view(&self) -> &TreeView {
+        &self.view
+    }
+
+    pub(crate) fn view_mut(&mut self) -> &mut TreeView {
+        &mut self.view
+    }
+
     fn mark(
         &self,
         id: NodeId,
@@ -1026,6 +1070,24 @@ fn to_scale(scale: TreeLayoutScale) -> TreeScale {
 // Dart receives 32-bit counts; larger values are capped rather than wrapped.
 fn to_u32(value: usize) -> u32 {
     u32::try_from(value).unwrap_or(u32::MAX)
+}
+
+// Layers of `tree`: support (one per value in labels such as `82.1/99`,
+// named by `names`), branch lengths, then each value key. Returns them with
+// how many are support.
+fn tree_layers(tree: &Tree, names: Option<&[String]>) -> (Vec<Box<dyn TreeLayer>>, usize) {
+    let mut layers = support_layers(tree, names);
+    let support_count = layers.len();
+    layers.push(Box::new(BranchLengthLayer));
+    for key in annotation_keys(tree) {
+        layers.push(Box::new(AnnotationLayer::new(&key)));
+    }
+    (layers, support_count)
+}
+
+// Whether any internal node of `tree` has support.
+fn has_support(tree: &Tree) -> bool {
+    tree.preorder().any(|id| !node_support(tree, id).is_empty())
 }
 
 #[cfg(test)]
@@ -1383,6 +1445,35 @@ mod test {
     }
 
     #[test]
+    fn test_missing_support_value() {
+        let handle =
+            TreeHandle::open(fixture("support_missing.nwk"), 0).expect("Failed opening tree");
+        let summary = handle.summary();
+        assert_eq!(&summary.layers[..3], ["SH-aLRT", "aBayes", "UFboot"]);
+        let texts = |layer: u32| -> Vec<String> {
+            handle
+                .rows(
+                    0,
+                    5,
+                    TreeLayoutScale::Lengths,
+                    vec![layer],
+                    None,
+                    None,
+                    None,
+                )
+                .marks
+                .into_iter()
+                .filter_map(|m| m.text)
+                .collect()
+        };
+        // `82/NA/99` keeps 99 as UFboot instead of moving it to aBayes.
+        assert_eq!(texts(2), ["99", "96"]);
+        assert_eq!(texts(1), ["0.4"]);
+        // Labels with a missing value are not clade names.
+        assert!(handle.named_clades().is_empty());
+    }
+
+    #[test]
     fn test_collapse() {
         let mut handle = TreeHandle::open(fixture("support.nwk"), 0).expect("Failed opening tree");
         let tip = handle.row_node(2).unwrap();
@@ -1420,5 +1511,31 @@ mod test {
         assert!(handle.node_info(root, None).unwrap().is_root);
         assert_eq!(handle.summary().collapsed, 0);
         assert_eq!(handle.summary().collapse_cutoff, None);
+    }
+
+    #[test]
+    fn test_support_source() {
+        let mut handle = TreeHandle::open(fixture("iqtree_concord.cf.tree.nex"), 0)
+            .expect("Failed opening tree");
+        // IQ-TREE `label` holds the support, so it is not a layer of its own.
+        assert!(handle.support_info(None, 50.0, 70.0, None).has_support);
+        assert!(!handle.summary().layers.contains(&String::from("label")));
+        let sources = handle.support_sources();
+        assert_eq!(sources[0], "auto");
+        assert!(sources.contains(&String::from("gCF")));
+        assert!(sources.contains(&String::from("label")));
+
+        let root = handle.view.tree().root().index() as u32;
+        handle
+            .set_support_source(String::from("gCF"), root)
+            .expect("Failed setting source");
+        assert_eq!(handle.support_source(), "gCF");
+        assert!(handle.summary().layers.contains(&String::from("label")));
+
+        // Node labels hold no support in this tree.
+        handle
+            .set_support_source(String::from("node-label"), root)
+            .expect("Failed setting source");
+        assert!(!handle.support_info(None, 50.0, 70.0, None).has_support);
     }
 }

@@ -2138,7 +2138,7 @@ void main() {
         'Selection',
         'Style',
         'Overview',
-        'Layers',
+        'Values',
         'Color by',
       ]) {
         expect(
@@ -2284,6 +2284,79 @@ void main() {
       expect(find.byType(TreeRuler), findsOneWidget);
       expect(find.text('Cladogram'), findsNWidgets(2));
     });
+
+    testWidgets('Find field is as tall as the header buttons', (tester) async {
+      await pumpExplorer(tester);
+      final double field = tester.getSize(find.byType(TreeFindField)).height;
+      // The visible button, without its touch target padding.
+      final double button = tester
+          .getSize(
+            find
+                .descendant(
+                  of: find.byType(ViewerSettingsToggle),
+                  matching: find.byType(Material),
+                )
+                .first,
+          )
+          .height;
+      expect(field, button);
+    });
+
+    testWidgets('Style panel calls branch width thickness', (tester) async {
+      await pumpExplorer(tester);
+      await tester.tap(find.byTooltip('Style'));
+      await tester.pumpAndSettle();
+      expect(find.text('Thickness'), findsWidgets);
+      expect(find.text('Width'), findsNothing);
+    });
+
+    testWidgets('Support from picks where support is read', (tester) async {
+      final _SourcesSource source = _SourcesSource();
+      await pumpExplorer(tester, source: source);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      await tester.tap(find.byTooltip('Style'));
+      await tester.pumpAndSettle();
+      final Finder picker = find.byKey(const ValueKey('tree-support-source'));
+      await tester.ensureVisible(picker);
+      expect(
+        find.descendant(of: picker, matching: find.text('Auto')),
+        findsOneWidget,
+      );
+      await tester.tap(picker);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('gCF').last);
+      await tester.pumpAndSettle();
+      expect(source.supportSource, 'gCF');
+      expect(container.read(treeViewStyleProvider).supportSource, 'gCF');
+    });
+
+    testWidgets('Legend settings show with the legend', (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      await tester.tap(find.byTooltip('Style'));
+      await tester.pumpAndSettle();
+      expect(
+          find.byKey(const ValueKey('tree-legend-background')), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('tree-legend')));
+      await tester.tap(find.byKey(const ValueKey('tree-legend')));
+      await tester.pumpAndSettle();
+      final Finder outline = find.descendant(
+        of: find.byKey(const ValueKey('tree-legend-background')),
+        matching: find.text('Outline'),
+      );
+      await tester.ensureVisible(outline);
+      await tester.tap(outline);
+      await tester.pumpAndSettle();
+      final Finder bars = find.byKey(const ValueKey('tree-legend-item-bars'));
+      await tester.ensureVisible(bars);
+      await tester.tap(bars);
+      await tester.pumpAndSettle();
+      final TreeViewStyle style = container.read(treeViewStyleProvider);
+      expect(style.legendBackground, TreeLegendBackground.outline);
+      expect(style.legendItems.contains(TreeLegendItem.bars), isFalse);
+    });
   });
 }
 
@@ -2291,4 +2364,23 @@ void main() {
 class _NoTimescaleChart extends TimescaleChartNotifier {
   @override
   Future<TimescaleChart> build() => Future.error(UnsupportedError('No chart'));
+}
+
+/// A tree whose support can come from node labels or a `gCF` value.
+class _SourcesSource extends MemoryTreeSource {
+  _SourcesSource() : super(_simple().nodes);
+
+  String _source = 'auto';
+
+  @override
+  List<String> get supportSources => const ['auto', 'node-label', 'gCF'];
+
+  @override
+  String get supportSource => _source;
+
+  @override
+  int setSupportSource(String source, int node) {
+    _source = source;
+    return node;
+  }
 }

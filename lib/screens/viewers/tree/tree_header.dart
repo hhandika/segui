@@ -149,8 +149,10 @@ class TreeHeaderBar extends ConsumerWidget {
           IconButton(
             tooltip: showSidebar! ? 'Hide tree list' : 'Show tree list',
             isSelected: showSidebar,
-            icon: const Icon(Icons.view_sidebar_outlined),
-            selectedIcon: const Icon(Icons.view_sidebar_rounded),
+            visualDensity: controlDensity(context),
+            // The outlined glyph draws thin and blurry on Windows; the
+            // selected state shows as the filled button background.
+            icon: const Icon(Icons.view_sidebar_rounded),
             onPressed: onToggleSidebar,
           ),
         ViewerSettingsToggle(
@@ -230,6 +232,11 @@ class TreeFindField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final int? count = matchCount;
+    // On larger screens, as tall as the icon buttons beside it.
+    final double? height = isPhoneScreen(context)
+        ? null
+        : SeguiControlSize.control +
+            Theme.of(context).visualDensity.baseSizeAdjustment.dy;
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: expand ? double.infinity : SeguiTreeLayout.findFieldMax,
@@ -237,10 +244,13 @@ class TreeFindField extends StatelessWidget {
       child: TextField(
         controller: controller,
         focusNode: focusNode,
+        textAlignVertical: TextAlignVertical.center,
         decoration: InputDecoration(
           isDense: true,
+          constraints:
+              height == null ? null : BoxConstraints.tightFor(height: height),
           hintText: 'Find tip',
-          // Slim, so it fits the header row beside icon buttons.
+          // Slim on phones, so it fits the header row beside icon buttons.
           contentPadding: const EdgeInsets.symmetric(
             horizontal: SeguiSpacing.sm,
             vertical: SeguiSpacing.xs,

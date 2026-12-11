@@ -86,6 +86,21 @@ enum TreeNodeShape { circle, square, diamond, triangle }
 /// Corner of the tree panel holding the legend.
 enum TreeLegendCorner { bottomLeft, bottomRight, topLeft, topRight }
 
+/// What the legend sits on: a filled card, an outline, or nothing.
+enum TreeLegendBackground { card, outline, none }
+
+/// Size of legend text and symbols.
+enum TreeLegendSize { small, medium, large }
+
+/// Rows the legend can show.
+enum TreeLegendItem { symbols, colors, bars, collapse, compare }
+
+/// Legend rows stacked, or side by side on one line.
+enum TreeLegendLayout { stacked, row }
+
+/// Title above the legend: none, the file name, or the user's own text.
+enum TreeLegendTitle { none, fileName, custom }
+
 /// Row heights, in pixels, the tree viewer allows.
 const double treeRowHeightMin = 12;
 
@@ -147,6 +162,13 @@ class TreeViewStyle {
     this.nodeShape = TreeNodeShape.circle,
     this.showLegend = false,
     this.legendCorner = TreeLegendCorner.bottomLeft,
+    this.legendBackground = TreeLegendBackground.card,
+    this.legendSize = TreeLegendSize.small,
+    this.legendItems = const {...TreeLegendItem.values},
+    this.legendLayout = TreeLegendLayout.stacked,
+    this.legendTitle = TreeLegendTitle.none,
+    this.legendTitleText = '',
+    this.supportSource,
     this.showSettings = true,
     this.showTipNames = true,
     this.showBranchLabels = true,
@@ -242,6 +264,20 @@ class TreeViewStyle {
   /// Shows a key to node symbols, branch colors, and node bars.
   final bool showLegend;
   final TreeLegendCorner legendCorner;
+  final TreeLegendBackground legendBackground;
+  final TreeLegendSize legendSize;
+
+  /// Rows the legend shows when the tree has them.
+  final Set<TreeLegendItem> legendItems;
+  final TreeLegendLayout legendLayout;
+  final TreeLegendTitle legendTitle;
+
+  /// Title for [TreeLegendTitle.custom].
+  final String legendTitleText;
+
+  /// Where support is read from, as in [TreeSource.supportSources]: node
+  /// labels or a value key such as IQ-TREE `label`. Null picks it.
+  final String? supportSource;
 
   /// Shows the display settings, layers, and overview above the tree.
   /// Hiding them leaves more room for the tree.
@@ -306,6 +342,13 @@ class TreeViewStyle {
     TreeNodeShape? nodeShape,
     bool? showLegend,
     TreeLegendCorner? legendCorner,
+    TreeLegendBackground? legendBackground,
+    TreeLegendSize? legendSize,
+    Set<TreeLegendItem>? legendItems,
+    TreeLegendLayout? legendLayout,
+    TreeLegendTitle? legendTitle,
+    String? legendTitleText,
+    String? Function()? supportSource,
     bool? showSettings,
     bool? showTipNames,
     bool? showBranchLabels,
@@ -358,6 +401,14 @@ class TreeViewStyle {
       nodeShape: nodeShape ?? this.nodeShape,
       showLegend: showLegend ?? this.showLegend,
       legendCorner: legendCorner ?? this.legendCorner,
+      legendBackground: legendBackground ?? this.legendBackground,
+      legendSize: legendSize ?? this.legendSize,
+      legendItems: legendItems ?? this.legendItems,
+      legendLayout: legendLayout ?? this.legendLayout,
+      legendTitle: legendTitle ?? this.legendTitle,
+      legendTitleText: legendTitleText ?? this.legendTitleText,
+      supportSource:
+          supportSource == null ? this.supportSource : supportSource(),
       showSettings: showSettings ?? this.showSettings,
       showTipNames: showTipNames ?? this.showTipNames,
       showBranchLabels: showBranchLabels ?? this.showBranchLabels,

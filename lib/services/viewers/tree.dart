@@ -136,6 +136,20 @@ abstract class TreeSource {
   /// empty names keep the guessed ones. Layer indices stay.
   void setSupportNames(List<String> names);
 
+  /// Where support can be read: `auto`, then `node-label` when internal
+  /// labels hold numbers, then each value key with numbers, such as
+  /// IQ-TREE `label` or `gCF`.
+  List<String> get supportSources;
+
+  /// Where support is read from now, one of [supportSources].
+  String get supportSource;
+
+  /// Reads support from [source], one of [supportSources]. Values are
+  /// listed again and a collapse by support is redone, so node numbers can
+  /// change; returns the new number of [node]. Throws when the new values
+  /// cannot collapse the tree, which is then shown whole.
+  int setSupportSource(String source, int node);
+
   /// Overview [kind] in [bins] bars, with positions along [scale].
   Future<TreeOverviewPlot> overviewPlot(
     TreeOverviewKind kind,
@@ -159,6 +173,9 @@ class RustTreeSource implements TreeSource {
   RustTreeSource(this._handle) : summary = _handle.summary();
 
   final TreeHandle _handle;
+
+  /// The open tree in Rust, for comparing two trees.
+  TreeHandle get handle => _handle;
 
   @override
   TreeSummary summary;
@@ -302,6 +319,22 @@ class RustTreeSource implements TreeSource {
     _handle.setSupportNames(names: names);
     // Layer names live in the summary.
     summary = _handle.summary();
+  }
+
+  @override
+  List<String> get supportSources => _handle.supportSources();
+
+  @override
+  String get supportSource => _handle.supportSource();
+
+  @override
+  int setSupportSource(String source, int node) {
+    try {
+      return _handle.setSupportSource(source: source, node: node);
+    } finally {
+      // Value names and the collapse live in the summary, even on failure.
+      summary = _handle.summary();
+    }
   }
 
   @override
@@ -751,6 +784,23 @@ class MemoryTreeSource implements TreeSource {
     _supportName = name.isEmpty ? 'Support' : name;
   }
 
+  String _supportSource = 'auto';
+
+  @override
+  List<String> get supportSources => [
+        'auto',
+        if (nodes.any((n) => n.support != null)) 'node-label',
+      ];
+
+  @override
+  String get supportSource => _supportSource;
+
+  @override
+  int setSupportSource(String source, int node) {
+    _supportSource = source;
+    return node;
+  }
+
   @override
   void setSupportSymbols(
     TreeSupportPreset? preset, {
@@ -1147,6 +1197,13 @@ class TreeViewController extends ChangeNotifier {
     _resetRows();
   }
 
+  /// Reads rows again after clades were reordered outside the controller,
+  /// such as when two trees are untangled. Node numbers stay.
+  void reloadRows() {
+    _relayout();
+    notifyListeners();
+  }
+
   /// Whether the cursor node is selected and drawn highlighted. Trees open
   /// with nothing selected. Clearing
   /// keeps the cursor, so the next move starts from it.
@@ -1332,6 +1389,48 @@ class TreeViewController extends ChangeNotifier {
     source.setSupportNames(names);
     _resetRows();
     notifyListeners();
+  }
+
+  /// Where support can be read, as in [TreeSource.supportSources].
+  List<String> get supportSources => source.supportSources;
+
+  /// Where support is read from now.
+  String get supportSource => source.supportSource;
+
+  /// Reads support from [value], keeping the shown values, branch colors,
+  /// and node bars by name. Returns an error message, or null when it
+  /// worked.
+  String? setSupportSource(String value) {
+    if (value == supportSource) return null;
+    final List<String> before = layers;
+    final Set<String> shown = {for (final int i in visibleLayers) before[i]};
+    final String? bar = barLayer == null ? null : before[barLayer!];
+    String? error;
+    try {
+      cursor = source.setSupportSource(value, cursor);
+    } on AnyhowException catch (e) {
+      error = e.message;
+      collapseCutoff = null;
+      cursor = source.rowNode(0) ?? 0;
+    }
+    final List<String> after = layers;
+    visibleLayers
+      ..clear()
+      ..addAll([
+        for (int i = 0; i < after.length; i++)
+          if (shown.contains(after[i]) || i < summary.supportLayers) i,
+      ]);
+    final int index = bar == null ? -1 : after.indexOf(bar);
+    barLayer = index < 0 ? null : index;
+    // Colors by index would point at another value; pick again.
+    colorBy = null;
+    // Node numbers can change, and rotations are dropped.
+    rootVersion++;
+    revealVersion++;
+    isRotated = false;
+    _relayout();
+    notifyListeners();
+    return error;
   }
 
   /// Shows tip names with [format]. Returns the error of an invalid one,

@@ -13,13 +13,18 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout sources
-        uses: actions/checkout@v3
+        uses: actions/checkout@v5
 
       - name: Setup Java
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v5
         with:
           distribution: "zulu"
           java-version: "17.x"
+
+      # The Windows runner's Git Bash has no unzip, which flutter-action needs.
+      - name: Install unzip (Windows)
+        if: runner.os == 'Windows'
+        run: choco install unzip --no-progress -y
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2

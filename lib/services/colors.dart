@@ -121,6 +121,7 @@ class ColorLibraryServices {
           isDna: isDna,
         );
         return ResiduePalette.fromLibrary(
+          groupLabels: c.groupLabels,
           groupCodes: c.groupCodes,
           groupColors: c.groupColors,
           fallback: c.fallback,
@@ -170,6 +171,7 @@ class ColorLibraryServices {
           fallback: sim(p.fallback),
           gap: sim(p.gap),
           onResidue: sim(p.onResidue),
+          groups: p.groups,
         );
     return SeguiColors(
       series: [for (final Color c in colors.series) sim(c)],
@@ -239,6 +241,7 @@ class ColorLibraryServices {
         isDna: isDna,
       );
       return ResiduePalette.fromLibrary(
+        groupLabels: c.groupLabels,
         groupCodes: c.groupCodes,
         groupColors: asLines
             ? [

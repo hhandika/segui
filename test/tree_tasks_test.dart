@@ -54,6 +54,16 @@ void main() {
     expect(isTreePath('species.nwk'), isTrue);
     expect(isTreePath('species.TRE.gz'), isTrue);
     expect(isTreePath('run.trees'), isTrue);
+    for (final String name in [
+      'run.treefile',
+      'run.contree',
+      'run.ufboot',
+      'run.bionj',
+      'genes.treefiles',
+    ]) {
+      expect(isTreePath(name), isTrue, reason: name);
+    }
+    expect(isTreePath('run.iqtree'), isFalse);
     expect(isTreePath('species.nex'), isTrue);
     expect(isTreePath('reads.fq.gz'), isFalse);
     expect(matchesTypeGroup(File('a.phyloxml.gz'), treeTypeGroup), isTrue);

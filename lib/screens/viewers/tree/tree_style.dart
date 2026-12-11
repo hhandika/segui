@@ -204,7 +204,7 @@ class TreeStylePanel extends ConsumerWidget {
             ),
             ViewerSectionHeading('Branches', isFirst: first == 'Branches'),
             TreeStyleSlider(
-              label: 'Width',
+              label: 'Thickness',
               value: style.branchWidth,
               min: 0.5,
               max: 4,
@@ -225,7 +225,7 @@ class TreeStylePanel extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               dense: true,
               title: Text('Branch labels', style: text.bodyMedium),
-              subtitle: Text('Layer values on branches', style: helper),
+              subtitle: Text('Values on branches', style: helper),
               value: style.showBranchLabels,
               onChanged: (v) =>
                   notifier.update(style.copyWith(showBranchLabels: v)),

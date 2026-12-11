@@ -12,6 +12,7 @@ import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
 import 'package:segui/screens/viewers/tree/tree_support.dart';
@@ -20,6 +21,7 @@ import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/timescale.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
@@ -208,6 +210,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   bool _isFinding = false;
   int _revealed = 0;
   late double _shownZoom = _controller.stretch;
+  // A second tree compared with this one, or null.
+  TreeCompareController? _compare;
 
   @override
   void initState() {
@@ -224,6 +228,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       ..setLadder(style.ladder);
     // An invalid format keeps names as they are.
     controller.setTipFormat(style.tipFormat);
+    // A value key the tree lacks leaves support where it is found.
+    final String? support = style.supportSource;
+    if (support != null && controller.supportSources.contains(support)) {
+      controller.setSupportSource(support);
+    }
     controller
       ..setSupportNames(style.supportNames)
       ..setSupportSymbols(
@@ -239,6 +248,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   void didUpdateWidget(TreeExplorer oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.data, widget.data)) {
+      // Compared with the tree that was open; no setState while updating.
+      _compare?.dispose();
+      _compare = null;
       _controller.removeListener(_onChanged);
       _controller.dispose();
       _controller = _newController()..addListener(_onChanged);
@@ -254,6 +266,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   @override
   void dispose() {
+    _compare?.dispose();
     _controller.removeListener(_onChanged);
     _controller.dispose();
     _vertical.dispose();
@@ -281,6 +294,14 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       }
       if (!listEquals(previous?.supportNames, next.supportNames)) {
         _controller.setSupportNames(next.supportNames);
+      }
+      if (previous?.supportSource != next.supportSource) {
+        final String? error =
+            _controller.setSupportSource(next.supportSource ?? 'auto');
+        if (error != null) {
+          ScaffoldMessenger.maybeOf(context)
+              ?.showSnackBar(SnackBar(content: Text(error)));
+        }
       }
       if (previous?.supportPreset != next.supportPreset ||
           previous?.supportWeak != next.supportWeak ||
@@ -346,96 +367,103 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                           child: Stack(
                             children: [
                               Positioned.fill(
-                                child: viewStyle.shape.isWhole
-                                    ? TreeShapeView(
-                                        controller: controller,
-                                        shape: viewStyle.shape,
-                                        nameWidth: nameWidth,
-                                        openAngle: viewStyle.openAngle,
-                                        branchWidth: viewStyle.branchWidth,
-                                        showSelection: viewStyle.showSelection,
+                                child: _compare != null
+                                    ? TreeComparePanel(
+                                        compare: _compare!,
                                         viewStyle: viewStyle,
-                                        timescale: _timescaleLayer(),
-                                        onNodeLongPress: isCompact
-                                            ? _showSelectionSheet
-                                            : null,
-                                        onRectangular: () => ref
-                                            .read(
-                                                treeViewStyleProvider.notifier)
-                                            .update(
-                                              viewStyle.copyWith(
-                                                shape:
-                                                    TreeViewShape.rectangular,
-                                              ),
-                                            ),
+                                        onClose: _closeCompare,
                                       )
-                                    // Vertical trees are the rectangular tree
-                                    // turned, so they size and scroll alike.
-                                    : RotatedBox(
-                                        quarterTurns:
-                                            treeQuarterTurns(viewStyle.shape),
-                                        child: Column(
-                                          key: _canvasKey,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            // Rulers come and go with the axis style.
-                                            if (viewStyle.showTopRuler) ...[
-                                              TreeRuler(
-                                                controller: controller,
-                                                horizontal: _horizontal,
-                                                nameWidth: nameWidth,
-                                                decimals:
-                                                    viewStyle.axisDecimals,
-                                              ),
-                                              const Divider(
-                                                  height: SeguiStroke.thin),
-                                            ],
-                                            // Keyed, so the canvas and its scroll views stay when
-                                            // the rulers around it come and go.
-                                            Expanded(
-                                              key:
-                                                  const ValueKey('tree-canvas'),
-                                              child: TreeCanvas(
-                                                controller: controller,
-                                                vertical: _vertical,
-                                                horizontal: _horizontal,
-                                                nameWidth: nameWidth,
-                                                matches: _matches,
-                                                viewStyle: viewStyle,
-                                                shades: _timescaleShades(),
-                                                onNodeLongPress: isCompact
-                                                    ? _showSelectionSheet
-                                                    : null,
-                                                onRowHeight:
-                                                    (height, anchorY) =>
+                                    : viewStyle.shape.isWhole
+                                        ? TreeShapeView(
+                                            controller: controller,
+                                            shape: viewStyle.shape,
+                                            nameWidth: nameWidth,
+                                            openAngle: viewStyle.openAngle,
+                                            branchWidth: viewStyle.branchWidth,
+                                            showSelection:
+                                                viewStyle.showSelection,
+                                            viewStyle: viewStyle,
+                                            timescale: _timescaleLayer(),
+                                            onNodeLongPress: isCompact
+                                                ? _showSelectionSheet
+                                                : null,
+                                            onRectangular: () => ref
+                                                .read(treeViewStyleProvider
+                                                    .notifier)
+                                                .update(
+                                                  viewStyle.copyWith(
+                                                    shape: TreeViewShape
+                                                        .rectangular,
+                                                  ),
+                                                ),
+                                          )
+                                        // Vertical trees are the rectangular tree
+                                        // turned, so they size and scroll alike.
+                                        : RotatedBox(
+                                            quarterTurns: treeQuarterTurns(
+                                                viewStyle.shape),
+                                            child: Column(
+                                              key: _canvasKey,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                // Rulers come and go with the axis style.
+                                                if (viewStyle.showTopRuler) ...[
+                                                  TreeRuler(
+                                                    controller: controller,
+                                                    horizontal: _horizontal,
+                                                    nameWidth: nameWidth,
+                                                    decimals:
+                                                        viewStyle.axisDecimals,
+                                                  ),
+                                                  const Divider(
+                                                      height: SeguiStroke.thin),
+                                                ],
+                                                // Keyed, so the canvas and its scroll views stay when
+                                                // the rulers around it come and go.
+                                                Expanded(
+                                                  key: const ValueKey(
+                                                      'tree-canvas'),
+                                                  child: TreeCanvas(
+                                                    controller: controller,
+                                                    vertical: _vertical,
+                                                    horizontal: _horizontal,
+                                                    nameWidth: nameWidth,
+                                                    matches: _matches,
+                                                    viewStyle: viewStyle,
+                                                    shades: _timescaleShades(),
+                                                    onNodeLongPress: isCompact
+                                                        ? _showSelectionSheet
+                                                        : null,
+                                                    onRowHeight: (height,
+                                                            anchorY) =>
                                                         _setRowHeight(height,
                                                             anchorY: anchorY),
-                                              ),
+                                                  ),
+                                                ),
+                                                // Cladograms have no lengths to measure.
+                                                if (viewStyle.showBottomRuler &&
+                                                    !controller.cladogram) ...[
+                                                  const Divider(
+                                                      height: SeguiStroke.thin),
+                                                  TreeRuler(
+                                                    controller: controller,
+                                                    horizontal: _horizontal,
+                                                    nameWidth: nameWidth,
+                                                    edge: TreeRulerEdge.bottom,
+                                                    decimals:
+                                                        viewStyle.axisDecimals,
+                                                  ),
+                                                ],
+                                                // Geologic timescale under dated trees.
+                                                TreeTimescaleBand(
+                                                  controller: controller,
+                                                  horizontal: _horizontal,
+                                                  nameWidth: nameWidth,
+                                                ),
+                                              ],
                                             ),
-                                            // Cladograms have no lengths to measure.
-                                            if (viewStyle.showBottomRuler &&
-                                                !controller.cladogram) ...[
-                                              const Divider(
-                                                  height: SeguiStroke.thin),
-                                              TreeRuler(
-                                                controller: controller,
-                                                horizontal: _horizontal,
-                                                nameWidth: nameWidth,
-                                                edge: TreeRulerEdge.bottom,
-                                                decimals:
-                                                    viewStyle.axisDecimals,
-                                              ),
-                                            ],
-                                            // Geologic timescale under dated trees.
-                                            TreeTimescaleBand(
-                                              controller: controller,
-                                              horizontal: _horizontal,
-                                              nameWidth: nameWidth,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
+                                          ),
                               ),
                               if (viewStyle.showLegend)
                                 Align(
@@ -449,6 +477,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                       child: TreeLegend(
                                         controller: controller,
                                         viewStyle: viewStyle,
+                                        compare: _compare,
+                                        fileName: widget.fileName,
                                       ),
                                     ),
                                   ),
@@ -594,6 +624,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                 onRoot: _root,
                                 onRotate: _rotate,
                                 onCopy: _copySubtree,
+                                onCompare: _startCompare,
                               ),
                             ),
                             const SizedBox(height: SeguiSpacing.md),
@@ -976,6 +1007,55 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     if (error == null) return;
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(error)));
+  }
+
+  // Opens a second tree to compare with this one, linking tips by name or
+  // through a table when [withLinks].
+  Future<void> _startCompare(bool withLinks) async {
+    final String? path = await pickCompareTree();
+    if (path == null) return;
+    String? links;
+    if (withLinks) {
+      links = await pickTipLinks();
+      if (links == null) return;
+    }
+    try {
+      final TreeViewData data = await loadTreeView(path, 0);
+      final TreeViewStyle style = ref.read(treeViewStyleProvider);
+      data.source.labelDecimals = style.labelDecimals;
+      final TreeViewController secondary = TreeViewController(data.source)
+        ..setLadder(style.ladder);
+      final TreeCompareController compare = TreeCompareController(
+        primary: _controller,
+        secondary: secondary,
+        secondaryName: p.basename(path),
+        associationPath: links,
+      );
+      if (!mounted) {
+        compare.dispose();
+        return;
+      }
+      _compare?.dispose();
+      setState(() => _compare = compare);
+      await compare.refresh();
+      final String? error = compare.error;
+      if (error != null && mounted) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text(error)));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text('Could not open the tree: $e')));
+    }
+  }
+
+  void _closeCompare() {
+    final TreeCompareController? compare = _compare;
+    if (compare == null) return;
+    _compare = null;
+    compare.dispose();
+    if (mounted) setState(() {});
   }
 
   void _openTree(int index) {

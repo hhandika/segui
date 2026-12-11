@@ -109,17 +109,9 @@ class TimescaleSettings {
     );
   }
 
-  /// [rank] added or removed, kept coarse to fine.
-  TimescaleSettings toggleRank(TimescaleRank rank) {
-    final Set<TimescaleRank> chosen = {...ranks};
-    if (!chosen.remove(rank)) chosen.add(rank);
-    return copyWith(
-      ranks: [
-        for (final TimescaleRank r in TimescaleRank.values)
-          if (chosen.contains(r)) r,
-      ],
-    );
-  }
+  /// [rank] added or removed, kept coarse to fine, as SEGUL does.
+  TimescaleSettings toggleRank(TimescaleRank rank) =>
+      copyWith(ranks: toggleTimescaleRank(ranks: ranks, rank: rank));
 
   TimescaleAges ages(double heightTop) => TimescaleAges(
         unit: unit,
@@ -127,32 +119,6 @@ class TimescaleSettings {
         heightTop: heightTop,
       );
 }
-
-/// Short menu name of [unit].
-String timescaleUnitLabel(TimescaleAgeUnit unit) => switch (unit) {
-      TimescaleAgeUnit.ma => 'Ma',
-      TimescaleAgeUnit.ka => 'ka',
-      TimescaleAgeUnit.years => 'Years',
-    };
-
-/// Short menu name of [rank].
-String timescaleRankName(TimescaleRank rank) => switch (rank) {
-      TimescaleRank.superEon => 'Super-eon',
-      TimescaleRank.eon => 'Eon',
-      TimescaleRank.era => 'Era',
-      TimescaleRank.period => 'Period',
-      TimescaleRank.subPeriod => 'Sub-period',
-      TimescaleRank.epoch => 'Epoch',
-      TimescaleRank.age => 'Age',
-    };
-
-/// Menu name of [theme].
-String timescaleThemeName(TimescaleThemeKind theme) => switch (theme) {
-      TimescaleThemeKind.icsAccessible => 'ICS, colorblind friendly',
-      TimescaleThemeKind.ics => 'ICS standard',
-      TimescaleThemeKind.greyscale => 'Greyscale',
-      TimescaleThemeKind.segul => 'SEGUL colorblind friendly',
-    };
 
 /// [bands] grouped into rows, coarse to fine.
 List<List<TimescaleBand>> timescaleRows(List<TimescaleBand> bands) {

@@ -95,9 +95,13 @@ class ResiduePalette {
     required this.fallback,
     required this.gap,
     required this.onResidue,
+    this.groups = const [],
   });
 
   final Map<int, Color> colors;
+
+  /// Legend entries: each residue group's name and one of its codes.
+  final List<(String, int)> groups;
 
   /// Residues missing from [colors], such as ambiguity codes.
   final Color fallback;
@@ -113,11 +117,35 @@ class ResiduePalette {
     return colors[code] ?? fallback;
   }
 
+  // Equal when every color matches, so drawings made with one palette can
+  // be reused for another with the same colors.
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is ResiduePalette &&
+        other.fallback == fallback &&
+        other.gap == gap &&
+        other.onResidue == onResidue &&
+        other.colors.length == colors.length &&
+        colors.entries.every((e) => other.colors[e.key] == e.value);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        fallback,
+        gap,
+        onResidue,
+        Object.hashAllUnordered(
+          colors.entries.map((e) => Object.hash(e.key, e.value)),
+        ),
+      );
+
   static const int _gapCode = 0x2D; // -
   static const int _missingCode = 0x3F; // ?
 
   /// Residue colors sent by the SEGUL color library.
   factory ResiduePalette.fromLibrary({
+    required List<String> groupLabels,
     required List<String> groupCodes,
     required List<int> groupColors,
     required int fallback,
@@ -133,6 +161,11 @@ class ResiduePalette {
       fallback: Color(fallback),
       gap: Color(gap),
       onResidue: Color(onResidue),
+      groups: [
+        for (int i = 0; i < groupCodes.length && i < groupLabels.length; i++)
+          if (groupCodes[i].isNotEmpty)
+            (groupLabels[i], groupCodes[i].codeUnitAt(0)),
+      ],
     );
   }
 
@@ -151,6 +184,7 @@ class ResiduePalette {
       fallback: light ? const Color(0xFFB4B2A9) : const Color(0xFF5F5E5A),
       gap: light ? const Color(0xFFE6E4DC) : const Color(0xFF2C2C2A),
       onResidue: light ? const Color(0xFF2C2C2A) : const Color(0xFFF1EFE8),
+      groups: const [('A', 0x41), ('C', 0x43), ('G', 0x47), ('T/U', 0x54)],
     );
   }
 
@@ -187,6 +221,16 @@ class ResiduePalette {
       fallback: light ? const Color(0xFFB4B2A9) : const Color(0xFF5F5E5A),
       gap: light ? const Color(0xFFE6E4DC) : const Color(0xFF2C2C2A),
       onResidue: light ? const Color(0xFF2C2C2A) : const Color(0xFFF1EFE8),
+      groups: const [
+        ('Hydrophobic', 0x41),
+        ('Positive', 0x4B),
+        ('Negative', 0x44),
+        ('Polar', 0x4E),
+        ('Aromatic', 0x48),
+        ('G', 0x47),
+        ('P', 0x50),
+        ('C', 0x43),
+      ],
     );
   }
 

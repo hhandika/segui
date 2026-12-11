@@ -100,8 +100,10 @@ class AlignmentHeaderBar extends ConsumerWidget {
                 ? (data.hasPartitions ? 'Hide side list' : 'Hide window list')
                 : (data.hasPartitions ? 'Show side list' : 'Show window list'),
             isSelected: settings.showWindowList,
-            icon: const Icon(Icons.view_sidebar_outlined),
-            selectedIcon: const Icon(Icons.view_sidebar_rounded),
+            visualDensity: controlDensity(context),
+            // The outlined glyph draws thin and blurry on Windows; the
+            // selected state shows as the filled button background.
+            icon: const Icon(Icons.view_sidebar_rounded),
             onPressed: notifier.toggleWindowList,
           ),
         ViewerSettingsToggle(
