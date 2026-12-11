@@ -5,6 +5,7 @@ import 'package:segui/screens/settings/color_previews.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 
@@ -30,6 +31,14 @@ const Map<TreeLegendCorner, String> _corners = {
   TreeLegendCorner.topLeft: 'Top left',
   TreeLegendCorner.topRight: 'Top right',
 };
+
+/// Name of a support source from [TreeSource.supportSources]: `Auto`,
+/// `Node label`, or a value key such as IQ-TREE `label` as written.
+String treeSupportSourceName(String source) => switch (source) {
+      'auto' => 'Auto',
+      'node-label' => 'Node label',
+      _ => source,
+    };
 
 /// Node support symbols and legend settings in the tree style panel.
 class TreeSupportSettings extends ConsumerWidget {
@@ -62,6 +71,38 @@ class TreeSupportSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const ViewerSectionHeading('Node support'),
+        if (controller case final TreeViewController tree
+            when tree.supportSources.length > 1)
+          Row(
+            children: [
+              Expanded(child: Text('Support from', style: text.bodyMedium)),
+              DropdownButton<String>(
+                key: const ValueKey('tree-support-source'),
+                isDense: true,
+                underline: const SizedBox.shrink(),
+                value: tree.supportSources.contains(tree.supportSource)
+                    ? tree.supportSource
+                    : 'auto',
+                items: [
+                  for (final String source in tree.supportSources)
+                    DropdownMenuItem(
+                      value: source,
+                      child: Text(treeSupportSourceName(source)),
+                    ),
+                ],
+                onChanged: (source) {
+                  if (source == null) return;
+                  notifier.update(
+                    style.copyWith(
+                      supportSource: () => source == 'auto' ? null : source,
+                      // Cutoffs and the value read start over on new values.
+                      supportPart: () => null,
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         if (info.hasSupport) ...[
           SwitchListTile(
             key: const ValueKey('tree-support-symbols'),
@@ -221,22 +262,172 @@ class TreeSupportSettings extends ConsumerWidget {
           value: style.showLegend,
           onChanged: (v) => notifier.update(style.copyWith(showLegend: v)),
         ),
-        if (style.showLegend)
-          Wrap(
-            spacing: SeguiSpacing.xs,
-            runSpacing: SeguiSpacing.xs,
-            children: [
-              for (final MapEntry<TreeLegendCorner, String> entry
-                  in _corners.entries)
-                ChoiceChip(
-                  label: Text(entry.value),
-                  visualDensity: VisualDensity.compact,
-                  selected: style.legendCorner == entry.key,
-                  onSelected: (_) =>
-                      notifier.update(style.copyWith(legendCorner: entry.key)),
-                ),
-            ],
+        if (style.showLegend) const TreeLegendSettings(),
+      ],
+    );
+  }
+}
+
+const Map<TreeLegendBackground, String> _backgrounds = {
+  TreeLegendBackground.card: 'Card',
+  TreeLegendBackground.outline: 'Outline',
+  TreeLegendBackground.none: 'None',
+};
+
+const Map<TreeLegendSize, String> _legendSizes = {
+  TreeLegendSize.small: 'S',
+  TreeLegendSize.medium: 'M',
+  TreeLegendSize.large: 'L',
+};
+
+const Map<TreeLegendLayout, String> _legendLayouts = {
+  TreeLegendLayout.stacked: 'Stacked',
+  TreeLegendLayout.row: 'Row',
+};
+
+const Map<TreeLegendTitle, String> _legendTitles = {
+  TreeLegendTitle.none: 'None',
+  TreeLegendTitle.fileName: 'File name',
+  TreeLegendTitle.custom: 'Custom',
+};
+
+const Map<TreeLegendItem, String> _legendItems = {
+  TreeLegendItem.symbols: 'Symbols',
+  TreeLegendItem.colors: 'Colors',
+  TreeLegendItem.bars: 'Bars',
+  TreeLegendItem.collapse: 'Collapse',
+  TreeLegendItem.compare: 'Compare',
+};
+
+/// Where the legend sits, how it looks, and what it shows.
+class TreeLegendSettings extends ConsumerWidget {
+  const TreeLegendSettings({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    final TreeViewStyleNotifier notifier =
+        ref.read(treeViewStyleProvider.notifier);
+    final TextStyle label = Theme.of(context).textTheme.bodyMedium!;
+    const ButtonStyle compact =
+        ButtonStyle(visualDensity: VisualDensity.compact);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.sm,
+      children: [
+        Wrap(
+          spacing: SeguiSpacing.xs,
+          runSpacing: SeguiSpacing.xs,
+          children: [
+            for (final MapEntry<TreeLegendCorner, String> entry
+                in _corners.entries)
+              ChoiceChip(
+                label: Text(entry.value),
+                visualDensity: VisualDensity.compact,
+                selected: style.legendCorner == entry.key,
+                onSelected: (_) =>
+                    notifier.update(style.copyWith(legendCorner: entry.key)),
+              ),
+          ],
+        ),
+        Text('Background', style: label),
+        SegmentedButton<TreeLegendBackground>(
+          key: const ValueKey('tree-legend-background'),
+          expandedInsets: EdgeInsets.zero,
+          showSelectedIcon: false,
+          style: compact,
+          segments: [
+            for (final MapEntry<TreeLegendBackground, String> entry
+                in _backgrounds.entries)
+              ButtonSegment(value: entry.key, label: Text(entry.value)),
+          ],
+          selected: {style.legendBackground},
+          onSelectionChanged: (v) =>
+              notifier.update(style.copyWith(legendBackground: v.first)),
+        ),
+        Text('Size', style: label),
+        SegmentedButton<TreeLegendSize>(
+          key: const ValueKey('tree-legend-size'),
+          expandedInsets: EdgeInsets.zero,
+          showSelectedIcon: false,
+          style: compact,
+          segments: [
+            for (final MapEntry<TreeLegendSize, String> entry
+                in _legendSizes.entries)
+              ButtonSegment(value: entry.key, label: Text(entry.value)),
+          ],
+          selected: {style.legendSize},
+          onSelectionChanged: (v) =>
+              notifier.update(style.copyWith(legendSize: v.first)),
+        ),
+        Text('Layout', style: label),
+        SegmentedButton<TreeLegendLayout>(
+          key: const ValueKey('tree-legend-layout'),
+          expandedInsets: EdgeInsets.zero,
+          showSelectedIcon: false,
+          style: compact,
+          segments: [
+            for (final MapEntry<TreeLegendLayout, String> entry
+                in _legendLayouts.entries)
+              ButtonSegment(value: entry.key, label: Text(entry.value)),
+          ],
+          selected: {style.legendLayout},
+          onSelectionChanged: (v) =>
+              notifier.update(style.copyWith(legendLayout: v.first)),
+        ),
+        Row(
+          children: [
+            Expanded(child: Text('Title', style: label)),
+            DropdownButton<TreeLegendTitle>(
+              key: const ValueKey('tree-legend-title-kind'),
+              isDense: true,
+              underline: const SizedBox.shrink(),
+              value: style.legendTitle,
+              items: [
+                for (final MapEntry<TreeLegendTitle, String> entry
+                    in _legendTitles.entries)
+                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+              ],
+              onChanged: (v) {
+                if (v != null) notifier.update(style.copyWith(legendTitle: v));
+              },
+            ),
+          ],
+        ),
+        if (style.legendTitle == TreeLegendTitle.custom)
+          TextFormField(
+            key: const ValueKey('tree-legend-title-text'),
+            initialValue: style.legendTitleText,
+            decoration: const InputDecoration(
+              isDense: true,
+              hintText: 'Legend title',
+            ),
+            onChanged: (v) =>
+                notifier.update(style.copyWith(legendTitleText: v)),
           ),
+        Text('Show', style: label),
+        Wrap(
+          spacing: SeguiSpacing.xs,
+          runSpacing: SeguiSpacing.xs,
+          children: [
+            for (final MapEntry<TreeLegendItem, String> entry
+                in _legendItems.entries)
+              FilterChip(
+                key: ValueKey('tree-legend-item-${entry.key.name}'),
+                label: Text(entry.value),
+                visualDensity: VisualDensity.compact,
+                selected: style.legendItems.contains(entry.key),
+                onSelected: (on) => notifier.update(
+                  style.copyWith(
+                    legendItems: on
+                        ? {...style.legendItems, entry.key}
+                        : ({...style.legendItems}..remove(entry.key)),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -462,6 +653,7 @@ class TreeNodeSymbol extends StatelessWidget {
     required this.shape,
     required this.isStrong,
     this.color,
+    this.size = SeguiTreeLayout.nodeSymbol,
   });
 
   final TreeNodeShape shape;
@@ -470,12 +662,16 @@ class TreeNodeSymbol extends StatelessWidget {
   /// Symbol color; the branch color when null.
   final Color? color;
 
+  /// Width of the symbol.
+  final double size;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     return CustomPaint(
-      size: const Size.square(SeguiTreeLayout.nodeSymbol + SeguiSpacing.xxs),
+      size: Size.square(size + SeguiSpacing.xxs),
       painter: _NodeSymbolPainter(
+        size: size,
         shape: shape,
         isStrong: isStrong,
         color: color ?? scheme.onSurfaceVariant,
@@ -487,58 +683,98 @@ class TreeNodeSymbol extends StatelessWidget {
 
 class _NodeSymbolPainter extends CustomPainter {
   const _NodeSymbolPainter({
+    required this.size,
     required this.shape,
     required this.isStrong,
     required this.color,
     required this.background,
   });
 
+  final double size;
   final TreeNodeShape shape;
   final bool isStrong;
   final Color color;
   final Color background;
 
   @override
-  void paint(Canvas canvas, Size size) => paintNodeSymbol(
+  void paint(Canvas canvas, Size area) => paintNodeSymbol(
         canvas,
-        size.center(Offset.zero),
+        area.center(Offset.zero),
         shape,
         isStrong: isStrong,
         color: color,
         background: background,
+        size: size,
       );
 
   @override
   bool shouldRepaint(_NodeSymbolPainter oldDelegate) =>
+      size != oldDelegate.size ||
       shape != oldDelegate.shape ||
       isStrong != oldDelegate.isStrong ||
       color != oldDelegate.color ||
       background != oldDelegate.background;
 }
 
-/// Key to the node symbols, branch colors, and node bars in use, for a
-/// corner of the tree panel. Empty when none is in use.
+/// Key to the node symbols, branch colors, node bars, and tree comparison
+/// in use, for a corner of the tree panel. Empty when none is in use.
 class TreeLegend extends StatelessWidget {
   const TreeLegend({
     super.key,
     required this.controller,
     required this.viewStyle,
+    this.compare,
+    this.fileName,
   });
 
   final TreeViewController controller;
   final TreeViewStyle viewStyle;
 
+  /// The two trees being compared, for keys to links and conflicts.
+  final TreeCompareController? compare;
+
+  /// Open file, for a file name title.
+  final String? fileName;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final TextStyle text = theme.textTheme.bodySmall!;
-    final TextStyle dim =
-        text.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final ColorScheme scheme = theme.colorScheme;
+    final double scale = treeLegendScale(viewStyle.legendSize);
+    final TextStyle text = switch (viewStyle.legendSize) {
+      TreeLegendSize.small => theme.textTheme.bodySmall!,
+      TreeLegendSize.medium => theme.textTheme.bodyMedium!,
+      TreeLegendSize.large => theme.textTheme.bodyLarge!,
+    };
+    final TextStyle dim = text.copyWith(color: scheme.onSurfaceVariant);
     final TreeCanvasStyle canvas = TreeCanvasStyle.of(theme);
-    final TreeSupportInfo? support =
-        controller.supportPreset == null ? null : controller.supportInfo();
-    final TreeColorBy? color = controller.colorBy;
-    final int? bar = controller.cladogram ? null : controller.barLayer;
+    final Set<TreeLegendItem> items = viewStyle.legendItems;
+    final TreeSupportInfo? support = !items.contains(TreeLegendItem.symbols) ||
+            controller.supportPreset == null
+        ? null
+        : controller.supportInfo();
+    final TreeColorBy? color =
+        items.contains(TreeLegendItem.colors) ? controller.colorBy : null;
+    final int? bar =
+        controller.cladogram || !items.contains(TreeLegendItem.bars)
+            ? null
+            : controller.barLayer;
+    final double? cutoff = items.contains(TreeLegendItem.collapse)
+        ? controller.collapseCutoff
+        : null;
+    final TreeCompareController? tangle =
+        items.contains(TreeLegendItem.compare) && compare?.data != null
+            ? compare
+            : null;
+    final double swatch = SeguiSpacing.lg * scale;
+    final double thickness = SeguiControlSize.indicator * scale;
+    final String? title = switch (viewStyle.legendTitle) {
+      TreeLegendTitle.none => null,
+      TreeLegendTitle.fileName => fileName,
+      TreeLegendTitle.custom => viewStyle.legendTitleText.trim().isEmpty
+          ? null
+          : viewStyle.legendTitleText.trim(),
+    };
     final List<Widget> rows = [
       if (support != null && support.hasSupport)
         Wrap(
@@ -546,10 +782,18 @@ class TreeLegend extends StatelessWidget {
           spacing: SeguiSpacing.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            TreeNodeSymbol(shape: viewStyle.nodeShape, isStrong: true),
+            TreeNodeSymbol(
+              shape: viewStyle.nodeShape,
+              isStrong: true,
+              size: SeguiTreeLayout.nodeSymbol * scale,
+            ),
             Text(support.strongText, style: text),
             const SizedBox(width: SeguiSpacing.xxs),
-            TreeNodeSymbol(shape: viewStyle.nodeShape, isStrong: false),
+            TreeNodeSymbol(
+              shape: viewStyle.nodeShape,
+              isStrong: false,
+              size: SeguiTreeLayout.nodeSymbol * scale,
+            ),
             Text(support.weakText, style: text),
             const SizedBox(width: SeguiSpacing.xxs),
             // Labels with several values name the one used, such as UFboot.
@@ -559,7 +803,7 @@ class TreeLegend extends StatelessWidget {
             ),
           ],
         ),
-      if (controller.collapseCutoff case final double cutoff)
+      if (cutoff != null)
         Wrap(
           key: const ValueKey('tree-legend-collapse'),
           spacing: SeguiSpacing.xs,
@@ -586,12 +830,12 @@ class TreeLegend extends StatelessWidget {
             // Gives way to the values in narrow panels.
             Flexible(
               child: SizedBox(
-                width: SeguiTableLayout.heatmapLegendWidth,
+                width: SeguiTableLayout.heatmapLegendWidth * scale,
                 child: GradientBar(
                   stops: [
                     for (int i = 0; i <= 4; i++) canvas.branchColor(i / 4),
                   ],
-                  height: SeguiControlSize.indicator,
+                  height: thickness,
                 ),
               ),
             ),
@@ -600,53 +844,214 @@ class TreeLegend extends StatelessWidget {
           ],
         ),
       if (bar != null)
-        Row(
+        TreeLegendEntry(
           key: const ValueKey('tree-legend-bars'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: SeguiSpacing.lg,
-              height: SeguiControlSize.indicator,
-              decoration: BoxDecoration(
-                color: canvas
-                    .barColor(viewStyle.barColor, null)
-                    .withValues(alpha: viewStyle.barOpacity),
-                borderRadius: BorderRadius.circular(SeguiRadius.xs),
-              ),
-            ),
-            const SizedBox(width: SeguiSpacing.sm),
-            Flexible(
-              child: Text(
-                controller.layers[bar],
-                style: text,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+          sample: TreeLegendSwatch(
+            color: canvas
+                .barColor(viewStyle.barColor, null)
+                .withValues(alpha: viewStyle.barOpacity),
+            width: swatch,
+            height: thickness,
+          ),
+          label: controller.layers[bar],
+          style: text,
         ),
+      if (tangle != null)
+        ...switch (tangle.view) {
+          TreeCompareView.conflicts => [
+              TreeLegendEntry(
+                key: const ValueKey('tree-legend-conflict'),
+                sample: TreeLegendSwatch(
+                  color: canvas.conflict,
+                  width: swatch,
+                  height: thickness,
+                ),
+                label: 'Conflicting clade',
+                style: text,
+              ),
+              TreeLegendEntry(
+                sample: TreeLegendSwatch(
+                  color: canvas.unresolved,
+                  width: swatch,
+                  height: thickness,
+                ),
+                label: 'Unresolved',
+                style: text,
+              ),
+              TreeLegendEntry(
+                sample: TreeLegendLine(
+                  color: canvas.conflict,
+                  width: swatch,
+                  thickness: SeguiStroke.regular,
+                ),
+                label: 'Moved clade',
+                style: text,
+              ),
+            ],
+          TreeCompareView.sideBySide => [
+              TreeLegendEntry(
+                key: const ValueKey('tree-legend-links'),
+                sample: TreeLegendLine(
+                  color: scheme.outline.withValues(alpha: 0.6),
+                  width: swatch,
+                  thickness: SeguiStroke.thin,
+                ),
+                label: 'Tip link',
+                style: text,
+              ),
+              TreeLegendEntry(
+                sample: TreeLegendLine(
+                  color: scheme.primary,
+                  width: swatch,
+                  thickness: SeguiStroke.regular,
+                ),
+                label: 'Selected tip link',
+                style: text,
+              ),
+            ],
+        },
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
+    final bool isRow = viewStyle.legendLayout == TreeLegendLayout.row;
+    final Widget? heading = title == null
+        ? null
+        : Text(
+            title,
+            key: const ValueKey('tree-legend-title'),
+            style: text.copyWith(fontWeight: FontWeight.bold),
+            overflow: TextOverflow.ellipsis,
+          );
+    final Widget body = isRow
+        ? Wrap(
+            key: const ValueKey('tree-legend-row'),
+            spacing: SeguiSpacing.md,
+            runSpacing: SeguiSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [if (heading != null) heading, ...rows],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: SeguiSpacing.xs,
+            children: [if (heading != null) heading, ...rows],
+          );
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: SeguiTreeLayout.legendMax),
+      constraints: BoxConstraints(
+        // Rows side by side may take the panel width.
+        maxWidth: isRow ? double.infinity : SeguiTreeLayout.legendMax * scale,
+      ),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHigh.withValues(alpha: 0.92),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          borderRadius: BorderRadius.circular(SeguiRadius.sm),
-        ),
+        key: const ValueKey('tree-legend-box'),
+        decoration: treeLegendDecoration(viewStyle.legendBackground, scheme),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: SeguiSpacing.sm,
             vertical: SeguiSpacing.xs,
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: SeguiSpacing.xs,
-            children: rows,
-          ),
+          child: body,
         ),
       ),
+    );
+  }
+}
+
+/// Size of legend symbols and bars relative to the small legend.
+double treeLegendScale(TreeLegendSize size) => switch (size) {
+      TreeLegendSize.small => 1,
+      TreeLegendSize.medium => 1.25,
+      TreeLegendSize.large => 1.5,
+    };
+
+/// What the legend sits on: a filled card, an outline, or nothing.
+BoxDecoration treeLegendDecoration(
+  TreeLegendBackground background,
+  ColorScheme scheme,
+) =>
+    switch (background) {
+      TreeLegendBackground.card => BoxDecoration(
+          color: scheme.surfaceContainerHigh.withValues(alpha: 0.92),
+          border: Border.all(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(SeguiRadius.sm),
+        ),
+      TreeLegendBackground.outline => BoxDecoration(
+          border: Border.all(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(SeguiRadius.sm),
+        ),
+      TreeLegendBackground.none => const BoxDecoration(),
+    };
+
+/// A legend row: a sample, then its name.
+class TreeLegendEntry extends StatelessWidget {
+  const TreeLegendEntry({
+    super.key,
+    required this.sample,
+    required this.label,
+    required this.style,
+  });
+
+  final Widget sample;
+  final String label;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        sample,
+        const SizedBox(width: SeguiSpacing.sm),
+        Flexible(
+          child: Text(label, style: style, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    );
+  }
+}
+
+/// A filled block of [color], as for node bars and colored clades.
+class TreeLegendSwatch extends StatelessWidget {
+  const TreeLegendSwatch({
+    super.key,
+    required this.color,
+    required this.width,
+    required this.height,
+  });
+
+  final Color color;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(SeguiRadius.xs),
+      ),
+    );
+  }
+}
+
+/// A line of [color], as for tip links and moved clades.
+class TreeLegendLine extends StatelessWidget {
+  const TreeLegendLine({
+    super.key,
+    required this.color,
+    required this.width,
+    required this.thickness,
+  });
+
+  final Color color;
+  final double width;
+  final double thickness;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: Divider(height: thickness, thickness: thickness, color: color),
     );
   }
 }

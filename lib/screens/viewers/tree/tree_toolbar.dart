@@ -470,7 +470,7 @@ class TreeLayerBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: SeguiSpacing.xl,
         children: [
-          SheetSection(label: 'Layers', child: chips),
+          SheetSection(label: 'Values', child: chips),
           SheetSection(
             label: range == null ? 'Color by' : 'Color by · $range',
             child: SheetRadioChoice<int?>(
@@ -535,7 +535,7 @@ class TreeLayerBar extends StatelessWidget {
       runSpacing: SeguiSpacing.md,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        ViewerToolbarGroup(isFirst: true, label: 'Layers', child: chips),
+        ViewerToolbarGroup(isFirst: true, label: 'Values', child: chips),
         ViewerToolbarGroup(label: 'Color by', child: colorBy),
         if (hasBars) ViewerToolbarGroup(label: 'Node bars', child: bars),
       ],

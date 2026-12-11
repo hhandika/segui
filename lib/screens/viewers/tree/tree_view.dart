@@ -228,6 +228,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       ..setLadder(style.ladder);
     // An invalid format keeps names as they are.
     controller.setTipFormat(style.tipFormat);
+    // A value key the tree lacks leaves support where it is found.
+    final String? support = style.supportSource;
+    if (support != null && controller.supportSources.contains(support)) {
+      controller.setSupportSource(support);
+    }
     controller
       ..setSupportNames(style.supportNames)
       ..setSupportSymbols(
@@ -289,6 +294,14 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       }
       if (!listEquals(previous?.supportNames, next.supportNames)) {
         _controller.setSupportNames(next.supportNames);
+      }
+      if (previous?.supportSource != next.supportSource) {
+        final String? error =
+            _controller.setSupportSource(next.supportSource ?? 'auto');
+        if (error != null) {
+          ScaffoldMessenger.maybeOf(context)
+              ?.showSnackBar(SnackBar(content: Text(error)));
+        }
       }
       if (previous?.supportPreset != next.supportPreset ||
           previous?.supportWeak != next.supportWeak ||
@@ -464,6 +477,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                       child: TreeLegend(
                                         controller: controller,
                                         viewStyle: viewStyle,
+                                        compare: _compare,
+                                        fileName: widget.fileName,
                                       ),
                                     ),
                                   ),

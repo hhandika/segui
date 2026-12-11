@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `from_overview`, `mark`, `node`, `refresh_tip_varies`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `view_mut`, `view`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `from_overview`, `has_support`, `mark`, `node`, `refresh_tip_varies`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// The error of an invalid tip format, such as a bad regex, or none.
@@ -102,6 +102,12 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// order; empty names keep the guessed ones. Layer indices stay.
   void setSupportNames({required List<String> names});
 
+  /// Reads support from `source`, one of [`TreeHandle::support_sources`].
+  /// Layers are listed again, and a collapse by support is redone, so node
+  /// numbers can change; returns the new number of `node`. Fails when the
+  /// new values cannot collapse the tree, which is then shown whole.
+  int setSupportSource({required String source, required int node});
+
   /// Marks node support with `preset` cutoffs, or turns symbols off with
   /// none. `weak` and `strong` are custom cutoffs on value `part_index`
   /// (the first when none); fails when weak is above strong, keeping the
@@ -136,6 +142,14 @@ abstract class TreeHandle implements RustOpaqueInterface {
       required double weak,
       required double strong,
       int? partIndex});
+
+  /// Where support is read from now, one of [`TreeHandle::support_sources`].
+  String supportSource();
+
+  /// Where support can be read: `auto`, then `node-label` when internal
+  /// labels hold numbers, then each value key with numbers, such as IQ-TREE
+  /// `label`, `gCF`, or `sCF`.
+  List<String> supportSources();
 
   /// `label` as shown, in italic and regular runs.
   List<TreeTipSpan> tipSpans({required String label});

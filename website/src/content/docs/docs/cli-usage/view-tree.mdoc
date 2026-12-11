@@ -18,7 +18,7 @@ View phylogenetic trees in an interactive viewer right in your terminal. It work
 segul view tree --input species.nwk
 ```
 
-It reads Newick, Extended Newick, NEXUS, PhyloXML, and NeXML, plain or gzipped. It draws only the rows on screen, so trees with hundreds of thousands of tips open and scroll quickly.
+It reads Newick, Extended Newick, NEXUS, PhyloXML, and NeXML, plain or gzipped. `--dir` also finds the Newick files IQ-TREE writes, such as `.contree`, `.ufboot`, `.bionj`, and `.treefiles`. It draws only the rows on screen, so trees with hundreds of thousands of tips open and scroll quickly.
 
 ## Layout
 
@@ -26,9 +26,9 @@ From top to bottom, the viewer shows:
 
 1. **Toolbar**: the file name, the number of tips, whether the tree is rooted or rerooted, the scale (branch lengths or cladogram), the zoom level, and which tree of the file is shown.
 2. **Overview**: the mean distance from the root along the tips, with a line marking the rows in view. Click or drag on it to jump.
-3. **Layers**: values drawn on the tree. Support is shown by default. Press `1` to `9` to show or hide a layer.
+3. **Values**: values drawn on the tree. Support is shown by default. Press `1` to `9` to show or hide a value.
 4. **Tree**: the branches and tip names between two scales of branch lengths, one above and one below. The name column fits the longest tip name, up to half the screen; `<` and `>` resize it. Each tip, or each folded clade, takes one row.
-5. **Status bar**: the node under the cursor, its tips, and its layer values.
+5. **Status bar**: the node under the cursor, its tips, and its values.
 
 Press `Ctrl+B` to show the sidebar. It lists the trees in the file, and `Ctrl+K` `T` switches it to named clades.
 
@@ -56,11 +56,11 @@ segul view tree --input hosts.nwk --compare parasites.nwk --associations links.c
 
 Clades rotate to cross fewer lines; `--keep-order` keeps each file's order, and `u` toggles it. `Tab`, or a click on the other tree, moves the cursor between the trees, and moving, folding, and rooting act on that tree. `w` swaps the sides. `x` switches to the conflict view, which shows one tree with clades the other tree contradicts in orange, unresolved clades in gray, and a line from each moved clade to where the other tree puts it. Press `x` again to turn the comparison off. `--compare-view conflict` opens on the conflict view. The toolbar shows the Robinson–Foulds distance and the lines that cross.
 
-### Layers and colors
+### Values and colors
 
 Tip labels leave out values that are the same on every tip, such as height 0 in trees without tip dates. The status bar still lists them.
 
-Intervals, such as BEAST `height_95%_HPD`, show as bars behind the nodes, the way FigTree draws them. Trees with a node height HPD show it from the start. Press `F5` (or `Ctrl+K` `B`) to pick the next interval layer, or turn the bars off. Tips whose interval is `{0,0}` get no bar.
+Intervals, such as BEAST `height_95%_HPD`, show as bars behind the nodes, the way FigTree draws them. Trees with a node height HPD show it from the start. Press `F5` (or `Ctrl+K` `B`) to pick the next interval value, or turn the bars off. Tips whose interval is `{0,0}` get no bar.
 
 ### Overview, width, and order
 
@@ -68,13 +68,19 @@ Press `Ctrl+K` `D` to switch the overview between tip depth along the rows, line
 
 ### Row spacing and style
 
-Press `Ctrl+K` `H` to give each tip one, two, or three lines, which spreads a dense tree out. `Ctrl+K` `W` draws branches with heavy lines, and the axis parts turn on and off on their own: `Ctrl+K` `A` steps the rulers from one above the tree, to one above and one below, to none, `Ctrl+K` `G` turns grid lines through the tree on and off, and `Ctrl+K` `L` the short scale bar below the tree. The viewer opens with a ruler above the tree and a centered scale bar below it, with its length under the bar. `Ctrl+K` `E` draws the scale bar with or without end marks, and `Ctrl+K` `P` puts its length on the right or centered above or below it. `Ctrl+K` `V` moves the scale bar above or below the tree, and `Ctrl+K` `J` aligns it left, center, or right. `Ctrl+K` `+` and `-` step its length through round values such as 0.2, 0.5, and 1, and `Ctrl+K` `0` picks one from the zoom again. `Ctrl+K` `.` steps the decimals of layer values and `Ctrl+K` `,` those of axis labels, from automatic through 0 to 6.
+Press `Ctrl+K` `H` to give each tip one, two, or three lines, which spreads a dense tree out. `Ctrl+K` `W` draws branches with heavy lines, and the axis parts turn on and off on their own: `Ctrl+K` `A` steps the rulers from one above the tree, to one above and one below, to none, `Ctrl+K` `G` turns grid lines through the tree on and off, and `Ctrl+K` `L` the short scale bar below the tree. The viewer opens with a ruler above the tree and a centered scale bar below it, with its length under the bar. `Ctrl+K` `E` draws the scale bar with or without end marks, and `Ctrl+K` `P` puts its length on the right or centered above or below it. `Ctrl+K` `V` moves the scale bar above or below the tree, and `Ctrl+K` `J` aligns it left, center, or right. `Ctrl+K` `+` and `-` step its length through round values such as 0.2, 0.5, and 1, and `Ctrl+K` `0` picks one from the zoom again. `Ctrl+K` `.` steps the decimals of values and `Ctrl+K` `,` those of axis labels, from automatic through 0 to 6.
 
 Tip names can be styled for reading and figures. `Ctrl+K` `X` lines them up after the farthest tip, with dotted leaders. `Ctrl+K` `U` shows underscores as spaces, and `Ctrl+K` `N` makes names bold. `Ctrl+K` `I` italicizes the genus and species, as in *Rattus rattus* MZB1234, then the genus, species, and subspecies, then the first two words, then text matching a regex you type, then nothing. `Ctrl+K` `F` finds and replaces text in names, as `segul sequence rename` does: `Tab` switches between the two fields, `Ctrl+R` turns regex on, and `Ctrl+A` replaces every match or only the first. A regex replacement can use captures, such as `$1`. Names change as you type; `Enter` keeps the change and `Esc` goes back. Renaming changes only what the viewer shows. Search, the status bar, and copied subtrees keep the names in the file.
 
-Layers are values drawn on the tree: `Support`, branch `Lengths`, and every annotation key in the file, such as BEAST `posterior` or `height_95%_HPD`. Values of internal nodes are drawn on their branch when they fit, and tip values follow the names. All layer values of the node under the cursor are in the status bar.
+Values are drawn on the tree: `Support`, branch `Lengths`, and every annotation key in the file, such as BEAST `posterior`, `height_95%_HPD`, or IQ-TREE `gCF`. Keys joined by a slash, such as `BS/gSF="100/62.4"`, show as one value each. Values of internal nodes are drawn on their branch when they fit, and tip values follow the names. All values of the node under the cursor are in the status bar.
 
-Press `F2` (or `Ctrl+K` `C`) to color the branches by the next layer with numbers, using the colormap from `--colormap` (`viridis` by default). Press it again past the last layer to turn colors off.
+Support comes from node labels or from annotations such as `posterior`, `bootstrap`, or the IQ-TREE `label` of concordance trees (`concord.cf.tree.nex`). Press `F6` (or `Ctrl+K` `Y`) and change `Support from` to read it from node labels or from another value, such as `gCF`, or start with `--support-from`:
+
+```bash
+segul view tree -i concord.cf.tree.nex --support-from gCF
+```
+
+Press `F2` (or `Ctrl+K` `C`) to color the branches by the next value with numbers, using the colormap from `--colormap` (`viridis` by default). press it again past the last value to turn colors off.
 
 ### Scale and zoom
 
@@ -124,8 +130,8 @@ Press `F1` or `?` in the viewer to see them.
 | `Tab` / `w`               | `Tab` / `w`               | Two trees: other tree / swap sides   |
 | `x` / `u`                 | `x` / `u`                 | Two trees: view / untangle           |
 | `Ctrl+F`, `F3`            | `Ctrl+F`, `fn+F3`         | Find a tip, next match               |
-| `1` to `9`                | `1` to `9`                | Show or hide a layer                 |
-| `F2` or `Ctrl+K` `C`      | `Ctrl+K` `C`              | Color branches by a layer            |
+| `1` to `9`                | `1` to `9`                | Show or hide a value                 |
+| `F2` or `Ctrl+K` `C`      | `Ctrl+K` `C`              | Color branches by a value            |
 | `F4` or `Ctrl+K` `S`      | `Ctrl+K` `S`              | Lengths, node heights, or cladogram  |
 | `F5` or `Ctrl+K` `B`      | `Ctrl+K` `B`              | Node bars, such as 95% HPD           |
 | `Ctrl+K` `H`              | `Ctrl+K` `H`              | One, two, or three lines per row     |
@@ -157,7 +163,8 @@ Press `F1` or `?` in the viewer to see them.
 | `-i`, `--input`        | Tree files. Allows wildcards                                                   |
 | `-f`, `--input-format` | Input format: `auto` (default), `newick`, `enewick`, `nexus`, `phyloxml`, `nexml` |
 | `--theme`              | Colors for a `dark` (default) or `light` terminal                              |
-| `--colormap`           | Colormap for coloring branches by a layer. Default: `viridis`                  |
+| `--colormap`           | Colormap for coloring branches by a value. Default: `viridis`                  |
+| `--support-from`       | Read support from: `auto` (default), `node-label`, or a value key such as `label` or `gCF` |
 | `--timescale`          | Geologic timescale: `auto` (default, checks for updates), `bundled`, `off`, or a chart file |
 | `--timescale-theme`    | Timescale colors: `ics-accessible` (default), `ics`, `greyscale`, `segul`       |
 | `--timescale-ranks`    | Divisions: `auto` (default) or a list of `supereon`, `eon`, `era`, `period`, `subperiod`, `epoch`, `age` |
