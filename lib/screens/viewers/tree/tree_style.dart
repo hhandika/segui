@@ -16,7 +16,12 @@ import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
-/// Opens the [TreeStylePanel] from the header.
+/// Groups of tree style settings, each its own toolbar button on larger
+/// screens.
+enum TreeStyleSection { labels, branches, support, axis }
+
+/// Opens every [TreeStylePanel] section in one sheet on phones, or shows
+/// [TreeStyleButtons] on larger screens.
 class TreeStyleMenu extends StatelessWidget {
   const TreeStyleMenu({
     super.key,
@@ -58,66 +63,48 @@ class TreeStyleMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isPhoneScreen(context)) {
-      return IconButton(
-        tooltip: 'Style',
-        icon: const Icon(Icons.palette_outlined),
-        onPressed: () => showResponsiveSheet<void>(
-          context: context,
-          builder: (context) => SheetContent(
-            title: 'Style',
-            hasDone: true,
-            child: TreeStylePanel(
-              hasBars: hasBars,
-              hasAges: hasAges,
-              checkTipFormat: checkTipFormat,
-              supportInfo: supportInfo,
-              controller: controller,
-              isSheet: true,
-            ),
-          ),
-        ),
+    if (!isPhoneScreen(context)) {
+      return TreeStyleButtons(
+        hasBars: hasBars,
+        hasAges: hasAges,
+        checkTipFormat: checkTipFormat,
+        supportInfo: supportInfo,
+        controller: controller,
       );
     }
-    return MenuAnchor(
-      menuChildren: [
-        // Styling keeps the selection, as taps here count as the tree's.
-        TapRegion(
-          groupId: treeTapGroup,
+    return IconButton(
+      tooltip: 'Style',
+      icon: const Icon(Icons.palette_outlined),
+      onPressed: () => showResponsiveSheet<void>(
+        context: context,
+        builder: (context) => SheetContent(
+          title: 'Style',
+          hasDone: true,
           child: TreeStylePanel(
             hasBars: hasBars,
             hasAges: hasAges,
             checkTipFormat: checkTipFormat,
             supportInfo: supportInfo,
             controller: controller,
+            isSheet: true,
           ),
         ),
-      ],
-      builder: (context, menu, _) => IconButton(
-        tooltip: 'Style',
-        visualDensity: controlDensity(context),
-        icon: const Icon(Icons.palette_outlined),
-        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
     );
   }
 }
 
-/// Tip names, branch width, node bars, axis, and decimals of the tree
-/// viewer.
-class TreeStylePanel extends ConsumerWidget {
-  const TreeStylePanel({
+/// One button per [TreeStyleSection], each opening a short panel of its
+/// settings.
+class TreeStyleButtons extends StatelessWidget {
+  const TreeStyleButtons({
     super.key,
     required this.hasBars,
     this.hasAges = false,
     this.checkTipFormat,
     this.supportInfo,
     this.controller,
-    this.isSheet = false,
   });
-
-  /// Whether the panel fills a sheet rather than a menu.
-  final bool isSheet;
 
   /// Whether the tree has intervals to draw as node bars.
   final bool hasBars;
@@ -135,13 +122,124 @@ class TreeStylePanel extends ConsumerWidget {
   /// The open tree, for collapsing weak branches.
   final TreeViewController? controller;
 
-  static const Map<TreeItalicRule, String> _italicRules = {
-    TreeItalicRule.off: 'Off',
-    TreeItalicRule.genusSpecies: 'Genus species',
-    TreeItalicRule.withSubspecies: 'With subspecies',
-    TreeItalicRule.firstWords: 'First words',
-    TreeItalicRule.pattern: 'Regex',
+  /// Style buttons for the tree of [controller].
+  factory TreeStyleButtons.of(TreeViewController controller, {Key? key}) {
+    final TreeSummary summary = controller.summary;
+    return TreeStyleButtons(
+      key: key,
+      hasBars: summary.barLayers.isNotEmpty,
+      hasAges: summary.hasHeights,
+      checkTipFormat: controller.source.tipFormatError,
+      supportInfo: controller.supportInfo,
+      controller: controller,
+    );
+  }
+
+  static const Map<TreeStyleSection, ({String label, IconData icon})>
+      _sections = {
+    TreeStyleSection.labels: (
+      label: 'Labels',
+      icon: Icons.label_outline_rounded,
+    ),
+    TreeStyleSection.branches: (
+      label: 'Branches',
+      icon: Icons.line_weight_rounded,
+    ),
+    TreeStyleSection.support: (
+      label: 'Support',
+      icon: Icons.verified_outlined,
+    ),
+    TreeStyleSection.axis: (label: 'Axis', icon: Icons.straighten_rounded),
   };
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final MapEntry<TreeStyleSection,
+            ({String label, IconData icon})> entry in _sections.entries)
+          if (entry.key != TreeStyleSection.support || supportInfo != null)
+            TreeStylePopover(
+              tooltip: entry.value.label,
+              icon: entry.value.icon,
+              child: TreeStylePanel(
+                sections: [entry.key],
+                hasBars: hasBars,
+                hasAges: hasAges,
+                checkTipFormat: checkTipFormat,
+                supportInfo: supportInfo,
+                controller: controller,
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+/// An icon button that opens [child] as a menu panel. Taps in the panel
+/// count as the tree's, so styling keeps the selection.
+class TreeStylePopover extends StatelessWidget {
+  const TreeStylePopover({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.child,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return MenuAnchor(
+      menuChildren: [TapRegion(groupId: treeTapGroup, child: child)],
+      builder: (context, menu, _) => IconButton(
+        tooltip: tooltip,
+        visualDensity: controlDensity(context),
+        icon: Icon(icon),
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
+    );
+  }
+}
+
+/// Tree style settings by [TreeStyleSection]: labels and tip names,
+/// branches and node bars, node support, and the axis.
+class TreeStylePanel extends ConsumerWidget {
+  const TreeStylePanel({
+    super.key,
+    required this.hasBars,
+    this.hasAges = false,
+    this.checkTipFormat,
+    this.supportInfo,
+    this.controller,
+    this.isSheet = false,
+    this.sections = TreeStyleSection.values,
+  });
+
+  /// Whether the panel fills a sheet rather than a menu.
+  final bool isSheet;
+
+  /// Sections to show, in order.
+  final List<TreeStyleSection> sections;
+
+  /// Whether the tree has intervals to draw as node bars.
+  final bool hasBars;
+
+  /// Whether the tree has node ages, for the geologic timescale.
+  final bool hasAges;
+
+  /// Returns the error of an invalid tip format, or null.
+  final String? Function(TreeTipFormat format)? checkTipFormat;
+
+  /// Support cutoffs of the open tree, for node symbol settings.
+  final TreeSupportInfo Function(TreeSupportPreset? preset, [int? part])?
+      supportInfo;
+
+  /// The open tree, for collapsing weak branches.
+  final TreeViewController? controller;
 
   static const Map<TreeBarColor, String> _barColors = {
     TreeBarColor.primary: 'Primary',
@@ -156,13 +254,10 @@ class TreeStylePanel extends ConsumerWidget {
     final TreeViewStyle style = ref.watch(treeViewStyleProvider);
     final TreeViewStyleNotifier notifier =
         ref.read(treeViewStyleProvider.notifier);
-    final TextTheme text = Theme.of(context).textTheme;
-    final TextStyle helper = text.bodySmall!.copyWith(
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-    // The first section has no divider above it.
-    final String first =
-        style.shape == TreeViewShape.circular ? 'Circular tree' : 'Selection';
+    final List<TreeStyleSection> shown = [
+      for (final TreeStyleSection section in sections)
+        if (section != TreeStyleSection.support || supportInfo != null) section,
+    ];
     return SizedBox(
       width: isSheet ? double.infinity : SeguiTreeLayout.stylePanel,
       child: Padding(
@@ -176,256 +271,282 @@ class TreeStylePanel extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (style.shape == TreeViewShape.circular) ...[
-              ViewerSectionHeading('Circular tree',
-                  isFirst: first == 'Circular tree'),
-              TreeStyleSlider(
-                label: 'Opening',
-                value: style.openAngle,
-                min: 30,
-                max: 360,
-                divisions: 11,
-                shown: '${style.openAngle.round()}°',
-                onChanged: (v) => notifier.update(style.copyWith(openAngle: v)),
-              ),
-            ],
-            ViewerSectionHeading('Selection', isFirst: first == 'Selection'),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text('Show selection', style: text.bodyMedium),
-              subtitle: Text(
-                'Off draws the selected node like the others.',
-                style: helper,
-              ),
-              value: style.showSelection,
-              onChanged: (v) =>
-                  notifier.update(style.copyWith(showSelection: v)),
-            ),
-            ViewerSectionHeading('Branches', isFirst: first == 'Branches'),
-            TreeStyleSlider(
-              label: 'Thickness',
-              value: style.branchWidth,
-              min: 0.5,
-              max: 4,
-              divisions: 14,
-              shown: style.branchWidth.toStringAsFixed(2),
-              onChanged: (v) => notifier.update(style.copyWith(branchWidth: v)),
-            ),
-            ViewerSectionHeading('Labels', isFirst: first == 'Labels'),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text('Tip names', style: text.bodyMedium),
-              value: style.showTipNames,
-              onChanged: (v) =>
-                  notifier.update(style.copyWith(showTipNames: v)),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text('Branch labels', style: text.bodyMedium),
-              subtitle: Text('Values on branches', style: helper),
-              value: style.showBranchLabels,
-              onChanged: (v) =>
-                  notifier.update(style.copyWith(showBranchLabels: v)),
-            ),
-            if (style.showTipNames)
-              TreeTipNameSettings(
-                style: style,
-                notifier: notifier,
-                check: checkTipFormat ?? (_) => null,
-              ),
-            if (hasBars) ...[
-              ViewerSectionHeading('Node bars', isFirst: first == 'Node bars'),
-              Wrap(
-                spacing: SeguiSpacing.xs,
-                runSpacing: SeguiSpacing.xs,
-                children: [
-                  for (final MapEntry<TreeBarColor, String> color
-                      in _barColors.entries)
-                    ChoiceChip(
-                      label: Text(color.value),
-                      visualDensity: VisualDensity.compact,
-                      selected: style.barColor == color.key,
-                      onSelected: (_) =>
-                          notifier.update(style.copyWith(barColor: color.key)),
+            for (int i = 0; i < shown.length; i++)
+              ...switch (shown[i]) {
+                TreeStyleSection.labels =>
+                  _labels(context, style, notifier, isFirst: i == 0),
+                TreeStyleSection.branches =>
+                  _branches(context, style, notifier, isFirst: i == 0),
+                TreeStyleSection.support => [
+                    TreeSupportSettings(
+                      supportInfo: supportInfo!,
+                      controller: controller,
+                      isFirst: i == 0,
                     ),
-                ],
-              ),
-              TreeStyleSlider(
-                label: 'Opacity',
-                value: style.barOpacity,
-                min: 0.1,
-                max: 1,
-                divisions: 9,
-                shown: '${(style.barOpacity * 100).round()}%',
-                onChanged: (v) =>
-                    notifier.update(style.copyWith(barOpacity: v)),
-              ),
-              TreeStyleSlider(
-                label: 'Thickness',
-                value: style.barThickness,
-                min: 0.2,
-                max: 1,
-                divisions: 8,
-                shown: '${(style.barThickness * 100).round()}%',
-                onChanged: (v) =>
-                    notifier.update(style.copyWith(barThickness: v)),
-              ),
-            ],
-            if (supportInfo != null)
-              TreeSupportSettings(
-                supportInfo: supportInfo!,
-                controller: controller,
-              ),
-            if (hasAges) const TreeTimescaleSettings(),
-            ViewerSectionHeading('Axis', isFirst: first == 'Axis'),
-            Wrap(
-              spacing: SeguiSpacing.xs,
-              runSpacing: SeguiSpacing.xs,
-              children: [
-                FilterChip(
-                  label: const Text('Top ruler'),
-                  visualDensity: VisualDensity.compact,
-                  selected: style.showTopRuler,
-                  onSelected: (v) =>
-                      notifier.update(style.copyWith(showTopRuler: v)),
-                ),
-                FilterChip(
-                  label: const Text('Bottom ruler'),
-                  visualDensity: VisualDensity.compact,
-                  selected: style.showBottomRuler,
-                  onSelected: (v) =>
-                      notifier.update(style.copyWith(showBottomRuler: v)),
-                ),
-                FilterChip(
-                  label: const Text('Grid'),
-                  visualDensity: VisualDensity.compact,
-                  selected: style.showGrid,
-                  onSelected: (v) =>
-                      notifier.update(style.copyWith(showGrid: v)),
-                ),
-                FilterChip(
-                  label: const Text('Scale bar'),
-                  visualDensity: VisualDensity.compact,
-                  selected: style.showScaleBar,
-                  onSelected: (v) =>
-                      notifier.update(style.copyWith(showScaleBar: v)),
-                ),
-              ],
-            ),
-            if (style.showScaleBar) ...[
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: Text('End marks', style: text.bodyMedium),
-                value: style.scaleBarEnds,
-                onChanged: (v) =>
-                    notifier.update(style.copyWith(scaleBarEnds: v)),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const TreeControlLabel('Length position'),
-                  const SizedBox(height: SeguiSpacing.xxs),
-                  SegmentedButton<TreeScaleBarLabel>(
-                    showSelectedIcon: false,
-                    style: const ButtonStyle(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    segments: const [
-                      ButtonSegment(
-                        value: TreeScaleBarLabel.right,
-                        label: Text('Right'),
-                      ),
-                      ButtonSegment(
-                        value: TreeScaleBarLabel.above,
-                        label: Text('Above'),
-                      ),
-                      ButtonSegment(
-                        value: TreeScaleBarLabel.below,
-                        label: Text('Below'),
-                      ),
-                    ],
-                    selected: {style.scaleBarLabel},
-                    onSelectionChanged: (value) => notifier
-                        .update(style.copyWith(scaleBarLabel: value.first)),
-                  ),
-                ],
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const TreeControlLabel('Place'),
-                  const SizedBox(height: SeguiSpacing.xxs),
-                  SegmentedButton<bool>(
-                    showSelectedIcon: false,
-                    style: const ButtonStyle(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    segments: const [
-                      ButtonSegment(value: true, label: Text('Top')),
-                      ButtonSegment(value: false, label: Text('Bottom')),
-                    ],
-                    selected: {style.scaleBarTop},
-                    onSelectionChanged: (value) => notifier
-                        .update(style.copyWith(scaleBarTop: value.first)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: SeguiSpacing.xs),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const TreeControlLabel('Align'),
-                  const SizedBox(height: SeguiSpacing.xxs),
-                  SegmentedButton<TreeScaleBarAlign>(
-                    showSelectedIcon: false,
-                    style: const ButtonStyle(
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    segments: const [
-                      ButtonSegment(
-                        value: TreeScaleBarAlign.left,
-                        label: Text('Left'),
-                      ),
-                      ButtonSegment(
-                        value: TreeScaleBarAlign.center,
-                        label: Text('Center'),
-                      ),
-                      ButtonSegment(
-                        value: TreeScaleBarAlign.right,
-                        label: Text('Right'),
-                      ),
-                    ],
-                    selected: {style.scaleBarAlign},
-                    onSelectionChanged: (value) => notifier
-                        .update(style.copyWith(scaleBarAlign: value.first)),
-                  ),
-                ],
-              ),
-              TreeScaleBarLengthField(
-                value: style.scaleBarLength,
-                onChanged: (v) =>
-                    notifier.update(style.copyWith(scaleBarLength: () => v)),
-              ),
-            ],
-            TreeDecimalsField(
-              label: 'Axis decimals',
-              value: style.axisDecimals,
-              onChanged: (v) =>
-                  notifier.update(style.copyWith(axisDecimals: () => v)),
-            ),
-            ViewerSectionHeading('Values', isFirst: first == 'Values'),
-            TreeDecimalsField(
-              label: 'Value decimals',
-              value: style.labelDecimals,
-              onChanged: (v) =>
-                  notifier.update(style.copyWith(labelDecimals: () => v)),
-            ),
+                  ],
+                TreeStyleSection.axis =>
+                  _axis(context, style, notifier, isFirst: i == 0),
+              },
           ],
         ),
+      ),
+    );
+  }
+
+  // Tip names and branch labels, with tip name settings when shown.
+  List<Widget> _labels(
+    BuildContext context,
+    TreeViewStyle style,
+    TreeViewStyleNotifier notifier, {
+    required bool isFirst,
+  }) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle helper = text.bodySmall!.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    return [
+      ViewerSectionHeading('Labels', isFirst: isFirst),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: Text('Tip names', style: text.bodyMedium),
+        value: style.showTipNames,
+        onChanged: (v) => notifier.update(style.copyWith(showTipNames: v)),
+      ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: Text('Branch labels', style: text.bodyMedium),
+        subtitle: Text('Values on branches', style: helper),
+        value: style.showBranchLabels,
+        onChanged: (v) => notifier.update(style.copyWith(showBranchLabels: v)),
+      ),
+      TreeDecimalsField(
+        label: 'Value decimals',
+        value: style.labelDecimals,
+        onChanged: (v) =>
+            notifier.update(style.copyWith(labelDecimals: () => v)),
+      ),
+      if (style.showTipNames)
+        TreeTipNameSettings(
+          style: style,
+          notifier: notifier,
+          check: checkTipFormat ?? (_) => null,
+        ),
+    ];
+  }
+
+  // Circular opening, branch thickness, selection, and node bars.
+  List<Widget> _branches(
+    BuildContext context,
+    TreeViewStyle style,
+    TreeViewStyleNotifier notifier, {
+    required bool isFirst,
+  }) {
+    final TextTheme text = Theme.of(context).textTheme;
+    return [
+      ViewerSectionHeading('Branches', isFirst: isFirst),
+      TreeStyleSlider(
+        label: 'Thickness',
+        value: style.branchWidth,
+        min: 0.5,
+        max: 4,
+        divisions: 14,
+        shown: style.branchWidth.toStringAsFixed(2),
+        onChanged: (v) => notifier.update(style.copyWith(branchWidth: v)),
+      ),
+      if (style.shape == TreeViewShape.circular)
+        TreeStyleSlider(
+          label: 'Opening',
+          value: style.openAngle,
+          min: 30,
+          max: 360,
+          divisions: 11,
+          shown: '${style.openAngle.round()}°',
+          onChanged: (v) => notifier.update(style.copyWith(openAngle: v)),
+        ),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: Text('Show selection', style: text.bodyMedium),
+        subtitle: Text(
+          'Off draws the selected node like the others.',
+          style: text.bodySmall!.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        value: style.showSelection,
+        onChanged: (v) => notifier.update(style.copyWith(showSelection: v)),
+      ),
+      if (hasBars) ...[
+        const ViewerSectionHeading('Node bars'),
+        Wrap(
+          spacing: SeguiSpacing.xs,
+          runSpacing: SeguiSpacing.xs,
+          children: [
+            for (final MapEntry<TreeBarColor, String> color
+                in _barColors.entries)
+              ChoiceChip(
+                label: Text(color.value),
+                visualDensity: VisualDensity.compact,
+                selected: style.barColor == color.key,
+                onSelected: (_) =>
+                    notifier.update(style.copyWith(barColor: color.key)),
+              ),
+          ],
+        ),
+        TreeStyleSlider(
+          label: 'Opacity',
+          value: style.barOpacity,
+          min: 0.1,
+          max: 1,
+          divisions: 9,
+          shown: '${(style.barOpacity * 100).round()}%',
+          onChanged: (v) => notifier.update(style.copyWith(barOpacity: v)),
+        ),
+        TreeStyleSlider(
+          label: 'Thickness',
+          value: style.barThickness,
+          min: 0.2,
+          max: 1,
+          divisions: 8,
+          shown: '${(style.barThickness * 100).round()}%',
+          onChanged: (v) => notifier.update(style.copyWith(barThickness: v)),
+        ),
+      ],
+    ];
+  }
+
+  // Rulers, grid, scale bar, axis decimals, and the geologic timescale.
+  List<Widget> _axis(
+    BuildContext context,
+    TreeViewStyle style,
+    TreeViewStyleNotifier notifier, {
+    required bool isFirst,
+  }) {
+    final TextTheme text = Theme.of(context).textTheme;
+    return [
+      ViewerSectionHeading('Axis', isFirst: isFirst),
+      Wrap(
+        spacing: SeguiSpacing.xs,
+        runSpacing: SeguiSpacing.xs,
+        children: [
+          FilterChip(
+            label: const Text('Top ruler'),
+            visualDensity: VisualDensity.compact,
+            selected: style.showTopRuler,
+            onSelected: (v) => notifier.update(style.copyWith(showTopRuler: v)),
+          ),
+          FilterChip(
+            label: const Text('Bottom ruler'),
+            visualDensity: VisualDensity.compact,
+            selected: style.showBottomRuler,
+            onSelected: (v) =>
+                notifier.update(style.copyWith(showBottomRuler: v)),
+          ),
+          FilterChip(
+            label: const Text('Grid'),
+            visualDensity: VisualDensity.compact,
+            selected: style.showGrid,
+            onSelected: (v) => notifier.update(style.copyWith(showGrid: v)),
+          ),
+          FilterChip(
+            label: const Text('Scale bar'),
+            visualDensity: VisualDensity.compact,
+            selected: style.showScaleBar,
+            onSelected: (v) => notifier.update(style.copyWith(showScaleBar: v)),
+          ),
+        ],
+      ),
+      TreeDecimalsField(
+        label: 'Axis decimals',
+        value: style.axisDecimals,
+        onChanged: (v) =>
+            notifier.update(style.copyWith(axisDecimals: () => v)),
+      ),
+      if (style.showScaleBar) ...[
+        const ViewerSectionHeading('Scale bar'),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text('End marks', style: text.bodyMedium),
+          value: style.scaleBarEnds,
+          onChanged: (v) => notifier.update(style.copyWith(scaleBarEnds: v)),
+        ),
+        TreeSegmentedSetting<TreeScaleBarLabel>(
+          label: 'Length position',
+          value: style.scaleBarLabel,
+          choices: const {
+            TreeScaleBarLabel.right: 'Right',
+            TreeScaleBarLabel.above: 'Above',
+            TreeScaleBarLabel.below: 'Below',
+          },
+          onSelected: (v) => notifier.update(style.copyWith(scaleBarLabel: v)),
+        ),
+        TreeSegmentedSetting<bool>(
+          label: 'Place',
+          value: style.scaleBarTop,
+          choices: const {true: 'Top', false: 'Bottom'},
+          onSelected: (v) => notifier.update(style.copyWith(scaleBarTop: v)),
+        ),
+        TreeSegmentedSetting<TreeScaleBarAlign>(
+          label: 'Align',
+          value: style.scaleBarAlign,
+          choices: const {
+            TreeScaleBarAlign.left: 'Left',
+            TreeScaleBarAlign.center: 'Center',
+            TreeScaleBarAlign.right: 'Right',
+          },
+          onSelected: (v) => notifier.update(style.copyWith(scaleBarAlign: v)),
+        ),
+        TreeScaleBarLengthField(
+          value: style.scaleBarLength,
+          onChanged: (v) =>
+              notifier.update(style.copyWith(scaleBarLength: () => v)),
+        ),
+      ],
+      if (hasAges) const TreeTimescaleSettings(),
+    ];
+  }
+}
+
+/// A setting's name with a segmented button of its choices below.
+class TreeSegmentedSetting<T> extends StatelessWidget {
+  const TreeSegmentedSetting({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.choices,
+    required this.onSelected,
+  });
+
+  final String label;
+  final T value;
+
+  /// Choices and their names, in order.
+  final Map<T, String> choices;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: SeguiSpacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: SeguiSpacing.xxs,
+        children: [
+          TreeControlLabel(label),
+          SegmentedButton<T>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            segments: [
+              for (final MapEntry<T, String> choice in choices.entries)
+                ButtonSegment(value: choice.key, label: Text(choice.value)),
+            ],
+            selected: {value},
+            onSelectionChanged: (picked) => onSelected(picked.first),
+          ),
+        ],
       ),
     );
   }
@@ -445,6 +566,14 @@ class TreeTipNameSettings extends StatelessWidget {
 
   /// Error of a tip format, or null when it is valid.
   final String? Function(TreeTipFormat format) check;
+
+  static const Map<TreeItalicRule, String> _italicRules = {
+    TreeItalicRule.off: 'Off',
+    TreeItalicRule.genusSpecies: 'Genus species',
+    TreeItalicRule.withSubspecies: 'With subspecies',
+    TreeItalicRule.firstWords: 'First words',
+    TreeItalicRule.pattern: 'Custom',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -506,7 +635,7 @@ class TreeTipNameSettings extends StatelessWidget {
           runSpacing: SeguiSpacing.xs,
           children: [
             for (final MapEntry<TreeItalicRule, String> rule
-                in TreeStylePanel._italicRules.entries)
+                in _italicRules.entries)
               ChoiceChip(
                 label: Text(rule.value),
                 visualDensity: VisualDensity.compact,
@@ -554,6 +683,7 @@ class TreeTipNameSettings extends StatelessWidget {
             errorText: italicError == null ? null : 'Invalid regex',
             onChanged: (v) => notifier.update(style.copyWith(italicPattern: v)),
           ),
+        const ViewerSectionHeading('Rename tips'),
         TreeTipTextField(
           fieldKey: const ValueKey('tree-tip-find'),
           label: 'Find',
@@ -574,7 +704,7 @@ class TreeTipNameSettings extends StatelessWidget {
           runSpacing: SeguiSpacing.xs,
           children: [
             FilterChip(
-              label: const Text('Regex'),
+              label: const Text('Use regex'),
               visualDensity: VisualDensity.compact,
               selected: style.tipRegex,
               onSelected: (v) => notifier.update(style.copyWith(tipRegex: v)),

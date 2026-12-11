@@ -80,6 +80,7 @@ class TreeHeaderBar extends ConsumerWidget {
     required this.matchCount,
     required this.onFind,
     required this.onFindNext,
+    required this.onFindPrevious,
     this.showSidebar,
     this.onToggleSidebar,
   });
@@ -98,6 +99,7 @@ class TreeHeaderBar extends ConsumerWidget {
   final int? matchCount;
   final ValueChanged<String> onFind;
   final VoidCallback onFindNext;
+  final VoidCallback onFindPrevious;
   final bool? showSidebar;
   final VoidCallback? onToggleSidebar;
 
@@ -107,61 +109,89 @@ class TreeHeaderBar extends ConsumerWidget {
     final TreeSummary summary = controller.summary;
     final bool showSettings =
         ref.watch(treeViewStyleProvider.select((s) => s.showSettings));
-    // The buttons stay level with the first line when the rest wraps.
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Wrap(
-            spacing: SeguiSpacing.md,
-            runSpacing: SeguiSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                summary.name ?? fileName,
-                style: theme.textTheme.titleSmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              Text(
-                treeSummaryText(summary),
-                style: theme.textTheme.labelSmall!.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+    final bool hasMatches = (matchCount ?? 0) > 0;
+    final VisualDensity density = controlDensity(context);
+    // Controls of different heights share one center line.
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          Expanded(
+            child: Wrap(
+              spacing: SeguiSpacing.md,
+              runSpacing: SeguiSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  summary.name ?? fileName,
+                  style: theme.textTheme.titleSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              TreeFindField(
-                controller: findController,
-                focusNode: findFocus,
-                matchCount: matchCount,
-                onFind: onFind,
-                onFindNext: onFindNext,
-              ),
-              if (treeHasMany(treeCount))
-                TreeNavigator(
-                  treeIndex: treeIndex,
-                  treeCount: treeCount,
-                  onOpenTree: onOpenTree,
+                Text(
+                  treeSummaryText(summary),
+                  style: theme.textTheme.labelSmall!.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-            ],
+                if (treeHasMany(treeCount))
+                  TreeNavigator(
+                    treeIndex: treeIndex,
+                    treeCount: treeCount,
+                    onOpenTree: onOpenTree,
+                  ),
+              ],
+            ),
           ),
-        ),
-        if (onToggleSidebar != null)
+          const SizedBox(width: SeguiSpacing.md),
+          // Takes a share of the header, within readable bounds.
+          SizedBox(
+            width: (constraints.maxWidth * _findShare).clamp(
+              SeguiTreeLayout.findFieldMin,
+              SeguiTreeLayout.findFieldMax,
+            ),
+            child: TreeFindField(
+              controller: findController,
+              focusNode: findFocus,
+              matchCount: matchCount,
+              onFind: onFind,
+              onFindNext: onFindNext,
+              expand: true,
+              canClear: true,
+            ),
+          ),
           IconButton(
-            tooltip: showSidebar! ? 'Hide tree list' : 'Show tree list',
-            isSelected: showSidebar,
-            visualDensity: controlDensity(context),
-            // The outlined glyph draws thin and blurry on Windows; the
-            // selected state shows as the filled button background.
-            icon: const Icon(Icons.view_sidebar_rounded),
-            onPressed: onToggleSidebar,
+            tooltip: 'Previous match',
+            visualDensity: density,
+            icon: const Icon(Icons.keyboard_arrow_up_rounded),
+            onPressed: hasMatches ? onFindPrevious : null,
           ),
-        ViewerSettingsToggle(
-          isShown: showSettings,
-          onPressed: ref.read(treeViewStyleProvider.notifier).toggleSettings,
-        ),
-      ],
+          IconButton(
+            tooltip: 'Next match',
+            visualDensity: density,
+            icon: const Icon(Icons.keyboard_arrow_down_rounded),
+            onPressed: hasMatches ? onFindNext : null,
+          ),
+          if (onToggleSidebar != null)
+            IconButton(
+              tooltip: showSidebar! ? 'Hide tree list' : 'Show tree list',
+              isSelected: showSidebar,
+              visualDensity: density,
+              // The outlined glyph draws thin and blurry on Windows; the
+              // selected state shows as the filled button background.
+              icon: const Icon(Icons.view_sidebar_rounded),
+              onPressed: onToggleSidebar,
+            ),
+          ViewerSettingsToggle(
+            isShown: showSettings,
+            onPressed: ref.read(treeViewStyleProvider.notifier).toggleSettings,
+          ),
+        ],
+      ),
     );
   }
+
+  /// Share of the header width the find field takes.
+  static const double _findShare = 0.35;
 }
 
 /// Previous and next tree, with the current one of the file's trees.
@@ -216,6 +246,7 @@ class TreeFindField extends StatelessWidget {
     required this.onFind,
     required this.onFindNext,
     this.expand = false,
+    this.canClear = false,
   });
 
   final TextEditingController controller;
@@ -226,8 +257,11 @@ class TreeFindField extends StatelessWidget {
   final ValueChanged<String> onFind;
   final VoidCallback onFindNext;
 
-  /// Whether the field fills the width, as in the settings sheet.
+  /// Whether the field fills the width it is given.
   final bool expand;
+
+  /// Whether a clear button shows while there is text.
+  final bool canClear;
 
   @override
   Widget build(BuildContext context) {
@@ -259,15 +293,29 @@ class TreeFindField extends StatelessWidget {
             Icons.search_rounded,
             size: SeguiControlSize.iconSmall,
           ),
-          prefixIconConstraints: const BoxConstraints(
-            minWidth: SeguiControlSize.iconSmall + SeguiSpacing.lg,
-            minHeight: SeguiControlSize.iconSmall,
+          // As tall as the field, so empty text centers like typed text.
+          prefixIconConstraints: BoxConstraints(
+            minWidth: SeguiControlSize.iconSmall + SeguiSpacing.xl,
+            minHeight: height ?? SeguiControlSize.iconSmall,
           ),
           suffixText: count == null
               ? null
               : count == 0
                   ? 'None'
                   : treeCountFormat.format(count),
+          suffixIcon: !canClear || controller.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: 'Clear',
+                  visualDensity: VisualDensity.compact,
+                  iconSize: SeguiControlSize.iconSmall,
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () {
+                    controller.clear();
+                    onFind('');
+                    focusNode.requestFocus();
+                  },
+                ),
         ),
         onChanged: onFind,
         onSubmitted: (_) {

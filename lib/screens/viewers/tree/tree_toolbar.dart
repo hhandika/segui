@@ -1,5 +1,5 @@
 /// Toolbar controls for the tree: scale, zoom, size, layout, selection,
-/// and layers.
+/// style, and layers.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,18 +13,19 @@ import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/screens/viewers/tree/tree_overview.dart';
+import 'package:segui/screens/viewers/tree/tree_sheets.dart';
 import 'package:segui/screens/viewers/tree/tree_style.dart';
 
-/// Labeled groups of display controls: scale, zoom, size, layout,
-/// selection, style, and the overview. Groups wrap onto more lines when
-/// narrow.
+/// Labeled groups of display controls: scale, size, layout, selection,
+/// style, and compare. Groups wrap onto more lines when narrow.
 class TreeToolbar extends StatelessWidget {
   const TreeToolbar({
     super.key,
     required this.controller,
-    required this.rowHeight,
-    required this.onRowStep,
+    required this.fittedRowHeight,
+    required this.onRowHeight,
     required this.onFitHeight,
+    required this.onPreset,
     required this.onRoot,
     required this.onRotate,
     required this.onCopy,
@@ -33,14 +34,13 @@ class TreeToolbar extends StatelessWidget {
 
   final TreeViewController controller;
 
-  /// Height of one tip row, to turn off the row buttons at their limits.
-  final double rowHeight;
-
-  /// Makes rows one step taller, or shorter with a negative step.
-  final ValueChanged<int> onRowStep;
+  /// Row height that fits every row in the panel, read on each rebuild.
+  final double Function() fittedRowHeight;
+  final ValueChanged<double> onRowHeight;
 
   /// Fits every row in the view height.
   final VoidCallback onFitHeight;
+  final ValueChanged<TreeSizePreset> onPreset;
   final ValueChanged<TreeRootAction> onRoot;
 
   /// Rotates the selected branch.
@@ -63,11 +63,12 @@ class TreeToolbar extends StatelessWidget {
         ),
         ViewerToolbarGroup(
           label: 'Size',
-          child: TreeSizeControls(
+          child: TreeSizeMenu(
             controller: controller,
-            rowHeight: rowHeight,
-            onRowStep: onRowStep,
+            fittedRowHeight: fittedRowHeight,
+            onRowHeight: onRowHeight,
             onFitHeight: onFitHeight,
+            onPreset: onPreset,
           ),
         ),
         ViewerToolbarGroup(
@@ -85,11 +86,7 @@ class TreeToolbar extends StatelessWidget {
         ),
         ViewerToolbarGroup(
           label: 'Style',
-          child: TreeStyleMenu.of(controller),
-        ),
-        ViewerToolbarGroup(
-          label: 'Overview',
-          child: TreeOverviewMenu(controller: controller, showLabel: false),
+          child: TreeStyleButtons.of(controller),
         ),
         if (onCompare case final ValueChanged<bool> compare)
           ViewerToolbarGroup(
@@ -239,68 +236,52 @@ class _TreeZoomToggleState extends State<TreeZoomToggle> {
   }
 }
 
-/// Row height and tree width.
-class TreeSizeControls extends StatelessWidget {
-  const TreeSizeControls({
+/// Opens the tree size presets and sliders, as phones show in a sheet.
+class TreeSizeMenu extends StatelessWidget {
+  const TreeSizeMenu({
     super.key,
     required this.controller,
-    required this.rowHeight,
-    required this.onRowStep,
+    required this.fittedRowHeight,
+    required this.onRowHeight,
     required this.onFitHeight,
+    required this.onPreset,
   });
 
   final TreeViewController controller;
 
-  /// Height of one tip row, to turn off the row buttons at their limits.
-  final double rowHeight;
-
-  /// Makes rows one step taller, or shorter with a negative step.
-  final ValueChanged<int> onRowStep;
-
-  /// Fits every row in the view height.
+  /// Row height that fits every row in the panel, read on each rebuild.
+  final double Function() fittedRowHeight;
+  final ValueChanged<double> onRowHeight;
   final VoidCallback onFitHeight;
+  final ValueChanged<TreeSizePreset> onPreset;
 
   @override
   Widget build(BuildContext context) {
-    final VisualDensity density = controlDensity(context);
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        IconButton(
-          tooltip: 'Closer tips',
-          visualDensity: density,
-          icon: const Icon(Icons.density_small_rounded),
-          onPressed: rowHeight > treeRowHeightMin ? () => onRowStep(-1) : null,
-        ),
-        IconButton(
-          tooltip: 'Farther tips',
-          visualDensity: density,
-          icon: const Icon(Icons.density_large_rounded),
-          onPressed: rowHeight < treeRowHeightMax ? () => onRowStep(1) : null,
-        ),
-        IconButton(
-          tooltip: 'Fit all tips',
-          visualDensity: density,
-          icon: const Icon(Icons.height_rounded),
-          onPressed: onFitHeight,
-        ),
-        IconButton(
-          tooltip: 'Narrower tree',
-          visualDensity: density,
-          icon: const Icon(Icons.width_normal_rounded),
-          onPressed: controller.widthFactor > treeWidthMin
-              ? () => controller.stepWidth(-1)
-              : null,
-        ),
-        IconButton(
-          tooltip: 'Wider tree',
-          visualDensity: density,
-          icon: const Icon(Icons.width_wide_rounded),
-          onPressed: controller.widthFactor < treeWidthMax
-              ? () => controller.stepWidth(1)
-              : null,
+    return MenuAnchor(
+      menuChildren: [
+        TapRegion(
+          groupId: treeTapGroup,
+          child: SizedBox(
+            width: SeguiTreeLayout.sizePanel,
+            child: Padding(
+              padding: const EdgeInsets.all(SeguiSpacing.lg),
+              child: TreeSizeSheet(
+                controller: controller,
+                fittedRowHeight: fittedRowHeight,
+                onRowHeight: onRowHeight,
+                onFitHeight: onFitHeight,
+                onPreset: onPreset,
+              ),
+            ),
+          ),
         ),
       ],
+      builder: (context, menu, _) => IconButton(
+        tooltip: 'Size',
+        visualDensity: controlDensity(context),
+        icon: const Icon(Icons.photo_size_select_small_rounded),
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
     );
   }
 }
@@ -428,8 +409,9 @@ class _RootMenu extends StatelessWidget {
 /// selection. Taps outside the group clear the selection.
 const Symbol treeTapGroup = #treeExplorer;
 
-/// Layers to show as labels, the layer coloring the branches, and the
-/// layer drawn as node bars: toolbar groups, or sheet sections on phones.
+/// Layers to show as labels, the layer coloring the branches, the
+/// overview plot, and the layer drawn as node bars: toolbar groups, or
+/// sheet sections on phones, where the overview has its own section.
 class TreeLayerBar extends StatelessWidget {
   const TreeLayerBar({
     super.key,
@@ -537,6 +519,10 @@ class TreeLayerBar extends StatelessWidget {
       children: [
         ViewerToolbarGroup(isFirst: true, label: 'Values', child: chips),
         ViewerToolbarGroup(label: 'Color by', child: colorBy),
+        ViewerToolbarGroup(
+          label: 'Overview',
+          child: TreeOverviewMenu(controller: controller, showLabel: false),
+        ),
         if (hasBars) ViewerToolbarGroup(label: 'Node bars', child: bars),
       ],
     );

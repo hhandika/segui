@@ -1170,10 +1170,9 @@ void main() {
       await tester.tapAt(origin + const Offset(1100, 3 * 40 + 20));
       await tester.pump();
       expect(find.text('Taxon_D · Lengths 0.2'), findsOneWidget);
-      await tester.tap(find.byTooltip('Farther tips'));
-      await tester.pump();
-      expect(container.read(treeViewStyleProvider).rowHeight, 44);
       // Five rows fit the canvas many times over, so rows reach the cap.
+      await tester.tap(find.byTooltip('Size'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Fit all tips'));
       await tester.pump();
       expect(container.read(treeViewStyleProvider).rowHeight, treeRowHeightMax);
@@ -1185,9 +1184,12 @@ void main() {
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
       TreeViewStyle style() => container.read(treeViewStyleProvider);
-      await tester.tap(find.byTooltip('Style'));
+      await tester.tap(find.byTooltip('Labels'));
       await tester.pumpAndSettle();
       expect(find.byType(TreeTipNameSettings), findsOneWidget);
+      // Italics and renaming each have their own regex wording.
+      expect(find.widgetWithText(ChoiceChip, 'Custom'), findsOneWidget);
+      expect(find.text('Rename tips'), findsOneWidget);
       await tester.tap(find.text('Bold'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilterChip, 'Align'));
@@ -1206,7 +1208,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(style().italicWords, 3);
 
-      await tester.tap(find.widgetWithText(FilterChip, 'Regex'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Use regex'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('tree-tip-find')),
@@ -1239,7 +1241,7 @@ void main() {
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
       TreeViewStyle style() => container.read(treeViewStyleProvider);
-      await tester.tap(find.byTooltip('Style'));
+      await tester.tap(find.byTooltip('Support'));
       await tester.pumpAndSettle();
       expect(find.text('Node support'), findsOneWidget);
       await tester.ensureVisible(
@@ -1307,7 +1309,7 @@ void main() {
           tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
       expect(controller.visibleLayers, {0, 1});
 
-      await tester.tap(find.byTooltip('Style'));
+      await tester.tap(find.byTooltip('Support'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const ValueKey('tree-support-symbols')),
@@ -1361,7 +1363,7 @@ void main() {
 
     testWidgets('Style panel collapses weak branches', (tester) async {
       await pumpExplorer(tester);
-      await tester.tap(find.byTooltip('Style'));
+      await tester.tap(find.byTooltip('Support'));
       await tester.pumpAndSettle();
       final Finder collapse = find.byKey(const ValueKey('tree-collapse'));
       await tester.ensureVisible(collapse);
@@ -1377,20 +1379,31 @@ void main() {
       await pumpExplorer(tester);
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
-      await tester.tap(find.byTooltip('Style'));
+      await tester.tap(find.byTooltip('Branches'));
       await tester.pumpAndSettle();
-      expect(find.text('Branches'), findsOneWidget);
+      expect(find.text('Branches'), findsWidgets);
       // The memory tree has no intervals, so no bar settings.
-      expect(find.text('Node bars'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(TreeStylePanel),
+          matching: find.text('Node bars'),
+        ),
+        findsNothing,
+      );
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Axis'));
+      await tester.pumpAndSettle();
       // The scale bar starts on, with its options; they hide with the bar.
       expect(container.read(treeViewStyleProvider).showScaleBar, isTrue);
       expect(find.text('End marks'), findsOneWidget);
-      await tester.ensureVisible(find.text('Scale bar'));
+      final Finder scaleBar = find.widgetWithText(FilterChip, 'Scale bar');
+      await tester.ensureVisible(scaleBar);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Scale bar'));
+      await tester.tap(scaleBar);
       await tester.pumpAndSettle();
       expect(find.text('End marks'), findsNothing);
-      await tester.tap(find.text('Scale bar'));
+      await tester.tap(scaleBar);
       await tester.pumpAndSettle();
       expect(find.text('End marks'), findsOneWidget);
       // Both rulers and the scale bar show together.
@@ -1447,6 +1460,10 @@ void main() {
       await tester.tap(find.text('Bottom ruler'));
       await tester.pumpAndSettle();
       expect(find.byType(TreeRuler), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Labels'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byTooltip('More Value decimals'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('More Value decimals'));
@@ -1468,6 +1485,8 @@ void main() {
           container.read(treeViewStyleProvider.notifier);
       notifier.update(const TreeViewStyle(showScaleBar: true));
       await tester.pump();
+      await tester.tap(find.byTooltip('Size'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Fit all tips'));
       await tester.pump();
       final TreeViewStyle style = container.read(treeViewStyleProvider);
@@ -2003,7 +2022,7 @@ void main() {
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
       TreeViewStyle style() => container.read(treeViewStyleProvider);
-      await tester.tap(find.byTooltip('Style'));
+      await tester.tap(find.byTooltip('Labels'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(SwitchListTile, 'Branch labels'));
       await tester.pumpAndSettle();
@@ -2013,6 +2032,10 @@ void main() {
       expect(style().showTipNames, isFalse);
       // Tip name settings hide with the names.
       expect(find.byType(TreeTipNameSettings), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Branches'));
+      await tester.pumpAndSettle();
 
       // Labels read a step above helper text.
       final Text title = tester.widget(find.text('Show selection'));
@@ -2138,9 +2161,9 @@ void main() {
         'Layout',
         'Selection',
         'Style',
-        'Overview',
         'Values',
         'Color by',
+        'Overview',
       ]) {
         expect(
           find.descendant(
@@ -2151,6 +2174,72 @@ void main() {
           reason: label,
         );
       }
+    });
+
+    testWidgets('Overview sits after Color by', (tester) async {
+      await pumpExplorer(tester);
+      final Finder layers = find.byType(TreeLayerBar);
+      final Finder colorBy =
+          find.descendant(of: layers, matching: find.text('Color by'));
+      final Finder overview =
+          find.descendant(of: layers, matching: find.text('Overview'));
+      expect(overview, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(TreeToolbar),
+          matching: find.text('Overview'),
+        ),
+        findsNothing,
+      );
+      expect(
+        tester.getTopLeft(overview).dx,
+        greaterThan(tester.getTopLeft(colorBy).dx),
+      );
+    });
+
+    testWidgets('Desktop find is wide and steps through matches',
+        (tester) async {
+      await pumpExplorer(tester);
+      expect(
+        tester.getSize(find.byType(TreeFindField)).width,
+        greaterThanOrEqualTo(SeguiTreeLayout.findFieldMin),
+      );
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(
+                  IconButton, Icons.keyboard_arrow_down_rounded),
+            )
+            .onPressed,
+        isNull,
+      );
+      await tester.enterText(find.byType(TreeFindField), 'Taxon');
+      await tester.pumpAndSettle();
+      final TreeViewController controller =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      await tester.tap(find.byTooltip('Next match'));
+      await tester.pumpAndSettle();
+      final int first = controller.cursor;
+      await tester.tap(find.byTooltip('Next match'));
+      await tester.pumpAndSettle();
+      expect(controller.cursor, isNot(first));
+      await tester.tap(find.byTooltip('Previous match'));
+      await tester.pumpAndSettle();
+      expect(controller.cursor, first);
+      await tester.tap(find.byTooltip('Clear'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(
+              find.descendant(
+                of: find.byType(TreeFindField),
+                matching: find.byType(TextField),
+              ),
+            )
+            .controller!
+            .text,
+        isEmpty,
+      );
     });
 
     testWidgets('The settings hide and come back with the shortcut',
@@ -2305,7 +2394,7 @@ void main() {
 
     testWidgets('Style panel calls branch width thickness', (tester) async {
       await pumpExplorer(tester);
-      await tester.tap(find.byTooltip('Style'));
+      await tester.tap(find.byTooltip('Branches'));
       await tester.pumpAndSettle();
       expect(find.text('Thickness'), findsWidgets);
       expect(find.text('Width'), findsNothing);
@@ -2316,7 +2405,7 @@ void main() {
       await pumpExplorer(tester, source: source);
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
-      await tester.tap(find.byTooltip('Style'));
+      await tester.tap(find.byTooltip('Support'));
       await tester.pumpAndSettle();
       final Finder picker = find.byKey(const ValueKey('tree-support-source'));
       await tester.ensureVisible(picker);
@@ -2336,7 +2425,7 @@ void main() {
       await pumpExplorer(tester);
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
-      await tester.tap(find.byTooltip('Style'));
+      await tester.tap(find.byTooltip('Support'));
       await tester.pumpAndSettle();
       expect(
           find.byKey(const ValueKey('tree-legend-background')), findsNothing);

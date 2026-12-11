@@ -606,6 +606,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                     matchCount: _matchCount,
                     onFind: _onFind,
                     onFindNext: () => controller.findNext(_find.text),
+                    onFindPrevious: () =>
+                        controller.findNext(_find.text, forward: false),
                     showSidebar: widget.showSidebar,
                     onToggleSidebar: widget.onToggleSidebar,
                   ),
@@ -628,9 +630,10 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                               groupId: treeTapGroup,
                               child: TreeToolbar(
                                 controller: controller,
-                                rowHeight: viewStyle.rowHeight,
-                                onRowStep: _stepRows,
+                                fittedRowHeight: _fittedRowHeight,
+                                onRowHeight: _setRowHeight,
                                 onFitHeight: _fitHeight,
+                                onPreset: _applySizePreset,
                                 onRoot: _root,
                                 onRotate: _rotate,
                                 onCopy: _copySubtree,

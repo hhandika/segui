@@ -218,6 +218,9 @@ abstract final class SeguiTreeLayout {
   static const double styleLabel = 72;
   static const double styleLengthField = 96;
 
+  /// Width of the tree size panel on larger screens.
+  static const double sizePanel = 380;
+
   /// How far a tap may land from a node in whole-tree shapes.
   static const double shapeTapRadius = 24;
 
@@ -245,8 +248,9 @@ abstract final class SeguiTreeLayout {
   /// Shortest the tree panel gets; shorter windows scroll the viewer.
   static const double canvasMin = 320;
 
-  /// Widest the find field grows.
-  static const double findFieldMax = 220;
+  /// Narrowest and widest the find field gets on larger screens.
+  static const double findFieldMin = 240;
+  static const double findFieldMax = 420;
 
   /// Room right of the names for lines between conflicting clades.
   static const double arcRoom = 48;

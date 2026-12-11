@@ -46,6 +46,7 @@ class TreeSupportSettings extends ConsumerWidget {
     super.key,
     required this.supportInfo,
     this.controller,
+    this.isFirst = false,
   });
 
   /// Cutoffs and legend text for a preset, with custom cutoffs on value
@@ -55,6 +56,9 @@ class TreeSupportSettings extends ConsumerWidget {
 
   /// The open tree, for collapsing weak branches.
   final TreeViewController? controller;
+
+  /// Whether the heading tops its panel, without a divider above.
+  final bool isFirst;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,7 +74,7 @@ class TreeSupportSettings extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ViewerSectionHeading('Node support'),
+        ViewerSectionHeading('Node support', isFirst: isFirst),
         if (controller case final TreeViewController tree
             when tree.supportSources.length > 1)
           Row(
