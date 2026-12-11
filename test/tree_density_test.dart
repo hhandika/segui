@@ -205,9 +205,16 @@ void main() {
     expect(pixels.sublist(0, 4), [0, 0, 0, 0]);
     // Most lines: the last stop, opaque.
     expect(pixels.sublist(4, 8), [255, 0, 0, 255]);
-    // Fewer lines: an earlier stop, see-through.
-    expect(pixels[8], 128);
-    expect(pixels[11], lessThan(255));
+    // Fewer lines: an earlier stop, see-through, with its color scaled by
+    // alpha so the hue stays the stop's.
+    final int alpha = pixels[11];
+    expect(alpha, lessThan(255));
+    expect(pixels[8], (128 * alpha / 255).round());
+    for (int i = 0; i < pixels.length; i += 4) {
+      for (int c = 0; c < 3; c++) {
+        expect(pixels[i + c], lessThanOrEqualTo(pixels[i + 3]));
+      }
+    }
   });
 
   test('Status counts trees, burn-in, and topologies', () {

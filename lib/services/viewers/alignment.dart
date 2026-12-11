@@ -3,11 +3,63 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart' show NumberFormat;
+import 'package:segui/services/viewers/natural_sort.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
 
 /// Window sizes, in sites, offered in the alignment viewer.
 const List<int> alignmentWindowSizes = [250, 500, 1000, 2000];
+
+/// Smallest automatic window size, used for alignments up to 100,000 sites.
 const int defaultAlignmentWindowSize = 1000;
+
+/// Windows the automatic size aims for in long alignments.
+const int _autoWindowCount = 100;
+
+/// Window size for an alignment of [length] sites: the smallest 1, 2, or 5
+/// times a power of ten that splits it into at most about 100 windows, and
+/// never below [defaultAlignmentWindowSize].
+int autoAlignmentWindowSize(int length) {
+  final int target = (length + _autoWindowCount - 1) ~/ _autoWindowCount;
+  if (target <= defaultAlignmentWindowSize) return defaultAlignmentWindowSize;
+  int scale = 1;
+  while (true) {
+    for (final int step in const [1, 2, 5]) {
+      if (step * scale >= target) return step * scale;
+    }
+    scale *= 10;
+  }
+}
+
+/// Window size picked in the viewer: automatic for the file's length, a
+/// preset, or a size the user typed.
+class AlignmentWindowSize {
+  /// Sized to the alignment by [autoAlignmentWindowSize].
+  const AlignmentWindowSize.auto() : sites = null;
+
+  /// A fixed number of [sites].
+  const AlignmentWindowSize.fixed(int this.sites);
+
+  /// Fixed sites, or null for automatic.
+  final int? sites;
+
+  bool get isAuto => sites == null;
+
+  /// Whether the size is not one of [alignmentWindowSizes].
+  bool get isCustom => sites != null && !alignmentWindowSizes.contains(sites);
+
+  /// Sites per window in an alignment of [length] sites.
+  int resolve(int length) {
+    final int? sites = this.sites;
+    return sites == null || sites < 1 ? autoAlignmentWindowSize(length) : sites;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is AlignmentWindowSize && other.sites == sites;
+
+  @override
+  int get hashCode => sites.hashCode;
+}
 
 const int _gap = 0x2D; // -
 const int _missing = 0x3F; // ?
@@ -113,6 +165,21 @@ class AlignmentViewData {
   /// Why a partition file next to the alignment could not be read.
   final String? partitionError;
 
+  /// Copy with [found] partitions, such as those read from a file the
+  /// user picked. Shares the residues, so dispose only this or the original.
+  AlignmentViewData withPartitions(AlignmentPartitions found) {
+    return AlignmentViewData(
+      names: names,
+      lengths: lengths,
+      length: length,
+      isAligned: isAligned,
+      isDna: isDna,
+      residues: residues,
+      partitions: found.partitions,
+      partitionSource: found.source,
+    );
+  }
+
   late final AlignmentPartitionIndex partitionIndex =
       AlignmentPartitionIndex(partitions);
 
@@ -189,6 +256,14 @@ abstract class AlignmentResidues extends ChangeNotifier {
   /// Name of the partition subset holding [site], when known.
   String? partitionAt(int site);
 
+  /// Reads partitions from the partition file at [path], replacing those
+  /// found before. Returns null when none fall within the alignment.
+  Future<AlignmentPartitions?> loadPartitions(String path);
+
+  /// Gap and variable-site shares of every partition, in partition order,
+  /// or empty when not computed.
+  Future<List<AlignmentWindowStat>> partitionStats();
+
   /// Residues of [rows] at [width] evenly spaced sites, row after row.
   /// Cells past a row's end are zero.
   Future<Uint8List> sample(List<int> rows, int width);
@@ -263,6 +338,13 @@ class MemoryResidues extends AlignmentResidues {
 
   @override
   String? partitionAt(int site) => null;
+
+  // Partition files are read only in Rust.
+  @override
+  Future<AlignmentPartitions?> loadPartitions(String path) async => null;
+
+  @override
+  Future<List<AlignmentWindowStat>> partitionStats() async => const [];
 
   @override
   Future<Uint8List> sample(List<int> rows, int width) async {
@@ -358,6 +440,16 @@ class RustResidues extends AlignmentResidues {
   String? partitionAt(int site) {
     if (_isDisposed) return null;
     return _handle.partitionAt(site: site);
+  }
+
+  @override
+  Future<AlignmentPartitions?> loadPartitions(String path) {
+    return _handle.loadPartitions(path: path);
+  }
+
+  @override
+  Future<List<AlignmentWindowStat>> partitionStats() {
+    return _handle.partitionStats();
   }
 
   @override
@@ -513,6 +605,66 @@ class AlignmentPartitionIndex {
 
   /// Partition at [site], or the last one before it.
   int? nearest(int site) => indexAt(site) ?? previousBefore(site);
+}
+
+/// How the partition list beside the grid is ordered.
+enum PartitionSort {
+  position('Position'),
+  name('Name'),
+  length('Length'),
+  gaps('Gaps'),
+  variable('Variable'),
+  informative('Informative');
+
+  const PartitionSort(this.label);
+
+  final String label;
+
+  /// Whether sorting needs the statistics of every partition.
+  bool get needsStats =>
+      this == gaps || this == variable || this == informative;
+}
+
+/// Indexes of [partitions] whose name holds [query], ignoring case, in
+/// [sort] order. Ties keep site order. Sorting by a statistic keeps site
+/// order until [stats], one per partition, are given.
+List<int> partitionOrder(
+  List<AlignmentPartition> partitions, {
+  String query = '',
+  PartitionSort sort = PartitionSort.position,
+  bool ascending = true,
+  List<AlignmentWindowStat>? stats,
+}) {
+  final String text = query.trim().toLowerCase();
+  final List<int> order = [
+    for (int i = 0; i < partitions.length; i++)
+      if (text.isEmpty || partitions[i].name.toLowerCase().contains(text)) i,
+  ];
+  final bool hasStats = stats != null && stats.length == partitions.length;
+  if (sort == PartitionSort.position || (sort.needsStats && !hasStats)) {
+    return ascending ? order : order.reversed.toList();
+  }
+  int compare(int a, int b) {
+    final AlignmentPartition pa = partitions[a];
+    final AlignmentPartition pb = partitions[b];
+    return switch (sort) {
+      PartitionSort.position => 0,
+      PartitionSort.name => compareNatural(pa.name, pb.name),
+      PartitionSort.length => (pa.end - pa.start).compareTo(pb.end - pb.start),
+      PartitionSort.gaps =>
+        stats![a].gapFraction.compareTo(stats[b].gapFraction),
+      PartitionSort.variable =>
+        stats![a].variableFraction.compareTo(stats[b].variableFraction),
+      PartitionSort.informative =>
+        stats![a].informativeFraction.compareTo(stats[b].informativeFraction),
+    };
+  }
+
+  order.sort((a, b) {
+    final int byKey = ascending ? compare(a, b) : compare(b, a);
+    return byKey != 0 ? byKey : a - b;
+  });
+  return order;
 }
 
 /// Where go-to text points: a site, a taxon row, or a partition, or why

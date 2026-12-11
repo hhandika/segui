@@ -404,11 +404,14 @@ Uint8List treeDensityHeatPixels(Uint8List alpha, List<int> colormap) {
     final double share = math.sqrt(a / top);
     final int argb = colormap[(share * last).round()];
     final int o = i * 4;
-    out[o] = (argb >> 16) & 0xFF;
-    out[o + 1] = (argb >> 8) & 0xFF;
-    out[o + 2] = argb & 0xFF;
-    // Sparse paths stay see-through.
-    out[o + 3] = (math.min(1.0, 0.25 + share) * 255).round();
+    // Sparse paths stay see-through. Images from raw pixels take
+    // premultiplied color; straight color with a lower alpha would shift
+    // hues, such as dark purple turning pink.
+    final double opacity = math.min(1.0, 0.25 + share);
+    out[o] = (((argb >> 16) & 0xFF) * opacity).round();
+    out[o + 1] = (((argb >> 8) & 0xFF) * opacity).round();
+    out[o + 2] = ((argb & 0xFF) * opacity).round();
+    out[o + 3] = (opacity * 255).round();
   }
   return out;
 }

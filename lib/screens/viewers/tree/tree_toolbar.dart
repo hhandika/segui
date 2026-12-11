@@ -57,9 +57,7 @@ class TreeToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      runSpacing: SeguiSpacing.md,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return ViewerToolbar(
       children: [
         ViewerToolbarGroup(
           isFirst: true,
@@ -601,9 +599,7 @@ class TreeLayerBar extends StatelessWidget {
       ],
       onChanged: controller.setBarLayer,
     );
-    return Wrap(
-      runSpacing: SeguiSpacing.md,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return ViewerToolbar(
       children: [
         ViewerToolbarGroup(isFirst: true, label: 'Values', child: chips),
         ViewerToolbarGroup(label: 'Color by', child: colorBy),

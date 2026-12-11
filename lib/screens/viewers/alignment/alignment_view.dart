@@ -234,12 +234,14 @@ class AlignmentViewBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<AlignmentViewData> data =
-        ref.watch(alignmentDataProvider(path));
+        ref.watch(alignmentViewProvider(path));
+    final Widget? leading = this.leading;
     return data.when(
       data: (data) => data.rowCount == 0
           ? const Center(child: Text('This file has no sequences.'))
           : AlignmentExplorer(
               fileName: p.basename(path),
+              path: path,
               data: data,
               leading: leading,
             ),
@@ -247,13 +249,7 @@ class AlignmentViewBody extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Keeps the file switcher in place while the file loads.
-          if (leading != null)
-            Container(
-              decoration: getContainerDecoration(context),
-              padding: const EdgeInsets.all(SeguiSpacing.lg),
-              alignment: Alignment.centerLeft,
-              child: leading,
-            ),
+          if (leading != null) _LeadingHeader(child: leading),
           const Expanded(child: FileLoadingIndicator()),
         ],
       ),
@@ -261,13 +257,7 @@ class AlignmentViewBody extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Keeps the file switcher, so other files can still be opened.
-          if (leading != null)
-            Container(
-              decoration: getContainerDecoration(context),
-              padding: const EdgeInsets.all(SeguiSpacing.lg),
-              alignment: Alignment.centerLeft,
-              child: leading,
-            ),
+          if (leading != null) _LeadingHeader(child: leading),
           Expanded(
             child: FileErrorView(
               file: File(path),
@@ -282,17 +272,40 @@ class AlignmentViewBody extends ConsumerWidget {
   }
 }
 
+/// Header panel holding only [child], such as the file switcher, while the
+/// file loads or after it fails.
+class _LeadingHeader extends StatelessWidget {
+  const _LeadingHeader({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: getContainerDecoration(context),
+      padding: const EdgeInsets.all(SeguiSpacing.lg),
+      alignment: Alignment.centerLeft,
+      child: child,
+    );
+  }
+}
+
 /// Toolbars, overview, window list, and grid of a loaded alignment.
 class AlignmentExplorer extends ConsumerStatefulWidget {
   const AlignmentExplorer({
     super.key,
     required this.fileName,
     required this.data,
+    this.path,
     this.leading,
   });
 
   final String fileName;
   final AlignmentViewData data;
+
+  /// File the alignment was opened from. Partition files can be loaded for
+  /// it when given.
+  final String? path;
 
   /// Shown at the start of the header in place of the file name.
   final Widget? leading;
@@ -330,6 +343,10 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
     if (!identical(oldWidget.data, widget.data)) {
       _orderSelection = null;
     }
+    // Partitions loaded from a file replace those found on opening.
+    if (!identical(oldWidget.data.partitions, widget.data.partitions)) {
+      _partition.value = widget.data.hasPartitions ? _partitionAtLeft() : null;
+    }
   }
 
   @override
@@ -351,7 +368,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
     final RowSelection rowSelection = ref.watch(alignmentRowSelectionProvider);
     final AlignmentViewData data = widget.data;
     final List<int> order = _orderOf(rowSelection);
-    final AlignmentSiteRange siteRange = _siteRangeOf(settings);
+    final AlignmentSiteRange siteRange = _siteRange;
     final bool isCompact = isPhoneScreen(context);
     final bool showWindowList = settings.showWindowList && !isCompact;
     final double nameWidth = settings.nameWidth ??
@@ -384,7 +401,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
     );
     final WindowSidebar windowList = WindowSidebar(
       data: data,
-      windowSize: settings.windowSize,
+      windowSize: settings.windowSizeFor(data.length),
       currentWindow: settings.window,
       onSelected: _goToWindow,
     );
@@ -410,55 +427,25 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
             child: Column(
               children: [
                 if (data.hasPartitions)
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: nameWidth + SeguiAlignmentLayout.nameDivider,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: SeguiSpacing.sm),
-                          child: Text(
-                            'Partitions',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall!
-                                .copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: AlignmentPartitionTrack(
-                          index: data.partitionIndex,
-                          controller: _horizontal,
-                          siteRange: siteRange,
-                          cellSize: settings.cellSize,
-                          current: _partition,
-                          onSelected: _goToPartition,
-                        ),
-                      ),
-                      const SizedBox(width: SeguiControlSize.scrollbarGutter),
-                    ],
+                  _GridHeaderRow(
+                    nameWidth: nameWidth,
+                    label: 'Partitions',
+                    child: AlignmentPartitionTrack(
+                      index: data.partitionIndex,
+                      controller: _horizontal,
+                      siteRange: siteRange,
+                      cellSize: settings.cellSize,
+                      current: _partition,
+                      onSelected: _goToPartition,
+                    ),
                   ),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: nameWidth + SeguiAlignmentLayout.nameDivider,
-                    ),
-                    Expanded(
-                      child: AlignmentRuler(
-                        controller: _horizontal,
-                        siteRange: siteRange,
-                        cellSize: settings.cellSize,
-                      ),
-                    ),
-                    // Above the grid's scrollbar lane.
-                    const SizedBox(width: SeguiControlSize.scrollbarGutter),
-                  ],
+                _GridHeaderRow(
+                  nameWidth: nameWidth,
+                  child: AlignmentRuler(
+                    controller: _horizontal,
+                    siteRange: siteRange,
+                    cellSize: settings.cellSize,
+                  ),
                 ),
                 const Divider(height: SeguiStroke.thin),
                 Expanded(
@@ -503,7 +490,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                           rowHeight: settings.rowHeight,
                           colorMode: settings.colorMode,
                           showLetters: settings.showLetters,
-                          windowSize: settings.windowSize,
+                          windowSize: settings.windowSizeFor(data.length),
                           showWindowBoundaries: true,
                           partitionStarts: data.partitionIndex.starts,
                           horizontalController: _horizontal,
@@ -618,6 +605,8 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                   siteController: _siteController,
                   onGoToSite: _goToText,
                   onGoToPartition: _goToPartition,
+                  onLoadPartitions:
+                      widget.path == null ? null : _loadPartitions,
                   partitionNavigator: data.hasPartitions
                       ? AlignmentPartitionNavigator(
                           data: data,
@@ -717,6 +706,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
           onNext: () => _goToWindow(_settings.window + 1),
           onGoToSite: _goToText,
           onGoToPartition: _goToPartition,
+          onLoadPartitions: widget.path == null ? null : _loadPartitions,
         ),
       ),
     );
@@ -758,7 +748,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                   windows: WindowSidebar(
                     data: widget.data,
                     width: double.infinity,
-                    windowSize: settings.windowSize,
+                    windowSize: settings.windowSizeFor(widget.data.length),
                     currentWindow: _windowsOf(settings).clamp(settings.window),
                     onSelected: (window) {
                       Navigator.of(sheetContext).pop();
@@ -824,12 +814,14 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
 
   AlignmentWindows _windowsOf(AlignmentViewSettings settings) {
     return AlignmentWindows(
-        length: widget.data.length, size: settings.windowSize);
+      length: widget.data.length,
+      size: settings.windowSizeFor(widget.data.length),
+    );
   }
 
-  AlignmentSiteRange _siteRangeOf(AlignmentViewSettings settings) {
-    return AlignmentSiteRange(0, widget.data.length);
-  }
+  /// Sites the grid spans: the whole alignment.
+  AlignmentSiteRange get _siteRange =>
+      AlignmentSiteRange(0, widget.data.length);
 
   double _viewportOf(ScrollController controller) {
     if (!controller.hasClients || !controller.position.hasViewportDimension) {
@@ -845,7 +837,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   /// Zero-based site at the middle of the grid.
   int _centerSite(AlignmentViewSettings settings) {
     final double x = _offsetOf(_horizontal) + _viewportOf(_horizontal) / 2;
-    return (_siteRangeOf(settings).start + x ~/ settings.cellSize)
+    return (_siteRange.start + x ~/ settings.cellSize)
         .clamp(0, widget.data.length - 1);
   }
 
@@ -873,13 +865,36 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   // its left edge.
   void _syncWindow() {
     final AlignmentViewSettings settings = _settings;
-    if (widget.data.hasPartitions) {
-      final int left = _siteRangeOf(settings).start +
-          _offsetOf(_horizontal) ~/ settings.cellSize;
-      _partition.value = widget.data.partitionIndex.nearest(left) ?? 0;
-    }
+    if (widget.data.hasPartitions) _partition.value = _partitionAtLeft();
     final int window = _windowsOf(settings).windowOf(_centerSite(settings));
     if (window != settings.window) _notifier.setWindow(window);
+  }
+
+  /// Partition at the left edge of the grid, or the last one before it.
+  int _partitionAtLeft() {
+    final int left =
+        _siteRange.start + _offsetOf(_horizontal) ~/ _settings.cellSize;
+    return widget.data.partitionIndex.nearest(left) ?? 0;
+  }
+
+  /// Asks for a partition file and shows its partitions, or says why it
+  /// could not.
+  Future<void> _loadPartitions() async {
+    final String? path = widget.path;
+    if (path == null) return;
+    final String? file = await ref.read(partitionFilePickerProvider)(path);
+    if (file == null || !mounted) return;
+    final String? error = await ref
+        .read(alignmentLoadedPartitionsProvider(path).notifier)
+        .load(widget.data, file);
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error)),
+      );
+      return;
+    }
+    _notifier.showPartitionList();
   }
 
   void _zoom(int direction) {
@@ -949,7 +964,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       _pending = null;
       if (!mounted || target == null) return;
       final AlignmentViewSettings settings = _settings;
-      final AlignmentSiteRange siteRange = _siteRangeOf(settings);
+      final AlignmentSiteRange siteRange = _siteRange;
       final double cellX = (target.site - siteRange.start) * settings.cellSize;
       _jump(
         _horizontal,
@@ -973,6 +988,48 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
     final ScrollPosition position = controller.position;
     position.jumpTo(
       offset.clamp(position.minScrollExtent, position.maxScrollExtent),
+    );
+  }
+}
+
+/// A row above the grid: [label] in the name column, and [child] over the
+/// residues, ending above the grid's scrollbar lane.
+class _GridHeaderRow extends StatelessWidget {
+  const _GridHeaderRow({
+    required this.nameWidth,
+    required this.child,
+    this.label,
+  });
+
+  final double nameWidth;
+  final Widget child;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final String? label = this.label;
+    return Row(
+      children: [
+        SizedBox(
+          width: nameWidth + SeguiAlignmentLayout.nameDivider,
+          child: label == null
+              ? null
+              : Padding(
+                  padding: const EdgeInsets.only(left: SeguiSpacing.sm),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall!.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+        ),
+        Expanded(child: child),
+        const SizedBox(width: SeguiControlSize.scrollbarGutter),
+      ],
     );
   }
 }

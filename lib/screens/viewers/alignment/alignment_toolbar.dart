@@ -35,6 +35,7 @@ class AlignmentHeaderBar extends ConsumerWidget {
     required this.siteController,
     required this.onGoToSite,
     required this.onGoToPartition,
+    this.onLoadPartitions,
     this.leading,
     this.partitionNavigator,
   });
@@ -53,6 +54,9 @@ class AlignmentHeaderBar extends ConsumerWidget {
   /// Called with a partition picked from the go-to suggestions.
   final ValueChanged<int> onGoToPartition;
 
+  /// Asks for a partition file, or null when partitions cannot be loaded.
+  final VoidCallback? onLoadPartitions;
+
   /// Shown in place of the file name, such as the file switcher.
   final Widget? leading;
 
@@ -64,9 +68,9 @@ class AlignmentHeaderBar extends ConsumerWidget {
         ref.read(alignmentViewSettingsProvider.notifier);
     final ThemeData theme = Theme.of(context);
     final Widget? leading = this.leading;
-    // The buttons stay level with the first line when the rest wraps.
+    // Controls of different heights share one center line, as in the tree
+    // viewer.
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Wrap(
@@ -94,6 +98,14 @@ class AlignmentHeaderBar extends ConsumerWidget {
             ],
           ),
         ),
+        if (onLoadPartitions != null)
+          IconButton(
+            tooltip:
+                data.hasPartitions ? 'Replace partitions' : 'Load partitions',
+            visualDensity: controlDensity(context),
+            icon: const Icon(Icons.view_week_rounded),
+            onPressed: onLoadPartitions,
+          ),
         if (canShowWindowList)
           IconButton(
             tooltip: settings.showWindowList
@@ -132,9 +144,7 @@ class AlignmentToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      runSpacing: SeguiSpacing.md,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return ViewerToolbar(
       children: [
         const ViewerToolbarGroup(
           isFirst: true,
@@ -369,11 +379,16 @@ class AlignmentWindowControls extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AlignmentViewSettings settings =
         ref.watch(alignmentViewSettingsProvider);
-    final AlignmentViewSettingsNotifier notifier =
-        ref.read(alignmentViewSettingsProvider.notifier);
-    final AlignmentWindows windows =
-        AlignmentWindows(length: data.length, size: settings.windowSize);
+    final AlignmentWindows windows = AlignmentWindows(
+      length: data.length,
+      size: settings.windowSizeFor(data.length),
+    );
     final int window = windows.clamp(settings.window);
+    // Null stands for the entry that asks for a custom size.
+    final List<SheetChoice<AlignmentWindowSize?>> choices =
+        _choicesOf(settings.windowSize);
+    void onSelected(AlignmentWindowSize? size) =>
+        _select(context, ref, size, settings.windowSize);
     // Kept together, so the arrows never wrap away from the range.
     final Widget navigator = Row(
       mainAxisSize: MainAxisSize.min,
@@ -388,7 +403,8 @@ class AlignmentWindowControls extends ConsumerWidget {
           child: Text(
             '${_siteFormat.format(windows.startOf(window) + 1)}–'
             '${_siteFormat.format(windows.endOf(window))} '
-            '(${window + 1} of ${windows.count})',
+            '(${_siteFormat.format(window + 1)} of '
+            '${_siteFormat.format(windows.count)})',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -406,13 +422,10 @@ class AlignmentWindowControls extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          SheetRadioChoice<int>(
+          SheetRadioChoice<AlignmentWindowSize?>(
             value: settings.windowSize,
-            choices: [
-              for (final int size in alignmentWindowSizes)
-                (value: size, label: '${_siteFormat.format(size)} sites'),
-            ],
-            onSelected: notifier.setWindowSize,
+            choices: choices,
+            onSelected: onSelected,
           ),
           navigator,
         ],
@@ -424,35 +437,148 @@ class AlignmentWindowControls extends ConsumerWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (isPhoneScreen(context))
-          ChoiceSheetButton<int>(
+          ChoiceSheetButton<AlignmentWindowSize?>(
             title: 'Window size',
             value: settings.windowSize,
-            choices: [
-              for (final int size in alignmentWindowSizes)
-                (value: size, label: '${_siteFormat.format(size)} sites'),
-            ],
-            onSelected: notifier.setWindowSize,
+            choices: choices,
+            onSelected: onSelected,
           )
         else
-          DropdownButton<int>(
+          DropdownButton<AlignmentWindowSize?>(
+            key: const ValueKey('window-size'),
             value: settings.windowSize,
             isDense: true,
             underline: const SizedBox.shrink(),
             borderRadius: BorderRadius.circular(SeguiRadius.sm),
+            // The custom entry opens a dialog, so the button keeps showing
+            // the size in use.
+            selectedItemBuilder: (context) => List.filled(
+              choices.length,
+              Text(_labelOf(settings.windowSize)),
+            ),
             items: [
-              for (final int size in alignmentWindowSizes)
-                DropdownMenuItem(
-                  value: size,
-                  child: Text('${_siteFormat.format(size)} sites'),
-                ),
+              for (final SheetChoice<AlignmentWindowSize?> c in choices)
+                DropdownMenuItem(value: c.value, child: Text(c.label)),
             ],
-            onChanged: (size) {
-              if (size != null) notifier.setWindowSize(size);
-            },
+            onChanged: onSelected,
           ),
         navigator,
       ],
     );
+  }
+
+  List<SheetChoice<AlignmentWindowSize?>> _choicesOf(
+    AlignmentWindowSize current,
+  ) {
+    return [
+      (value: const AlignmentWindowSize.auto(), label: _labelOf(null)),
+      for (final int size in alignmentWindowSizes)
+        (
+          value: AlignmentWindowSize.fixed(size),
+          label: '${_siteFormat.format(size)} sites',
+        ),
+      if (current.isCustom) (value: current, label: _labelOf(current)),
+      (value: null, label: 'Custom…'),
+    ];
+  }
+
+  String _labelOf(AlignmentWindowSize? size) {
+    if (size == null || size.isAuto) {
+      return 'Auto (${_siteFormat.format(autoAlignmentWindowSize(data.length))}'
+          ' sites)';
+    }
+    return '${_siteFormat.format(size.sites)} sites';
+  }
+
+  Future<void> _select(
+    BuildContext context,
+    WidgetRef ref,
+    AlignmentWindowSize? size,
+    AlignmentWindowSize current,
+  ) async {
+    final AlignmentViewSettingsNotifier notifier =
+        ref.read(alignmentViewSettingsProvider.notifier);
+    AlignmentWindowSize? picked = size;
+    if (picked == null) {
+      final int? sites = await showDialog<int>(
+        context: context,
+        builder: (context) => AlignmentWindowSizeDialog(
+          length: data.length,
+          initial: current.resolve(data.length),
+        ),
+      );
+      if (sites == null) return;
+      picked = AlignmentWindowSize.fixed(sites);
+    }
+    notifier.setWindowSize(picked, length: data.length);
+  }
+}
+
+/// Asks for a window size from 1 to [length] sites.
+class AlignmentWindowSizeDialog extends StatefulWidget {
+  const AlignmentWindowSizeDialog({
+    super.key,
+    required this.length,
+    required this.initial,
+  });
+
+  final int length;
+  final int initial;
+
+  @override
+  State<AlignmentWindowSizeDialog> createState() =>
+      _AlignmentWindowSizeDialogState();
+}
+
+class _AlignmentWindowSizeDialogState extends State<AlignmentWindowSizeDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: '${widget.initial}');
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Window size'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        textInputAction: TextInputAction.done,
+        decoration: InputDecoration(
+          labelText: 'Sites per window',
+          helperText: '1 to ${_siteFormat.format(widget.length)}',
+          errorText: _error,
+        ),
+        onChanged: (_) {
+          if (_error != null) setState(() => _error = null);
+        },
+        onSubmitted: (_) => _apply(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(onPressed: _apply, child: const Text('Apply')),
+      ],
+    );
+  }
+
+  void _apply() {
+    final int? sites =
+        int.tryParse(_controller.text.replaceAll(',', '').trim());
+    final int max = widget.length < 1 ? 1 : widget.length;
+    if (sites == null || sites < 1 || sites > max) {
+      setState(() => _error = 'Enter 1 to ${_siteFormat.format(max)}.');
+      return;
+    }
+    Navigator.of(context).pop(sites);
   }
 }
 
@@ -467,12 +593,16 @@ class AlignmentSettingsSheet extends StatelessWidget {
     required this.onNext,
     required this.onGoToSite,
     required this.onGoToPartition,
+    this.onLoadPartitions,
   });
 
   final AlignmentViewData data;
   final TextEditingController siteController;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+
+  /// Asks for a partition file, after the sheet closes.
+  final VoidCallback? onLoadPartitions;
 
   /// Called with the submitted go-to text, after the sheet closes.
   final ValueChanged<String> onGoToSite;
@@ -523,6 +653,18 @@ class AlignmentSettingsSheet extends StatelessWidget {
             onGoToPartition(index);
           },
         ),
+        if (onLoadPartitions != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.view_week_rounded),
+            title: Text(
+              data.hasPartitions ? 'Replace partitions' : 'Load partitions',
+            ),
+            onTap: () {
+              Navigator.of(context).pop();
+              onLoadPartitions!();
+            },
+          ),
         Consumer(
           builder: (context, ref, _) => SheetSection(
             label: 'Legend',

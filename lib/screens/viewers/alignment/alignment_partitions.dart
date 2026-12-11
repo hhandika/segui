@@ -157,8 +157,9 @@ class _TrackPainter extends CustomPainter {
 }
 
 /// Partitions with their gap and variable-site shares, computed in Rust as
-/// they scroll into view.
-class PartitionSidebar extends StatelessWidget {
+/// they scroll into view. A filter by name and a sort menu above the list
+/// help find one among thousands.
+class PartitionSidebar extends ConsumerStatefulWidget {
   const PartitionSidebar({
     super.key,
     required this.data,
@@ -175,20 +176,249 @@ class PartitionSidebar extends StatelessWidget {
   final double width;
 
   @override
+  ConsumerState<PartitionSidebar> createState() => _PartitionSidebarState();
+}
+
+class _PartitionSidebarState extends ConsumerState<PartitionSidebar> {
+  final TextEditingController _filter = TextEditingController();
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final AlignmentViewData data = widget.data;
+    final (PartitionSort sort, bool ascending) = ref.watch(
+      alignmentViewSettingsProvider
+          .select((s) => (s.partitionSort, s.partitionSortAscending)),
+    );
+    final AsyncValue<List<AlignmentWindowStat>>? stats = sort.needsStats
+        ? ref.watch(alignmentAllPartitionStatsProvider(data))
+        : null;
     return SizedBox(
-      width: width,
-      child: ValueListenableBuilder<int?>(
-        valueListenable: current,
-        builder: (context, currentIndex, _) => ListView.builder(
-          primary: false,
-          itemCount: data.partitions.length,
-          itemBuilder: (context, index) => _PartitionTile(
-            data: data,
-            index: index,
-            isSelected: index == currentIndex,
-            onTap: () => onSelected(index),
+      width: widget.width,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SeguiSpacing.sm,
+              0,
+              SeguiSpacing.sm,
+              SeguiSpacing.xs,
+            ),
+            child: _PartitionFilterBar(
+              controller: _filter,
+              sort: sort,
+              ascending: ascending,
+              isCounting: stats?.isLoading ?? false,
+            ),
           ),
+          Expanded(
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_filter, widget.current]),
+              builder: (context, _) {
+                final List<int> order = partitionOrder(
+                  data.partitions,
+                  query: _filter.text,
+                  sort: sort,
+                  ascending: ascending,
+                  stats: stats?.value,
+                );
+                final int? currentIndex = widget.current.value;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _PartitionCount(
+                      shown: order.length,
+                      total: data.partitions.length,
+                      isFiltered: _filter.text.trim().isNotEmpty,
+                    ),
+                    Expanded(
+                      child: order.isEmpty
+                          ? const _NoPartitionMatch()
+                          : ListView.builder(
+                              primary: false,
+                              itemCount: order.length,
+                              itemBuilder: (context, i) => _PartitionTile(
+                                key: ValueKey(order[i]),
+                                data: data,
+                                index: order[i],
+                                isSelected: order[i] == currentIndex,
+                                onTap: () => widget.onSelected(order[i]),
+                              ),
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Name filter, sort menu, and sort direction of the partition list.
+class _PartitionFilterBar extends ConsumerWidget {
+  const _PartitionFilterBar({
+    required this.controller,
+    required this.sort,
+    required this.ascending,
+    required this.isCounting,
+  });
+
+  final TextEditingController controller;
+  final PartitionSort sort;
+  final bool ascending;
+
+  /// Whether the statistics to sort by are still being computed.
+  final bool isCounting;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AlignmentViewSettingsNotifier notifier =
+        ref.read(alignmentViewSettingsProvider.notifier);
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, _) => TextField(
+            controller: controller,
+            style: theme.textTheme.bodySmall,
+            decoration: InputDecoration(
+              isDense: true,
+              hintText: 'Filter loci',
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                size: SeguiControlSize.iconSmall,
+              ),
+              prefixIconConstraints: const BoxConstraints(
+                minWidth: SeguiControlSize.badge,
+              ),
+              suffixIcon: value.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear filter',
+                      visualDensity: VisualDensity.compact,
+                      iconSize: SeguiControlSize.iconSmall,
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: controller.clear,
+                    ),
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            Expanded(
+              child: PopupMenuButton<PartitionSort>(
+                tooltip: 'Sort partitions',
+                initialValue: sort,
+                onSelected: notifier.setPartitionSort,
+                itemBuilder: (context) => [
+                  for (final PartitionSort s in PartitionSort.values)
+                    PopupMenuItem(value: s, child: Text(s.label)),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: SeguiSpacing.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.sort_rounded,
+                        size: SeguiControlSize.iconSmall,
+                      ),
+                      const SizedBox(width: SeguiSpacing.xs),
+                      Flexible(
+                        child: Text(
+                          'Sort: ${sort.label}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium,
+                        ),
+                      ),
+                      if (isCounting) ...[
+                        const SizedBox(width: SeguiSpacing.xs),
+                        const SizedBox.square(
+                          dimension: SeguiSpacing.md,
+                          child: CircularProgressIndicator(
+                            strokeWidth: SeguiStroke.regular,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: ascending ? 'Ascending' : 'Descending',
+              visualDensity: VisualDensity.compact,
+              iconSize: SeguiControlSize.iconSmall,
+              icon: Icon(
+                ascending
+                    ? Icons.arrow_upward_rounded
+                    : Icons.arrow_downward_rounded,
+              ),
+              onPressed: notifier.togglePartitionSortDirection,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// How many partitions the filter leaves, when it narrows the list.
+class _PartitionCount extends StatelessWidget {
+  const _PartitionCount({
+    required this.shown,
+    required this.total,
+    required this.isFiltered,
+  });
+
+  final int shown;
+  final int total;
+  final bool isFiltered;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: SeguiSpacing.lg),
+      child: Text(
+        isFiltered
+            ? '${_siteFormat.format(shown)} of ${_siteFormat.format(total)}'
+            : '${_siteFormat.format(total)} '
+                '${total == 1 ? 'partition' : 'partitions'}',
+        style: theme.textTheme.labelSmall!.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _NoPartitionMatch extends StatelessWidget {
+  const _NoPartitionMatch();
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(SeguiSpacing.lg),
+      child: Text(
+        'No partition matches.',
+        style: theme.textTheme.bodySmall!.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -197,6 +427,7 @@ class PartitionSidebar extends StatelessWidget {
 
 class _PartitionTile extends ConsumerWidget {
   const _PartitionTile({
+    super.key,
     required this.data,
     required this.index,
     required this.isSelected,

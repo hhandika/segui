@@ -846,9 +846,8 @@ class TreeDensityControls extends ConsumerWidget {
             ],
           );
         }
-        return Wrap(
+        return ViewerToolbar(
           runSpacing: SeguiSpacing.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             for (final (int i, (String label, Widget child)) in groups.indexed)
               ViewerToolbarGroup(label: label, isFirst: i == 0, child: child),

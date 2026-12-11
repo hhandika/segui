@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/services/io/file.dart';
 import 'package:segui/src/rust/api/file_sort.dart';
@@ -147,4 +149,23 @@ Future<Map<String, int>> alignmentFileSizes(AlignmentFileList files) async {
     for (int i = 0; i < paths.length; i++)
       if (sizes[i] != null) paths[i]: sizes[i]!,
   };
+}
+
+/// Asks for a NEXUS or RAxML partition file for the alignment at
+/// [alignmentPath], starting in its folder. Returns null when cancelled.
+Future<String?> pickPartitionFile(String alignmentPath) async {
+  if (Platform.isAndroid) {
+    final List<PlatformFile> picked =
+        await FilePicker.pickFiles(type: FileType.any);
+    return picked.isEmpty ? null : picked.first.path;
+  }
+  const XTypeGroup partitions = XTypeGroup(
+    label: 'Partitions',
+    extensions: ['nex', 'nexus', 'txt', 'partition', 'partitions', 'part'],
+  );
+  final XFile? file = await openFile(
+    acceptedTypeGroups: const [partitions, XTypeGroup(label: 'All files')],
+    initialDirectory: p.dirname(alignmentPath),
+  );
+  return file?.path;
 }

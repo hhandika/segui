@@ -6,12 +6,17 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `to_stat`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `to_partitions`, `to_stat`, `to_u32`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AlignmentHandle>>
 abstract class AlignmentHandle implements RustOpaqueInterface {
   /// Rows in FASTA format, in alignment order.
   Future<String> fasta({required List<int> rows});
+
+  /// Reads partitions from a NEXUS or RAxML partition file at `path`,
+  /// replacing any found before. Returns none, keeping the old ones, when
+  /// no partition falls within the alignment.
+  Future<AlignmentPartitions?> loadPartitions({required String path});
 
   /// Share of cells with data in each taxon bin and site bin, bin row after
   /// bin row, for the missing-data overview. Bins are capped at the taxa
@@ -28,6 +33,10 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
 
   /// Why the partition file could not be read, when it exists but fails.
   String? partitionError();
+
+  /// Gap and variable-site shares of every partition band, in band order,
+  /// for sorting the partition list.
+  Future<List<AlignmentWindowStat>> partitionStats();
 
   /// Partitions from a NEXUS sets block in the file or a `<name>_partition`
   /// file next to it, or none.

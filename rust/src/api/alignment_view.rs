@@ -8,8 +8,11 @@
 use std::path::Path;
 
 use flutter_rust_bridge::frb;
+use rayon::prelude::*;
 use segul_core::core::align::view::{AlignmentView, PartitionTrack, WindowStat};
+use segul_core::helper::partition::infer_partition_fmt;
 use segul_core::helper::types::{DataType, InputFmt};
+use segul_core::parser::partition::PartitionParser;
 
 /// Names and shape of an open alignment.
 pub struct AlignmentSummary {
@@ -89,34 +92,38 @@ impl AlignmentHandle {
     /// file next to it, or none.
     #[frb(sync)]
     pub fn partitions(&self) -> Option<AlignmentPartitions> {
-        let track = self.track.as_ref()?;
-        let partitions = track
+        self.track.as_ref().map(to_partitions)
+    }
+
+    /// Reads partitions from a NEXUS or RAxML partition file at `path`,
+    /// replacing any found before. Returns none, keeping the old ones, when
+    /// no partition falls within the alignment.
+    pub fn load_partitions(&mut self, path: String) -> anyhow::Result<Option<AlignmentPartitions>> {
+        let path = Path::new(&path);
+        let fmt = infer_partition_fmt(path)?;
+        let partitions = PartitionParser::new(path, &fmt, true).try_parse()?;
+        let Some(track) =
+            PartitionTrack::new(path.to_path_buf(), false, partitions, self.view.length())
+        else {
+            return Ok(None);
+        };
+        let found = to_partitions(&track);
+        self.track = Some(track);
+        self.partition_error = None;
+        Ok(Some(found))
+    }
+
+    /// Gap and variable-site shares of every partition band, in band order,
+    /// for sorting the partition list.
+    pub fn partition_stats(&self) -> Vec<AlignmentWindowStat> {
+        let Some(track) = self.track.as_ref() else {
+            return Vec::new();
+        };
+        track
             .blocks
-            .iter()
-            .map(|block| {
-                let parts: Vec<_> = block
-                    .partitions
-                    .iter()
-                    .map(|&i| &track.partitions[i])
-                    .collect();
-                let (subsets, model) = match parts.as_slice() {
-                    [only] => (Vec::new(), only.model.clone()),
-                    _ => (parts.iter().map(|p| p.gene.clone()).collect(), None),
-                };
-                AlignmentPartition {
-                    name: block.name.clone(),
-                    start: to_u32(block.start),
-                    end: to_u32(block.end),
-                    subsets,
-                    model,
-                }
-            })
-            .collect();
-        Some(AlignmentPartitions {
-            source: track.source.to_string_lossy().into_owned(),
-            is_embedded: track.is_embedded,
-            partitions,
-        })
+            .par_iter()
+            .map(|block| to_stat(self.view.range_stats(block.start, block.end)))
+            .collect()
     }
 
     /// Why the partition file could not be read, when it exists but fails.
@@ -222,6 +229,36 @@ impl AlignmentHandle {
     pub fn fasta(&self, rows: Vec<u32>) -> String {
         let rows: Vec<usize> = rows.into_iter().map(|r| r as usize).collect();
         self.view.fasta(&rows)
+    }
+}
+
+fn to_partitions(track: &PartitionTrack) -> AlignmentPartitions {
+    let partitions = track
+        .blocks
+        .iter()
+        .map(|block| {
+            let parts: Vec<_> = block
+                .partitions
+                .iter()
+                .map(|&i| &track.partitions[i])
+                .collect();
+            let (subsets, model) = match parts.as_slice() {
+                [only] => (Vec::new(), only.model.clone()),
+                _ => (parts.iter().map(|p| p.gene.clone()).collect(), None),
+            };
+            AlignmentPartition {
+                name: block.name.clone(),
+                start: to_u32(block.start),
+                end: to_u32(block.end),
+                subsets,
+                model,
+            }
+        })
+        .collect();
+    AlignmentPartitions {
+        source: track.source.to_string_lossy().into_owned(),
+        is_embedded: track.is_embedded,
+        partitions,
     }
 }
 
@@ -422,6 +459,55 @@ mod test {
         assert_eq!(found.partitions[0].name, "g");
         assert_eq!(found.partitions[0].subsets.len(), 3);
         assert_eq!(handle.partition_at(4).as_deref(), Some("g_Subset2"));
+    }
+
+    #[test]
+    fn test_load_partitions_raxml() {
+        let (mut handle, file) = open("loaded.fas", ">a\nACGTAC\n>b\nACGTTC\n");
+        assert!(handle.partitions().is_none());
+        let part = Path::new(&file.path).with_file_name("genes.txt");
+        fs::write(&part, "DNA, g1 = 1-3\nDNA, g2 = 4-6\n").expect("Failed writing partitions");
+        let found = handle
+            .load_partitions(part.to_string_lossy().into_owned())
+            .expect("Failed loading partitions")
+            .expect("No partitions");
+        assert_eq!(found.partitions.len(), 2);
+        assert_eq!(handle.partitions().map(|p| p.partitions.len()), Some(2));
+        assert_eq!(handle.partition_at(4).as_deref(), Some("g2"));
+        let stats = handle.partition_stats();
+        assert_eq!(stats.len(), 2);
+        assert_eq!(stats[0].variable_fraction, 0.0);
+        assert_eq!(stats[1].variable_fraction, 1.0 / 3.0);
+    }
+
+    #[test]
+    fn test_load_partitions_nexus() {
+        let (mut handle, file) = open("loaded_nex.fas", ">a\nACGTAC\n>b\nACGTTC\n");
+        let part = Path::new(&file.path).with_file_name("genes.nex");
+        fs::write(
+            &part,
+            "#nexus\nbegin sets;\ncharset g1 = 1-2;\ncharset g2 = 3-6;\nend;\n",
+        )
+        .expect("Failed writing partitions");
+        let found = handle
+            .load_partitions(part.to_string_lossy().into_owned())
+            .expect("Failed loading partitions")
+            .expect("No partitions");
+        let names: Vec<&str> = found.partitions.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, vec!["g1", "g2"]);
+    }
+
+    #[test]
+    fn test_load_partitions_out_of_range() {
+        let (mut handle, file) = open("loaded_far.fas", ">a\nACGTAC\n>b\nACGTTC\n");
+        let part = Path::new(&file.path).with_file_name("far.txt");
+        fs::write(&part, "DNA, g1 = 10-20\n").expect("Failed writing partitions");
+        let found = handle
+            .load_partitions(part.to_string_lossy().into_owned())
+            .expect("Failed loading partitions");
+        assert!(found.is_none());
+        assert!(handle.partitions().is_none());
+        assert!(handle.partition_stats().is_empty());
     }
 
     #[test]

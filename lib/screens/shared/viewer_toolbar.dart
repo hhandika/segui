@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/services/keyboard.dart';
+import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// Shortcut that shows or hides a viewer's display settings: Cmd + \ on
@@ -81,33 +82,106 @@ class ViewerToolbarGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final String? label = this.label;
-    return Container(
-      padding: EdgeInsets.only(
-        left: isFirst ? 0 : SeguiSpacing.lg,
-        right: SeguiSpacing.lg,
-      ),
-      decoration: isFirst
-          ? null
-          : BoxDecoration(
-              border: Border(
-                left: BorderSide(color: theme.colorScheme.outlineVariant),
-              ),
+    final Widget controls = Wrap(
+      spacing: SeguiSpacing.sm,
+      runSpacing: SeguiSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (label != null)
+          Text(
+            label,
+            style: theme.textTheme.labelSmall!.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-      child: Wrap(
-        spacing: SeguiSpacing.sm,
-        runSpacing: SeguiSpacing.xs,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (label != null)
-            Text(
-              label,
-              style: theme.textTheme.labelSmall!.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+          ),
+        child,
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.only(right: SeguiSpacing.lg),
+      child: LayoutBuilder(
+        // In a scrolling toolbar the width is open, so the controls keep
+        // one line instead of wrapping.
+        builder: (context, constraints) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // One height in every toolbar, centered on the group, so tall
+            // controls such as sliders leave it the same.
+            if (!isFirst) ...[
+              Container(
+                key: const ValueKey('viewer-toolbar-divider'),
+                width: SeguiStroke.thin,
+                height: SeguiControlSize.toolbarDivider,
+                color: theme.colorScheme.outlineVariant,
               ),
-            ),
-          child,
-        ],
+              const SizedBox(width: SeguiSpacing.lg),
+            ],
+            if (constraints.hasBoundedWidth)
+              Flexible(child: controls)
+            else
+              controls,
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// Viewer toolbar groups: wrapped onto more lines when the panel is wide,
+/// or kept on one line that scrolls sideways when it is narrow, so no
+/// group overflows.
+class ViewerToolbar extends StatefulWidget {
+  const ViewerToolbar({
+    super.key,
+    required this.children,
+    this.runSpacing = SeguiSpacing.md,
+  });
+
+  /// The groups, usually [ViewerToolbarGroup]s.
+  final List<Widget> children;
+
+  /// Gap between wrapped lines.
+  final double runSpacing;
+
+  @override
+  State<ViewerToolbar> createState() => _ViewerToolbarState();
+}
+
+class _ViewerToolbarState extends State<ViewerToolbar> {
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= expandedScreenSize) {
+          return Wrap(
+            runSpacing: widget.runSpacing,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: widget.children,
+          );
+        }
+        return Scrollbar(
+          controller: _scroll,
+          child: SingleChildScrollView(
+            key: const ValueKey('viewer-toolbar-scroll'),
+            controller: _scroll,
+            scrollDirection: Axis.horizontal,
+            // Room for the scrollbar under the controls.
+            padding: const EdgeInsets.only(bottom: SeguiSpacing.md),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: widget.children,
+            ),
+          ),
+        );
+      },
     );
   }
 }

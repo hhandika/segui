@@ -26,6 +26,61 @@ final alignmentDataProvider =
   },
 );
 
+/// Partitions read from a file the user picked for the alignment at a
+/// path, or null while it uses those found on opening.
+final alignmentLoadedPartitionsProvider = NotifierProvider.autoDispose
+    .family<AlignmentLoadedPartitionsNotifier, AlignmentPartitions?, String>(
+  AlignmentLoadedPartitionsNotifier.new,
+);
+
+class AlignmentLoadedPartitionsNotifier extends Notifier<AlignmentPartitions?> {
+  AlignmentLoadedPartitionsNotifier(this.path);
+
+  /// Alignment the partitions belong to.
+  final String path;
+
+  @override
+  AlignmentPartitions? build() => null;
+
+  /// Reads the partition file at [file] for [data]. Returns why it failed,
+  /// or null once the partitions are in use.
+  Future<String?> load(AlignmentViewData data, String file) async {
+    try {
+      final AlignmentPartitions? found =
+          await data.residues.loadPartitions(file);
+      if (!ref.mounted) return null;
+      if (found == null || found.partitions.isEmpty) {
+        return 'No partitions fall within this alignment.';
+      }
+      state = found;
+      return null;
+    } catch (e) {
+      return 'Could not read partitions: $e';
+    }
+  }
+}
+
+/// The open alignment at a path with any partitions loaded by the user.
+/// Kept apart from [alignmentDataProvider], so loading partitions does not
+/// reopen the file.
+final alignmentViewProvider =
+    Provider.autoDispose.family<AsyncValue<AlignmentViewData>, String>(
+  (ref, path) {
+    final AsyncValue<AlignmentViewData> data =
+        ref.watch(alignmentDataProvider(path));
+    final AlignmentPartitions? loaded =
+        ref.watch(alignmentLoadedPartitionsProvider(path));
+    if (loaded == null) return data;
+    return data.whenData((data) => data.withPartitions(loaded));
+  },
+);
+
+/// Gap and variable-site shares of every partition, for sorting the list.
+final alignmentAllPartitionStatsProvider = FutureProvider.autoDispose
+    .family<List<AlignmentWindowStat>, AlignmentViewData>(
+  (ref, data) => data.residues.partitionStats(),
+);
+
 /// Windows summarized per request to Rust.
 const int windowPageSize = 64;
 
@@ -54,6 +109,12 @@ final alignmentPartitionStatsProvider = FutureProvider.autoDispose
 /// What the side list of the alignment viewer shows.
 enum AlignmentSideListKind { windows, partitions }
 
+/// Asks for a partition file for an alignment path; overridden in tests.
+final partitionFilePickerProvider =
+    Provider<Future<String?> Function(String alignmentPath)>(
+  (ref) => pickPartitionFile,
+);
+
 /// How the viewer orders its file list: in Rust, unless overridden.
 final fileOrderProvider = Provider<FileOrder>((ref) => rustFileOrder);
 
@@ -71,10 +132,12 @@ class AlignmentViewSettings {
     this.colorMode = AlignmentColorMode.base,
     this.overviewMode = AlignmentOverviewMode.residues,
     this.showLetters = true,
-    this.windowSize = defaultAlignmentWindowSize,
+    this.windowSize = const AlignmentWindowSize.auto(),
     this.window = 0,
     this.showWindowList = true,
     this.sideList = AlignmentSideListKind.partitions,
+    this.partitionSort = PartitionSort.position,
+    this.partitionSortAscending = true,
     this.showSettings = true,
     this.nameWidth,
     this.showFileList = false,
@@ -86,7 +149,9 @@ class AlignmentViewSettings {
   final AlignmentColorMode colorMode;
   final AlignmentOverviewMode overviewMode;
   final bool showLetters;
-  final int windowSize;
+
+  /// Window size picked; see [windowSizeFor] for the sites per window.
+  final AlignmentWindowSize windowSize;
 
   /// Current window, zero-based.
   final int window;
@@ -95,6 +160,10 @@ class AlignmentViewSettings {
   /// List shown beside the grid when the alignment has partitions.
   /// Alignments without partitions always list windows.
   final AlignmentSideListKind sideList;
+
+  /// Order of the partition list.
+  final PartitionSort partitionSort;
+  final bool partitionSortAscending;
 
   /// Shows the display settings, overview, and legend above the grid.
   /// Hiding them leaves more room for the grid.
@@ -108,6 +177,9 @@ class AlignmentViewSettings {
   final AlignmentFileSort fileSort;
   final bool fileSortAscending;
 
+  /// Sites per window in an alignment of [length] sites.
+  int windowSizeFor(int length) => windowSize.resolve(length);
+
   /// Height of a row, which stays readable when cells are narrow.
   double get rowHeight => cellSize < SeguiAlignmentLayout.rowMin
       ? SeguiAlignmentLayout.rowMin
@@ -118,10 +190,12 @@ class AlignmentViewSettings {
     AlignmentColorMode? colorMode,
     AlignmentOverviewMode? overviewMode,
     bool? showLetters,
-    int? windowSize,
+    AlignmentWindowSize? windowSize,
     int? window,
     bool? showWindowList,
     AlignmentSideListKind? sideList,
+    PartitionSort? partitionSort,
+    bool? partitionSortAscending,
     bool? showSettings,
     double? Function()? nameWidth,
     bool? showFileList,
@@ -137,6 +211,9 @@ class AlignmentViewSettings {
       window: window ?? this.window,
       showWindowList: showWindowList ?? this.showWindowList,
       sideList: sideList ?? this.sideList,
+      partitionSort: partitionSort ?? this.partitionSort,
+      partitionSortAscending:
+          partitionSortAscending ?? this.partitionSortAscending,
       showSettings: showSettings ?? this.showSettings,
       nameWidth: nameWidth == null ? this.nameWidth : nameWidth(),
       showFileList: showFileList ?? this.showFileList,
@@ -226,14 +303,37 @@ class AlignmentViewSettingsNotifier extends Notifier<AlignmentViewSettings> {
     state = state.copyWith(sideList: list);
   }
 
+  void setPartitionSort(PartitionSort sort) {
+    state = state.copyWith(partitionSort: sort);
+  }
+
+  void togglePartitionSortDirection() {
+    state = state.copyWith(
+      partitionSortAscending: !state.partitionSortAscending,
+    );
+  }
+
+  /// Shows the partition list beside the grid, such as after loading a
+  /// partition file.
+  void showPartitionList() {
+    state = state.copyWith(
+      showWindowList: true,
+      sideList: AlignmentSideListKind.partitions,
+    );
+  }
+
   void toggleSettings() {
     state = state.copyWith(showSettings: !state.showSettings);
   }
 
-  /// Changes the window size, keeping the first site of the current window.
-  void setWindowSize(int size) {
-    final int site = state.window * state.windowSize;
-    state = state.copyWith(windowSize: size, window: site ~/ size);
+  /// Changes the window size of an alignment of [length] sites, keeping
+  /// the first site of the current window.
+  void setWindowSize(AlignmentWindowSize size, {required int length}) {
+    final int site = state.window * state.windowSizeFor(length);
+    state = state.copyWith(
+      windowSize: size,
+      window: site ~/ size.resolve(length),
+    );
   }
 
   void setWindow(int window) {

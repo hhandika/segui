@@ -54,6 +54,10 @@ abstract final class SeguiControlSize {
   static const double iconLarge = 32;
   static const double avatar = 36;
   static const double control = 40;
+
+  /// Height of the divider between viewer toolbar groups, the same in
+  /// every toolbar whatever the groups hold.
+  static const double toolbarDivider = 24;
   static const double touchTarget = 48;
 
   /// Width and height of a navigation rail item's indicator.
@@ -204,6 +208,13 @@ abstract final class SeguiAlignmentLayout {
 
   /// Widest the go-to-site field grows to fit its label and hint.
   static const double siteFieldMax = 200;
+
+  /// Height of one legend entry, its label's line, which the divider
+  /// before the overview key matches.
+  static const double legendRow = 16;
+
+  /// Width of the color scale in the missing-data legend.
+  static const double legendScale = 96;
 }
 
 abstract final class SeguiTreeLayout {

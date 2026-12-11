@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:segui/screens/viewers/alignment/alignment_axes.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
 import 'package:segui/screens/viewers/alignment/alignment_overview.dart';
 import 'package:segui/screens/viewers/alignment/alignment_partitions.dart';
+import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_view.dart';
 import 'package:segui/screens/viewers/alignment/window_sidebar.dart';
@@ -188,8 +190,88 @@ void main() {
       final AlignmentViewSettingsNotifier notifier =
           container.read(alignmentViewSettingsProvider.notifier);
       notifier.setWindow(3); // Sites 3,001-4,000.
-      notifier.setWindowSize(500);
+      notifier.setWindowSize(const AlignmentWindowSize.fixed(500),
+          length: 5000);
       expect(container.read(alignmentViewSettingsProvider).window, 6);
+    });
+
+    test('Auto window size scales with long alignments', () {
+      expect(autoAlignmentWindowSize(0), 1000);
+      expect(autoAlignmentWindowSize(3000), 1000);
+      expect(autoAlignmentWindowSize(100000), 1000);
+      expect(autoAlignmentWindowSize(150000), 2000);
+      expect(autoAlignmentWindowSize(450000), 5000);
+      expect(autoAlignmentWindowSize(1000000), 10000);
+      expect(autoAlignmentWindowSize(1000001), 20000);
+    });
+
+    test('Window sizes resolve per alignment and keep the first site', () {
+      final ProviderContainer container = ProviderContainer();
+      addTearDown(container.dispose);
+      final AlignmentViewSettingsNotifier notifier =
+          container.read(alignmentViewSettingsProvider.notifier);
+      AlignmentViewSettings settings() =>
+          container.read(alignmentViewSettingsProvider);
+      expect(settings().windowSize.isAuto, isTrue);
+      expect(settings().windowSizeFor(1000000), 10000);
+      expect(settings().windowSizeFor(5000), 1000);
+      notifier.setWindow(5); // Sites 50,001-60,000 of 1M.
+      notifier.setWindowSize(const AlignmentWindowSize.fixed(1234),
+          length: 1000000);
+      expect(settings().windowSize.isCustom, isTrue);
+      expect(settings().window, 50000 ~/ 1234);
+      notifier.setWindowSize(const AlignmentWindowSize.auto(), length: 1000000);
+      expect(settings().window, 4);
+    });
+  });
+
+  group('partitionOrder', () {
+    const List<AlignmentPartition> partitions = [
+      AlignmentPartition(name: 'uce-10', start: 0, end: 300, subsets: []),
+      AlignmentPartition(name: 'uce-2', start: 300, end: 400, subsets: []),
+      AlignmentPartition(name: 'gene-1', start: 400, end: 900, subsets: []),
+    ];
+    AlignmentWindowStat stat(double gaps, double informative) =>
+        AlignmentWindowStat(
+          start: 0,
+          end: 1,
+          gapFraction: gaps,
+          variableFraction: informative,
+          informativeFraction: informative,
+        );
+    final List<AlignmentWindowStat> stats = [
+      stat(0.5, 0.1),
+      stat(0.1, 0.3),
+      stat(0.2, 0.3),
+    ];
+
+    test('Filters names, ignoring case', () {
+      expect(partitionOrder(partitions, query: 'UCE'), [0, 1]);
+      expect(partitionOrder(partitions, query: 'zzz'), isEmpty);
+    });
+
+    test('Sorts by position, name, and length', () {
+      expect(partitionOrder(partitions), [0, 1, 2]);
+      expect(partitionOrder(partitions, ascending: false), [2, 1, 0]);
+      expect(partitionOrder(partitions, sort: PartitionSort.name), [2, 1, 0]);
+      expect(partitionOrder(partitions, sort: PartitionSort.length), [1, 0, 2]);
+    });
+
+    test('Sorts by statistics once they load, ties in site order', () {
+      expect(partitionOrder(partitions, sort: PartitionSort.gaps), [0, 1, 2]);
+      expect(
+        partitionOrder(partitions, sort: PartitionSort.gaps, stats: stats),
+        [1, 2, 0],
+      );
+      expect(
+        partitionOrder(
+          partitions,
+          sort: PartitionSort.informative,
+          ascending: false,
+          stats: stats,
+        ),
+        [1, 2, 0],
+      );
     });
   });
 
@@ -406,13 +488,46 @@ void main() {
       expect(find.byType(WindowSidebar), findsOneWidget);
     });
 
+    testWidgets('Filtering and sorting the partition list', (tester) async {
+      await pumpExplorer(tester);
+      final Finder list = find.byType(PartitionSidebar);
+      expect(find.descendant(of: list, matching: find.text('3 partitions')),
+          findsOneWidget);
+      await tester.enterText(
+          find.widgetWithText(TextField, 'Filter loci'), '_3');
+      await tester.pump();
+      expect(find.descendant(of: list, matching: find.text('1 of 3')),
+          findsOneWidget);
+      expect(find.descendant(of: list, matching: find.text('locus_1')),
+          findsNothing);
+      await tester
+          .tap(find.descendant(of: list, matching: find.text('locus_3')));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('locus_3 · 3 of 3'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Clear filter'));
+      await tester.tap(find.byTooltip('Sort partitions'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Length').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Ascending'));
+      await tester.pump();
+      double topOf(String name) => tester
+          .getTopLeft(find.descendant(of: list, matching: find.text(name)))
+          .dy;
+      // Longest first: locus_1 (800), then locus_2 and locus_3 (600 each).
+      expect(topOf('locus_1'), lessThan(topOf('locus_2')));
+      expect(topOf('locus_2'), lessThan(topOf('locus_3')));
+    });
+
     testWidgets('The overview switches modes with a legend key',
         (tester) async {
       await pumpExplorer(tester);
       for (final (AlignmentOverviewMode mode, String key) in const [
         (AlignmentOverviewMode.occupancy, 'Taxa with data'),
         (AlignmentOverviewMode.variable, 'Informative'),
-        (AlignmentOverviewMode.missing, 'No data'),
+        (AlignmentOverviewMode.missing, '100%'),
         (AlignmentOverviewMode.residues, 'Gap'),
       ]) {
         await tester.tap(find.byType(DropdownButton<AlignmentOverviewMode>));
@@ -430,6 +545,75 @@ void main() {
           findsOneWidget,
         );
       }
+    });
+  });
+
+  group('Loading a partition file', () {
+    testWidgets('Shows partitions read from the picked file', (tester) async {
+      tester.view.physicalSize = const Size(1600, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final AlignmentViewData data = AlignmentViewData(
+        names: const ['a', 'b'],
+        lengths: Uint32List.fromList([2000, 2000]),
+        length: 2000,
+        isAligned: true,
+        isDna: true,
+        residues: _PartitionFileResidues(),
+      );
+      final String path = p.join('data', 'concat.fas');
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          alignmentDataProvider.overrideWith((ref, path) async => data),
+          partitionFilePickerProvider
+              .overrideWithValue((path) async => p.join('data', 'genes.txt')),
+        ],
+        child: MaterialApp(
+          theme: SeguiTheme.lightTheme(),
+          home: Scaffold(body: AlignmentViewBody(path: path)),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlignmentPartitionTrack), findsNothing);
+      await tester.tap(find.byTooltip('Load partitions'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlignmentPartitionTrack), findsOneWidget);
+      expect(find.byType(PartitionSidebar), findsOneWidget);
+      expect(find.byTooltip('Replace partitions'), findsOneWidget);
+    });
+  });
+
+  group('AlignmentLegend', () {
+    Future<void> pumpLegend(
+        WidgetTester tester, AlignmentOverviewMode mode) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: SeguiTheme.lightTheme(),
+        home: Scaffold(
+          body: AlignmentLegend(isDna: true, overviewMode: mode),
+        ),
+      ));
+    }
+
+    testWidgets('Missing data shows a color scale', (tester) async {
+      await pumpLegend(tester, AlignmentOverviewMode.missing);
+      expect(find.byKey(const ValueKey('heatmap-scale')), findsOneWidget);
+      expect(find.text('No data'), findsNothing);
+    });
+
+    testWidgets('The divider is as tall as the legend entries', (tester) async {
+      await pumpLegend(tester, AlignmentOverviewMode.variable);
+      final double divider =
+          tester.getSize(find.byType(VerticalDivider)).height;
+      final double entry = tester
+          .getSize(find
+              .ancestor(
+                of: find.text('Informative'),
+                matching: find.byType(SizedBox),
+              )
+              .first)
+          .height;
+      expect(divider, SeguiAlignmentLayout.legendRow);
+      expect(entry, SeguiAlignmentLayout.legendRow);
     });
   });
 
@@ -459,6 +643,40 @@ void main() {
       expect(find.textContaining('3,000 sites'), findsOneWidget);
       expect(find.textContaining('unaligned'), findsOneWidget);
       expect(find.text('1–1,000 (1 of 3)'), findsOneWidget);
+    });
+
+    testWidgets('Header controls share one center line', (tester) async {
+      await pumpExplorer(tester);
+      final Finder header = find.byType(AlignmentHeaderBar);
+      final double field = tester
+          .getCenter(
+              find.descendant(of: header, matching: find.byType(TextField)))
+          .dy;
+      final double toggle = tester
+          .getCenter(find.descendant(
+            of: header,
+            matching: find.byType(ViewerSettingsToggle),
+          ))
+          .dy;
+      expect((field - toggle).abs(), lessThan(1));
+    });
+
+    testWidgets('A custom window size sets the windows', (tester) async {
+      await pumpExplorer(tester);
+      expect(find.text('Auto (1,000 sites)'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('window-size')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Custom…').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '5000');
+      await tester.tap(find.text('Apply'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter 1 to 3,000.'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).last, '600');
+      await tester.tap(find.text('Apply'));
+      await tester.pumpAndSettle();
+      expect(find.text('1–600 (1 of 5)'), findsOneWidget);
+      expect(find.text('600 sites'), findsOneWidget);
     });
 
     testWidgets('Next window pages forward', (tester) async {
@@ -774,7 +992,8 @@ void main() {
         find.byType(SheetRadioChoice<AlignmentOverviewMode>),
         findsOneWidget,
       );
-      expect(find.byType(SheetRadioChoice<int>), findsOneWidget);
+      expect(
+          find.byType(SheetRadioChoice<AlignmentWindowSize?>), findsOneWidget);
       // Bottom sheets close with a swipe, so they have no Done.
       expect(find.text('Done'), findsNothing);
       // Color modes are saved, which needs preferences; letters are not.
@@ -866,4 +1085,22 @@ void main() {
       expect(settingsOf(tester).cellSize, greaterThan(start));
     });
   });
+}
+
+/// Residues held in Dart that read one partition file.
+class _PartitionFileResidues extends MemoryResidues {
+  _PartitionFileResidues()
+      : super(['a', 'b'], [_seq('A' * 2000), _seq('C' * 2000)], isDna: true);
+
+  @override
+  Future<AlignmentPartitions?> loadPartitions(String path) async {
+    return AlignmentPartitions(
+      source: path,
+      isEmbedded: false,
+      partitions: const [
+        AlignmentPartition(name: 'g1', start: 0, end: 1000, subsets: []),
+        AlignmentPartition(name: 'g2', start: 1000, end: 2000, subsets: []),
+      ],
+    );
+  }
 }

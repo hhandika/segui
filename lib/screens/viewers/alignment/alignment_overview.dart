@@ -393,7 +393,8 @@ class _OverviewPainter extends CustomPainter {
 }
 
 /// Residue colors used by the grid and overview, and the key to the
-/// overview graph for [overviewMode].
+/// overview graph for [overviewMode]: swatches for the bar graphs, a color
+/// scale for the missing-data heatmap.
 class AlignmentLegend extends StatelessWidget {
   const AlignmentLegend({
     super.key,
@@ -409,12 +410,10 @@ class AlignmentLegend extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final SeguiColors seguiColors = SeguiColors.fromTheme(theme);
     final ResiduePalette palette = seguiColors.residues(isDna: isDna);
-    final ColorScheme scheme = theme.colorScheme;
-    Color heatmap(double t) =>
-        seguiColors.heatmapAt(t) ??
-        Color.lerp(scheme.surfaceContainerLow, scheme.primary, t)!;
     final List<(String, Color)> overview = switch (overviewMode) {
-      AlignmentOverviewMode.residues => const [],
+      AlignmentOverviewMode.residues ||
+      AlignmentOverviewMode.missing =>
+        const [],
       AlignmentOverviewMode.occupancy => [
           ('Taxa with data', seguiColors.series[0]),
         ],
@@ -422,28 +421,27 @@ class AlignmentLegend extends StatelessWidget {
           ('Variable', seguiColors.series[0]),
           ('Informative', seguiColors.series[1]),
         ],
-      AlignmentOverviewMode.missing => [
-          ('No data', heatmap(0)),
-          ('All data', heatmap(1)),
-        ],
     };
+    final bool isHeatmap = overviewMode == AlignmentOverviewMode.missing;
     // Group names come from SEGUL with the colors.
     final List<(String, int)> entries = palette.groups;
     return Wrap(
       spacing: SeguiSpacing.lg,
       runSpacing: SeguiSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final (String label, int code) in entries)
           _LegendItem(label: label, color: palette.colorOf(code)),
         _LegendItem(label: 'Gap', color: palette.gap),
         _LegendItem(label: 'Other', color: palette.fallback),
-        if (overview.isNotEmpty)
+        if (overview.isNotEmpty || isHeatmap)
           const SizedBox(
-            height: SeguiSpacing.md,
+            height: SeguiAlignmentLayout.legendRow,
             child: VerticalDivider(width: SeguiStroke.thin),
           ),
         for (final (String label, Color color) in overview)
           _LegendItem(label: label, color: color),
+        if (isHeatmap) const _HeatmapScale(),
       ],
     );
   }
@@ -457,26 +455,78 @@ class _LegendItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return SizedBox(
+      height: SeguiAlignmentLayout.legendRow,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: SeguiSpacing.md,
+            height: SeguiSpacing.md,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(SeguiSpacing.xxs),
+            ),
+          ),
+          const SizedBox(width: SeguiSpacing.xs),
+          _LegendText(label),
+        ],
+      ),
+    );
+  }
+}
+
+/// Continuous key to the missing-data heatmap, from no data to all data.
+class _HeatmapScale extends StatelessWidget {
+  const _HeatmapScale();
+
+  @override
+  Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: SeguiSpacing.md,
-          height: SeguiSpacing.md,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(SeguiSpacing.xxs),
+    final ColorScheme scheme = theme.colorScheme;
+    final List<Color> colormap = SeguiColors.fromTheme(theme).heatmap;
+    return SizedBox(
+      height: SeguiAlignmentLayout.legendRow,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const _LegendText('Data  0%'),
+          const SizedBox(width: SeguiSpacing.xs),
+          Container(
+            key: const ValueKey('heatmap-scale'),
+            width: SeguiAlignmentLayout.legendScale,
+            height: SeguiSpacing.md,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(SeguiSpacing.xxs),
+              // The same fallback as the overview before the colormap loads.
+              gradient: LinearGradient(
+                colors: colormap.length > 1
+                    ? colormap
+                    : [scheme.surfaceContainerLow, scheme.primary],
+              ),
+            ),
           ),
-        ),
-        const SizedBox(width: SeguiSpacing.xs),
-        Text(
-          label,
-          style: theme.textTheme.labelSmall!.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+          const SizedBox(width: SeguiSpacing.xs),
+          const _LegendText('100%'),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegendText extends StatelessWidget {
+  const _LegendText(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Text(
+      label,
+      style: theme.textTheme.labelSmall!.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
     );
   }
 }
