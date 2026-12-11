@@ -21,6 +21,7 @@ import 'api/report.dart';
 import 'api/sequence.dart';
 import 'api/timescale.dart';
 import 'api/tree.dart';
+import 'api/tree_compare.dart';
 import 'api/tree_report.dart';
 import 'api/tree_view.dart';
 import 'dart:async';
@@ -346,6 +347,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeColorBy dco_decode_box_autoadd_tree_color_by(dynamic raw);
+
+  @protected
+  TreeCompareOptions dco_decode_box_autoadd_tree_compare_options(dynamic raw);
 
   @protected
   TreeConversionServices dco_decode_box_autoadd_tree_conversion_services(
@@ -677,6 +681,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeClade> dco_decode_list_tree_clade(dynamic raw);
 
   @protected
+  List<TreeConflictArc> dco_decode_list_tree_conflict_arc(dynamic raw);
+
+  @protected
   List<TreeConnector> dco_decode_list_tree_connector(dynamic raw);
 
   @protected
@@ -690,6 +697,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeNodeMark> dco_decode_list_tree_node_mark(dynamic raw);
 
   @protected
+  List<TreeNodeStatus> dco_decode_list_tree_node_status(dynamic raw);
+
+  @protected
   List<TreeOverviewKind> dco_decode_list_tree_overview_kind(dynamic raw);
 
   @protected
@@ -697,6 +707,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TreeShapePoint> dco_decode_list_tree_shape_point(dynamic raw);
+
+  @protected
+  List<TreeTipLink> dco_decode_list_tree_tip_link(dynamic raw);
 
   @protected
   List<TreeTipSpan> dco_decode_list_tree_tip_span(dynamic raw);
@@ -972,7 +985,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeClade dco_decode_tree_clade(dynamic raw);
 
   @protected
+  TreeCladeStatus dco_decode_tree_clade_status(dynamic raw);
+
+  @protected
   TreeColorBy dco_decode_tree_color_by(dynamic raw);
+
+  @protected
+  TreeCompareData dco_decode_tree_compare_data(dynamic raw);
+
+  @protected
+  TreeCompareOptions dco_decode_tree_compare_options(dynamic raw);
+
+  @protected
+  TreeConflictArc dco_decode_tree_conflict_arc(dynamic raw);
 
   @protected
   TreeConnector dco_decode_tree_connector(dynamic raw);
@@ -1012,6 +1037,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeNodeMark dco_decode_tree_node_mark(dynamic raw);
+
+  @protected
+  TreeNodeStatus dco_decode_tree_node_status(dynamic raw);
 
   @protected
   TreeOverviewKind dco_decode_tree_overview_kind(dynamic raw);
@@ -1066,6 +1094,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeTipFormat dco_decode_tree_tip_format(dynamic raw);
+
+  @protected
+  TreeTipLink dco_decode_tree_tip_link(dynamic raw);
 
   @protected
   TreeTipSpan dco_decode_tree_tip_span(dynamic raw);
@@ -1442,6 +1473,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeColorBy sse_decode_box_autoadd_tree_color_by(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeCompareOptions sse_decode_box_autoadd_tree_compare_options(
       SseDeserializer deserializer);
 
   @protected
@@ -1833,6 +1868,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeClade> sse_decode_list_tree_clade(SseDeserializer deserializer);
 
   @protected
+  List<TreeConflictArc> sse_decode_list_tree_conflict_arc(
+      SseDeserializer deserializer);
+
+  @protected
   List<TreeConnector> sse_decode_list_tree_connector(
       SseDeserializer deserializer);
 
@@ -1849,6 +1888,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<TreeNodeStatus> sse_decode_list_tree_node_status(
+      SseDeserializer deserializer);
+
+  @protected
   List<TreeOverviewKind> sse_decode_list_tree_overview_kind(
       SseDeserializer deserializer);
 
@@ -1858,6 +1901,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   List<TreeShapePoint> sse_decode_list_tree_shape_point(
       SseDeserializer deserializer);
+
+  @protected
+  List<TreeTipLink> sse_decode_list_tree_tip_link(SseDeserializer deserializer);
 
   @protected
   List<TreeTipSpan> sse_decode_list_tree_tip_span(SseDeserializer deserializer);
@@ -2169,7 +2215,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeClade sse_decode_tree_clade(SseDeserializer deserializer);
 
   @protected
+  TreeCladeStatus sse_decode_tree_clade_status(SseDeserializer deserializer);
+
+  @protected
   TreeColorBy sse_decode_tree_color_by(SseDeserializer deserializer);
+
+  @protected
+  TreeCompareData sse_decode_tree_compare_data(SseDeserializer deserializer);
+
+  @protected
+  TreeCompareOptions sse_decode_tree_compare_options(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeConflictArc sse_decode_tree_conflict_arc(SseDeserializer deserializer);
 
   @protected
   TreeConnector sse_decode_tree_connector(SseDeserializer deserializer);
@@ -2215,6 +2274,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeNodeMark sse_decode_tree_node_mark(SseDeserializer deserializer);
+
+  @protected
+  TreeNodeStatus sse_decode_tree_node_status(SseDeserializer deserializer);
 
   @protected
   TreeOverviewKind sse_decode_tree_overview_kind(SseDeserializer deserializer);
@@ -2275,6 +2337,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeTipFormat sse_decode_tree_tip_format(SseDeserializer deserializer);
+
+  @protected
+  TreeTipLink sse_decode_tree_tip_link(SseDeserializer deserializer);
 
   @protected
   TreeTipSpan sse_decode_tree_tip_span(SseDeserializer deserializer);
@@ -2659,6 +2724,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_tree_color_by(
       TreeColorBy self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_compare_options(
+      TreeCompareOptions self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_conversion_services(
@@ -3070,6 +3139,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeClade> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_conflict_arc(
+      List<TreeConflictArc> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_connector(
       List<TreeConnector> self, SseSerializer serializer);
 
@@ -3086,6 +3159,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeNodeMark> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_node_status(
+      List<TreeNodeStatus> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_overview_kind(
       List<TreeOverviewKind> self, SseSerializer serializer);
 
@@ -3096,6 +3173,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_tree_shape_point(
       List<TreeShapePoint> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tree_tip_link(
+      List<TreeTipLink> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_tip_span(
@@ -3428,7 +3509,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_tree_clade(TreeClade self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_clade_status(
+      TreeCladeStatus self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_color_by(TreeColorBy self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_compare_data(
+      TreeCompareData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_compare_options(
+      TreeCompareOptions self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_conflict_arc(
+      TreeConflictArc self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_connector(TreeConnector self, SseSerializer serializer);
@@ -3477,6 +3574,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tree_node_mark(TreeNodeMark self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_node_status(
+      TreeNodeStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_overview_kind(
@@ -3543,6 +3644,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tree_tip_format(TreeTipFormat self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_tip_link(TreeTipLink self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_tip_span(TreeTipSpan self, SseSerializer serializer);

@@ -28,6 +28,7 @@ class TreeToolbar extends StatelessWidget {
     required this.onRoot,
     required this.onRotate,
     required this.onCopy,
+    this.onCompare,
   });
 
   final TreeViewController controller;
@@ -45,6 +46,9 @@ class TreeToolbar extends StatelessWidget {
   /// Rotates the selected branch.
   final VoidCallback onRotate;
   final VoidCallback onCopy;
+
+  /// Opens a second tree to compare, with a table of tip links when true.
+  final ValueChanged<bool>? onCompare;
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +91,11 @@ class TreeToolbar extends StatelessWidget {
           label: 'Overview',
           child: TreeOverviewMenu(controller: controller, showLabel: false),
         ),
+        if (onCompare case final ValueChanged<bool> compare)
+          ViewerToolbarGroup(
+            label: 'Compare',
+            child: TreeCompareMenu(onCompare: compare),
+          ),
       ],
     );
   }
@@ -603,6 +612,36 @@ class TreeLadderMenu extends ConsumerWidget {
             in treeLadderNames.entries)
           PopupMenuItem(value: order.key, child: Text(order.value)),
       ],
+    );
+  }
+}
+
+/// Opens a second tree to compare, linking tips by name or by a table.
+class TreeCompareMenu extends StatelessWidget {
+  const TreeCompareMenu({super.key, required this.onCompare});
+
+  /// Runs with true to also pick a table of tip links.
+  final ValueChanged<bool> onCompare;
+
+  @override
+  Widget build(BuildContext context) {
+    return MenuAnchor(
+      menuChildren: [
+        MenuItemButton(
+          onPressed: () => onCompare(false),
+          child: const Text('Same tip names'),
+        ),
+        MenuItemButton(
+          onPressed: () => onCompare(true),
+          child: const Text('Tip links from a table'),
+        ),
+      ],
+      builder: (context, menu, _) => IconButton(
+        tooltip: 'Compare with another tree',
+        visualDensity: controlDensity(context),
+        icon: const Icon(Icons.compare_arrows_rounded),
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
     );
   }
 }

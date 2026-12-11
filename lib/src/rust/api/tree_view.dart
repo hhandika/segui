@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `from_overview`, `mark`, `node`, `refresh_tip_varies`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `from_overview`, `mark`, `node`, `refresh_tip_varies`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `view_mut`, `view`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// The error of an invalid tip format, such as a bad regex, or none.

@@ -160,6 +160,9 @@ class RustTreeSource implements TreeSource {
 
   final TreeHandle _handle;
 
+  /// The open tree in Rust, for comparing two trees.
+  TreeHandle get handle => _handle;
+
   @override
   TreeSummary summary;
 
@@ -1145,6 +1148,13 @@ class TreeViewController extends ChangeNotifier {
   void _relayout() {
     layoutVersion++;
     _resetRows();
+  }
+
+  /// Reads rows again after clades were reordered outside the controller,
+  /// such as when two trees are untangled. Node numbers stay.
+  void reloadRows() {
+    _relayout();
+    notifyListeners();
   }
 
   /// Whether the cursor node is selected and drawn highlighted. Trees open

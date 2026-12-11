@@ -436,7 +436,10 @@ mod tests {
     #[test]
     fn test_labels_and_rank_toggle() {
         assert_eq!(timescale_rank_label(TimescaleRank::Age), "Age (stage)");
-        assert_eq!(timescale_unit_label(TimescaleAgeUnit::Ma), "Million years (Ma)");
+        assert_eq!(
+            timescale_unit_label(TimescaleAgeUnit::Ma),
+            "Million years (Ma)"
+        );
         let ranks = toggle_timescale_rank(Vec::new(), TimescaleRank::Epoch);
         assert_eq!(ranks, [TimescaleRank::Epoch]);
         let ranks = toggle_timescale_rank(ranks, TimescaleRank::Era);

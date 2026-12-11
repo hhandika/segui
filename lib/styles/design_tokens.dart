@@ -248,6 +248,12 @@ abstract final class SeguiTreeLayout {
   /// Widest the find field grows.
   static const double findFieldMax = 220;
 
+  /// Room right of the names for lines between conflicting clades.
+  static const double arcRoom = 48;
+
+  /// Width of the gutter of lines between two trees side by side.
+  static const double tangleGutter = 96;
+
   /// Branch line widths, plain and at the cursor.
   static const double branch = 1.2;
   static const double branchSelected = 2.5;

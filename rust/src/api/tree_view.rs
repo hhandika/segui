@@ -889,6 +889,15 @@ impl TreeHandle {
         self.view.tree().node_id(node as usize)
     }
 
+    // The laid out tree, for comparing two open trees.
+    pub(crate) fn view(&self) -> &TreeView {
+        &self.view
+    }
+
+    pub(crate) fn view_mut(&mut self) -> &mut TreeView {
+        &mut self.view
+    }
+
     fn mark(
         &self,
         id: NodeId,
@@ -1390,7 +1399,15 @@ mod test {
         assert_eq!(&summary.layers[..3], ["SH-aLRT", "aBayes", "UFboot"]);
         let texts = |layer: u32| -> Vec<String> {
             handle
-                .rows(0, 5, TreeLayoutScale::Lengths, vec![layer], None, None, None)
+                .rows(
+                    0,
+                    5,
+                    TreeLayoutScale::Lengths,
+                    vec![layer],
+                    None,
+                    None,
+                    None,
+                )
                 .marks
                 .into_iter()
                 .filter_map(|m| m.text)

@@ -144,11 +144,25 @@ class TreeCanvas extends StatefulWidget {
     this.onRowHeight,
     this.shades,
     this.onNodeLongPress,
+    this.mirrored = false,
+    this.branchColors = const {},
+    this.arcs = const [],
   });
 
   final TreeViewController controller;
   final ScrollController vertical;
   final ScrollController horizontal;
+
+  /// Draws the tree with the root on the right, for the second of two
+  /// trees side by side.
+  final bool mirrored;
+
+  /// Branch colors by node, such as clades the other tree groups
+  /// differently.
+  final Map<int, Color> branchColors;
+
+  /// Lines from moved clades to where the other tree puts them.
+  final List<TreeArc> arcs;
 
   /// Room for the longest tip name, from [treeNameWidth].
   final double nameWidth;
@@ -363,6 +377,9 @@ class _TreeCanvasState extends State<TreeCanvas> {
                             matches: widget.matches,
                             textScaler: MediaQuery.textScalerOf(context),
                             shades: widget.shades,
+                            mirrored: widget.mirrored,
+                            branchColors: widget.branchColors,
+                            arcs: widget.arcs,
                           ),
                         ),
                       ),
@@ -377,10 +394,20 @@ class _TreeCanvasState extends State<TreeCanvas> {
     );
   }
 
+  // A point on a mirrored canvas as it would be on an unmirrored one.
+  Offset _unmirror(TreeGeometry geometry, Offset position) {
+    if (!widget.mirrored) return position;
+    final RenderBox? box = context.findRenderObject() as RenderBox?;
+    final double viewport = box?.size.width ?? geometry.width;
+    final double width = math.max(geometry.width, viewport);
+    return Offset(width - position.dx, position.dy);
+  }
+
   // Selects the node nearest the tap on its row. Tapping the selected node
   // again folds or unfolds it; tapping away from every node clears the
   // selection.
   void _tap(TreeGeometry geometry, Offset position) {
+    position = _unmirror(geometry, position);
     final int? node = nodeAt(
       controller,
       geometry,
@@ -405,6 +432,7 @@ class _TreeCanvasState extends State<TreeCanvas> {
 
   // Selects the pressed node and opens its actions.
   void _longPress(TreeGeometry geometry, Offset position) {
+    position = _unmirror(geometry, position);
     final int? node = nodeAt(
       controller,
       geometry,
@@ -547,6 +575,15 @@ TextSpan tipTextSpan(List<TreeTipSpan> spans, TextStyle style) => TextSpan(
       ],
     );
 
+/// A line on one tree from a moved clade, at height [fromY] in rows, to
+/// where the other tree puts it, at [toY].
+class TreeArc {
+  const TreeArc({required this.fromY, required this.toY});
+
+  final double fromY;
+  final double toY;
+}
+
 /// Colors for drawing a tree, from the theme.
 class TreeCanvasStyle {
   const TreeCanvasStyle({
@@ -558,6 +595,8 @@ class TreeCanvasStyle {
     required this.folded,
     required this.match,
     required this.scheme,
+    required this.conflict,
+    required this.unresolved,
     required this.colors,
     required this.labelStyle,
     required this.valueStyle,
@@ -575,6 +614,8 @@ class TreeCanvasStyle {
       folded: scheme.primary,
       match: scheme.tertiaryContainer,
       scheme: scheme,
+      conflict: scheme.error,
+      unresolved: scheme.outline,
       colors: SeguiColors.fromTheme(theme),
       labelStyle: base.copyWith(color: scheme.onSurface),
       valueStyle: theme.textTheme.labelSmall!.copyWith(color: scheme.tertiary),
@@ -588,6 +629,11 @@ class TreeCanvasStyle {
   final Color text;
   final Color folded;
   final Color match;
+
+  /// Clades the other tree groups differently, and those it leaves
+  /// unresolved.
+  final Color conflict;
+  final Color unresolved;
 
   /// Theme colors node bars can take.
   final ColorScheme scheme;
@@ -605,6 +651,8 @@ class TreeCanvasStyle {
         folded: folded,
         match: match,
         scheme: scheme,
+        conflict: conflict,
+        unresolved: unresolved,
         colors: colors,
         labelStyle: labelStyle.copyWith(
           fontSize: viewStyle.tipFontSize,
@@ -685,6 +733,9 @@ class TreePainter extends CustomPainter {
     required this.matches,
     required this.textScaler,
     this.shades,
+    this.mirrored = false,
+    this.branchColors = const {},
+    this.arcs = const [],
   }) : super(
           repaint: Listenable.merge([vertical, horizontal, controller.rows]),
         );
@@ -703,8 +754,30 @@ class TreePainter extends CustomPainter {
   /// Timescale columns behind the tree, for the positions in view.
   final TreeShadeBuilder? shades;
 
+  /// Draws the root on the right, with names still reading left to right.
+  final bool mirrored;
+
+  /// Branch colors by node, over layer colors.
+  final Map<int, Color> branchColors;
+
+  /// Lines from moved clades to where the other tree puts them.
+  final List<TreeArc> arcs;
+
   @override
   void paint(Canvas canvas, Size size) {
+    if (!mirrored) {
+      _paintTree(canvas, size);
+      return;
+    }
+    canvas
+      ..save()
+      ..translate(size.width, 0)
+      ..scale(-1, 1);
+    _paintTree(canvas, size);
+    canvas.restore();
+  }
+
+  void _paintTree(Canvas canvas, Size size) {
     final double rowHeight = geometry.rowHeight;
     final double top = vertical.hasClients ? vertical.offset : 0;
     final int rowCount = geometry.rowCount;
@@ -784,7 +857,8 @@ class TreePainter extends CustomPainter {
       return Paint()
         ..color = isCursor
             ? style.cursor
-            : (t == null ? style.branch : style.branchColor(t))
+            : (branchColors[node] ??
+                (t == null ? style.branch : style.branchColor(t)))
         ..strokeWidth = isCursor
             ? viewStyle.branchWidth + SeguiTreeLayout.branchSelectedExtra
             : viewStyle.branchWidth
@@ -867,8 +941,9 @@ class TreePainter extends CustomPainter {
               : x2 - SeguiTreeLayout.nodeSymbol / 2;
           final TextPainter value = _text(text, style.valueStyle);
           if (value.width + SeguiSpacing.xs < end - x1) {
-            value.paint(
+            _paintText(
               canvas,
+              value,
               Offset(end - value.width - SeguiSpacing.xxs, y - value.height),
             );
           }
@@ -892,8 +967,10 @@ class TreePainter extends CustomPainter {
         );
       }
     }
-    // Labels stop short of the right edge, cut with an ellipsis.
-    final double right = size.width - SeguiSpacing.xs;
+    // Labels stop short of the right edge, cut with an ellipsis, and short
+    // of conflict lines.
+    final double arcRoom = arcs.isEmpty ? 0 : SeguiTreeLayout.arcRoom;
+    final double right = size.width - SeguiSpacing.xs - arcRoom;
     // Aligned names start after the farthest tip, with dotted leaders.
     final double? alignedX = viewStyle.alignTips
         ? scale.toPixel(controller.tipX) + SeguiSpacing.xs
@@ -970,13 +1047,72 @@ class TreePainter extends CustomPainter {
         if (values != null && valueX < right) {
           final TextPainter value =
               _text(values, style.valueStyle, maxWidth: right - valueX);
-          value.paint(canvas, Offset(valueX, y - value.height / 2));
+          _paintText(canvas, value, Offset(valueX, y - value.height / 2));
         }
       }
     }
     if (hasAxis && viewStyle.showScaleBar) {
       _paintScaleBar(canvas, top);
     }
+    if (arcs.isNotEmpty) _paintArcs(canvas, size, arcRoom);
+  }
+
+  // Lines from each moved clade to where the other tree puts it, in lanes
+  // at the right edge so they do not overlap, with an arrow at the target.
+  void _paintArcs(Canvas canvas, Size size, double room) {
+    final List<TreeArc> sorted = [...arcs]..sort(
+        (a, b) => (a.fromY - a.toY).abs().compareTo((b.fromY - b.toY).abs()));
+    final List<List<(double, double)>> lanes = [];
+    final Paint line = Paint()
+      ..color = style.conflict
+      ..strokeWidth = SeguiStroke.regular
+      ..style = PaintingStyle.stroke;
+    final double edge = size.width - room;
+    for (final TreeArc arc in sorted) {
+      final double a = geometry.yCenter(arc.fromY);
+      final double b = geometry.yCenter(arc.toY);
+      final double lo = math.min(a, b);
+      final double hi = math.max(a, b);
+      int lane = lanes.indexWhere(
+        (used) => used.every((span) => hi < span.$1 || lo > span.$2),
+      );
+      if (lane < 0) {
+        lanes.add([]);
+        lane = lanes.length - 1;
+      }
+      lanes[lane].add((lo, hi));
+      final double reach = math.min(
+        room - SeguiSpacing.xs,
+        SeguiSpacing.md * (lane + 1),
+      );
+      final Path path = Path()
+        ..moveTo(edge, a)
+        ..cubicTo(edge + reach, a, edge + reach, b, edge, b);
+      canvas.drawPath(path, line);
+      final Path head = Path()
+        ..moveTo(edge, b)
+        ..lineTo(edge + SeguiSpacing.sm, b - SeguiSpacing.xs)
+        ..lineTo(edge + SeguiSpacing.sm, b + SeguiSpacing.xs)
+        ..close();
+      canvas.drawPath(head, Paint()..color = style.conflict);
+    }
+  }
+
+  // Paints text at [at], turned back to read left to right on a mirrored
+  // canvas.
+  void _paintText(Canvas canvas, TextPainter painter, Offset at) {
+    if (!mirrored) {
+      painter.paint(canvas, at);
+      return;
+    }
+    final double center = at.dx + painter.width / 2;
+    canvas
+      ..save()
+      ..translate(center, 0)
+      ..scale(-1, 1)
+      ..translate(-center, 0);
+    painter.paint(canvas, at);
+    canvas.restore();
   }
 
   // A bar of a round length about a fifth of the view wide, with its
@@ -1026,7 +1162,7 @@ class TreePainter extends CustomPainter {
           line,
         );
     }
-    label.paint(canvas, at.label);
+    _paintText(canvas, label, at.label);
   }
 
   // Paints [span] centered on [y] from [x], cut to end by [right]; returns
@@ -1054,7 +1190,7 @@ class TreePainter extends CustomPainter {
         Paint()..color = style.match,
       );
     }
-    painter.paint(canvas, at);
+    _paintText(canvas, painter, at);
     return x + painter.width;
   }
 

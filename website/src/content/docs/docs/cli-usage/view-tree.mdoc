@@ -46,6 +46,16 @@ Files with several trees, such as bootstrap or posterior samples, open on the fi
 segul view tree --dir trees/
 ```
 
+### Two trees
+
+`--compare` opens a second tree beside the first, mirrored, with lines between tips with the same name. Use `--associations` with a `.csv` or `.tsv` whose first two columns pair tips of the two trees, such as hosts and their parasites; a tip may link to several:
+
+```bash
+segul view tree --input hosts.nwk --compare parasites.nwk --associations links.csv
+```
+
+Clades rotate to cross fewer lines; `--keep-order` keeps each file's order, and `u` toggles it. `Tab`, or a click on the other tree, moves the cursor between the trees, and moving, folding, and rooting act on that tree. `w` swaps the sides. `x` switches to the conflict view, which shows one tree with clades the other tree contradicts in orange, unresolved clades in gray, and a line from each moved clade to where the other tree puts it. Press `x` again to turn the comparison off. `--compare-view conflict` opens on the conflict view. The toolbar shows the Robinson–Foulds distance and the lines that cross.
+
 ### Layers and colors
 
 Tip labels leave out values that are the same on every tip, such as height 0 in trees without tip dates. The status bar still lists them.
@@ -111,6 +121,8 @@ Press `F1` or `?` in the viewer to see them.
 | `r` / `R` / `Ctrl+R`      | `r` / `R` / `Ctrl+R`      | Root on branch / midpoint / original |
 | `t`                       | `t`                       | Rotate the selected clade            |
 | `[` / `]`                 | `[` / `]`                 | Previous / next tree in the file     |
+| `Tab` / `w`               | `Tab` / `w`               | Two trees: other tree / swap sides   |
+| `x` / `u`                 | `x` / `u`                 | Two trees: view / untangle           |
 | `Ctrl+F`, `F3`            | `Ctrl+F`, `fn+F3`         | Find a tip, next match               |
 | `1` to `9`                | `1` to `9`                | Show or hide a layer                 |
 | `F2` or `Ctrl+K` `C`      | `Ctrl+K` `C`              | Color branches by a layer            |
@@ -151,3 +163,7 @@ Press `F1` or `?` in the viewer to see them.
 | `--timescale-ranks`    | Divisions: `auto` (default) or a list of `supereon`, `eon`, `era`, `period`, `subperiod`, `epoch`, `age` |
 | `--age-unit`           | Units of node ages: `ma` (default), `ka`, `years`                              |
 | `--tip-age`            | Age of the youngest tip in Ma. Default: 0                                      |
+| `--compare`            | Second tree to compare, shown side by side                                     |
+| `--associations`       | `.csv` or `.tsv` of tip links between the two trees. Default: same names       |
+| `--compare-view`       | Comparison view: `tangle` (default) or `conflict`                              |
+| `--keep-order`         | Keep the clade order of both files instead of untangling                       |
