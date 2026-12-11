@@ -104,7 +104,7 @@ void showTimescaleBand(BuildContext context, TimescaleBand? band) {
   messenger.showSnackBar(
     SnackBar(
       content: Text(
-        '${band.name} (${timescaleRankName(band.rank)}): '
+        '${band.name}, ${timescaleRankLabel(rank: band.rank)}: '
         '${formatMa(band.startMa)} to ${formatMa(band.endMa)} Ma',
       ),
     ),
@@ -355,7 +355,7 @@ class TreeTimescaleSettings extends ConsumerWidget {
             ),
             for (final TimescaleRank rank in TimescaleRank.values)
               FilterChip(
-                label: Text(timescaleRankName(rank)),
+                label: Text(timescaleRankLabel(rank: rank)),
                 visualDensity: VisualDensity.compact,
                 selected: settings.ranks.contains(rank),
                 onSelected: (_) => notifier.update(settings.toggleRank(rank)),
@@ -371,7 +371,7 @@ class TreeTimescaleSettings extends ConsumerWidget {
           children: [
             for (final TimescaleThemeKind theme in TimescaleThemeKind.values)
               ChoiceChip(
-                label: Text(timescaleThemeName(theme)),
+                label: Text(timescaleThemeLabel(theme: theme)),
                 visualDensity: VisualDensity.compact,
                 selected: settings.theme == theme,
                 onSelected: (_) =>
@@ -388,7 +388,7 @@ class TreeTimescaleSettings extends ConsumerWidget {
           children: [
             for (final TimescaleAgeUnit unit in TimescaleAgeUnit.values)
               ChoiceChip(
-                label: Text(timescaleUnitLabel(unit)),
+                label: Text(timescaleUnitLabel(unit: unit)),
                 visualDensity: VisualDensity.compact,
                 selected: settings.unit == unit,
                 onSelected: (_) =>

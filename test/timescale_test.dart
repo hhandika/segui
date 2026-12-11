@@ -20,19 +20,9 @@ TimescaleBand band(TimescaleRank rank, String name) => TimescaleBand(
       text: 0xFF000000,
     );
 
+// Rank toggling and labels come from SEGUL; integration_test/timescale_test.dart
+// checks them with the native library.
 void main() {
-  test('toggling ranks keeps them coarse to fine', () {
-    TimescaleSettings settings = const TimescaleSettings();
-    expect(settings.isAuto, isTrue);
-    settings =
-        settings.toggleRank(TimescaleRank.age).toggleRank(TimescaleRank.epoch);
-    expect(settings.ranks, [TimescaleRank.epoch, TimescaleRank.age]);
-    settings = settings.toggleRank(TimescaleRank.age);
-    expect(settings.ranks, [TimescaleRank.epoch]);
-    settings = settings.toggleRank(TimescaleRank.epoch);
-    expect(settings.isAuto, isTrue);
-  });
-
   test('bands group into rows by rank', () {
     final rows = timescaleRows([
       band(TimescaleRank.age, 'Calabrian'),

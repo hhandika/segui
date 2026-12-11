@@ -427,18 +427,8 @@ class AlignmentLegend extends StatelessWidget {
           ('All data', heatmap(1)),
         ],
     };
-    final List<(String, int)> entries = isDna
-        ? const [('A', 0x41), ('C', 0x43), ('G', 0x47), ('T', 0x54)]
-        : const [
-            ('Hydrophobic', 0x41),
-            ('Positive', 0x4B),
-            ('Negative', 0x44),
-            ('Polar', 0x4E),
-            ('Aromatic', 0x48),
-            ('G', 0x47),
-            ('P', 0x50),
-            ('C', 0x43),
-          ];
+    // Group names come from SEGUL with the colors.
+    final List<(String, int)> entries = palette.groups;
     return Wrap(
       spacing: SeguiSpacing.lg,
       runSpacing: SeguiSpacing.xs,

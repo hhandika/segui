@@ -1383,6 +1383,27 @@ mod test {
     }
 
     #[test]
+    fn test_missing_support_value() {
+        let handle =
+            TreeHandle::open(fixture("support_missing.nwk"), 0).expect("Failed opening tree");
+        let summary = handle.summary();
+        assert_eq!(&summary.layers[..3], ["SH-aLRT", "aBayes", "UFboot"]);
+        let texts = |layer: u32| -> Vec<String> {
+            handle
+                .rows(0, 5, TreeLayoutScale::Lengths, vec![layer], None, None, None)
+                .marks
+                .into_iter()
+                .filter_map(|m| m.text)
+                .collect()
+        };
+        // `82/NA/99` keeps 99 as UFboot instead of moving it to aBayes.
+        assert_eq!(texts(2), ["99", "96"]);
+        assert_eq!(texts(1), ["0.4"]);
+        // Labels with a missing value are not clade names.
+        assert!(handle.named_clades().is_empty());
+    }
+
+    #[test]
     fn test_collapse() {
         let mut handle = TreeHandle::open(fixture("support.nwk"), 0).expect("Failed opening tree");
         let tip = handle.row_node(2).unwrap();

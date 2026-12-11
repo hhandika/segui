@@ -129,6 +129,21 @@ void main() {
       expect(palette.colorOf(0x3F), palette.gap);
       expect(palette.colorOf(0x55), palette.colorOf(0x54));
     });
+
+    test('Compares by colors so a new scheme rebuilds the grid', () {
+      expect(
+        ResiduePalette.nucleotide(Brightness.light),
+        ResiduePalette.nucleotide(Brightness.light),
+      );
+      expect(
+        ResiduePalette.nucleotide(Brightness.light),
+        isNot(ResiduePalette.nucleotide(Brightness.dark)),
+      );
+      expect(
+        ResiduePalette.nucleotide(Brightness.light).groups,
+        isNotEmpty,
+      );
+    });
   });
 
   group('AlignmentViewSettings', () {

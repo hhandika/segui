@@ -277,6 +277,28 @@ pub fn timescale_rank_label(rank: TimescaleRank) -> String {
     from_rank(rank).label().to_string()
 }
 
+/// Menu name of an age unit.
+#[frb(sync)]
+pub fn timescale_unit_label(unit: TimescaleAgeUnit) -> String {
+    from_unit(unit).label().to_string()
+}
+
+/// `ranks` with `rank` added or removed, coarse to fine; empty picks the
+/// ranks to fit, as in `segul view tree`.
+#[frb(sync)]
+pub fn toggle_timescale_rank(ranks: Vec<TimescaleRank>, rank: TimescaleRank) -> Vec<TimescaleRank> {
+    let mut selection = if ranks.is_empty() {
+        RankSelection::Auto
+    } else {
+        RankSelection::Ranks(ranks.into_iter().map(from_rank).collect())
+    };
+    selection.toggle(from_rank(rank));
+    match selection {
+        RankSelection::Auto => Vec::new(),
+        RankSelection::Ranks(ranks) => ranks.into_iter().map(to_rank).collect(),
+    }
+}
+
 fn is_newer(chart: &Chart, than: &Chart) -> bool {
     match (chart.version(), than.version()) {
         (Ok(a), Ok(b)) => a > b,
@@ -409,5 +431,18 @@ mod tests {
         clear_timescale(cache_str).unwrap();
         assert!(!cache.join(CACHE_FILE).is_file());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_labels_and_rank_toggle() {
+        assert_eq!(timescale_rank_label(TimescaleRank::Age), "Age (stage)");
+        assert_eq!(timescale_unit_label(TimescaleAgeUnit::Ma), "Million years (Ma)");
+        let ranks = toggle_timescale_rank(Vec::new(), TimescaleRank::Epoch);
+        assert_eq!(ranks, [TimescaleRank::Epoch]);
+        let ranks = toggle_timescale_rank(ranks, TimescaleRank::Era);
+        assert_eq!(ranks, [TimescaleRank::Era, TimescaleRank::Epoch]);
+        let ranks = toggle_timescale_rank(ranks, TimescaleRank::Era);
+        let ranks = toggle_timescale_rank(ranks, TimescaleRank::Epoch);
+        assert!(ranks.is_empty());
     }
 }

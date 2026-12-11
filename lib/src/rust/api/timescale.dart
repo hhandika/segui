@@ -46,6 +46,17 @@ String timescaleThemeLabel({required TimescaleThemeKind theme}) =>
 String timescaleRankLabel({required TimescaleRank rank}) =>
     RustLib.instance.api.crateApiTimescaleTimescaleRankLabel(rank: rank);
 
+/// Menu name of an age unit.
+String timescaleUnitLabel({required TimescaleAgeUnit unit}) =>
+    RustLib.instance.api.crateApiTimescaleTimescaleUnitLabel(unit: unit);
+
+/// `ranks` with `rank` added or removed, coarse to fine; empty picks the
+/// ranks to fit, as in `segul view tree`.
+List<TimescaleRank> toggleTimescaleRank(
+        {required List<TimescaleRank> ranks, required TimescaleRank rank}) =>
+    RustLib.instance.api
+        .crateApiTimescaleToggleTimescaleRank(ranks: ranks, rank: rank);
+
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>>
 abstract class TimescaleChart implements RustOpaqueInterface {
   /// Band rows for tree positions `x_min..x_max`, `width` pixels wide.

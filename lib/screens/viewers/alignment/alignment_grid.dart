@@ -632,6 +632,9 @@ class _RenderAlignmentGrid extends RenderBox {
   _ResidueAtlas _atlasFor() {
     final _AtlasKey key = _AtlasKey(
       palette: _colorMode,
+      residues: _style.palette,
+      identity: _style.identity,
+      identityText: _style.identityText,
       isDna: _data.isDna,
       brightness: _style.brightness,
       cellSize: _cellSize,
@@ -805,6 +808,9 @@ class _RenderAlignmentGrid extends RenderBox {
 class _AtlasKey {
   const _AtlasKey({
     required this.palette,
+    required this.residues,
+    required this.identity,
+    required this.identityText,
     required this.isDna,
     required this.brightness,
     required this.cellSize,
@@ -814,6 +820,12 @@ class _AtlasKey {
   });
 
   final AlignmentColorMode palette;
+
+  /// Cell and letter colors, which change with the residue scheme and the
+  /// color vision preview.
+  final ResiduePalette residues;
+  final Color identity;
+  final Color identityText;
   final bool isDna;
   final Brightness brightness;
   final double cellSize;
@@ -825,6 +837,9 @@ class _AtlasKey {
   bool operator ==(Object other) =>
       other is _AtlasKey &&
       other.palette == palette &&
+      other.residues == residues &&
+      other.identity == identity &&
+      other.identityText == identityText &&
       other.isDna == isDna &&
       other.brightness == brightness &&
       other.cellSize == cellSize &&
@@ -835,6 +850,9 @@ class _AtlasKey {
   @override
   int get hashCode => Object.hash(
         palette,
+        residues,
+        identity,
+        identityText,
         isDna,
         brightness,
         cellSize,
