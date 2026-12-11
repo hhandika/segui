@@ -726,6 +726,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeRowItem> dco_decode_list_tree_row_item(dynamic raw);
 
   @protected
+  List<TreeSaveFormat> dco_decode_list_tree_save_format(dynamic raw);
+
+  @protected
   List<TreeShapePoint> dco_decode_list_tree_shape_point(dynamic raw);
 
   @protected
@@ -1090,6 +1093,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeRowPage dco_decode_tree_row_page(dynamic raw);
+
+  @protected
+  TreeSaveFormat dco_decode_tree_save_format(dynamic raw);
 
   @protected
   TreeShapeKind dco_decode_tree_shape_kind(dynamic raw);
@@ -1940,6 +1946,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeRowItem> sse_decode_list_tree_row_item(SseDeserializer deserializer);
 
   @protected
+  List<TreeSaveFormat> sse_decode_list_tree_save_format(
+      SseDeserializer deserializer);
+
+  @protected
   List<TreeShapePoint> sse_decode_list_tree_shape_point(
       SseDeserializer deserializer);
 
@@ -2351,6 +2361,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeRowPage sse_decode_tree_row_page(SseDeserializer deserializer);
+
+  @protected
+  TreeSaveFormat sse_decode_tree_save_format(SseDeserializer deserializer);
 
   @protected
   TreeShapeKind sse_decode_tree_shape_kind(SseDeserializer deserializer);
@@ -3233,6 +3246,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeRowItem> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_save_format(
+      List<TreeSaveFormat> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_shape_point(
       List<TreeShapePoint> self, SseSerializer serializer);
 
@@ -3677,6 +3694,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tree_row_page(TreeRowPage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_save_format(
+      TreeSaveFormat self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_shape_kind(TreeShapeKind self, SseSerializer serializer);

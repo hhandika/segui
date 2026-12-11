@@ -1,5 +1,6 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_compare.dart';
@@ -69,6 +70,25 @@ class RustTreeCompareSource implements TreeCompareSource {
       );
 }
 
+/// A second tree to compare, with an optional table that links its tips
+/// to the open tree's.
+typedef TreeCompareFiles = ({String tree, String? tipLinks});
+
+/// Extensions of tip link tables.
+const List<String> tipLinkExtensions = ['csv', 'tsv'];
+
+/// Whether [path] is a tree file the viewer opens.
+bool isCompareTreeFile(String path) =>
+    _hasExtension(path, treeViewerExtensions);
+
+/// Whether [path] is a tip link table.
+bool isTipLinkFile(String path) => _hasExtension(path, tipLinkExtensions);
+
+bool _hasExtension(String path, List<String> extensions) {
+  final String ext = p.extension(path).toLowerCase().replaceFirst('.', '');
+  return extensions.contains(ext);
+}
+
 /// Lets the user pick a second tree file. Returns its path, or null.
 Future<String?> pickCompareTree() async {
   final XFile? file = await openFile(
@@ -83,8 +103,8 @@ Future<String?> pickCompareTree() async {
 /// null.
 Future<String?> pickTipLinks() async {
   final XFile? file = await openFile(
-    acceptedTypeGroups: const [
-      XTypeGroup(label: 'Tip links', extensions: ['csv', 'tsv']),
+    acceptedTypeGroups: [
+      XTypeGroup(label: 'Tip links', extensions: tipLinkExtensions),
     ],
   );
   return file?.path;

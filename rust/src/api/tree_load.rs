@@ -13,7 +13,7 @@ use anyhow::Context;
 use flate2::read::MultiGzDecoder;
 use flutter_rust_bridge::frb;
 use segul_core::helper::files::is_gzip;
-use segul_core::parser::tree::{ParseOptions, Tree, TreeFmt, TreeReader};
+use segul_core::parser::tree::{detect_tree_format, ParseOptions, Tree, TreeFmt, TreeReader};
 
 /// Bytes buffered per read, matching SEGUL's tree reader.
 const TREE_BUF_SIZE: usize = 64 * 1024;
@@ -115,6 +115,26 @@ impl TreeLoadProgress {
         self.is_building.store(true, Ordering::Relaxed);
     }
 }
+
+/// Format of the tree file at `path` from its first bytes, and whether it
+/// is gzip compressed.
+pub(crate) fn source_format(path: &Path) -> anyhow::Result<(TreeFmt, bool)> {
+    let file = File::open(path).with_context(|| format!("Failed opening {}", path.display()))?;
+    let mut buffered = BufReader::with_capacity(TREE_BUF_SIZE, file);
+    let is_gz = is_gzip(path) || buffered.fill_buf()?.starts_with(&[0x1F, 0x8B]);
+    let mut head = Vec::with_capacity(SNIFF_BYTES);
+    if is_gz {
+        MultiGzDecoder::new(buffered)
+            .take(SNIFF_BYTES as u64)
+            .read_to_end(&mut head)?;
+    } else {
+        buffered.take(SNIFF_BYTES as u64).read_to_end(&mut head)?;
+    }
+    Ok((detect_tree_format(&head), is_gz))
+}
+
+/// Bytes read to tell a tree file's format.
+const SNIFF_BYTES: usize = 8 * 1024;
 
 /// Counts the bytes read from the file, before any decompression.
 struct CountingReader<'a, R> {

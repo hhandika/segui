@@ -159,6 +159,17 @@ class TreeStatusBar extends StatelessWidget {
   }
 }
 
+/// Short name of the selected [info] for the toolbar: the tip's name, or
+/// `Clade · 12 tips` or `Root · 40 tips`.
+String treeSelectionLabel(TreeNodeInfo info) {
+  if (info.isLeaf) {
+    final String? label = info.label;
+    return label == null || label.isEmpty ? 'Unnamed tip' : label;
+  }
+  final String kind = info.isRoot ? 'Root' : 'Clade';
+  return '$kind · ${treeCountFormat.format(info.tips)} tips';
+}
+
 /// Status line for [info], such as `Clade · 12 tips · Support 98`.
 String treeNodeStatus(TreeNodeInfo? info, {bool isTouch = false}) {
   final String hint = isTouch

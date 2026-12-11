@@ -29,6 +29,7 @@ class TreeShapeView extends StatefulWidget {
     this.onRectangular,
     this.timescale,
     this.onNodeLongPress,
+    this.onTipEdit,
   });
 
   final TreeViewController controller;
@@ -59,6 +60,9 @@ class TreeShapeView extends StatefulWidget {
 
   /// Runs after a long press selects a node, such as to open its actions.
   final VoidCallback? onNodeLongPress;
+
+  /// Runs when the selected tip is clicked again, such as to edit its name.
+  final VoidCallback? onTipEdit;
 
   @override
   State<TreeShapeView> createState() => _TreeShapeViewState();
@@ -296,7 +300,8 @@ class _TreeShapeViewState extends State<TreeShapeView> {
     _doubleTap.reset();
     if (nearest == controller.cursor && controller.isSelected) {
       final TreeNodeInfo? info = controller.cursorInfo;
-      if (info != null && !info.isLeaf) controller.toggleFold(nearest);
+      if (info == null) return;
+      info.isLeaf ? widget.onTipEdit?.call() : controller.toggleFold(nearest);
     } else {
       controller.select(nearest, reveal: false);
     }
@@ -465,7 +470,7 @@ class TreeShapeFit {
     final int decimals = viewStyle.axisDecimals ?? treeLengthDecimals(length);
     final TextPainter label = TextPainter(
       text: TextSpan(
-        text: length.toStringAsFixed(decimals),
+        text: treeScaleBarText(length, decimals, viewStyle.axisUnit),
         style: style.valueStyle.copyWith(color: style.branch),
       ),
       textDirection: TextDirection.ltr,

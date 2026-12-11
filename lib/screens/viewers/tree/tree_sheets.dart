@@ -308,12 +308,14 @@ class TreeSelectionList extends StatelessWidget {
     required this.onRoot,
     required this.onRotate,
     required this.onCopy,
+    required this.onEditName,
   });
 
   final TreeViewController controller;
   final ValueChanged<TreeRootAction> onRoot;
   final VoidCallback onRotate;
   final VoidCallback onCopy;
+  final VoidCallback onEditName;
 
   @override
   Widget build(BuildContext context) {
@@ -363,7 +365,16 @@ class TreeSelectionList extends StatelessWidget {
             TreeActionTile(
               icon: Icons.copy_rounded,
               label: 'Copy subtree as Newick',
+              reason: isSelected ? null : 'Select a branch first',
               onTap: onCopy,
+            ),
+            TreeActionTile(
+              icon: Icons.edit_outlined,
+              label: 'Edit tip name',
+              reason: controller.selectedTipFileName == null
+                  ? 'Select a named tip'
+                  : null,
+              onTap: onEditName,
             ),
           ],
         );
@@ -404,7 +415,7 @@ class TreeActionTile extends StatelessWidget {
 }
 
 /// Display settings in a sheet on phones: the summary, tree, scale,
-/// shape, clade order, layers, and the overview.
+/// shape, clade order, layers, the overview, and compare.
 class TreeSettingsSheet extends StatelessWidget {
   const TreeSettingsSheet({
     super.key,
@@ -412,9 +423,13 @@ class TreeSettingsSheet extends StatelessWidget {
     required this.treeIndex,
     required this.treeCount,
     required this.onOpenTree,
+    this.onCompare,
   });
 
   final TreeViewController controller;
+
+  /// Opens the picker of a second tree to compare.
+  final VoidCallback? onCompare;
 
   /// Open tree, and trees in the file or null while counting.
   final int Function() treeIndex;
@@ -459,6 +474,12 @@ class TreeSettingsSheet extends StatelessWidget {
                 label: 'Overview',
                 child: TreeOverviewMenu(controller: controller, isSheet: true),
               ),
+              if (onCompare case final VoidCallback compare)
+                TreeActionTile(
+                  icon: Icons.compare_arrows_rounded,
+                  label: 'Compare with another tree',
+                  onTap: compare,
+                ),
             ],
           );
         },

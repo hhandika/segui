@@ -7,8 +7,8 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'tree_load.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `from_overview`, `has_support`, `mark`, `node`, `refresh_tip_varies`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `current_tree`, `extensions`, `file_trees`, `from_overview`, `from_source`, `has_annotations`, `has_support`, `mark`, `node`, `output`, `refresh_tip_varies`, `same_file`, `shown_label`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`
 
 /// The error of an invalid tip format, such as a bad regex, or none.
 String? tipFormatError({required TreeTipFormat format}) =>
@@ -23,7 +23,15 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Positions across that the node bars of `layer` reach in `scale`.
   TreeSpan? barExtent({required int layer, required TreeLayoutScale scale});
 
-  /// Tips whose names contain `query`, ignoring case, in row order.
+  /// Number of tips with an edited name.
+  int editedTipCount();
+
+  /// Name of the tip `node` in the file, or `None` for internal nodes and
+  /// tips without a name.
+  String? fileTipName({required int node});
+
+  /// Tips whose names, as edited, contain `query`, ignoring case, in row
+  /// order.
   Future<Uint32List> findTips({required String query});
 
   /// Orders sister clades by size, or back to the file order. Node
@@ -102,6 +110,22 @@ abstract class TreeHandle implements RustOpaqueInterface {
       int? barLayer,
       int? decimals});
 
+  /// Writes the tree as shown, with its root, clade order, collapsed
+  /// branches, and edited tip names, to `path` in `format`. With
+  /// `all_trees`, the file's other trees are written too, in place.
+  /// Saving over the file it came from replaces it only once the new one
+  /// is written. Fails for a format in neither [`Self::save_formats`] nor
+  /// the extension of `path`. Returns the trees written.
+  Future<int> save(
+      {required String path,
+      required TreeSaveFormat format,
+      required bool allTrees});
+
+  /// Formats that hold this tree without losing parts of it, the file's
+  /// own first: networks only fit Extended Newick, and annotations such as
+  /// BEAST `[&height=...]` only fit the Newick family and NEXUS.
+  List<TreeSaveFormat> saveFormats();
+
   /// Collapses branches with support below `cutoff` into polytomies, or
   /// brings them back with none. Reads the value the symbols use, or
   /// UFboot or the first with symbols off. Rooting applies first, clades
@@ -132,6 +156,11 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// the last format.
   void setTipFormat({required TreeTipFormat format});
 
+  /// Shows `name` for the tip `node`, or its name from the file again
+  /// with `None`, an empty name, or the file's name. Returns false for
+  /// internal nodes and tips without a name, which cannot be edited.
+  bool setTipName({required int node, String? name});
+
   /// Every visible node placed in a whole-tree `shape`. `open_angle` in
   /// degrees sets how far a circular tree goes around. Fails for trees
   /// with too many rows; fold clades to draw them.
@@ -140,7 +169,10 @@ abstract class TreeHandle implements RustOpaqueInterface {
       required TreeLayoutScale scale,
       required double openAngle});
 
-  /// The subtree of `node` in Newick format.
+  /// Format of the file the tree came from.
+  TreeSaveFormat sourceFormat();
+
+  /// The subtree of `node` in Newick format, with edited tip names.
   Future<String?> subtreeNewick({required int node});
 
   TreeSummary summary();
@@ -662,6 +694,16 @@ class TreeRowPage {
           connectors == other.connectors &&
           items == other.items &&
           marks == other.marks;
+}
+
+/// File formats the viewer saves trees in.
+enum TreeSaveFormat {
+  newick,
+  extendedNewick,
+  nexus,
+  phyloXml,
+  neXml,
+  ;
 }
 
 /// A whole-tree shape.

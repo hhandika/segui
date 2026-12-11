@@ -218,6 +218,9 @@ abstract final class SeguiTreeLayout {
   static const double styleLabel = 72;
   static const double styleLengthField = 96;
 
+  /// Widest the selected node's name grows in the toolbar.
+  static const double selectionLabel = 160;
+
   /// Width of the tree size panel on larger screens.
   static const double sizePanel = 380;
 

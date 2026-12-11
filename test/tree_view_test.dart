@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
@@ -311,6 +312,69 @@ void main() {
       await c.setColorLayer(null);
       expect(c.colorBy, isNull);
       c.dispose();
+    });
+
+    test('Edits tip names until reset', () async {
+      final MemoryTreeSource source = _simple();
+      final TreeViewController c = TreeViewController(source);
+      expect(c.selectedTipFileName, isNull);
+      c.select(2);
+      expect(c.selectedTipFileName, 'Taxon_A');
+      expect(c.hasUnsavedChanges, isFalse);
+      expect(c.setTipName(2, '  Rattus rattus '), isTrue);
+      expect(_label(c), 'Rattus rattus');
+      expect(c.selectedTipFileName, 'Taxon_A');
+      expect(c.hasUnsavedChanges, isTrue);
+      expect(await source.findTips('rattus'), [2]);
+      expect(await source.subtreeNewick(1), contains('Rattus rattus'));
+      expect(source.editedTipCount, 1);
+      // The file's name, or an empty one, removes the edit.
+      c.setTipName(2, 'Taxon_A');
+      expect(source.editedTipCount, 0);
+      c.setTipName(2, 'X');
+      c.setTipName(2, '');
+      expect(_label(c), 'Taxon_A');
+      // Clades and the root have no tip name to edit.
+      expect(c.setTipName(4, 'Apes'), isFalse);
+      expect(c.setTipName(0, 'Root'), isFalse);
+      c.dispose();
+    });
+
+    test('Saving over the file clears unsaved changes', () async {
+      final MemoryTreeSource source = _simple();
+      final TreeViewController c = TreeViewController(source);
+      c.setTipName(3, 'Mus');
+      final String copy = p.join('out', 'copy.nwk');
+      expect(
+        await c.save(copy, TreeSaveFormat.newick,
+            allTrees: false, isOverwrite: false),
+        isNull,
+      );
+      expect(source.saved[copy], contains('Mus'));
+      expect(c.hasUnsavedChanges, isTrue);
+      expect(
+        await c.save('simple.nwk', TreeSaveFormat.newick,
+            allTrees: true, isOverwrite: true),
+        isNull,
+      );
+      expect(c.hasUnsavedChanges, isFalse);
+      // Memory trees only save as Newick.
+      expect(
+        await c.save('simple.nex', TreeSaveFormat.nexus,
+            allTrees: true, isOverwrite: false),
+        isNotNull,
+      );
+      c.rotate();
+      c.select(1);
+      c.rotate();
+      expect(c.hasUnsavedChanges, isTrue);
+      c.dispose();
+    });
+
+    test('Scale bar text adds the unit', () {
+      expect(treeScaleBarText(0.05, 2, ''), '0.05');
+      expect(treeScaleBarText(0.05, 2, ' subs/site '), '0.05 subs/site');
+      expect(treeScaleBarText(10, 0, 'Ma'), '10 Ma');
     });
   });
 
@@ -871,6 +935,7 @@ void main() {
       WidgetTester tester, {
       TreeSource? source,
       Size size = const Size(1600, 1200),
+      String? path,
     }) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -894,6 +959,7 @@ void main() {
               body: StatefulBuilder(
                 builder: (context, setState) => TreeExplorer(
                   fileName: 'simple.nwk',
+                  path: path,
                   data: data,
                   showSidebar: showSidebar,
                   onToggleSidebar: () =>
@@ -2176,6 +2242,31 @@ void main() {
       }
     });
 
+    testWidgets('Compare opens a dialog, or a sheet on phones', (tester) async {
+      await pumpExplorer(tester);
+      await tester.tap(find.byTooltip('Compare with another tree'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('Compare trees'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Compare trees'), findsNothing);
+    });
+
+    testWidgets('Phone settings open compare in a sheet', (tester) async {
+      await pumpExplorer(tester, size: const Size(412, 915));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('View settings'));
+      await tester.pumpAndSettle();
+      final Finder tile = find.text('Compare with another tree');
+      await tester.ensureVisible(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.text('Compare trees'), findsOneWidget);
+    });
+
     testWidgets('Overview sits after Color by', (tester) async {
       await pumpExplorer(tester);
       final Finder layers = find.byType(TreeLayerBar);
@@ -2332,6 +2423,113 @@ void main() {
         find.widgetWithText(MenuItemButton, 'Root on selected branch'),
       );
       expect(branch.onPressed, isNull);
+    });
+
+    testWidgets('Toolbar names the selection and gates its actions',
+        (tester) async {
+      await pumpExplorer(tester);
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      IconButton button(String tooltip) => tester.widget(find.widgetWithIcon(
+          IconButton,
+          switch (tooltip) {
+            'copy' => Icons.copy_rounded,
+            'edit' => Icons.edit_outlined,
+            _ => Icons.close_rounded,
+          }));
+      expect(find.text('Nothing selected'), findsOneWidget);
+      expect(button('copy').onPressed, isNull);
+      expect(find.byTooltip('Copy subtree · select a branch first'),
+          findsOneWidget);
+      expect(button('edit').onPressed, isNull);
+      expect(button('clear').onPressed, isNull);
+      // A clade turns on Copy, but not Edit name.
+      c.select(4, reveal: false);
+      await tester.pump();
+      expect(find.text('Clade · 3 tips'), findsOneWidget);
+      expect(button('copy').onPressed, isNotNull);
+      expect(button('edit').onPressed, isNull);
+      // A tip turns on both.
+      c.select(2, reveal: false);
+      await tester.pump();
+      expect(find.text('Taxon_A'), findsWidgets);
+      expect(button('edit').onPressed, isNotNull);
+      await tester.tap(find.byTooltip('Clear selection'));
+      await tester.pump();
+      expect(c.isSelected, isFalse);
+      expect(find.text('Nothing selected'), findsOneWidget);
+    });
+
+    testWidgets('Edit name renames the selected tip until reset',
+        (tester) async {
+      await pumpExplorer(tester);
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      c.select(2, reveal: false);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Edit name'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit name'), findsOneWidget);
+      expect(find.text('Reset'), findsNothing);
+      await tester.enterText(
+          find.byKey(const ValueKey('tree-tip-name')), 'Rattus rattus');
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(_label(c), 'Rattus rattus');
+      expect(find.text('Rattus rattus · Lengths 0.12'), findsOneWidget);
+      expect(find.byTooltip('Save tree · unsaved changes'), findsNothing);
+      // F2 opens it again, now with Reset to the file's name.
+      await tester.sendKeyEvent(LogicalKeyboardKey.f2);
+      await tester.pumpAndSettle();
+      expect(find.text('In the file: Taxon_A. Save the tree to keep it.'),
+          findsOneWidget);
+      await tester.tap(find.text('Reset'));
+      await tester.pumpAndSettle();
+      expect(_label(c), 'Taxon_A');
+    });
+
+    testWidgets('Clicking the selected tip again edits its name',
+        (tester) async {
+      await pumpExplorer(tester);
+      final Offset origin = tester.getTopLeft(find.byType(TreeCanvas));
+      // Row 2 holds Taxon_A; its name sits right of the branches.
+      final Offset name = origin + const Offset(1100, 2 * 20 + 10);
+      await tester.tapAt(name);
+      await tester.pump(const Duration(milliseconds: 500));
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      expect(c.selectedTipFileName, isNotNull);
+      await tester.tapAt(name);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tree-tip-name')), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tree-tip-name')), findsNothing);
+    });
+
+    testWidgets('Save shows with a file and overwrites it', (tester) async {
+      final MemoryTreeSource source = _simple();
+      await pumpExplorer(tester, source: source, path: 'simple.nwk');
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      expect(find.byTooltip('Save tree'), findsOneWidget);
+      c.setTipName(3, 'Mus');
+      await tester.pump();
+      expect(find.byTooltip('Save tree · unsaved changes'), findsOneWidget);
+      await tester.tap(find.byTooltip('Save tree · unsaved changes'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save tree'), findsOneWidget);
+      expect(find.text('Replace simple.nwk'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+      expect(source.saved['simple.nwk'], contains('Mus'));
+      expect(find.text('Saved to simple.nwk'), findsOneWidget);
+      expect(find.byTooltip('Save tree'), findsOneWidget);
+    });
+
+    testWidgets('Save hides without a file', (tester) async {
+      await pumpExplorer(tester);
+      expect(find.byTooltip('Save tree'), findsNothing);
     });
 
     testWidgets('Show selection off keeps keys moving', (tester) async {

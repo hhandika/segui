@@ -83,6 +83,7 @@ class TreeHeaderBar extends ConsumerWidget {
     required this.onFindPrevious,
     this.showSidebar,
     this.onToggleSidebar,
+    this.onSave,
   });
 
   final String fileName;
@@ -102,6 +103,9 @@ class TreeHeaderBar extends ConsumerWidget {
   final VoidCallback onFindPrevious;
   final bool? showSidebar;
   final VoidCallback? onToggleSidebar;
+
+  /// Opens the save dialog, or null when the tree cannot be saved.
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -171,6 +175,8 @@ class TreeHeaderBar extends ConsumerWidget {
             icon: const Icon(Icons.keyboard_arrow_down_rounded),
             onPressed: hasMatches ? onFindNext : null,
           ),
+          if (onSave case final VoidCallback onSave)
+            TreeSaveButton(controller: controller, onPressed: onSave),
           if (onToggleSidebar != null)
             IconButton(
               tooltip: showSidebar! ? 'Hide tree list' : 'Show tree list',
@@ -349,6 +355,7 @@ class TreePhoneHeader extends ConsumerWidget {
     required this.onFindNext,
     required this.onFindPrevious,
     required this.onCloseFind,
+    this.onSave,
   });
 
   final TreeViewController controller;
@@ -369,6 +376,9 @@ class TreePhoneHeader extends ConsumerWidget {
   final VoidCallback onFindNext;
   final VoidCallback onFindPrevious;
   final VoidCallback onCloseFind;
+
+  /// Opens the save dialog, or null when the tree cannot be saved.
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -417,6 +427,8 @@ class TreePhoneHeader extends ConsumerWidget {
           onPressed: onStartFind,
         ),
         const Spacer(),
+        if (onSave case final VoidCallback onSave)
+          TreeSaveButton(controller: controller, onPressed: onSave),
         IconButton(
           tooltip: 'Trees and clades',
           icon: const Icon(Icons.view_agenda_outlined),
@@ -439,6 +451,38 @@ class TreePhoneHeader extends ConsumerWidget {
           onPressed: ref.read(treeViewStyleProvider.notifier).toggleSettings,
         ),
       ],
+    );
+  }
+}
+
+/// Saves the tree, with a dot while it has unsaved changes.
+class TreeSaveButton extends StatelessWidget {
+  const TreeSaveButton({
+    super.key,
+    required this.controller,
+    required this.onPressed,
+  });
+
+  final TreeViewController controller;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final bool hasChanges = controller.hasUnsavedChanges;
+        return IconButton(
+          tooltip: hasChanges ? 'Save tree · unsaved changes' : 'Save tree',
+          visualDensity: controlDensity(context),
+          icon: Badge(
+            isLabelVisible: hasChanges,
+            smallSize: SeguiSpacing.sm,
+            child: const Icon(Icons.save_outlined),
+          ),
+          onPressed: onPressed,
+        );
+      },
     );
   }
 }

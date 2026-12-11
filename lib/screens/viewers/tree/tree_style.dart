@@ -458,6 +458,10 @@ class TreeStylePanel extends ConsumerWidget {
           ),
         ],
       ),
+      TreeAxisUnitSetting(
+        unit: style.axisUnit,
+        onChanged: (v) => notifier.update(style.copyWith(axisUnit: v)),
+      ),
       TreeDecimalsField(
         label: 'Axis decimals',
         value: style.axisDecimals,
@@ -507,6 +511,85 @@ class TreeStylePanel extends ConsumerWidget {
       ],
       if (hasAges) const TreeTimescaleSettings(),
     ];
+  }
+}
+
+/// Common axis units, then Custom for any other text.
+const List<String> treeAxisUnits = ['subs/site', 'Ma', 'years'];
+
+/// Unit after the scale bar length and at the end of the rulers: none, a
+/// common one, or custom text.
+class TreeAxisUnitSetting extends StatefulWidget {
+  const TreeAxisUnitSetting({
+    super.key,
+    required this.unit,
+    required this.onChanged,
+  });
+
+  /// The unit set, or empty for none.
+  final String unit;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<TreeAxisUnitSetting> createState() => _TreeAxisUnitSettingState();
+}
+
+class _TreeAxisUnitSettingState extends State<TreeAxisUnitSetting> {
+  // Custom stays picked while its text is still empty.
+  late bool _isCustom =
+      widget.unit.isNotEmpty && !treeAxisUnits.contains(widget.unit);
+
+  @override
+  Widget build(BuildContext context) {
+    final String unit = widget.unit;
+    return Padding(
+      padding: const EdgeInsets.only(top: SeguiSpacing.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: SeguiSpacing.xxs,
+        children: [
+          const TreeControlLabel('Units'),
+          Wrap(
+            spacing: SeguiSpacing.xs,
+            runSpacing: SeguiSpacing.xs,
+            children: [
+              ChoiceChip(
+                label: const Text('None'),
+                visualDensity: VisualDensity.compact,
+                selected: !_isCustom && unit.isEmpty,
+                onSelected: (_) => _pick(''),
+              ),
+              for (final String preset in treeAxisUnits)
+                ChoiceChip(
+                  label: Text(preset),
+                  visualDensity: VisualDensity.compact,
+                  selected: !_isCustom && unit == preset,
+                  onSelected: (_) => _pick(preset),
+                ),
+              ChoiceChip(
+                label: const Text('Custom'),
+                visualDensity: VisualDensity.compact,
+                selected: _isCustom,
+                onSelected: (_) => setState(() => _isCustom = true),
+              ),
+            ],
+          ),
+          if (_isCustom)
+            TreeTipTextField(
+              fieldKey: const ValueKey('tree-axis-unit'),
+              label: 'Unit',
+              value: unit,
+              hint: 'Such as My',
+              onChanged: widget.onChanged,
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _pick(String unit) {
+    setState(() => _isCustom = false);
+    widget.onChanged(unit);
   }
 }
 

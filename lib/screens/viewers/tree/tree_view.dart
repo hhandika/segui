@@ -13,6 +13,9 @@ import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_compare_sheet.dart';
+import 'package:segui/screens/viewers/tree/tree_save_sheet.dart';
+import 'package:segui/screens/viewers/tree/tree_tip_name_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
 import 'package:segui/screens/viewers/tree/tree_loading.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
@@ -24,6 +27,7 @@ import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/timescale.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
+import 'package:segui/services/viewers/tree_save.dart';
 import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
@@ -163,6 +167,7 @@ class _TreeViewBodyState extends ConsumerState<TreeViewBody> {
     if (shown == null) return TreeLoadingIndicator(treeKey: key);
     return TreeExplorer(
       fileName: p.basename(widget.path),
+      path: widget.path,
       data: shown,
       treeCount: widget.treeCount,
       onOpenTree: widget.onOpenTree,
@@ -184,9 +189,13 @@ class TreeExplorer extends ConsumerStatefulWidget {
     this.showSidebar = false,
     this.onToggleSidebar,
     this.isLoading = false,
+    this.path,
   });
 
   final String fileName;
+
+  /// The open file, to save the tree to; null hides Save.
+  final String? path;
   final TreeViewData data;
 
   /// Trees in the file, or null while counting.
@@ -235,7 +244,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     final TreeViewStyle style = ref.read(treeViewStyleProvider);
     widget.data.source.labelDecimals = style.labelDecimals;
     final TreeViewController controller = TreeViewController(widget.data.source)
-      ..setLadder(style.ladder);
+      ..setLadder(style.ladder)
+      // The chosen order is how the tree opens, not a change to save.
+      ..hasUnsavedChanges = false;
     // An invalid format keeps names as they are.
     controller.setTipFormat(style.tipFormat);
     // A value key the tree lacks leaves support where it is found.
@@ -397,6 +408,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                             onNodeLongPress: isCompact
                                                 ? _showSelectionSheet
                                                 : null,
+                                            onTipEdit: _editTipName,
                                             onRectangular: () => ref
                                                 .read(treeViewStyleProvider
                                                     .notifier)
@@ -420,6 +432,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                                 // Rulers come and go with the axis style.
                                                 if (viewStyle.showTopRuler) ...[
                                                   TreeRuler(
+                                                    unit: viewStyle.axisUnit,
                                                     controller: controller,
                                                     horizontal: _horizontal,
                                                     nameWidth: nameWidth,
@@ -445,6 +458,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                                     onNodeLongPress: isCompact
                                                         ? _showSelectionSheet
                                                         : null,
+                                                    onTipEdit: _editTipName,
                                                     onRowHeight: (height,
                                                             anchorY) =>
                                                         _setRowHeight(height,
@@ -457,6 +471,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                                   const Divider(
                                                       height: SeguiStroke.thin),
                                                   TreeRuler(
+                                                    unit: viewStyle.axisUnit,
                                                     controller: controller,
                                                     horizontal: _horizontal,
                                                     nameWidth: nameWidth,
@@ -545,6 +560,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                     onFindPrevious: () =>
                         controller.findNext(_find.text, forward: false),
                     onCloseFind: _closeFind,
+                    onSave: widget.path == null ? null : _save,
                   ),
                 ),
                 // Folding the overview leaves the view more room.
@@ -610,6 +626,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                         controller.findNext(_find.text, forward: false),
                     showSidebar: widget.showSidebar,
                     onToggleSidebar: widget.onToggleSidebar,
+                    onSave: widget.path == null ? null : _save,
                   ),
                 ),
                 // Hiding the settings leaves the tree more room.
@@ -637,6 +654,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                 onRoot: _root,
                                 onRotate: _rotate,
                                 onCopy: _copySubtree,
+                                onEditName: _editTipName,
                                 onCompare: _startCompare,
                               ),
                             ),
@@ -696,6 +714,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             Navigator.of(context).pop();
             _openTree(index);
           },
+          // Closes first, so the compare sheet opens over the tree.
+          onCompare: () {
+            Navigator.of(context).pop();
+            _startCompare();
+          },
         ),
       ),
     );
@@ -717,6 +740,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           onCopy: () {
             Navigator.of(sheetContext).pop();
             _copySubtree();
+          },
+          // Closes first, so the name dialog opens over the tree.
+          onEditName: () {
+            Navigator.of(sheetContext).pop();
+            _editTipName();
           },
         ),
       ),
@@ -855,7 +883,12 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       const SingleActivator(LogicalKeyboardKey.end): () =>
           c.moveRow(c.rowCount),
       const SingleActivator(LogicalKeyboardKey.space): c.toggleFold,
-      const SingleActivator(LogicalKeyboardKey.enter): c.toggleFold,
+      // Enter edits a selected tip's name and folds clades.
+      const SingleActivator(LogicalKeyboardKey.enter): () =>
+          c.selectedTipFileName != null ? _editTipName() : c.toggleFold(),
+      const SingleActivator(LogicalKeyboardKey.f2): _editTipName,
+      const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
+      const SingleActivator(LogicalKeyboardKey.keyS, meta: true): _save,
       const SingleActivator(LogicalKeyboardKey.equal,
           control: true, shift: true): () => _stepRows(1),
       const SingleActivator(LogicalKeyboardKey.equal, meta: true, shift: true):
@@ -1015,6 +1048,40 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         ?.showSnackBar(SnackBar(content: Text(error)));
   }
 
+  // Edits the selected tip's name; does nothing for clades.
+  Future<void> _editTipName() async {
+    await showTipNameSheet(context, _controller);
+    if (mounted) _canvasFocus.requestFocus();
+  }
+
+  // Asks how to save, then saves the tree as shown.
+  Future<void> _save() async {
+    final String? path = widget.path;
+    if (path == null) return;
+    final TreeSource source = _controller.source;
+    final TreeSaveRequest? request = await showTreeSaveSheet(
+      context,
+      path: path,
+      sourceFormat: source.sourceFormat,
+      formats: source.saveFormats(),
+      treeCount: widget.treeCount,
+    );
+    if (request == null || !mounted) return;
+    final ScaffoldMessengerState? messenger =
+        ScaffoldMessenger.maybeOf(context);
+    final String? error = await _controller.save(
+      request.path,
+      request.format,
+      allTrees: request.allTrees,
+      isOverwrite: request.isOverwrite,
+    );
+    messenger?.showSnackBar(SnackBar(
+      content: Text(error == null
+          ? 'Saved to ${p.basename(request.path)}'
+          : 'Failed saving: $error'),
+    ));
+  }
+
   void _rotate() {
     final String? error = _controller.rotate();
     if (error == null) return;
@@ -1024,14 +1091,12 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   // Opens a second tree to compare with this one, linking tips by name or
   // through a table when [withLinks].
-  Future<void> _startCompare(bool withLinks) async {
-    final String? path = await pickCompareTree();
-    if (path == null) return;
-    String? links;
-    if (withLinks) {
-      links = await pickTipLinks();
-      if (links == null) return;
-    }
+  // Asks for a second tree and an optional tip link table, then compares.
+  Future<void> _startCompare() async {
+    final TreeCompareFiles? files = await showTreeCompareSheet(context);
+    if (files == null || !mounted) return;
+    final String path = files.tree;
+    final String? links = files.tipLinks;
     try {
       final TreeViewData data = await loadTreeView(path, 0);
       final TreeViewStyle style = ref.read(treeViewStyleProvider);

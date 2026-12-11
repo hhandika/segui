@@ -167,6 +167,7 @@ class TreeViewStyle {
     this.scaleBarLength,
     this.scaleBarTop = false,
     this.scaleBarAlign = TreeScaleBarAlign.center,
+    this.axisUnit = '',
     this.shape = TreeViewShape.rectangular,
     this.openAngle = 360,
     this.overview = TreeOverviewKind.profile,
@@ -234,6 +235,10 @@ class TreeViewStyle {
   /// Scale bar at the top of the view instead of the bottom.
   final bool scaleBarTop;
   final TreeScaleBarAlign scaleBarAlign;
+
+  /// Unit after the scale bar length and at the end of the rulers, such
+  /// as `subs/site`; empty for none.
+  final String axisUnit;
   final TreeViewShape shape;
 
   /// How far a circular tree goes around, in degrees: 360 for a circle,
@@ -347,6 +352,7 @@ class TreeViewStyle {
     double? Function()? scaleBarLength,
     bool? scaleBarTop,
     TreeScaleBarAlign? scaleBarAlign,
+    String? axisUnit,
     TreeViewShape? shape,
     double? openAngle,
     TreeOverviewKind? overview,
@@ -402,6 +408,7 @@ class TreeViewStyle {
           scaleBarLength == null ? this.scaleBarLength : scaleBarLength(),
       scaleBarTop: scaleBarTop ?? this.scaleBarTop,
       scaleBarAlign: scaleBarAlign ?? this.scaleBarAlign,
+      axisUnit: axisUnit ?? this.axisUnit,
       shape: shape ?? this.shape,
       openAngle: (openAngle ?? this.openAngle).clamp(30, 360).toDouble(),
       overview: overview ?? this.overview,

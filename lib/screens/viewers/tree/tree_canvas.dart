@@ -144,6 +144,7 @@ class TreeCanvas extends StatefulWidget {
     this.onRowHeight,
     this.shades,
     this.onNodeLongPress,
+    this.onTipEdit,
     this.mirrored = false,
     this.branchColors = const {},
     this.arcs = const [],
@@ -182,6 +183,9 @@ class TreeCanvas extends StatefulWidget {
 
   /// Runs after a long press selects a node, such as to open its actions.
   final VoidCallback? onNodeLongPress;
+
+  /// Runs when the selected tip is clicked again, such as to edit its name.
+  final VoidCallback? onTipEdit;
 
   @override
   State<TreeCanvas> createState() => _TreeCanvasState();
@@ -424,7 +428,8 @@ class _TreeCanvasState extends State<TreeCanvas> {
     _doubleTap.reset();
     if (node == controller.cursor && controller.isSelected) {
       final TreeNodeInfo? info = controller.cursorInfo;
-      if (info != null && !info.isLeaf) controller.toggleFold(node);
+      if (info == null) return;
+      info.isLeaf ? widget.onTipEdit?.call() : controller.toggleFold(node);
     } else {
       controller.select(node, reveal: false);
     }
@@ -1126,7 +1131,7 @@ class TreePainter extends CustomPainter {
     final double pixels = length / perPixel;
     final int decimals = viewStyle.axisDecimals ?? treeLengthDecimals(length);
     final TextPainter label = _text(
-      length.toStringAsFixed(decimals),
+      treeScaleBarText(length, decimals, viewStyle.axisUnit),
       style.valueStyle.copyWith(color: style.branch),
     );
     final double left = scaleBarLeft(
@@ -1234,6 +1239,7 @@ class TreeRuler extends StatelessWidget {
     required this.nameWidth,
     this.edge = TreeRulerEdge.top,
     this.decimals,
+    this.unit = '',
   });
 
   final TreeViewController controller;
@@ -1243,6 +1249,9 @@ class TreeRuler extends StatelessWidget {
 
   /// Decimals of tick labels; null picks them from the step.
   final int? decimals;
+
+  /// Unit shown at the right end of the ruler; empty for none.
+  final String unit;
 
   @override
   Widget build(BuildContext context) {
@@ -1277,6 +1286,7 @@ class TreeRuler extends StatelessWidget {
             edge: edge,
             ageTop: treeAgeTop(controller),
             decimals: decimals,
+            unit: unit.trim(),
             textStyle: textStyle,
             tickColor: theme.colorScheme.outline,
             textScaler: MediaQuery.textScalerOf(context),
@@ -1297,6 +1307,7 @@ class _RulerPainter extends CustomPainter {
     required this.textScaler,
     this.ageTop,
     this.decimals,
+    this.unit = '',
   }) : super(repaint: horizontal);
 
   final TreeGeometry geometry;
@@ -1306,6 +1317,7 @@ class _RulerPainter extends CustomPainter {
   /// Root age when the axis shows ages, counted back from the tips.
   final double? ageTop;
   final int? decimals;
+  final String unit;
   final TextStyle textStyle;
   final Color tickColor;
   final TextScaler textScaler;
@@ -1314,9 +1326,31 @@ class _RulerPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final TreeScaleMap scale = geometry.scale;
     final double left = horizontal.hasClients ? horizontal.offset : 0;
+    final bool isTop = edge == TreeRulerEdge.top;
     final Paint tick = Paint()
       ..color = tickColor
       ..strokeWidth = SeguiStroke.thin;
+    // The unit sits at the right end; tick labels stop short of it.
+    double labelEnd = size.width;
+    if (unit.isNotEmpty) {
+      final TextPainter unitLabel = TextPainter(
+        text: TextSpan(
+          text: unit,
+          style: textStyle.copyWith(fontStyle: FontStyle.italic),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+      )..layout();
+      labelEnd = size.width - unitLabel.width - SeguiSpacing.sm;
+      unitLabel.paint(
+        canvas,
+        Offset(
+          size.width - unitLabel.width,
+          isTop ? 0 : size.height - unitLabel.height,
+        ),
+      );
+      unitLabel.dispose();
+    }
     for (final (double value, String text) in treeAxisTicks(
       scale,
       ageTop: ageTop,
@@ -1324,7 +1358,6 @@ class _RulerPainter extends CustomPainter {
     )) {
       final double x = scale.toPixel(value) - left;
       if (x < 0 || x > size.width) continue;
-      final bool isTop = edge == TreeRulerEdge.top;
       canvas.drawLine(
         Offset(x, isTop ? size.height - SeguiSpacing.sm : 0),
         Offset(x, isTop ? size.height : SeguiSpacing.sm),
@@ -1335,8 +1368,13 @@ class _RulerPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
         textScaler: textScaler,
       )..layout();
+      if (x + SeguiSpacing.xxs + label.width > labelEnd) {
+        label.dispose();
+        continue;
+      }
       final double y = isTop ? 0 : size.height - label.height;
       label.paint(canvas, Offset(x + SeguiSpacing.xxs, y));
+      label.dispose();
     }
   }
 
@@ -1419,6 +1457,14 @@ double scaleBarLeft({
     TreeScaleBarAlign.right => viewWidth - inset - drawn,
   };
   return viewLeft + math.max(inset, start) + barStart;
+}
+
+/// The scale bar's length with [decimals], followed by [unit] when set,
+/// such as `0.05 subs/site`.
+String treeScaleBarText(double length, int decimals, String unit) {
+  final String value = length.toStringAsFixed(decimals);
+  final String trimmed = unit.trim();
+  return trimmed.isEmpty ? value : '$value $trimmed';
 }
 
 /// Half the height of the scale bar's end marks.

@@ -96,6 +96,31 @@ abstract class TreeSource {
   /// [label] as shown, in italic and regular runs.
   List<TreeTipSpan> tipSpans(String label);
 
+  /// Shows [name] for the tip [node], or its name in the file again with
+  /// null, an empty name, or the file's name. Returns false for internal
+  /// nodes and tips without a name.
+  bool setTipName(int node, String? name);
+
+  /// Name of the tip [node] in the file, or null for internal nodes and
+  /// unnamed tips.
+  String? fileTipName(int node);
+
+  /// Number of tips with an edited name.
+  int get editedTipCount;
+
+  /// Format of the file the tree came from.
+  TreeSaveFormat get sourceFormat;
+
+  /// Formats that hold this tree without losing parts of it, the file's
+  /// own first.
+  List<TreeSaveFormat> saveFormats();
+
+  /// Writes the tree as shown to [path] in [format], with the file's other
+  /// trees when [allTrees]. Returns the trees written. Throws on a format
+  /// or extension that does not fit.
+  Future<int> save(String path, TreeSaveFormat format,
+      {required bool allTrees});
+
   /// The error of an invalid [format], such as a bad regex, or null.
   String? tipFormatError(TreeTipFormat format);
 
@@ -266,6 +291,34 @@ class RustTreeSource implements TreeSource {
       _spans[label] ??= _handle.tipSpans(label: label);
 
   @override
+  bool setTipName(int node, String? name) {
+    final bool isSet = _handle.setTipName(node: node, name: name);
+    // The longest shown name sizes the name column.
+    if (isSet) summary = _handle.summary();
+    return isSet;
+  }
+
+  @override
+  String? fileTipName(int node) => _handle.fileTipName(node: node);
+
+  @override
+  int get editedTipCount => _handle.editedTipCount();
+
+  @override
+  TreeSaveFormat get sourceFormat => _handle.sourceFormat();
+
+  @override
+  List<TreeSaveFormat> saveFormats() => _handle.saveFormats();
+
+  @override
+  Future<int> save(
+    String path,
+    TreeSaveFormat format, {
+    required bool allTrees,
+  }) =>
+      _handle.save(path: path, format: format, allTrees: allTrees);
+
+  @override
   String? tipFormatError(TreeTipFormat format) =>
       rust.tipFormatError(format: format);
 
@@ -404,6 +457,8 @@ class MemoryTreeSource implements TreeSource {
   @override
   int? labelDecimals;
   TreeTipFormat? _tipFormat;
+  // Tip names edited by hand, keyed by the name in the file.
+  final Map<String, String> _tipNames = {};
   List<int> _rows = const [];
   Map<int, int> _nodeRows = const {};
   Map<int, double> _nodeYs = const {};
@@ -431,7 +486,7 @@ class MemoryTreeSource implements TreeSource {
         collapsed: 0,
         longestTip: [
           for (int i = 0; i < nodes.length; i++)
-            if (_isLeaf(i)) nodes[i].label,
+            if (_isLeaf(i)) _name(i),
         ].fold(
           '',
           (longest, label) => label.length > longest.length ? label : longest,
@@ -571,7 +626,7 @@ class MemoryTreeSource implements TreeSource {
             row: row,
             node: _rows[row],
             x: _x(_rows[row], scale),
-            label: nodes[_rows[row]].label,
+            label: _name(_rows[row]),
             isFolded: _folded.contains(_rows[row]),
             tips: _tips(_rows[row]),
           ),
@@ -585,7 +640,7 @@ class MemoryTreeSource implements TreeSource {
     if (node < 0 || node >= nodes.length) return null;
     return TreeNodeInfo(
       node: node,
-      label: nodes[node].label.isEmpty ? null : nodes[node].label,
+      label: _name(node).isEmpty ? null : _name(node),
       isLeaf: _isLeaf(node),
       isRoot: node == 0,
       isFolded: _folded.contains(node),
@@ -648,7 +703,7 @@ class MemoryTreeSource implements TreeSource {
     final List<int> tips = [];
     void visit(int node) {
       if (_isLeaf(node)) {
-        if (nodes[node].label.toLowerCase().contains(lower)) tips.add(node);
+        if (_name(node).toLowerCase().contains(lower)) tips.add(node);
       }
       _children[node].forEach(visit);
     }
@@ -690,13 +745,65 @@ class MemoryTreeSource implements TreeSource {
   Future<String?> subtreeNewick(int node) async {
     String write(int n) {
       final String inner = _isLeaf(n)
-          ? nodes[n].label
+          ? _name(n)
           : '(${_children[n].map(write).join(',')})${nodes[n].label}';
       final double? length = nodes[n].length;
       return n == node || length == null ? inner : '$inner:$length';
     }
 
     return '${write(node)};';
+  }
+
+  // A tip's edited name, or the node's label from the file.
+  String _name(int node) {
+    final String label = nodes[node].label;
+    return _isLeaf(node) ? _tipNames[label] ?? label : label;
+  }
+
+  @override
+  bool setTipName(int node, String? name) {
+    final String? label = fileTipName(node);
+    if (label == null) return false;
+    final String trimmed = name?.trim() ?? '';
+    if (trimmed.isEmpty || trimmed == label) {
+      _tipNames.remove(label);
+    } else {
+      _tipNames[label] = trimmed;
+    }
+    return true;
+  }
+
+  @override
+  String? fileTipName(int node) {
+    if (node < 0 || node >= nodes.length || !_isLeaf(node)) return null;
+    final String label = nodes[node].label;
+    return label.isEmpty ? null : label;
+  }
+
+  @override
+  int get editedTipCount => _tipNames.length;
+
+  @override
+  TreeSaveFormat get sourceFormat => TreeSaveFormat.newick;
+
+  @override
+  List<TreeSaveFormat> saveFormats() => const [TreeSaveFormat.newick];
+
+  /// Paths and text written by [save], for tests.
+  final Map<String, String> saved = {};
+
+  // Memory trees save as Newick into [saved].
+  @override
+  Future<int> save(
+    String path,
+    TreeSaveFormat format, {
+    required bool allTrees,
+  }) async {
+    if (!saveFormats().contains(format)) {
+      throw ArgumentError('This tree cannot be saved in this format');
+    }
+    saved[path] = (await subtreeNewick(0))!;
+    return 1;
   }
 
   // Memory trees only show underscores as spaces, in regular text.
@@ -1221,6 +1328,48 @@ class TreeViewController extends ChangeNotifier {
   /// keeps the cursor, so the next move starts from it.
   bool isSelected = false;
 
+  /// Whether the tree changed since it was opened or last saved over its
+  /// file: edited tip names, rooting, clade order, or collapsed branches.
+  bool hasUnsavedChanges = false;
+
+  /// File name of the selected tip, or null when no tip with a name is
+  /// selected.
+  String? get selectedTipFileName =>
+      isSelected ? source.fileTipName(cursor) : null;
+
+  /// Shows [name] for the tip [node], or its file name again with null.
+  /// Returns false for nodes that cannot be renamed.
+  bool setTipName(int node, String? name) {
+    if (!source.setTipName(node, name)) return false;
+    hasUnsavedChanges = true;
+    _relayout();
+    notifyListeners();
+    return true;
+  }
+
+  /// Saves the tree to [path] in [format]; see [TreeSource.save]. Saving
+  /// over the open file clears [hasUnsavedChanges]. Returns an error
+  /// message, or null when it worked.
+  Future<String?> save(
+    String path,
+    TreeSaveFormat format, {
+    required bool allTrees,
+    required bool isOverwrite,
+  }) async {
+    try {
+      await source.save(path, format, allTrees: allTrees);
+    } on AnyhowException catch (e) {
+      return e.message;
+    } on ArgumentError catch (e) {
+      return '${e.message}';
+    }
+    if (isOverwrite) {
+      hasUnsavedChanges = false;
+      notifyListeners();
+    }
+    return null;
+  }
+
   /// Hides the selection; the cursor stays for the next move.
   void clearSelection() {
     if (!isSelected) return;
@@ -1361,6 +1510,7 @@ class TreeViewController extends ChangeNotifier {
   String? setCollapse(double? cutoff) {
     final String? error = _collapse(cutoff);
     if (error != null) return error;
+    hasUnsavedChanges = true;
     _relayout();
     notifyListeners();
     return null;
@@ -1523,6 +1673,7 @@ class TreeViewController extends ChangeNotifier {
     ladder = order;
     isRotated = false;
     source.ladderize(order);
+    hasUnsavedChanges = true;
     revealVersion++;
     _relayout();
     notifyListeners();
@@ -1534,6 +1685,7 @@ class TreeViewController extends ChangeNotifier {
     if (!isSelected) return 'Select a node first';
     if (!source.rotate(cursor)) return 'Tips have no clades to rotate';
     isRotated = true;
+    hasUnsavedChanges = true;
     revealVersion++;
     _relayout();
     notifyListeners();
@@ -1560,6 +1712,7 @@ class TreeViewController extends ChangeNotifier {
     }
     cursor = node;
     isSelected = true;
+    hasUnsavedChanges = true;
     rootVersion++;
     revealVersion++;
     // A rerooted tree has no node heights.

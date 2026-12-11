@@ -14,10 +14,11 @@ import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/screens/viewers/tree/tree_overview.dart';
 import 'package:segui/screens/viewers/tree/tree_sheets.dart';
+import 'package:segui/screens/viewers/tree/tree_status.dart';
 import 'package:segui/screens/viewers/tree/tree_style.dart';
 
-/// Labeled groups of display controls: scale, size, layout, selection,
-/// style, and compare. Groups wrap onto more lines when narrow.
+/// Labeled groups of display controls: scale, size, layout, style,
+/// selection, and compare. Groups wrap onto more lines when narrow.
 class TreeToolbar extends StatelessWidget {
   const TreeToolbar({
     super.key,
@@ -29,6 +30,7 @@ class TreeToolbar extends StatelessWidget {
     required this.onRoot,
     required this.onRotate,
     required this.onCopy,
+    required this.onEditName,
     this.onCompare,
   });
 
@@ -47,8 +49,11 @@ class TreeToolbar extends StatelessWidget {
   final VoidCallback onRotate;
   final VoidCallback onCopy;
 
-  /// Opens a second tree to compare, with a table of tip links when true.
-  final ValueChanged<bool>? onCompare;
+  /// Edits the name of the selected tip.
+  final VoidCallback onEditName;
+
+  /// Opens the picker of a second tree to compare.
+  final VoidCallback? onCompare;
 
   @override
   Widget build(BuildContext context) {
@@ -76,19 +81,20 @@ class TreeToolbar extends StatelessWidget {
           child: TreeLayoutControls(controller: controller),
         ),
         ViewerToolbarGroup(
+          label: 'Style',
+          child: TreeStyleButtons.of(controller),
+        ),
+        ViewerToolbarGroup(
           label: 'Selection',
           child: TreeSelectionControls(
             controller: controller,
             onRoot: onRoot,
             onRotate: onRotate,
             onCopy: onCopy,
+            onEditName: onEditName,
           ),
         ),
-        ViewerToolbarGroup(
-          label: 'Style',
-          child: TreeStyleButtons.of(controller),
-        ),
-        if (onCompare case final ValueChanged<bool> compare)
+        if (onCompare case final VoidCallback compare)
           ViewerToolbarGroup(
             label: 'Compare',
             child: TreeCompareMenu(onCompare: compare),
@@ -310,7 +316,9 @@ class TreeLayoutControls extends StatelessWidget {
   }
 }
 
-/// Rooting and rotating the selected branch, and copying its subtree.
+/// What is selected, with a clear button, then rooting and rotating the
+/// selected branch, copying its subtree, and editing a tip's name. Actions
+/// that cannot run say why in their tooltip.
 class TreeSelectionControls extends StatelessWidget {
   const TreeSelectionControls({
     super.key,
@@ -318,6 +326,7 @@ class TreeSelectionControls extends StatelessWidget {
     required this.onRoot,
     required this.onRotate,
     required this.onCopy,
+    required this.onEditName,
   });
 
   final TreeViewController controller;
@@ -327,24 +336,62 @@ class TreeSelectionControls extends StatelessWidget {
   final VoidCallback onRotate;
   final VoidCallback onCopy;
 
+  /// Edits the name of the selected tip.
+  final VoidCallback onEditName;
+
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final VisualDensity density = controlDensity(context);
+    final TreeNodeInfo? info =
+        controller.isSelected ? controller.cursorInfo : null;
+    final bool isTip = controller.selectedTipFileName != null;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: SeguiTreeLayout.selectionLabel,
+          ),
+          child: Text(
+            info == null ? 'Nothing selected' : treeSelectionLabel(info),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium!.copyWith(
+              color: info == null
+                  ? theme.colorScheme.onSurfaceVariant
+                  : theme.colorScheme.onSurface,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Clear selection',
+          visualDensity: density,
+          iconSize: SeguiControlSize.iconSmall,
+          icon: const Icon(Icons.close_rounded),
+          onPressed: info == null ? null : controller.clearSelection,
+        ),
         _RootMenu(controller: controller, onRoot: onRoot, onRotate: onRotate),
         IconButton(
-          tooltip: 'Copy subtree as Newick',
-          visualDensity: controlDensity(context),
+          tooltip: info == null
+              ? 'Copy subtree · select a branch first'
+              : 'Copy subtree as Newick',
+          visualDensity: density,
           icon: const Icon(Icons.copy_rounded),
-          onPressed: onCopy,
+          onPressed: info == null ? null : onCopy,
+        ),
+        IconButton(
+          tooltip: isTip ? 'Edit name' : 'Edit name · select a named tip',
+          visualDensity: density,
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: isTip ? onEditName : null,
         ),
       ],
     );
   }
 }
 
-/// Menu of ways to root the tree.
+/// Menu of ways to root the tree. Items that cannot run say why.
 class _RootMenu extends StatelessWidget {
   const _RootMenu({
     required this.controller,
@@ -358,39 +405,46 @@ class _RootMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TreeNodeInfo? info = controller.cursorInfo;
+    final TreeNodeInfo? info =
+        controller.isSelected ? controller.cursorInfo : null;
     final TreeSummary summary = controller.summary;
+    final String? rootReason = info == null
+        ? 'Select a branch first'
+        : info.isRoot
+            ? 'Already the root'
+            : null;
+    final String? rotateReason = info == null
+        ? 'Select a branch first'
+        : info.isLeaf
+            ? 'Tips have nothing to rotate'
+            : null;
     return MenuAnchor(
       // Taps in the menu count as the tree's, so they keep the selection.
       menuChildren: [
         for (final Widget item in [
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.call_split_rounded),
-            onPressed: info == null || info.isRoot || !controller.isSelected
-                ? null
-                : () => onRoot(TreeRootAction.branch),
-            child: const Text('Root on selected branch'),
+          _RootMenuItem(
+            icon: Icons.call_split_rounded,
+            label: 'Root on selected branch',
+            reason: rootReason,
+            onPressed: () => onRoot(TreeRootAction.branch),
           ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.vertical_align_center_rounded),
-            onPressed: summary.hasLengths
-                ? () => onRoot(TreeRootAction.midpoint)
-                : null,
-            child: const Text('Midpoint root'),
+          _RootMenuItem(
+            icon: Icons.vertical_align_center_rounded,
+            label: 'Midpoint root',
+            reason: summary.hasLengths ? null : 'No branch lengths',
+            onPressed: () => onRoot(TreeRootAction.midpoint),
           ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.restore_rounded),
-            onPressed: summary.isRerooted
-                ? () => onRoot(TreeRootAction.original)
-                : null,
-            child: const Text('Restore original root'),
+          _RootMenuItem(
+            icon: Icons.restore_rounded,
+            label: 'Restore original root',
+            reason: summary.isRerooted ? null : 'Not rerooted',
+            onPressed: () => onRoot(TreeRootAction.original),
           ),
-          MenuItemButton(
-            leadingIcon: const Icon(Icons.swap_vert_rounded),
-            onPressed: info == null || info.isLeaf || !controller.isSelected
-                ? null
-                : onRotate,
-            child: const Text('Rotate selected branch'),
+          _RootMenuItem(
+            icon: Icons.swap_vert_rounded,
+            label: 'Rotate selected branch',
+            reason: rotateReason,
+            onPressed: onRotate,
           ),
         ])
           TapRegion(groupId: treeTapGroup, child: item),
@@ -401,6 +455,39 @@ class _RootMenu extends StatelessWidget {
         icon: const Icon(Icons.account_tree_outlined),
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
+    );
+  }
+}
+
+/// A root menu item, turned off with its [reason] shown after the label.
+class _RootMenuItem extends StatelessWidget {
+  const _RootMenuItem({
+    required this.icon,
+    required this.label,
+    required this.reason,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? reason;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return MenuItemButton(
+      leadingIcon: Icon(icon),
+      onPressed: reason == null ? onPressed : null,
+      trailingIcon: reason == null
+          ? null
+          : Text(
+              reason!,
+              style: theme.textTheme.bodySmall!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+      child: Text(label),
     );
   }
 }
@@ -602,32 +689,19 @@ class TreeLadderMenu extends ConsumerWidget {
   }
 }
 
-/// Opens a second tree to compare, linking tips by name or by a table.
+/// Opens the picker of a second tree to compare.
 class TreeCompareMenu extends StatelessWidget {
   const TreeCompareMenu({super.key, required this.onCompare});
 
-  /// Runs with true to also pick a table of tip links.
-  final ValueChanged<bool> onCompare;
+  final VoidCallback onCompare;
 
   @override
   Widget build(BuildContext context) {
-    return MenuAnchor(
-      menuChildren: [
-        MenuItemButton(
-          onPressed: () => onCompare(false),
-          child: const Text('Same tip names'),
-        ),
-        MenuItemButton(
-          onPressed: () => onCompare(true),
-          child: const Text('Tip links from a table'),
-        ),
-      ],
-      builder: (context, menu, _) => IconButton(
-        tooltip: 'Compare with another tree',
-        visualDensity: controlDensity(context),
-        icon: const Icon(Icons.compare_arrows_rounded),
-        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-      ),
+    return IconButton(
+      tooltip: 'Compare with another tree',
+      visualDensity: controlDensity(context),
+      icon: const Icon(Icons.compare_arrows_rounded),
+      onPressed: onCompare,
     );
   }
 }
