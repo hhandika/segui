@@ -10,6 +10,7 @@ import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/screens/viewers/tree/tree_density_view.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 
 /// Tips, rooting, and lengths of [summary] in one line.
@@ -84,6 +85,8 @@ class TreeHeaderBar extends ConsumerWidget {
     this.showSidebar,
     this.onToggleSidebar,
     this.onSave,
+    this.isDensity = false,
+    this.onDensity,
   });
 
   final String fileName;
@@ -106,6 +109,12 @@ class TreeHeaderBar extends ConsumerWidget {
 
   /// Opens the save dialog, or null when the tree cannot be saved.
   final VoidCallback? onSave;
+
+  /// Whether every tree of the file shows at once.
+  final bool isDensity;
+
+  /// Switches the density tree on or off, or null to hide the switch.
+  final ValueChanged<bool>? onDensity;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -137,46 +146,55 @@ class TreeHeaderBar extends ConsumerWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                if (treeHasMany(treeCount))
+                if (treeHasMany(treeCount) && !isDensity)
                   TreeNavigator(
                     treeIndex: treeIndex,
                     treeCount: treeCount,
                     onOpenTree: onOpenTree,
                   ),
+                if (onDensity case final ValueChanged<bool> onDensity
+                    when (treeCount ?? 0) > 1)
+                  TreeDensitySwitch(
+                    isDensity: isDensity,
+                    onChanged: onDensity,
+                  ),
               ],
             ),
           ),
           const SizedBox(width: SeguiSpacing.md),
-          // Takes a share of the header, within readable bounds.
-          SizedBox(
-            width: (constraints.maxWidth * _findShare).clamp(
-              SeguiTreeLayout.findFieldMin,
-              SeguiTreeLayout.findFieldMax,
+          // Finding, and saving, act on one tree.
+          if (!isDensity) ...[
+            // Takes a share of the header, within readable bounds.
+            SizedBox(
+              width: (constraints.maxWidth * _findShare).clamp(
+                SeguiTreeLayout.findFieldMin,
+                SeguiTreeLayout.findFieldMax,
+              ),
+              child: TreeFindField(
+                controller: findController,
+                focusNode: findFocus,
+                matchCount: matchCount,
+                onFind: onFind,
+                onFindNext: onFindNext,
+                expand: true,
+                canClear: true,
+              ),
             ),
-            child: TreeFindField(
-              controller: findController,
-              focusNode: findFocus,
-              matchCount: matchCount,
-              onFind: onFind,
-              onFindNext: onFindNext,
-              expand: true,
-              canClear: true,
+            IconButton(
+              tooltip: 'Previous match',
+              visualDensity: density,
+              icon: const Icon(Icons.keyboard_arrow_up_rounded),
+              onPressed: hasMatches ? onFindPrevious : null,
             ),
-          ),
-          IconButton(
-            tooltip: 'Previous match',
-            visualDensity: density,
-            icon: const Icon(Icons.keyboard_arrow_up_rounded),
-            onPressed: hasMatches ? onFindPrevious : null,
-          ),
-          IconButton(
-            tooltip: 'Next match',
-            visualDensity: density,
-            icon: const Icon(Icons.keyboard_arrow_down_rounded),
-            onPressed: hasMatches ? onFindNext : null,
-          ),
-          if (onSave case final VoidCallback onSave)
-            TreeSaveButton(controller: controller, onPressed: onSave),
+            IconButton(
+              tooltip: 'Next match',
+              visualDensity: density,
+              icon: const Icon(Icons.keyboard_arrow_down_rounded),
+              onPressed: hasMatches ? onFindNext : null,
+            ),
+            if (onSave case final VoidCallback onSave)
+              TreeSaveButton(controller: controller, onPressed: onSave),
+          ],
           if (onToggleSidebar != null)
             IconButton(
               tooltip: showSidebar! ? 'Hide tree list' : 'Show tree list',
@@ -356,6 +374,9 @@ class TreePhoneHeader extends ConsumerWidget {
     required this.onFindPrevious,
     required this.onCloseFind,
     this.onSave,
+    this.isDensity = false,
+    this.onDensity,
+    this.onShowDensitySettings,
   });
 
   final TreeViewController controller;
@@ -380,9 +401,18 @@ class TreePhoneHeader extends ConsumerWidget {
   /// Opens the save dialog, or null when the tree cannot be saved.
   final VoidCallback? onSave;
 
+  /// Whether every tree of the file shows at once.
+  final bool isDensity;
+
+  /// Switches the density tree on or off, or null to hide the switch.
+  final ValueChanged<bool>? onDensity;
+
+  /// Opens the density tree settings.
+  final VoidCallback? onShowDensitySettings;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (isFinding) {
+    if (isFinding && !isDensity) {
       final bool hasMatches = (matchCount ?? 0) > 0;
       return Row(
         children: [
@@ -419,6 +449,27 @@ class TreePhoneHeader extends ConsumerWidget {
     }
     final bool showOverview =
         ref.watch(treeViewStyleProvider.select((s) => s.showSettings));
+    final Widget? densitySwitch = onDensity == null
+        ? null
+        : TreeDensitySwitch(isDensity: isDensity, onChanged: onDensity!);
+    if (isDensity) {
+      return Row(
+        children: [
+          if (densitySwitch case final Widget densitySwitch) densitySwitch,
+          const Spacer(),
+          IconButton(
+            tooltip: 'Trees and clades',
+            icon: const Icon(Icons.view_agenda_outlined),
+            onPressed: onShowTrees,
+          ),
+          IconButton(
+            tooltip: 'Density settings',
+            icon: const Icon(Icons.tune_rounded),
+            onPressed: onShowDensitySettings,
+          ),
+        ],
+      );
+    }
     return Row(
       children: [
         IconButton(

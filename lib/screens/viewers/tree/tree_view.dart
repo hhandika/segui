@@ -17,6 +17,7 @@ import 'package:segui/screens/viewers/tree/tree_compare_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_save_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_tip_name_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
+import 'package:segui/screens/viewers/tree/tree_density_view.dart';
 import 'package:segui/screens/viewers/tree/tree_loading.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
@@ -27,6 +28,7 @@ import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/timescale.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
+import 'package:segui/services/viewers/tree_density.dart';
 import 'package:segui/services/viewers/tree_save.dart';
 import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -190,12 +192,16 @@ class TreeExplorer extends ConsumerStatefulWidget {
     this.onToggleSidebar,
     this.isLoading = false,
     this.path,
+    this.densityLoader = loadTreeDensity,
   });
 
   final String fileName;
 
   /// The open file, to save the tree to; null hides Save.
   final String? path;
+
+  /// Reads the density tree of the file.
+  final TreeDensityLoader densityLoader;
   final TreeViewData data;
 
   /// Trees in the file, or null while counting.
@@ -231,6 +237,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   late double _shownZoom = _controller.stretch;
   // A second tree compared with this one, or null.
   TreeCompareController? _compare;
+  // Every tree of the file drawn at once, kept while trees switch.
+  TreeDensityController? _density;
+  bool _isDensity = false;
 
   @override
   void initState() {
@@ -268,6 +277,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   @override
   void didUpdateWidget(TreeExplorer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.path != widget.path) {
+      _density?.dispose();
+      _density = null;
+      _isDensity = false;
+    }
     if (!identical(oldWidget.data, widget.data)) {
       // Compared with the tree that was open; no setState while updating.
       _compare?.dispose();
@@ -287,6 +301,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   @override
   void dispose() {
+    _density?.dispose();
     _compare?.dispose();
     _controller.removeListener(_onChanged);
     _controller.dispose();
@@ -388,107 +403,125 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                           child: Stack(
                             children: [
                               Positioned.fill(
-                                child: _compare != null
-                                    ? TreeComparePanel(
-                                        compare: _compare!,
+                                child: _isDensity && _density != null
+                                    ? TreeDensityPanel(
+                                        controller: _density!,
                                         viewStyle: viewStyle,
-                                        onClose: _closeCompare,
                                       )
-                                    : viewStyle.shape.isWhole
-                                        ? TreeShapeView(
-                                            controller: controller,
-                                            shape: viewStyle.shape,
-                                            nameWidth: nameWidth,
-                                            openAngle: viewStyle.openAngle,
-                                            branchWidth: viewStyle.branchWidth,
-                                            showSelection:
-                                                viewStyle.showSelection,
+                                    : _compare != null
+                                        ? TreeComparePanel(
+                                            compare: _compare!,
                                             viewStyle: viewStyle,
-                                            timescale: _timescaleLayer(),
-                                            onNodeLongPress: isCompact
-                                                ? _showSelectionSheet
-                                                : null,
-                                            onTipEdit: _editTipName,
-                                            onRectangular: () => ref
-                                                .read(treeViewStyleProvider
-                                                    .notifier)
-                                                .update(
-                                                  viewStyle.copyWith(
-                                                    shape: TreeViewShape
-                                                        .rectangular,
-                                                  ),
-                                                ),
+                                            onClose: _closeCompare,
                                           )
-                                        // Vertical trees are the rectangular tree
-                                        // turned, so they size and scroll alike.
-                                        : RotatedBox(
-                                            quarterTurns: treeQuarterTurns(
-                                                viewStyle.shape),
-                                            child: Column(
-                                              key: _canvasKey,
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.stretch,
-                                              children: [
-                                                // Rulers come and go with the axis style.
-                                                if (viewStyle.showTopRuler) ...[
-                                                  TreeRuler(
-                                                    unit: viewStyle.axisUnit,
-                                                    controller: controller,
-                                                    horizontal: _horizontal,
-                                                    nameWidth: nameWidth,
-                                                    decimals:
-                                                        viewStyle.axisDecimals,
-                                                  ),
-                                                  const Divider(
-                                                      height: SeguiStroke.thin),
-                                                ],
-                                                // Keyed, so the canvas and its scroll views stay when
-                                                // the rulers around it come and go.
-                                                Expanded(
-                                                  key: const ValueKey(
-                                                      'tree-canvas'),
-                                                  child: TreeCanvas(
-                                                    controller: controller,
-                                                    vertical: _vertical,
-                                                    horizontal: _horizontal,
-                                                    nameWidth: nameWidth,
-                                                    matches: _matches,
-                                                    viewStyle: viewStyle,
-                                                    shades: _timescaleShades(),
-                                                    onNodeLongPress: isCompact
-                                                        ? _showSelectionSheet
-                                                        : null,
-                                                    onTipEdit: _editTipName,
-                                                    onRowHeight: (height,
-                                                            anchorY) =>
-                                                        _setRowHeight(height,
-                                                            anchorY: anchorY),
-                                                  ),
+                                        : viewStyle.shape.isWhole
+                                            ? TreeShapeView(
+                                                controller: controller,
+                                                shape: viewStyle.shape,
+                                                nameWidth: nameWidth,
+                                                openAngle: viewStyle.openAngle,
+                                                branchWidth:
+                                                    viewStyle.branchWidth,
+                                                showSelection:
+                                                    viewStyle.showSelection,
+                                                viewStyle: viewStyle,
+                                                timescale: _timescaleLayer(),
+                                                onNodeLongPress: isCompact
+                                                    ? _showSelectionSheet
+                                                    : null,
+                                                onTipEdit: _editTipName,
+                                                onRectangular: () => ref
+                                                    .read(treeViewStyleProvider
+                                                        .notifier)
+                                                    .update(
+                                                      viewStyle.copyWith(
+                                                        shape: TreeViewShape
+                                                            .rectangular,
+                                                      ),
+                                                    ),
+                                              )
+                                            // Vertical trees are the rectangular tree
+                                            // turned, so they size and scroll alike.
+                                            : RotatedBox(
+                                                quarterTurns: treeQuarterTurns(
+                                                    viewStyle.shape),
+                                                child: Column(
+                                                  key: _canvasKey,
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment
+                                                          .stretch,
+                                                  children: [
+                                                    // Rulers come and go with the axis style.
+                                                    if (viewStyle
+                                                        .showTopRuler) ...[
+                                                      TreeRuler(
+                                                        unit:
+                                                            viewStyle.axisUnit,
+                                                        controller: controller,
+                                                        horizontal: _horizontal,
+                                                        nameWidth: nameWidth,
+                                                        decimals: viewStyle
+                                                            .axisDecimals,
+                                                      ),
+                                                      const Divider(
+                                                          height:
+                                                              SeguiStroke.thin),
+                                                    ],
+                                                    // Keyed, so the canvas and its scroll views stay when
+                                                    // the rulers around it come and go.
+                                                    Expanded(
+                                                      key: const ValueKey(
+                                                          'tree-canvas'),
+                                                      child: TreeCanvas(
+                                                        controller: controller,
+                                                        vertical: _vertical,
+                                                        horizontal: _horizontal,
+                                                        nameWidth: nameWidth,
+                                                        matches: _matches,
+                                                        viewStyle: viewStyle,
+                                                        shades:
+                                                            _timescaleShades(),
+                                                        onNodeLongPress: isCompact
+                                                            ? _showSelectionSheet
+                                                            : null,
+                                                        onTipEdit: _editTipName,
+                                                        onRowHeight: (height,
+                                                                anchorY) =>
+                                                            _setRowHeight(
+                                                                height,
+                                                                anchorY:
+                                                                    anchorY),
+                                                      ),
+                                                    ),
+                                                    // Cladograms have no lengths to measure.
+                                                    if (viewStyle
+                                                            .showBottomRuler &&
+                                                        !controller
+                                                            .cladogram) ...[
+                                                      const Divider(
+                                                          height:
+                                                              SeguiStroke.thin),
+                                                      TreeRuler(
+                                                        unit:
+                                                            viewStyle.axisUnit,
+                                                        controller: controller,
+                                                        horizontal: _horizontal,
+                                                        nameWidth: nameWidth,
+                                                        edge: TreeRulerEdge
+                                                            .bottom,
+                                                        decimals: viewStyle
+                                                            .axisDecimals,
+                                                      ),
+                                                    ],
+                                                    // Geologic timescale under dated trees.
+                                                    TreeTimescaleBand(
+                                                      controller: controller,
+                                                      horizontal: _horizontal,
+                                                      nameWidth: nameWidth,
+                                                    ),
+                                                  ],
                                                 ),
-                                                // Cladograms have no lengths to measure.
-                                                if (viewStyle.showBottomRuler &&
-                                                    !controller.cladogram) ...[
-                                                  const Divider(
-                                                      height: SeguiStroke.thin),
-                                                  TreeRuler(
-                                                    unit: viewStyle.axisUnit,
-                                                    controller: controller,
-                                                    horizontal: _horizontal,
-                                                    nameWidth: nameWidth,
-                                                    edge: TreeRulerEdge.bottom,
-                                                    decimals:
-                                                        viewStyle.axisDecimals,
-                                                  ),
-                                                ],
-                                                // Geologic timescale under dated trees.
-                                                TreeTimescaleBand(
-                                                  controller: controller,
-                                                  horizontal: _horizontal,
-                                                  nameWidth: nameWidth,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
+                                              ),
                               ),
                               if (viewStyle.showLegend)
                                 Align(
@@ -529,8 +562,12 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         ),
       ),
     );
-    final Widget status =
-        TreeStatusBar(controller: controller, isTouch: isCompact);
+    final Widget status = _isDensity && _density != null
+        ? TreeDensityStatus(controller: _density!)
+        : TreeStatusBar(controller: controller, isTouch: isCompact);
+    // Switching needs the file, and more than one tree in it.
+    final ValueChanged<bool>? onDensity =
+        widget.path == null ? null : _setDensity;
     if (isCompact) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -561,6 +598,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                         controller.findNext(_find.text, forward: false),
                     onCloseFind: _closeFind,
                     onSave: widget.path == null ? null : _save,
+                    isDensity: _isDensity,
+                    onDensity: (widget.treeCount ?? 0) > 1 ? onDensity : null,
+                    onShowDensitySettings: _showDensitySheet,
                   ),
                 ),
                 // Folding the overview leaves the view more room.
@@ -570,7 +610,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                       : _settingsDuration,
                   curve: Curves.easeInOut,
                   alignment: Alignment.topCenter,
-                  child: viewStyle.showSettings
+                  child: viewStyle.showSettings && !_isDensity
                       ? Padding(
                           padding: const EdgeInsets.fromLTRB(
                             SeguiSpacing.xs,
@@ -627,6 +667,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                     showSidebar: widget.showSidebar,
                     onToggleSidebar: widget.onToggleSidebar,
                     onSave: widget.path == null ? null : _save,
+                    isDensity: _isDensity,
+                    onDensity: onDensity,
                   ),
                 ),
                 // Hiding the settings leaves the tree more room.
@@ -643,25 +685,32 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                             const SizedBox(height: SeguiSpacing.md),
                             const Divider(height: SeguiStroke.thin),
                             const SizedBox(height: SeguiSpacing.md),
-                            TapRegion(
-                              groupId: treeTapGroup,
-                              child: TreeToolbar(
-                                controller: controller,
-                                fittedRowHeight: _fittedRowHeight,
-                                onRowHeight: _setRowHeight,
-                                onFitHeight: _fitHeight,
-                                onPreset: _applySizePreset,
-                                onRoot: _root,
-                                onRotate: _rotate,
-                                onCopy: _copySubtree,
-                                onEditName: _editTipName,
-                                onCompare: _startCompare,
+                            if (_isDensity && _density != null)
+                              TreeDensityControls(
+                                controller: _density!,
+                                onOpenTree: _openTreeFromDensity,
+                              )
+                            else ...[
+                              TapRegion(
+                                groupId: treeTapGroup,
+                                child: TreeToolbar(
+                                  controller: controller,
+                                  fittedRowHeight: _fittedRowHeight,
+                                  onRowHeight: _setRowHeight,
+                                  onFitHeight: _fitHeight,
+                                  onPreset: _applySizePreset,
+                                  onRoot: _root,
+                                  onRotate: _rotate,
+                                  onCopy: _copySubtree,
+                                  onEditName: _editTipName,
+                                  onCompare: _startCompare,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: SeguiSpacing.md),
-                            TreeLayerBar(controller: controller),
-                            const SizedBox(height: SeguiSpacing.md),
-                            TreeOverviewPanel(child: overview),
+                              const SizedBox(height: SeguiSpacing.md),
+                              TreeLayerBar(controller: controller),
+                              const SizedBox(height: SeguiSpacing.md),
+                              TreeOverviewPanel(child: overview),
+                            ],
                           ],
                         )
                       : const SizedBox(width: double.infinity),
@@ -719,6 +768,13 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             Navigator.of(context).pop();
             _startCompare();
           },
+          // Closes first, so the density tree shows.
+          onDensity: widget.path != null && (widget.treeCount ?? 0) > 1
+              ? () {
+                  Navigator.of(context).pop();
+                  _setDensity(true);
+                }
+              : null,
         ),
       ),
     );
@@ -887,6 +943,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       const SingleActivator(LogicalKeyboardKey.enter): () =>
           c.selectedTipFileName != null ? _editTipName() : c.toggleFold(),
       const SingleActivator(LogicalKeyboardKey.f2): _editTipName,
+      const SingleActivator(LogicalKeyboardKey.keyD): () {
+        if (widget.path != null && (widget.treeCount ?? 0) > 1) {
+          _setDensity(!_isDensity);
+        }
+      },
       const SingleActivator(LogicalKeyboardKey.keyS, control: true): _save,
       const SingleActivator(LogicalKeyboardKey.keyS, meta: true): _save,
       const SingleActivator(LogicalKeyboardKey.equal,
@@ -1048,8 +1109,55 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         ?.showSnackBar(SnackBar(content: Text(error)));
   }
 
+  // Draws every tree of the file at once, or one tree again.
+  void _setDensity(bool on) {
+    if (on == _isDensity) return;
+    if (on && _density == null) {
+      final String? path = widget.path;
+      if (path == null) return;
+      _density = TreeDensityController(
+        path: path,
+        loader: widget.densityLoader,
+      )..load();
+    }
+    if (on) {
+      _compare?.dispose();
+      _compare = null;
+    }
+    setState(() => _isDensity = on);
+    _canvasFocus.requestFocus();
+  }
+
+  // Opens a tree picked in the density legend, as a single tree.
+  void _openTreeFromDensity(int index) {
+    setState(() => _isDensity = false);
+    _openTree(index);
+  }
+
+  /// Phones set the density tree from a sheet.
+  Future<void> _showDensitySheet() async {
+    final TreeDensityController? density = _density;
+    if (density == null) return;
+    await showResponsiveSheet<void>(
+      context: context,
+      builder: (sheetContext) => SheetContent(
+        title: 'Density settings',
+        hasDone: true,
+        child: TreeDensityControls(
+          controller: density,
+          isStacked: true,
+          onOpenTree: (index) {
+            Navigator.of(sheetContext).pop();
+            _openTreeFromDensity(index);
+          },
+        ),
+      ),
+    );
+  }
+
   // Edits the selected tip's name; does nothing for clades.
   Future<void> _editTipName() async {
+    if (_isDensity) return;
     await showTipNameSheet(context, _controller);
     if (mounted) _canvasFocus.requestFocus();
   }
@@ -1057,7 +1165,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   // Asks how to save, then saves the tree as shown.
   Future<void> _save() async {
     final String? path = widget.path;
-    if (path == null) return;
+    if (path == null || _isDensity) return;
     final TreeSource source = _controller.source;
     final TreeSaveRequest? request = await showTreeSaveSheet(
       context,

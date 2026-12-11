@@ -21,6 +21,7 @@ pub mod sequence;
 pub mod timescale;
 pub mod tree;
 pub mod tree_compare;
+pub mod tree_density;
 pub mod tree_load;
 pub mod tree_report;
 pub mod tree_view;

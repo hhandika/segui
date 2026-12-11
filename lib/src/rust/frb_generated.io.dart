@@ -22,6 +22,7 @@ import 'api/sequence.dart';
 import 'api/timescale.dart';
 import 'api/tree.dart';
 import 'api/tree_compare.dart';
+import 'api/tree_density.dart';
 import 'api/tree_load.dart';
 import 'api/tree_report.dart';
 import 'api/tree_view.dart';
@@ -58,6 +59,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       get rust_arc_decrement_strong_count_TimescaleChartPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr;
 
+  CrossPlatformFinalizerArg
+      get rust_arc_decrement_strong_count_TreeDensityHandlePtr => wire
+          ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandlePtr;
+
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_TreeHandlePtr =>
       wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr;
 
@@ -91,6 +96,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   TimescaleChart
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+          dynamic raw);
+
+  @protected
+  TreeDensityHandle
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
           dynamic raw);
 
   @protected
@@ -134,6 +144,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           dynamic raw);
 
   @protected
+  TreeDensityHandle
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+          dynamic raw);
+
+  @protected
   TreeHandle
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           dynamic raw);
@@ -169,6 +184,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   TimescaleChart
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+          dynamic raw);
+
+  @protected
+  TreeDensityHandle
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
           dynamic raw);
 
   @protected
@@ -644,6 +664,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
 
   @protected
+  Int32List dco_decode_list_prim_i_32_strict(dynamic raw);
+
+  @protected
   List<int> dco_decode_list_prim_u_32_loose(dynamic raw);
 
   @protected
@@ -1029,6 +1052,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeConversionServices dco_decode_tree_conversion_services(dynamic raw);
 
   @protected
+  TreeDensityAlign dco_decode_tree_density_align(dynamic raw);
+
+  @protected
+  TreeDensityOrder dco_decode_tree_density_order(dynamic raw);
+
+  @protected
+  TreeDensitySummary dco_decode_tree_density_summary(dynamic raw);
+
+  @protected
   TreeDistanceMetricData dco_decode_tree_distance_metric_data(dynamic raw);
 
   @protected
@@ -1210,6 +1242,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           SseDeserializer deserializer);
 
   @protected
+  TreeDensityHandle
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+          SseDeserializer deserializer);
+
+  @protected
   TreeHandle
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           SseDeserializer deserializer);
@@ -1250,6 +1287,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           SseDeserializer deserializer);
 
   @protected
+  TreeDensityHandle
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+          SseDeserializer deserializer);
+
+  @protected
   TreeHandle
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           SseDeserializer deserializer);
@@ -1286,6 +1328,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   TimescaleChart
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+          SseDeserializer deserializer);
+
+  @protected
+  TreeDensityHandle
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
           SseDeserializer deserializer);
 
   @protected
@@ -1848,6 +1895,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
 
   @protected
+  Int32List sse_decode_list_prim_i_32_strict(SseDeserializer deserializer);
+
+  @protected
   List<int> sse_decode_list_prim_u_32_loose(SseDeserializer deserializer);
 
   @protected
@@ -2289,6 +2339,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeDensityAlign sse_decode_tree_density_align(SseDeserializer deserializer);
+
+  @protected
+  TreeDensityOrder sse_decode_tree_density_order(SseDeserializer deserializer);
+
+  @protected
+  TreeDensitySummary sse_decode_tree_density_summary(
+      SseDeserializer deserializer);
+
+  @protected
   TreeDistanceMetricData sse_decode_tree_distance_metric_data(
       SseDeserializer deserializer);
 
@@ -2486,6 +2546,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+          TreeDensityHandle self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           TreeHandle self, SseSerializer serializer);
 
@@ -2526,6 +2591,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+          TreeDensityHandle self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
           TreeHandle self, SseSerializer serializer);
 
@@ -2562,6 +2632,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
           TimescaleChart self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+          TreeDensityHandle self, SseSerializer serializer);
 
   @protected
   void
@@ -3142,6 +3217,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       Float64List self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_prim_i_32_strict(
+      Int32List self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_32_loose(
       List<int> self, SseSerializer serializer);
 
@@ -3614,6 +3693,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeConversionServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_density_align(
+      TreeDensityAlign self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_density_order(
+      TreeDensityOrder self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_density_summary(
+      TreeDensitySummary self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_distance_metric_data(
       TreeDistanceMetricData self, SseSerializer serializer);
 
@@ -3971,6 +4062,38 @@ class RustLibWire implements BaseWire {
           'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandlePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandlePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandlePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

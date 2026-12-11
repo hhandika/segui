@@ -424,12 +424,16 @@ class TreeSettingsSheet extends StatelessWidget {
     required this.treeCount,
     required this.onOpenTree,
     this.onCompare,
+    this.onDensity,
   });
 
   final TreeViewController controller;
 
   /// Opens the picker of a second tree to compare.
   final VoidCallback? onCompare;
+
+  /// Draws every tree of the file at once, or null for one tree files.
+  final VoidCallback? onDensity;
 
   /// Open tree, and trees in the file or null while counting.
   final int Function() treeIndex;
@@ -479,6 +483,12 @@ class TreeSettingsSheet extends StatelessWidget {
                   icon: Icons.compare_arrows_rounded,
                   label: 'Compare with another tree',
                   onTap: compare,
+                ),
+              if (onDensity case final VoidCallback density)
+                TreeActionTile(
+                  icon: Icons.blur_linear_rounded,
+                  label: 'Density tree',
+                  onTap: density,
                 ),
             ],
           );

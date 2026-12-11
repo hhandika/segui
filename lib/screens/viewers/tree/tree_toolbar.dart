@@ -84,6 +84,11 @@ class TreeToolbar extends StatelessWidget {
           label: 'Style',
           child: TreeStyleButtons.of(controller),
         ),
+        if (onCompare case final VoidCallback compare)
+          ViewerToolbarGroup(
+            label: 'Compare',
+            child: TreeCompareMenu(onCompare: compare),
+          ),
         ViewerToolbarGroup(
           label: 'Selection',
           child: TreeSelectionControls(
@@ -94,11 +99,6 @@ class TreeToolbar extends StatelessWidget {
             onEditName: onEditName,
           ),
         ),
-        if (onCompare case final VoidCallback compare)
-          ViewerToolbarGroup(
-            label: 'Compare',
-            child: TreeCompareMenu(onCompare: compare),
-          ),
       ],
     );
   }
@@ -349,6 +349,22 @@ class TreeSelectionControls extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        _RootMenu(controller: controller, onRoot: onRoot, onRotate: onRotate),
+        IconButton(
+          tooltip: info == null
+              ? 'Copy subtree · select a branch first'
+              : 'Copy subtree as Newick',
+          visualDensity: density,
+          icon: const Icon(Icons.copy_rounded),
+          onPressed: info == null ? null : onCopy,
+        ),
+        IconButton(
+          tooltip: isTip ? 'Edit name' : 'Edit name · select a named tip',
+          visualDensity: density,
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: isTip ? onEditName : null,
+        ),
+        const SizedBox(width: SeguiSpacing.sm),
         ConstrainedBox(
           constraints: const BoxConstraints(
             maxWidth: SeguiTreeLayout.selectionLabel,
@@ -370,21 +386,6 @@ class TreeSelectionControls extends StatelessWidget {
           iconSize: SeguiControlSize.iconSmall,
           icon: const Icon(Icons.close_rounded),
           onPressed: info == null ? null : controller.clearSelection,
-        ),
-        _RootMenu(controller: controller, onRoot: onRoot, onRotate: onRotate),
-        IconButton(
-          tooltip: info == null
-              ? 'Copy subtree · select a branch first'
-              : 'Copy subtree as Newick',
-          visualDensity: density,
-          icon: const Icon(Icons.copy_rounded),
-          onPressed: info == null ? null : onCopy,
-        ),
-        IconButton(
-          tooltip: isTip ? 'Edit name' : 'Edit name · select a named tip',
-          visualDensity: density,
-          icon: const Icon(Icons.edit_outlined),
-          onPressed: isTip ? onEditName : null,
         ),
       ],
     );

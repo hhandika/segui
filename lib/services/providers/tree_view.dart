@@ -111,6 +111,10 @@ enum TreeViewShape {
 /// Where the scale bar sits across the view.
 enum TreeScaleBarAlign { left, center, right }
 
+/// How density trees color their lines: by topology, or as a heatmap of
+/// how many trees pass.
+enum TreeDensityColor { topology, glow }
+
 /// Shape of node support symbols: filled for strong support, open for weak.
 enum TreeNodeShape { circle, square, diamond, triangle }
 
@@ -168,6 +172,10 @@ class TreeViewStyle {
     this.scaleBarTop = false,
     this.scaleBarAlign = TreeScaleBarAlign.center,
     this.axisUnit = '',
+    this.densityColor = TreeDensityColor.topology,
+    this.densityOpacity = 1,
+    this.densitySummary = true,
+    this.densitySlanted = true,
     this.shape = TreeViewShape.rectangular,
     this.openAngle = 360,
     this.overview = TreeOverviewKind.profile,
@@ -239,6 +247,20 @@ class TreeViewStyle {
   /// Unit after the scale bar length and at the end of the rulers, such
   /// as `subs/site`; empty for none.
   final String axisUnit;
+
+  /// How density trees color their lines.
+  final TreeDensityColor densityColor;
+
+  /// Opacity of density tree lines, times the opacity that suits the
+  /// number of trees.
+  final double densityOpacity;
+
+  /// Whether density trees draw the summary tree on top.
+  final bool densitySummary;
+
+  /// Whether density trees join nodes straight, as DensiTree does, rather
+  /// than with elbows.
+  final bool densitySlanted;
   final TreeViewShape shape;
 
   /// How far a circular tree goes around, in degrees: 360 for a circle,
@@ -353,6 +375,10 @@ class TreeViewStyle {
     bool? scaleBarTop,
     TreeScaleBarAlign? scaleBarAlign,
     String? axisUnit,
+    TreeDensityColor? densityColor,
+    double? densityOpacity,
+    bool? densitySummary,
+    bool? densitySlanted,
     TreeViewShape? shape,
     double? openAngle,
     TreeOverviewKind? overview,
@@ -409,6 +435,11 @@ class TreeViewStyle {
       scaleBarTop: scaleBarTop ?? this.scaleBarTop,
       scaleBarAlign: scaleBarAlign ?? this.scaleBarAlign,
       axisUnit: axisUnit ?? this.axisUnit,
+      densityColor: densityColor ?? this.densityColor,
+      densityOpacity:
+          (densityOpacity ?? this.densityOpacity).clamp(0.1, 4).toDouble(),
+      densitySummary: densitySummary ?? this.densitySummary,
+      densitySlanted: densitySlanted ?? this.densitySlanted,
       shape: shape ?? this.shape,
       openAngle: (openAngle ?? this.openAngle).clamp(30, 360).toDouble(),
       overview: overview ?? this.overview,

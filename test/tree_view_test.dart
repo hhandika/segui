@@ -13,6 +13,7 @@ import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_density_view.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
 import 'package:segui/screens/viewers/tree/tree_view.dart';
@@ -20,7 +21,9 @@ import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/services/viewers/tree_density.dart';
 import 'package:segui/src/rust/api/timescale.dart';
+import 'package:segui/src/rust/api/tree_density.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
@@ -936,6 +939,9 @@ void main() {
       TreeSource? source,
       Size size = const Size(1600, 1200),
       String? path,
+      int? treeCount,
+      ValueChanged<int>? onOpenTree,
+      TreeDensityLoader? densityLoader,
     }) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -960,6 +966,9 @@ void main() {
                 builder: (context, setState) => TreeExplorer(
                   fileName: 'simple.nwk',
                   path: path,
+                  treeCount: treeCount,
+                  onOpenTree: onOpenTree,
+                  densityLoader: densityLoader ?? loadTreeDensity,
                   data: data,
                   showSidebar: showSidebar,
                   onToggleSidebar: () =>
@@ -2527,6 +2536,98 @@ void main() {
       expect(find.byTooltip('Save tree'), findsOneWidget);
     });
 
+    testWidgets('Selection follows Compare, with buttons first',
+        (tester) async {
+      await pumpExplorer(tester);
+      final double compare = tester.getTopLeft(find.text('Compare')).dx;
+      final double selection = tester.getTopLeft(find.text('Selection')).dx;
+      final double sameRow = (tester.getTopLeft(find.text('Compare')).dy -
+              tester.getTopLeft(find.text('Selection')).dy)
+          .abs();
+      expect(sameRow > 1 || selection > compare, isTrue);
+      expect(
+        tester.getTopLeft(find.byTooltip('Edit name · select a named tip')).dx,
+        lessThan(tester.getTopLeft(find.text('Nothing selected')).dx),
+      );
+    });
+
+    testWidgets('Density switch shows for files with many trees',
+        (tester) async {
+      await pumpExplorer(tester, path: 'simple.nwk', treeCount: 1);
+      expect(find.byKey(const ValueKey('tree-density-switch')), findsNothing);
+    });
+
+    testWidgets('Density draws every tree with its own toolbar',
+        (tester) async {
+      final List<int> opened = [];
+      await pumpExplorer(
+        tester,
+        path: 'posterior.trees',
+        treeCount: 3,
+        onOpenTree: opened.add,
+        densityLoader: (_) async => _DensitySource(),
+      );
+      await tester.tap(find.text('Density'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(TreeDensityPanel), findsOneWidget);
+      expect(find.byType(TreeToolbar), findsNothing);
+      expect(find.byType(TreeDensityControls), findsOneWidget);
+      // Finding and saving act on one tree.
+      expect(find.byTooltip('Save tree'), findsNothing);
+      expect(
+          find.text('Density · 3 of 3 trees · 2 topologies'), findsOneWidget);
+      // The legend highlights a topology and opens its first tree.
+      await tester.tap(find.byKey(const ValueKey('tree-density-topology-1')));
+      await tester.pump();
+      final InputChip chip = tester.widget(
+        find.byKey(const ValueKey('tree-density-topology-1')),
+      );
+      expect(chip.selected, isTrue);
+      await tester.tap(find.byTooltip('Open this tree').last);
+      await tester.pump();
+      expect(opened, [2]);
+      expect(find.byType(TreeDensityPanel), findsNothing);
+      expect(find.byType(TreeToolbar), findsOneWidget);
+    });
+
+    testWidgets('D switches density on and off', (tester) async {
+      await pumpExplorer(
+        tester,
+        path: 'posterior.trees',
+        treeCount: 3,
+        densityLoader: (_) async => _DensitySource(),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+      await tester.pump();
+      expect(find.byType(TreeDensityPanel), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+      await tester.pump();
+      expect(find.byType(TreeDensityPanel), findsNothing);
+    });
+
+    testWidgets('Phones set density from a sheet', (tester) async {
+      await pumpExplorer(
+        tester,
+        size: const Size(400, 800),
+        path: 'posterior.trees',
+        treeCount: 3,
+        densityLoader: (_) async => _DensitySource(),
+      );
+      await tester.tap(find.byType(ReportSettingsButton));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Density tree'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Density tree'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeDensityPanel), findsOneWidget);
+      expect(find.byTooltip('Show one tree'), findsOneWidget);
+      await tester.tap(find.byTooltip('Density settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Density settings'), findsWidgets);
+      expect(find.text('Burn-in 10%'), findsOneWidget);
+    });
+
     testWidgets('Save hides without a file', (tester) async {
       await pumpExplorer(tester);
       expect(find.byTooltip('Save tree'), findsNothing);
@@ -2706,4 +2807,45 @@ class _SourcesSource extends MemoryTreeSource {
     _source = source;
     return node;
   }
+}
+
+/// Three trees of three tips: two of the most common topology, then one.
+class _DensitySource implements TreeDensitySource {
+  static const List<double> _tree = [0, 1.25, 1, 0.5, 2, 0, 2, 1, 2, 2];
+  static const List<int> _parents = [-1, 0, 1, 1, 0];
+
+  @override
+  TreeDensitySummary get summary => TreeDensitySummary(
+        totalTrees: 3,
+        burninTrees: 0,
+        keptTrees: 3,
+        xMax: 2,
+        isTime: false,
+        isTipAligned: false,
+        topologies: Float64List.fromList([0.67, 0.33]),
+        tips: const ['A', 'B', 'C'],
+      );
+
+  @override
+  Float32List get points =>
+      Float32List.fromList([for (int t = 0; t < 3; t++) ..._tree]);
+
+  @override
+  Int32List get parents =>
+      Int32List.fromList([for (int t = 0; t < 3; t++) ..._parents]);
+
+  @override
+  Uint32List get offsets => Uint32List.fromList([0, 5, 10, 15]);
+
+  @override
+  Uint32List get ranks => Uint32List.fromList([0, 0, 1]);
+
+  @override
+  Float32List get summaryPoints => Float32List.fromList(_tree);
+
+  @override
+  Int32List get summaryParents => Int32List.fromList(_parents);
+
+  @override
+  int? firstTreeOf(int rank) => rank == 0 ? 0 : 2;
 }
