@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -39,14 +40,41 @@ const double _descriptionMaxWidth = 360;
 
 /// Width of the file panel next to the tool form.
 ///
-/// The panel starts at [minFilePanelWidth] and takes any space the form
-/// does not need, up to [maxFilePanelWidth].
+/// The panel starts at [defaultMinFilePanelWidth] and takes any space the
+/// form does not need, up to [maxFilePanelWidth]. Dragging its edge sets
+/// a width between [minFilePanelWidth] and [maxFilePanelWidth] that leaves
+/// the form at least [minToolFormWidth].
 const double minFilePanelWidth = 340;
 const double maxFilePanelWidth = 640;
 
-double filePanelWidth(double pageWidth, {required bool hasToolList}) {
+/// Narrowest default file panel. macOS sets the panel's segment labels
+/// wider, so the panel starts wider there to keep each on one line.
+double get defaultMinFilePanelWidth =>
+    defaultTargetPlatform == TargetPlatform.macOS ? 388 : minFilePanelWidth;
+
+/// Narrowest tool form left when the file panel is dragged wider.
+const double minToolFormWidth = 420;
+
+double filePanelWidth(
+  double pageWidth, {
+  required bool hasToolList,
+  double? preferred,
+}) {
+  if (preferred != null) {
+    return preferred.clamp(
+      minFilePanelWidth,
+      maxFilePanelWidthFor(pageWidth, hasToolList: hasToolList),
+    );
+  }
   final double used = hasToolList ? toolListWidth : 0;
   return (pageWidth - used - _toolFormSpace)
+      .clamp(defaultMinFilePanelWidth, maxFilePanelWidth);
+}
+
+/// Widest the file panel can be dragged on a page of [pageWidth].
+double maxFilePanelWidthFor(double pageWidth, {required bool hasToolList}) {
+  final double used = hasToolList ? toolListWidth : 0;
+  return (pageWidth - used - minToolFormWidth)
       .clamp(minFilePanelWidth, maxFilePanelWidth);
 }
 
@@ -450,11 +478,19 @@ class FilePanel extends ConsumerWidget {
   }
 }
 
-/// Side panel that holds [FilePanel] on wide screens.
+/// Side panel that holds [FilePanel] on wide screens. Dragging its left
+/// edge resizes it, and double-clicking the edge restores the default.
 class FileSidePanel extends StatelessWidget {
-  const FileSidePanel({super.key, required this.width});
+  const FileSidePanel({
+    super.key,
+    required this.width,
+    this.minWidth = minFilePanelWidth,
+    this.maxWidth = maxFilePanelWidth,
+  });
 
   final double width;
+  final double minWidth;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -467,9 +503,93 @@ class FileSidePanel extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(left: BorderSide(color: colors.outlineVariant)),
         ),
-        child: const FilePanel(),
+        child: Stack(
+          children: [
+            const Positioned.fill(child: FilePanel()),
+            Positioned(
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: SeguiControlSize.resizeHandle,
+              child: FilePanelResizeHandle(
+                width: width,
+                minWidth: minWidth,
+                maxWidth: maxWidth,
+              ),
+            ),
+          ],
+        ),
       ),
     );
+  }
+}
+
+/// Grab area on the file panel's left edge. Dragging sets the panel width,
+/// saved when the drag ends; double-clicking restores the default width.
+class FilePanelResizeHandle extends ConsumerStatefulWidget {
+  const FilePanelResizeHandle({
+    super.key,
+    required this.width,
+    required this.minWidth,
+    required this.maxWidth,
+  });
+
+  final double width;
+  final double minWidth;
+  final double maxWidth;
+
+  @override
+  ConsumerState<FilePanelResizeHandle> createState() =>
+      _FilePanelResizeHandleState();
+}
+
+class _FilePanelResizeHandleState extends ConsumerState<FilePanelResizeHandle> {
+  bool _isHovered = false;
+  bool _isDragging = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isActive = _isHovered || _isDragging;
+    return Semantics(
+      label: 'Resize file panel',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.resizeColumn,
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (_) => setState(() => _isDragging = true),
+          onHorizontalDragUpdate: _resize,
+          onHorizontalDragEnd: (_) => _finishDrag(),
+          onHorizontalDragCancel: _finishDrag,
+          onDoubleTap: () => ref.read(filePanelWidthProvider.notifier).reset(),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              width: SeguiStroke.regular,
+              color: isActive
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.transparent,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _resize(DragUpdateDetails details) {
+    // The handle sits on the left edge, so dragging left widens the panel.
+    final double current = ref.read(filePanelWidthProvider) ?? widget.width;
+    final double width =
+        (current.clamp(widget.minWidth, widget.maxWidth) - details.delta.dx)
+            .clamp(widget.minWidth, widget.maxWidth);
+    ref.read(filePanelWidthProvider.notifier).resize(width);
+  }
+
+  void _finishDrag() {
+    setState(() => _isDragging = false);
+    ref.read(filePanelWidthProvider.notifier).save();
   }
 }
 

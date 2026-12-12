@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -243,6 +244,38 @@ void main() {
     final double width = tester.getSize(find.byType(FileSidePanel)).width;
     expect(width, filePanelWidth(1784, hasToolList: true));
     expect(width, greaterThan(minFilePanelWidth));
+  });
+
+  test('Dragged file panel width stays within the page', () {
+    expect(filePanelWidth(1600, hasToolList: true, preferred: 500), 500);
+    expect(filePanelWidth(1600, hasToolList: true, preferred: 100),
+        minFilePanelWidth);
+    expect(maxFilePanelWidthFor(1200, hasToolList: true), 500);
+    expect(filePanelWidth(1200, hasToolList: true, preferred: 900), 500);
+  });
+
+  test('File panel starts wider on macOS', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    expect(filePanelWidth(1200, hasToolList: true),
+        greaterThan(minFilePanelWidth));
+  });
+
+  testWidgets('Dragging the file panel edge resizes and saves it',
+      (tester) async {
+    await pumpPage(tester, const Size(1400, 1000));
+    final double start = tester.getSize(find.byType(FileSidePanel)).width;
+
+    await tester.drag(find.byType(FilePanelResizeHandle), const Offset(-60, 0));
+    await tester.pumpAndSettle();
+    final double widened = tester.getSize(find.byType(FileSidePanel)).width;
+    expect(widened, greaterThan(start));
+    expect(preferences.getDouble('filePanelWidth'), widened);
+
+    await tester.drag(
+        find.byType(FilePanelResizeHandle), const Offset(2000, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(FileSidePanel)).width, minFilePanelWidth);
   });
 
   test('File panel shows the workbench after a run and after new files',

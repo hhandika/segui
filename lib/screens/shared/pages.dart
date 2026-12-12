@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:segui/screens/home/components/illustration.dart';
 import 'package:segui/screens/shared/info.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/services/home_features.dart';
+import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/utils.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -14,7 +16,7 @@ import 'package:segui/styles/design_tokens.dart';
 /// Wide pages show the tool list, the form, and the file panel side by
 /// side. Narrower pages drop the tool list for a switcher in the header,
 /// and compact pages open the files from the header instead.
-class SharedOperationPage extends StatelessWidget {
+class SharedOperationPage extends ConsumerWidget {
   const SharedOperationPage({
     super.key,
     required this.operation,
@@ -27,8 +29,9 @@ class SharedOperationPage extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final HomeTool tool = homeToolFor(operation);
+    final double? preferredPanelWidth = ref.watch(filePanelWidthProvider);
     return LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
       final double width = constraints.maxWidth;
@@ -59,7 +62,15 @@ class SharedOperationPage extends StatelessWidget {
                 ),
               ),
               FileSidePanel(
-                width: filePanelWidth(width, hasToolList: showToolList),
+                width: filePanelWidth(
+                  width,
+                  hasToolList: showToolList,
+                  preferred: preferredPanelWidth,
+                ),
+                maxWidth: maxFilePanelWidthFor(
+                  width,
+                  hasToolList: showToolList,
+                ),
               ),
             ],
           ),

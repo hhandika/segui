@@ -95,6 +95,9 @@ abstract final class SeguiControlSize {
   /// Lane beside scrolling content that holds its scrollbar, as wide as
   /// a hovered Material scrollbar, so the thumb never covers content.
   static const double scrollbarGutter = SeguiSpacing.lg;
+
+  /// Grab area on a side panel's edge that resizes the panel.
+  static const double resizeHandle = SeguiSpacing.md;
 }
 
 /// Spacing inside tool forms. Fields in a [FormCard] sit [fieldGap] apart,

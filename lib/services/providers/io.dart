@@ -9,6 +9,7 @@ import 'package:segui/services/io/io.dart';
 import 'package:segui/services/io/mobile_io.dart';
 import 'package:segui/services/io/output.dart';
 import 'package:segui/services/io/summary.dart';
+import 'package:segui/services/providers/settings.dart';
 
 final fileInputProvider =
     AsyncNotifierProvider<FileInput, List<SegulInputFile>>(FileInput.new);
@@ -151,6 +152,36 @@ class FilePanelViewSelection extends Notifier<FilePanelView> {
 
   void show(FilePanelView view) {
     state = view;
+  }
+}
+
+/// Width the user dragged the tool page's file panel to, kept between
+/// launches. Null keeps the default width for the page.
+final filePanelWidthProvider =
+    NotifierProvider<FilePanelWidth, double?>(FilePanelWidth.new);
+
+class FilePanelWidth extends Notifier<double?> {
+  static const String _key = 'filePanelWidth';
+
+  @override
+  double? build() => ref.watch(settingProvider).getDouble(_key);
+
+  /// Sets the width while dragging; [save] keeps it.
+  void resize(double width) {
+    state = width;
+  }
+
+  Future<void> save() async {
+    final double? width = state;
+    if (width != null) {
+      await ref.read(settingProvider).setDouble(_key, width);
+    }
+  }
+
+  /// Returns to the default width.
+  Future<void> reset() async {
+    state = null;
+    await ref.read(settingProvider).remove(_key);
   }
 }
 
