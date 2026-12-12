@@ -7,7 +7,6 @@ pub mod alignment_view;
 pub mod archive;
 pub mod colors;
 pub mod common;
-pub mod compute;
 pub mod contig;
 pub mod contig_report;
 pub mod csv;

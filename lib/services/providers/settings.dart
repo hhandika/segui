@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/colors.dart';
 import 'package:segui/services/viewers/alignment.dart';
-import 'package:segui/src/rust/api/compute.dart';
 import 'package:segui/src/rust/api/report.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -194,65 +193,6 @@ class ChecksumModeSettingNotifier extends Notifier<ChecksumModeSetting> {
     await syncReportConfig(mode);
   }
 }
-
-/// Where tasks that support the GPU run.
-enum ComputeDeviceSetting {
-  auto('auto', 'Auto', 'Use the GPU for large datasets'),
-  cpu('cpu', 'CPU only', 'Run every task on the CPU');
-
-  const ComputeDeviceSetting(this.wireValue, this.label, this.description);
-
-  final String wireValue;
-  final String label;
-  final String description;
-
-  static ComputeDeviceSetting fromWire(String? value) {
-    return ComputeDeviceSetting.values.firstWhere(
-      (mode) => mode.wireValue == value,
-      orElse: () => ComputeDeviceSetting.cpu,
-    );
-  }
-}
-
-/// Sync the compute device choice to Rust.
-Future<void> syncComputeDevice(ComputeDeviceSetting mode) async {
-  try {
-    await setComputeDevice(device: mode.wireValue);
-  } catch (_) {
-    // Allow unit and widget tests without a loaded native Rust library.
-  }
-}
-
-final computeDeviceProvider =
-    NotifierProvider<ComputeDeviceSettingNotifier, ComputeDeviceSetting>(
-  ComputeDeviceSettingNotifier.new,
-);
-
-/// Remembers whether GPU-capable tasks may use the GPU.
-class ComputeDeviceSettingNotifier extends Notifier<ComputeDeviceSetting> {
-  static const String prefsKey = 'computeDevice';
-
-  @override
-  ComputeDeviceSetting build() {
-    final String? saved = ref.watch(settingProvider).getString(prefsKey);
-    return ComputeDeviceSetting.fromWire(saved);
-  }
-
-  Future<void> set(ComputeDeviceSetting mode) async {
-    state = mode;
-    await ref.read(settingProvider).setString(prefsKey, mode.wireValue);
-    await syncComputeDevice(mode);
-  }
-}
-
-/// GPU detected on this machine, or null without the native library.
-final computeStatusProvider = FutureProvider<ComputeStatus?>((ref) async {
-  try {
-    return await computeStatus();
-  } catch (_) {
-    return null;
-  }
-});
 
 /// Parallel connection mode for GenBank and ENA downloads.
 enum DownloadConcurrency { auto, conservative, single }

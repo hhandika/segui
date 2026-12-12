@@ -2,6 +2,3 @@
 # export changes are on the SEGUL dev branch. Delete this file afterwards.
 [patch.crates-io]
 segul-core = { path = "/Users/hhandika/Codes/Rust/segul/crates/segul-core" }
-
-[patch."https://github.com/hhandika/segul"]
-segul-gpu = { path = "/Users/hhandika/Codes/Rust/segul/crates/segul-gpu" }

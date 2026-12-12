@@ -38,11 +38,6 @@ Future<void> main() async {
     prefs.getString(ChecksumModeSettingNotifier.prefsKey),
   );
   await syncReportConfig(savedChecksumMode, appVersion: appVersion);
-  await syncComputeDevice(
-    ComputeDeviceSetting.fromWire(
-      prefs.getString(ComputeDeviceSettingNotifier.prefsKey),
-    ),
-  );
   try {
     await initLogger(logDir: logDir.path);
   } catch (e) {

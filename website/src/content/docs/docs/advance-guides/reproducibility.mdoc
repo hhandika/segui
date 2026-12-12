@@ -64,7 +64,7 @@ All 21 SEGUL tasks emit `report.json` using the same structure:
 
 ### Report keys
 
-Keys marked optional are left out when they have no value. Only GPU-capable tasks (`align.distance`, `tree.distance`, and `tree.infer`) can record `gpu_accelerated: true`.
+Keys marked optional are left out when they have no value. SEGUL and SEGUI run every task on the CPU, so `gpu_accelerated` is `false`; the GPU keys remain for reports from builds that used one.
 
 | Key | Type | Description |
 | --- | --- | --- |

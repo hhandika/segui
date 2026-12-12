@@ -7,7 +7,6 @@ import 'package:segui/screens/settings/data_usage.dart';
 import 'package:segui/screens/settings/databases.dart';
 import 'package:segui/screens/settings/folder_access.dart';
 import 'package:segui/screens/settings/logs.dart';
-import 'package:segui/screens/settings/performance.dart';
 import 'package:segui/screens/settings/reproducibility.dart';
 import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/screens/settings/timescale.dart';
@@ -130,7 +129,6 @@ enum SettingsPage {
   theme('Theme', Icons.brightness_6_outlined, Icons.brightness_6_rounded),
   colors('Colors', Icons.palette_outlined, Icons.palette_rounded),
   timescale('Timescale', Icons.landscape_outlined, Icons.landscape_rounded),
-  performance('Performance', Icons.speed_outlined, Icons.speed_rounded),
   dataUsage('Data usage', Icons.data_usage_outlined, Icons.data_usage_rounded),
   databases(
     'Databases',
@@ -209,7 +207,6 @@ class LargeScreenSettingsState extends ConsumerState<LargeScreenSettings> {
                 SettingsPage.theme => const ThemeSettingView(),
                 SettingsPage.colors => const ColorSettingView(),
                 SettingsPage.timescale => const TimescaleSettingsView(),
-                SettingsPage.performance => const PerformanceSettingsView(),
                 SettingsPage.dataUsage => const DataUsageView(),
                 SettingsPage.databases => const DatabaseSettingsView(),
                 SettingsPage.reproducibility =>
@@ -350,20 +347,6 @@ class MainSettings extends ConsumerWidget {
                 context,
                 MaterialPageRoute(
                   builder: (context) => const TimescaleSettingsScreen(),
-                ),
-              );
-            },
-          ),
-          const CommonDivider(),
-          SettingTile(
-            title: 'Performance',
-            subtitle: 'Use the GPU or CPU only',
-            icon: Icons.speed_outlined,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const PerformanceSettings(),
                 ),
               );
             },

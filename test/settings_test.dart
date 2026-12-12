@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/settings/about.dart';
 import 'package:segui/screens/settings/databases.dart';
-import 'package:segui/screens/settings/performance.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/screens/shared/motion.dart';
@@ -273,38 +272,6 @@ void main() {
     );
     expect(preferences.getString('downloadConcurrency'), 'single');
     expect(find.textContaining('one file or batch at a time'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Compute device defaults to CPU only and saves Auto',
-      (tester) async {
-    setWindowSize(tester, const Size(1000, 900));
-    final ProviderContainer container = ProviderContainer(
-      overrides: [
-        settingProvider.overrideWithValue(preferences),
-        computeStatusProvider.overrideWith((ref) async => null),
-      ],
-    );
-    addTearDown(container.dispose);
-
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        theme: SeguiTheme.lightTheme(),
-        home: const PerformanceSettings(),
-      ),
-    ));
-    await tester.pumpAndSettle();
-
-    expect(container.read(computeDeviceProvider), ComputeDeviceSetting.cpu);
-    expect(find.text(ComputeDeviceSetting.cpu.description), findsOneWidget);
-    expect(find.text('GPU: Unknown'), findsOneWidget);
-
-    await tester.tap(find.text('Auto'));
-    await tester.pumpAndSettle();
-    expect(container.read(computeDeviceProvider), ComputeDeviceSetting.auto);
-    expect(preferences.getString('computeDevice'), 'auto');
-    expect(find.text(ComputeDeviceSetting.auto.description), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
