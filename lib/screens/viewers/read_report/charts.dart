@@ -102,6 +102,7 @@ class ReadLineChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ChartExportButton(figure: _figure),
         MinWidthScroll(
           minWidth: chartMinWidth(context),
           child: Container(
@@ -162,15 +163,12 @@ class ReadLineChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: SeguiSpacing.md),
-        ChartFooter(
-          legend: ChartLegend(
-            entries: legend ??
-                [
-                  for (final ChartLine line in drawn)
-                    if (line.visible) (line.points.name, line.color),
-                ],
-          ),
-          figure: _figure,
+        ChartLegend(
+          entries: legend ??
+              [
+                for (final ChartLine line in drawn)
+                  if (line.visible) (line.points.name, line.color),
+              ],
         ),
       ],
     );
@@ -541,6 +539,7 @@ class ReadBarChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ChartExportButton(figure: _figure),
         MinWidthScroll(
           minWidth: _minWidth(
             chartMinWidth(context),
@@ -606,11 +605,8 @@ class ReadBarChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: SeguiSpacing.md),
-        ChartFooter(
-          legend: ChartLegend(
-            entries: [for (final BarSeries s in series) (s.name, s.color)],
-          ),
-          figure: _figure,
+        ChartLegend(
+          entries: [for (final BarSeries s in series) (s.name, s.color)],
         ),
       ],
     );
@@ -656,12 +652,10 @@ class ReadBarChart extends StatelessWidget {
   }
 }
 
-/// The legend of a chart, with a button that exports the chart as a figure
-/// when the chart is in a report section.
-class ChartFooter extends StatelessWidget {
-  const ChartFooter({super.key, required this.legend, required this.figure});
-
-  final Widget legend;
+/// A button above a chart, on the right, that exports the chart as a
+/// figure. It shows only when the chart is in a report section.
+class ChartExportButton extends StatelessWidget {
+  const ChartExportButton({super.key, required this.figure});
 
   /// The chart as a figure with the given title.
   final FigureChart Function(String title) figure;
@@ -669,18 +663,18 @@ class ChartFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ChartExportScope? scope = ChartExportScope.maybeOf(context);
-    if (scope == null) return legend;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: legend),
-        IconButton(
+    if (scope == null) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Padding(
+        padding: const EdgeInsets.only(right: SeguiChartLayout.actionInset),
+        child: IconButton(
           tooltip: 'Export chart',
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.ios_share_outlined),
           onPressed: () => _export(context, scope),
         ),
-      ],
+      ),
     );
   }
 

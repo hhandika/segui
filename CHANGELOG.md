@@ -14,7 +14,7 @@
 - Tree distance in the Trees group compares trees with Robinson-Foulds, normalized Robinson-Foulds, weighted Robinson-Foulds, or branch score distances. Compare trees with each other, with a target tree, or with another set of trees, drop burn-in trees, and compare trees with different taxa on the taxa they share. It writes a distance matrix or table per metric and a summary.
 
 - The tree viewer exports the tree as shown as a figure in PDF, SVG, PNG, or Typst source, with a journal column width, light or dark colors, and an optional title and axis title.
-- Charts in the summary reports export as figures in PDF, SVG, PNG, or Typst source from the button beside each legend, with the same values, colors, and ranges as on screen.
+- Charts in the summary reports export as figures in PDF, SVG, PNG, or Typst source from the button above each chart, with the same values, colors, and ranges as on screen.
 - New workflow page runs a saved workflow on new samples: the recorded files, new files for one run, or a batch with one run per sample folder or file. It shows the steps and the files passed between them, follows each step live with outputs that open in the viewers, can pause after any step for review, retries failed steps, and compares batch samples in a table. Edit a workflow's name, step folders, and settings, and save it as a copy. Open it from the Run page, after exporting a workflow, or from Your workflows on the home page.
 
 ### Improvements

@@ -306,6 +306,10 @@ abstract final class SeguiChartLayout {
   /// Space right of the plot area, so the last tick label is not cut off.
   static const double rightInset = 24;
 
+  /// Space right of a compact icon button above a chart, so its icon lines
+  /// up with the plot's right edge. The button pads its icon by 8.
+  static const double actionInset = rightInset - 8;
+
   /// Space between neighboring category labels on a bar chart's axis.
   static const double labelGap = 8;
 

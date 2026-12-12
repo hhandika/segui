@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -338,6 +339,17 @@ void main() {
       expect(find.byTooltip('Export chart'), findsNothing);
       await tester.pumpWidget(chart(inReport: true));
       expect(find.byTooltip('Export chart'), findsOneWidget);
+    });
+
+    testWidgets('Lines up with the right edge of the plot', (tester) async {
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(chart(inReport: true));
+      final double icon =
+          tester.getRect(find.byIcon(Icons.ios_share_outlined)).right;
+      final double plot = tester.getRect(find.byType(BarChart)).right;
+      expect(icon, moreOrLessEquals(plot, epsilon: 0.5));
     });
 
     testWidgets('Opens the export sheet with the section title',
