@@ -1,18 +1,20 @@
 ---
 title: "Tutorial 1: Build a supermatrix on a phone"
-description: Summarize, filter, trim, and concatenate 4,040 UCE loci with SEGUI on an Android or iOS phone.
+description: Summarize, filter, trim, and concatenate 4,040 UCE loci, then infer and root a quick tree, with SEGUI on an Android or iOS phone.
 sidebar:
   order: 1
   label: "1. Supermatrix on a phone"
 ---
 
-This tutorial takes a published phylogenomic dataset from download to a concatenated supermatrix, using only a phone. You will:
+This tutorial takes a published phylogenomic dataset from download to a concatenated supermatrix and a first tree, using only a phone. You will:
 
 1. Download the dataset.
 2. Summarize the alignments.
 3. Filter out poorly sampled loci.
 4. Trim sites with too much missing data.
 5. Concatenate the loci into a supermatrix with a partition file.
+6. Infer a quick Neighbor-Joining tree from the supermatrix.
+7. Root the tree in the tree viewer and export it as a PDF.
 
 It follows the **Build a phylogenomic supermatrix** workflow on the SEGUI home screen, with one extra trimming step.
 
@@ -23,7 +25,7 @@ It follows the **Build a phylogenomic supermatrix** workflow on the SEGUI home s
 - **About 700 MB of free storage** for SEGUI's working copy of the dataset and the output of each step.
 
 {% aside type="note" title="Android and iOS" %}
-The steps inside SEGUI are the same on both systems. They differ in where the browser saves the download, how the file picker looks, and how the share sheet looks. Those steps have an Android tab and an iOS tab. The screenshots show SEGUI on Android.
+The steps inside SEGUI are the same on both systems. They differ in where the browser saves the download, how the file picker looks, and how the share sheet looks. Those steps have an Android tab and an iOS tab. The screenshots show SEGUI on Android, except for the tree steps, which show it on an iPhone.
 {% /aside %}
 
 ## The dataset
@@ -238,9 +240,79 @@ To check the result, tap `shrews.phy`. The [alignment viewer](/docs/gui-usage/vi
    alts=["SEGUI alignment viewer on Android showing the first 22 of 756,449 sites of shrews.phy with colored bases"]
    captions=["The supermatrix in the alignment viewer."] /%}
 
-## 6. Get the files off your phone
+## 6. Infer a quick tree
 
-On phones, SEGUI saves output in its own folder. To use the supermatrix elsewhere, such as for tree inference on a cluster:
+Neighbor-Joining builds a tree from pairwise distances, so it finishes in seconds on a phone, even with 756,449 sites. Use it to check the supermatrix, not as your final tree: for publication, infer a maximum likelihood tree on a computer.
+
+{% steps %}
+
+1. Select the back arrow to leave the viewer and return to the **Workbench** tab.
+2. Under **Suggested workflows**, the **Build a phylogenomic supermatrix** card shows **Next: Infer trees**. Select **Continue**. SEGUI opens **Infer trees** with `shrews.phy` as input.
+3. Leave **Method** on **Neighbor-Joining (NJ)**.
+4. Under **Distance model**, select **Kimura 2-parameter (K2P), DNA**. It corrects for the different rates of transitions and transversions.
+5. Leave **Bootstrap replicates** at `0`. Each replicate repeats the whole analysis, which takes much longer on a phone.
+6. Leave **Rooting** on **Unrooted**. You will root the tree in the viewer, where you can see the outgroup.
+7. Enter a **Directory name**, such as `tree`, and a **Prefix**, such as `shrews`.
+8. Select **Infer**.
+
+{% /steps %}
+
+{% phoneshots
+   shots=["tutorials/supermatrix-phone-tree-continue.webp", "tutorials/supermatrix-phone-tree-form-method.webp", "tutorials/supermatrix-phone-tree-form-output.webp"]
+   alts=["SEGUI workbench with Build a phylogenomic supermatrix at step 3 of 4, Next: Infer trees, and a Continue button", "SEGUI Infer trees form with Neighbor-Joining (NJ) and Kimura 2-parameter (K2P), DNA", "SEGUI Infer trees form with 0 bootstrap replicates, seed 42, Unrooted, directory name tree, and prefix shrews"]
+   captions=["Continue opens Infer trees with the supermatrix.", "NJ with the K2P distance model.", "No bootstrap, unrooted, and the output names."] /%}
+
+The **Output** tab lists three files:
+
+- `shrews.nwk`: the tree in Newick format, with all 102 taxa.
+- `shrews_summary.csv`: the method, model, number of taxa and sites, and tree length.
+- `shrews_report.json`: a record of the run, shown when you tap it.
+
+## 7. Root the tree and export a figure
+
+An NJ tree has no root, so the viewer draws it from wherever the file starts. Esselstyn et al. 2021 root the shrew tree with the subfamily Myosoricinae, represented here by *Myosorex geata* and *Congosorex phillipsorum*. Root yours the same way.
+
+### Root on the outgroup
+
+{% steps %}
+
+1. In the **Output** tab, tap `shrews.nwk`. It opens in the [tree viewer](/docs/gui-usage/viewer/#tree-viewer).
+2. Select the search button and type `MYOGEATA`. The viewer jumps to `MYOGEATA_FMNH158299`, next to `CONGOPHILLIPSORUM_FMNH177682`. Close the search.
+3. Tap the branch that joins these two tips. The line under the tree reads **Clade · 2 tips**.
+4. Select the **Selection** button, then **Root on selected branch**.
+
+{% /steps %}
+
+The two outgroup tips move to the top of the tree, and the shrews of the subfamily Crocidurinae form the rest. If tip names look too small, select **Tree size** and then **Readable**.
+
+{% phoneshots
+   shots=["tutorials/supermatrix-phone-tree-select-outgroup.webp", "tutorials/supermatrix-phone-tree-root-menu.webp", "tutorials/supermatrix-phone-tree-rooted.webp"]
+   alts=["SEGUI tree viewer with the branch joining CONGOPHILLIPSORUM_FMNH177682 and MYOGEATA_FMNH158299 selected, Clade · 2 tips", "SEGUI tree viewer Selection sheet with Root on selected branch, Midpoint root, and Restore original root", "SEGUI tree viewer with the rooted tree and the two Myosoricinae tips at the top"]
+   captions=["Select the branch joining the two outgroup tips.", "Root on selected branch.", "The tree rooted on Myosoricinae."] /%}
+
+Rooting changes only the view. `shrews.nwk` keeps its original root.
+
+### Export a PDF
+
+{% steps %}
+
+1. Select the save button, then **Export figure**.
+2. Leave **Format** on **PDF**.
+3. Under **Width**, select **Full width · 180 mm**, the width of a journal page.
+4. Select **Export**.
+
+{% /steps %}
+
+SEGUI saves `shrews.pdf` in the `tree` folder, next to `shrews.nwk`, and shows **Exported shrews.pdf**. The figure draws the tree as rooted in the viewer. Select **Share** on that message to send the PDF to another app or device. If you export again, SEGUI names the new file `shrews-1.pdf` instead of replacing the first one.
+
+{% phoneshots
+   shots=["tutorials/supermatrix-phone-tree-export.webp"]
+   alts=["SEGUI Export figure sheet with PDF format, Full width 180 mm, Light colors, and the Export button"]
+   captions=["The figure settings."] /%}
+
+## 8. Get the files off your phone
+
+On phones, SEGUI saves output in its own folder. To use the supermatrix elsewhere, such as for a maximum likelihood tree on a cluster:
 
 {% steps %}
 
@@ -274,5 +346,6 @@ To save an archive to a folder instead, use **Select** and **Export** in the **O
 | Filter | Filter alignments, minimal taxa 0.75 | 983 | 1,504,374 | 48.38% |
 | Trim | Trim alignments, missing data 0.5 | 983 | 756,449 | 13.55% |
 | Concatenate | Concatenate alignments | 1 supermatrix | 756,449 | 13.55% |
+| Tree | Infer trees, NJ with K2P | 1 tree, 102 taxa | 756,449 | 13.55% |
 
-The same workflow runs from the command line with [`segul align summary`](/docs/cli-usage/align-summary/), [`filter`](/docs/cli-usage/align-filter/), [`trim`](/docs/cli-usage/align-trim/), and [`concat`](/docs/cli-usage/align-concat/), and gives the same numbers.
+The same workflow runs from the command line with [`segul align summary`](/docs/cli-usage/align-summary/), [`filter`](/docs/cli-usage/align-filter/), [`trim`](/docs/cli-usage/align-trim/), and [`concat`](/docs/cli-usage/align-concat/), and gives the same numbers. Infer the tree with [`segul tree infer`](/docs/cli-usage/tree-infer/), and root it with `--outgroup`.

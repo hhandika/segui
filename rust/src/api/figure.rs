@@ -3,9 +3,9 @@
 //! Figures are drawn by SEGUL (`segul_core::core::tree::figure` for trees,
 //! `segul_core::plot::typst` for charts) and compiled in process to PDF,
 //! SVG, or PNG, or written as Typst source. Text uses the system fonts,
-//! loaded once.
+//! loaded once, or Helvetica, Roboto, or Noto Sans on phones.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use anyhow::Context;
@@ -283,10 +283,57 @@ fn pdf_standard(options: &FigureOptions) -> TypstPdfStandard {
     }
 }
 
+/// Font families phones use when the system lists no fonts, in order, each
+/// as files under the system root: Helvetica on iOS, Roboto or Noto Sans on
+/// Android. Files of a family after the first are optional extra weights.
+const PHONE_FONT_FAMILIES: &[&[&[&str]]] = &[
+    &[&["System", "Library", "Fonts", "Core", "Helvetica.ttc"]],
+    &[&["System", "Library", "Fonts", "Core", "HelveticaNeue.ttc"]],
+    &[
+        &["system", "fonts", "Roboto-Regular.ttf"],
+        &["system", "fonts", "Roboto-Bold.ttf"],
+    ],
+    &[
+        &["system", "fonts", "NotoSans-Regular.ttf"],
+        &["system", "fonts", "NotoSans-Bold.ttf"],
+    ],
+];
+
 // Reading every system font is slow, so it happens once.
 fn fonts() -> &'static PlotFonts {
     static FONTS: OnceLock<PlotFonts> = OnceLock::new();
-    FONTS.get_or_init(PlotFonts::system)
+    FONTS.get_or_init(|| {
+        let mut fonts = PlotFonts::system();
+        // fontdb finds no system fonts on iOS or Android.
+        if fonts.is_empty() {
+            add_phone_fonts(&mut fonts, &phone_font_root());
+        }
+        fonts
+    })
+}
+
+// The iOS simulator keeps the device's system files under its own root.
+fn phone_font_root() -> PathBuf {
+    std::env::var_os("IPHONE_SIMULATOR_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(std::path::MAIN_SEPARATOR_STR))
+}
+
+// Loads the first family in `PHONE_FONT_FAMILIES` found under `root`.
+fn add_phone_fonts(fonts: &mut PlotFonts, root: &Path) {
+    for family in PHONE_FONT_FAMILIES {
+        let mut files = family.iter().map(|parts| parts.iter().collect::<PathBuf>());
+        let Some(first) = files.next() else {
+            continue;
+        };
+        if fonts.add_font_file(&root.join(first)).is_ok() {
+            for file in files {
+                // Extra weights are optional; the regular face covers all text.
+                let _ = fonts.add_font_file(&root.join(file));
+            }
+            return;
+        }
+    }
 }
 
 #[cfg(test)]
@@ -326,6 +373,16 @@ mod tests {
             is_archival: false,
             png_scale: 2.0,
         }
+    }
+
+    #[test]
+    fn test_phone_fonts_skip_missing_files() {
+        let root = std::env::temp_dir().join(format!("segui-fonts-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let mut fonts = PlotFonts::new();
+        add_phone_fonts(&mut fonts, &root);
+        assert!(fonts.is_empty());
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

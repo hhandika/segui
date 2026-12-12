@@ -2,9 +2,14 @@
 /// bottom sheet on phones.
 library;
 
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/io/io.dart';
+import 'package:segui/services/types.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/styles/design_tokens.dart';
 
@@ -38,6 +43,30 @@ Future<FigureRequest?> showFigureSheet(
       note: note,
     ),
   );
+}
+
+/// Reports how a figure export went. Phones save without asking where, so a
+/// saved figure can be shared from the message.
+void showFigureExportResult(
+  ScaffoldMessengerState? messenger,
+  String path,
+  String? error,
+) {
+  if (messenger == null) return;
+  final bool canShare =
+      error == null && runningPlatform == PlatformType.isMobile;
+  messenger.showSnackBar(SnackBar(
+    content: Text(error == null
+        ? 'Exported ${p.basename(path)}'
+        : 'Failed exporting: $error'),
+    action: canShare
+        ? SnackBarAction(
+            label: 'Share',
+            onPressed: () =>
+                IOServices().shareFiles(messenger.context, [File(path)]),
+          )
+        : null,
+  ));
 }
 
 /// Picks the figure format, width, colors, and titles, then where to save.
@@ -110,7 +139,12 @@ class _FigureSheetState extends State<FigureSheet> {
         ),
         FilledButton.icon(
           icon: const Icon(Icons.ios_share_outlined),
-          label: const Text('Choose file…'),
+          // Phones save beside the source without asking where.
+          label: Text(
+            runningPlatform == PlatformType.isMobile
+                ? 'Export'
+                : 'Choose file…',
+          ),
           onPressed: _export,
         ),
       ],

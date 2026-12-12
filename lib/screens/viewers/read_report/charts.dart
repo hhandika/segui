@@ -694,14 +694,10 @@ class ChartExportButton extends StatelessWidget {
       request.options,
     );
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error == null
-              ? 'Exported ${p.basename(request.path)}'
-              : 'Failed exporting: $error',
-        ),
-      ),
+    showFigureExportResult(
+      ScaffoldMessenger.maybeOf(context),
+      request.path,
+      error,
     );
   }
 }

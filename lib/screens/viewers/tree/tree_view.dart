@@ -1285,11 +1285,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       ),
       options: request.options,
     );
-    messenger?.showSnackBar(SnackBar(
-      content: Text(error == null
-          ? 'Exported ${p.basename(request.path)}'
-          : 'Failed exporting: $error'),
-    ));
+    showFigureExportResult(messenger, request.path, error);
   }
 
   // Node bar color as the canvas draws it; bars that follow branch colors

@@ -30,6 +30,16 @@ void main() {
       expect(figureSavePath(base, FigureFormat.typst), '$base.typ');
     });
 
+    test('New figures never replace an existing file', () {
+      final String path = p.join('out', 'tree.pdf');
+      final Set<String> taken = {path, p.join('out', 'tree-1.pdf')};
+      expect(unusedFigurePath(path, exists: (_) => false), path);
+      expect(
+        unusedFigurePath(path, exists: taken.contains),
+        p.join('out', 'tree-2.pdf'),
+      );
+    });
+
     test('File names follow the source, past .gz', () {
       final String source = p.join('data', 'trees.nwk.gz');
       expect(figureFileName(source, FigureFormat.svg), 'trees.svg');

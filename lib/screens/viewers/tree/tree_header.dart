@@ -492,37 +492,56 @@ class TreePhoneHeader extends ConsumerWidget {
           icon: const Icon(Icons.search_rounded),
           onPressed: onStartFind,
         ),
-        const Spacer(),
-        // Phones have room for one button, so save and export share it.
-        if ((onSave, onExportFigure)
-            case (final VoidCallback onSave, final VoidCallback onExport))
-          TreeSaveMenu(
-            controller: controller,
-            onSave: onSave,
-            onExportFigure: onExport,
-          )
-        else if (onSave case final VoidCallback onSave)
-          TreeSaveButton(controller: controller, onPressed: onSave),
-        IconButton(
-          tooltip: 'Trees and clades',
-          icon: const Icon(Icons.view_agenda_outlined),
-          onPressed: onShowTrees,
-        ),
-        IconButton(
-          tooltip: 'Selection',
-          icon: const Icon(Icons.ads_click_rounded),
-          onPressed: onShowSelection,
-        ),
-        IconButton(
-          tooltip: 'Tree size',
-          icon: const Icon(Icons.straighten_rounded),
-          onPressed: onShowSize,
-        ),
-        TreeStyleMenu.of(controller),
-        ReportSettingsButton(onPressed: onShowSettings),
-        ViewerFoldToggle(
-          isShown: showOverview,
-          onPressed: ref.read(treeViewStyleProvider.notifier).toggleSettings,
+        // Narrow phones cannot fit every button at full size, so the group
+        // shrinks a little instead of overflowing.
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Phones have room for one button, so save and export
+                  // share it.
+                  if ((onSave, onExportFigure)
+                      case (
+                        final VoidCallback onSave,
+                        final VoidCallback onExport
+                      ))
+                    TreeSaveMenu(
+                      controller: controller,
+                      onSave: onSave,
+                      onExportFigure: onExport,
+                    )
+                  else if (onSave case final VoidCallback onSave)
+                    TreeSaveButton(controller: controller, onPressed: onSave),
+                  IconButton(
+                    tooltip: 'Trees and clades',
+                    icon: const Icon(Icons.view_agenda_outlined),
+                    onPressed: onShowTrees,
+                  ),
+                  IconButton(
+                    tooltip: 'Selection',
+                    icon: const Icon(Icons.ads_click_rounded),
+                    onPressed: onShowSelection,
+                  ),
+                  IconButton(
+                    tooltip: 'Tree size',
+                    icon: const Icon(Icons.straighten_rounded),
+                    onPressed: onShowSize,
+                  ),
+                  TreeStyleMenu.of(controller),
+                  ReportSettingsButton(onPressed: onShowSettings),
+                  ViewerFoldToggle(
+                    isShown: showOverview,
+                    onPressed:
+                        ref.read(treeViewStyleProvider.notifier).toggleSettings,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );

@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:path/path.dart' as p;
+import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/src/rust/api/figure.dart';
 
@@ -60,6 +63,19 @@ String figureSavePath(String path, FigureFormat format) {
   return p.extension(path).toLowerCase() == '.$ext' ? path : '$path.$ext';
 }
 
+/// [path], or the first of `name-1.ext`, `name-2.ext`, ... beside it for
+/// which [exists] is false, so a figure never replaces another file.
+String unusedFigurePath(String path, {required bool Function(String) exists}) {
+  if (!exists(path)) return path;
+  final String stem = p.withoutExtension(path);
+  final String ext = p.extension(path);
+  int index = 1;
+  while (exists('$stem-$index$ext')) {
+    index++;
+  }
+  return '$stem-$index$ext';
+}
+
 /// The name of [source] without its folder and extension, such as `tree`
 /// for `data/tree.nwk.gz`.
 String figureStem(String source) {
@@ -102,11 +118,21 @@ Future<String?> exportChartFigure(
 
 /// Asks where to save a figure in [format], starting from [suggestedName]
 /// in [directory]. Returns the path with the format's extension, or null.
+///
+/// Phones have no save dialog, so the figure goes into [directory], or the
+/// SEGUI folder without one, under a name no other file there uses.
 Future<String?> pickFigureSaveLocation({
   required String suggestedName,
   required FigureFormat format,
   String? directory,
 }) async {
+  if (Platform.isAndroid || Platform.isIOS) {
+    final String folder = directory ?? (await getSeguiDirectory()).path;
+    return unusedFigurePath(
+      figureSavePath(p.join(folder, suggestedName), format),
+      exists: (path) => File(path).existsSync(),
+    );
+  }
   final FileSaveLocation? location = await getSaveLocation(
     suggestedName: suggestedName,
     initialDirectory: directory,
