@@ -34,6 +34,12 @@ segul-core = { version = "0.25.0", default-features = false, features = [
     "typst",
 ] }
 
+# GPU acceleration on desktop; wgpu runs on Metal, Vulkan, and DirectX 12.
+[target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
+segul-gpu = { git = "https://github.com/hhandika/segul", branch = "dev", default-features = false, features = [
+    "wgpu",
+] }
+
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 

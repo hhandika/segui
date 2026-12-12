@@ -36,6 +36,7 @@ use segul_core::report::stats::TaskCounts;
 use segul_core::report::{write_task_report, TaskKind};
 use segul_core::stats::distance::DistanceModel;
 
+use crate::api::compute::current_compute_backend;
 use crate::api::report::current_report_context;
 
 const INPUT_DIRECTORY: Option<&str> = None;
@@ -1209,6 +1210,7 @@ impl AlignmentDistanceServices {
             anyhow::bail!("The mean and max diagonals require grouping.");
         }
         let mut handle = AlignmentDistance::new(&input_fmt, &datatype, &model, output_path)
+            .with_compute(current_compute_backend())
             .with_triangle(triangle)
             .with_long_format(self.long_format)
             .with_report_context(current_report_context())

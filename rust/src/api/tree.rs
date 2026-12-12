@@ -22,6 +22,7 @@ use segul_core::parser::tree::{ParseOptions, TreeFmt, TreeOutputFmt};
 use segul_core::stats::distance::{DistanceModel, MatrixTriangle};
 use segul_core::writer::tree::TreeWriteOptions;
 
+use crate::api::compute::current_compute_backend;
 use crate::api::progress::RunMonitor;
 use crate::api::report::current_report_context;
 
@@ -300,6 +301,7 @@ impl TreeInferenceServices {
             .log("Phylogenetic tree inference");
         let output_path = Path::new(&self.output_dir);
         TreeEstimation::new(&input_fmt, &datatype, options)
+            .with_compute(current_compute_backend())
             .with_progress(monitor)
             .with_report_context(current_report_context())
             .estimate_with_report(&input_files, output_path, self.prefix.as_deref())?;
@@ -553,6 +555,7 @@ impl TreeDistanceServices {
         let output_path = Path::new(&self.output_dir);
         std::fs::create_dir_all(output_path)?;
         TreeDistance::new(&input_fmt, options)
+            .with_compute(current_compute_backend())
             .with_progress(monitor)
             .with_report_context(current_report_context())
             .compute_with_report(&input_files, output_path, self.prefix.as_deref())?;
