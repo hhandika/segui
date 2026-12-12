@@ -66,9 +66,12 @@ class ContigReportBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(contigReportProvider(path)).when(
-          data: (report) => ContigReportContent(
-            report: report,
-            runReport: runReport,
+          data: (report) => ChartExportScope(
+            source: path,
+            child: ContigReportContent(
+              report: report,
+              runReport: runReport,
+            ),
           ),
           loading: () => const FileLoadingIndicator(),
           error: (error, _) => FileErrorView(

@@ -80,9 +80,12 @@ class TreeReportBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(treeReportProvider(path)).when(
-          data: (report) => TreeReportContent(
-            report: report,
-            runReport: runReport,
+          data: (report) => ChartExportScope(
+            source: path,
+            child: TreeReportContent(
+              report: report,
+              runReport: runReport,
+            ),
           ),
           loading: () => const FileLoadingIndicator(),
           error: (error, _) => FileErrorView(

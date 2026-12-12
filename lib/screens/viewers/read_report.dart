@@ -69,9 +69,12 @@ class ReadReportBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(readReportProvider(path)).when(
-          data: (report) => ReadReportContent(
-            report: report,
-            runReport: runReport,
+          data: (report) => ChartExportScope(
+            source: path,
+            child: ReadReportContent(
+              report: report,
+              runReport: runReport,
+            ),
           ),
           loading: () => const FileLoadingIndicator(),
           error: (error, _) => FileErrorView(

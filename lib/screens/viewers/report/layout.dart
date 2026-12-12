@@ -132,6 +132,11 @@ class ReportSectionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
+    final Widget child = ChartExportScope(
+      source: ChartExportScope.maybeOf(context)?.source,
+      title: section.title,
+      child: section.child,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -145,9 +150,35 @@ class ReportSectionView extends StatelessWidget {
           section.header!,
         ],
         const SizedBox(height: SeguiSpacing.lg),
-        if (isSticky) Expanded(child: section.child) else section.child,
+        if (isSticky) Expanded(child: child) else child,
       ],
     );
+  }
+}
+
+/// Lets the charts below export figures, named after the report file
+/// [source] and the section [title].
+class ChartExportScope extends InheritedWidget {
+  const ChartExportScope({
+    super.key,
+    this.source,
+    this.title = '',
+    required super.child,
+  });
+
+  /// The report file, to name figures after and save beside.
+  final String? source;
+
+  /// The section title, as the figure's title.
+  final String title;
+
+  static ChartExportScope? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<ChartExportScope>();
+  }
+
+  @override
+  bool updateShouldNotify(ChartExportScope oldWidget) {
+    return oldWidget.source != source || oldWidget.title != title;
   }
 }
 

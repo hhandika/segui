@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
+import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_load.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/src/rust/api/tree_view.dart' as rust show tipFormatError;
@@ -120,6 +121,15 @@ abstract class TreeSource {
   /// or extension that does not fit.
   Future<int> save(String path, TreeSaveFormat format,
       {required bool allTrees});
+
+  /// Draws the tree as shown, every row, as a figure at [path]. Throws
+  /// when the figure cannot be written.
+  Future<void> exportFigure(
+    String path, {
+    required TreeFigureRows rows,
+    required TreeFigureSettings settings,
+    required FigureOptions options,
+  });
 
   /// The error of an invalid [format], such as a bad regex, or null.
   String? tipFormatError(TreeTipFormat format);
@@ -317,6 +327,20 @@ class RustTreeSource implements TreeSource {
     required bool allTrees,
   }) =>
       _handle.save(path: path, format: format, allTrees: allTrees);
+
+  @override
+  Future<void> exportFigure(
+    String path, {
+    required TreeFigureRows rows,
+    required TreeFigureSettings settings,
+    required FigureOptions options,
+  }) =>
+      _handle.exportFigure(
+        path: path,
+        rows: rows,
+        settings: settings,
+        options: options,
+      );
 
   @override
   String? tipFormatError(TreeTipFormat format) =>
@@ -791,6 +815,20 @@ class MemoryTreeSource implements TreeSource {
 
   /// Paths and text written by [save], for tests.
   final Map<String, String> saved = {};
+
+  /// Paths and options passed to [exportFigure], for tests.
+  final Map<String, FigureOptions> figures = {};
+
+  // Memory trees record figure requests instead of drawing them.
+  @override
+  Future<void> exportFigure(
+    String path, {
+    required TreeFigureRows rows,
+    required TreeFigureSettings settings,
+    required FigureOptions options,
+  }) async {
+    figures[path] = options;
+  }
 
   // Memory trees save as Newick into [saved].
   @override
@@ -1366,6 +1404,35 @@ class TreeViewController extends ChangeNotifier {
     if (isOverwrite) {
       hasUnsavedChanges = false;
       notifyListeners();
+    }
+    return null;
+  }
+
+  /// Draws the tree as shown as a figure at [path], with the layers,
+  /// colors, and node bars on screen. Returns an error message, or null.
+  Future<String?> exportFigure(
+    String path, {
+    required TreeFigureSettings settings,
+    required FigureOptions options,
+  }) async {
+    try {
+      await source.exportFigure(
+        path,
+        rows: TreeFigureRows(
+          scale: scale,
+          layers: Uint32List.fromList([
+            for (int i = 0; i < layers.length; i++)
+              if (visibleLayers.contains(i)) i,
+          ]),
+          color: colorBy,
+          barLayer: barLayer,
+          decimals: labelDecimals,
+        ),
+        settings: settings,
+        options: options,
+      );
+    } on AnyhowException catch (e) {
+      return e.message;
     }
     return null;
   }

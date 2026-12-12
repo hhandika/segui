@@ -85,6 +85,7 @@ class TreeHeaderBar extends ConsumerWidget {
     this.showSidebar,
     this.onToggleSidebar,
     this.onSave,
+    this.onExportFigure,
     this.isDensity = false,
     this.onDensity,
   });
@@ -109,6 +110,9 @@ class TreeHeaderBar extends ConsumerWidget {
 
   /// Opens the save dialog, or null when the tree cannot be saved.
   final VoidCallback? onSave;
+
+  /// Opens the figure export dialog, or null when it is not offered.
+  final VoidCallback? onExportFigure;
 
   /// Whether every tree of the file shows at once.
   final bool isDensity;
@@ -194,6 +198,13 @@ class TreeHeaderBar extends ConsumerWidget {
             ),
             if (onSave case final VoidCallback onSave)
               TreeSaveButton(controller: controller, onPressed: onSave),
+            if (onExportFigure case final VoidCallback onExportFigure)
+              IconButton(
+                tooltip: 'Export figure',
+                visualDensity: density,
+                icon: const Icon(Icons.ios_share_outlined),
+                onPressed: onExportFigure,
+              ),
           ],
           if (onToggleSidebar != null)
             IconButton(
@@ -374,6 +385,7 @@ class TreePhoneHeader extends ConsumerWidget {
     required this.onFindPrevious,
     required this.onCloseFind,
     this.onSave,
+    this.onExportFigure,
     this.isDensity = false,
     this.onDensity,
     this.onShowDensitySettings,
@@ -400,6 +412,9 @@ class TreePhoneHeader extends ConsumerWidget {
 
   /// Opens the save dialog, or null when the tree cannot be saved.
   final VoidCallback? onSave;
+
+  /// Opens the figure export dialog, or null when it is not offered.
+  final VoidCallback? onExportFigure;
 
   /// Whether every tree of the file shows at once.
   final bool isDensity;
@@ -478,7 +493,15 @@ class TreePhoneHeader extends ConsumerWidget {
           onPressed: onStartFind,
         ),
         const Spacer(),
-        if (onSave case final VoidCallback onSave)
+        // Phones have room for one button, so save and export share it.
+        if ((onSave, onExportFigure)
+            case (final VoidCallback onSave, final VoidCallback onExport))
+          TreeSaveMenu(
+            controller: controller,
+            onSave: onSave,
+            onExportFigure: onExport,
+          )
+        else if (onSave case final VoidCallback onSave)
           TreeSaveButton(controller: controller, onPressed: onSave),
         IconButton(
           tooltip: 'Trees and clades',
@@ -502,6 +525,58 @@ class TreePhoneHeader extends ConsumerWidget {
           onPressed: ref.read(treeViewStyleProvider.notifier).toggleSettings,
         ),
       ],
+    );
+  }
+}
+
+/// Menu to save the tree or export it as a figure, with a dot while the
+/// tree has unsaved changes.
+class TreeSaveMenu extends StatelessWidget {
+  const TreeSaveMenu({
+    super.key,
+    required this.controller,
+    required this.onSave,
+    required this.onExportFigure,
+  });
+
+  final TreeViewController controller;
+  final VoidCallback onSave;
+  final VoidCallback onExportFigure;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final bool hasChanges = controller.hasUnsavedChanges;
+        return PopupMenuButton<VoidCallback>(
+          tooltip: hasChanges
+              ? 'Save or export · unsaved changes'
+              : 'Save or export',
+          icon: Badge(
+            isLabelVisible: hasChanges,
+            smallSize: SeguiSpacing.sm,
+            child: const Icon(Icons.save_outlined),
+          ),
+          onSelected: (action) => action(),
+          itemBuilder: (context) => [
+            PopupMenuItem(
+              value: onSave,
+              child: const ListTile(
+                leading: Icon(Icons.save_outlined),
+                title: Text('Save tree'),
+              ),
+            ),
+            PopupMenuItem(
+              value: onExportFigure,
+              child: const ListTile(
+                leading: Icon(Icons.ios_share_outlined),
+                title: Text('Export figure'),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

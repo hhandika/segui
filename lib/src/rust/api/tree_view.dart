@@ -4,11 +4,12 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'tree_load.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `current_tree`, `extensions`, `file_trees`, `from_overview`, `from_source`, `has_annotations`, `has_support`, `mark`, `node`, `output`, `refresh_tip_varies`, `same_file`, `shown_label`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `current_tree`, `extensions`, `figure_scene`, `file_trees`, `from_overview`, `from_source`, `has_annotations`, `has_support`, `mark`, `node`, `output`, `refresh_tip_varies`, `same_file`, `shown_label`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
 
 /// The error of an invalid tip format, such as a bad regex, or none.
 String? tipFormatError({required TreeTipFormat format}) =>
@@ -25,6 +26,14 @@ abstract class TreeHandle implements RustOpaqueInterface {
 
   /// Number of tips with an edited name.
   int editedTipCount();
+
+  /// Exports the tree as shown, every row, as a figure at `path`. The
+  /// row arguments match [`TreeHandle::rows`].
+  Future<void> exportFigure(
+      {required String path,
+      required TreeFigureRows rows,
+      required TreeFigureSettings settings,
+      required FigureOptions options});
 
   /// Name of the tip `node` in the file, or `None` for internal nodes and
   /// tips without a name.
@@ -343,6 +352,42 @@ class TreeConnector {
           bottom == other.bottom &&
           topY == other.topY &&
           bottomY == other.bottomY;
+}
+
+/// Which rows, layers, and marks a figure draws, as in [`TreeHandle::rows`].
+class TreeFigureRows {
+  final TreeLayoutScale scale;
+  final Uint32List layers;
+  final TreeColorBy? color;
+  final int? barLayer;
+  final int? decimals;
+
+  const TreeFigureRows({
+    required this.scale,
+    required this.layers,
+    this.color,
+    this.barLayer,
+    this.decimals,
+  });
+
+  @override
+  int get hashCode =>
+      scale.hashCode ^
+      layers.hashCode ^
+      color.hashCode ^
+      barLayer.hashCode ^
+      decimals.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeFigureRows &&
+          runtimeType == other.runtimeType &&
+          scale == other.scale &&
+          layers == other.layers &&
+          color == other.color &&
+          barLayer == other.barLayer &&
+          decimals == other.decimals;
 }
 
 /// Which part of tip names is italic.

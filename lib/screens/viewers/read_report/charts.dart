@@ -2,8 +2,13 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/screens/viewers/report/layout.dart';
+import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/viewers/chart_figure.dart';
 import 'package:segui/services/viewers/read_report.dart';
+import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/reads.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -157,13 +162,45 @@ class ReadLineChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: SeguiSpacing.md),
-        ChartLegend(
-          entries: legend ??
-              [
-                for (final ChartLine line in drawn)
-                  if (line.visible) (line.points.name, line.color),
-              ],
+        ChartFooter(
+          legend: ChartLegend(
+            entries: legend ??
+                [
+                  for (final ChartLine line in drawn)
+                    if (line.visible) (line.points.name, line.color),
+                ],
+          ),
+          figure: _figure,
         ),
+      ],
+    );
+  }
+
+  FigureChart _figure(String title) {
+    return lineChartFigure(
+      title: title,
+      xLabel: xLabel,
+      yLabel: yLabel,
+      minY: minY,
+      maxY: maxY,
+      lines: [
+        for (final ChartLine line in lines)
+          (
+            name: line.points.name,
+            x: line.points.x,
+            y: line.points.y,
+            color: line.color.toARGB32(),
+            visible: line.visible,
+            dashed: line.dashed,
+          ),
+      ],
+      bands: [
+        for (final ChartBand band in bands)
+          (from: band.from, to: band.to, color: band.color.toARGB32()),
+      ],
+      zones: [
+        for (final ChartZone zone in zones)
+          (from: zone.from, to: zone.to, color: zone.color.toARGB32()),
       ],
     );
   }
@@ -569,8 +606,25 @@ class ReadBarChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: SeguiSpacing.md),
-        ChartLegend(
-            entries: [for (final BarSeries s in series) (s.name, s.color)]),
+        ChartFooter(
+          legend: ChartLegend(
+            entries: [for (final BarSeries s in series) (s.name, s.color)],
+          ),
+          figure: _figure,
+        ),
+      ],
+    );
+  }
+
+  FigureChart _figure(String title) {
+    return barChartFigure(
+      title: title,
+      xLabel: xLabel,
+      yLabel: yLabel,
+      categories: categories,
+      series: [
+        for (final BarSeries s in series)
+          (name: s.name, values: s.values, color: s.color.toARGB32()),
       ],
     );
   }
@@ -598,6 +652,62 @@ class ReadBarChart extends StatelessWidget {
           SeguiChartLayout.leftAxis +
           SeguiChartLayout.rightInset +
           categories.length * group,
+    );
+  }
+}
+
+/// The legend of a chart, with a button that exports the chart as a figure
+/// when the chart is in a report section.
+class ChartFooter extends StatelessWidget {
+  const ChartFooter({super.key, required this.legend, required this.figure});
+
+  final Widget legend;
+
+  /// The chart as a figure with the given title.
+  final FigureChart Function(String title) figure;
+
+  @override
+  Widget build(BuildContext context) {
+    final ChartExportScope? scope = ChartExportScope.maybeOf(context);
+    if (scope == null) return legend;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: legend),
+        IconButton(
+          tooltip: 'Export chart',
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.ios_share_outlined),
+          onPressed: () => _export(context, scope),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _export(BuildContext context, ChartExportScope scope) async {
+    final String? source = scope.source;
+    final FigureRequest? request = await showFigureSheet(
+      context,
+      name: chartFigureName(source, scope.title),
+      directory: source == null ? null : p.dirname(source),
+      isDark: Theme.of(context).brightness == Brightness.dark,
+      initialTitle: scope.title,
+    );
+    if (request == null) return;
+    final String? error = await exportChartFigure(
+      request.path,
+      figure(request.title?.trim() ?? ''),
+      request.options,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          error == null
+              ? 'Exported ${p.basename(request.path)}'
+              : 'Failed exporting: $error',
+        ),
+      ),
     );
   }
 }

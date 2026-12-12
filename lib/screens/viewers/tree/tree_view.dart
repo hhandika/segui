@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
@@ -23,6 +24,8 @@ import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
 import 'package:segui/screens/viewers/tree/tree_support.dart';
 import 'package:segui/screens/viewers/tree/tree_timescale.dart';
+import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/timescale.dart';
@@ -619,6 +622,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                         controller.findNext(_find.text, forward: false),
                     onCloseFind: _closeFind,
                     onSave: widget.path == null ? null : _save,
+                    onExportFigure: widget.path == null || _isDensity
+                        ? null
+                        : _exportFigure,
                     isDensity: _isDensity,
                     onDensity: (widget.treeCount ?? 0) > 1 ? onDensity : null,
                     onShowDensitySettings: _showDensitySheet,
@@ -688,6 +694,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                     showSidebar: widget.showSidebar,
                     onToggleSidebar: widget.onToggleSidebar,
                     onSave: widget.path == null ? null : _save,
+                    onExportFigure: widget.path == null || _isDensity
+                        ? null
+                        : _exportFigure,
                     isDensity: _isDensity,
                     onDensity: onDensity,
                   ),
@@ -1245,6 +1254,52 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           : 'Failed saving: $error'),
     ));
   }
+
+  // Asks how to export, then draws the tree as shown as a figure.
+  Future<void> _exportFigure() async {
+    final String? path = widget.path;
+    if (path == null || _isDensity) return;
+    final ThemeData theme = Theme.of(context);
+    final bool isRectangular =
+        ref.read(treeViewStyleProvider).shape == TreeViewShape.rectangular;
+    final FigureRequest? request = await showFigureSheet(
+      context,
+      name: figureStem(path),
+      directory: p.dirname(path),
+      isDark: theme.brightness == Brightness.dark,
+      showAxisLabel: true,
+      note: isRectangular ? null : 'Figures draw the tree rectangular.',
+    );
+    if (request == null || !mounted) return;
+    final TreeViewStyle style = ref.read(treeViewStyleProvider);
+    final ScaffoldMessengerState? messenger =
+        ScaffoldMessenger.maybeOf(context);
+    final String? error = await _controller.exportFigure(
+      request.path,
+      settings: treeFigureSettings(
+        style,
+        colormap: ref.read(heatmapColormapProvider),
+        barColor: _barColor(theme.colorScheme, style.barColor).toARGB32(),
+        title: request.title,
+        axisLabel: request.axisLabel,
+      ),
+      options: request.options,
+    );
+    messenger?.showSnackBar(SnackBar(
+      content: Text(error == null
+          ? 'Exported ${p.basename(request.path)}'
+          : 'Failed exporting: $error'),
+    ));
+  }
+
+  // Node bar color as the canvas draws it; bars that follow branch colors
+  // use the primary color in figures.
+  Color _barColor(ColorScheme scheme, TreeBarColor color) => switch (color) {
+        TreeBarColor.primary || TreeBarColor.branch => scheme.primary,
+        TreeBarColor.secondary => scheme.secondary,
+        TreeBarColor.tertiary => scheme.tertiary,
+        TreeBarColor.error => scheme.error,
+      };
 
   void _rotate() {
     final String? error = _controller.rotate();

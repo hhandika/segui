@@ -13,6 +13,7 @@ import 'api/contig_report.dart';
 import 'api/csv.dart';
 import 'api/distance_report.dart';
 import 'api/download.dart';
+import 'api/figure.dart';
 import 'api/file_sort.dart';
 import 'api/maf.dart';
 import 'api/progress.dart';
@@ -312,6 +313,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
+  FigureChart dco_decode_box_autoadd_figure_chart(dynamic raw);
+
+  @protected
+  FigureOptions dco_decode_box_autoadd_figure_options(dynamic raw);
+
+  @protected
   FileListServices dco_decode_box_autoadd_file_list_services(dynamic raw);
 
   @protected
@@ -407,6 +414,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   TreeDistanceServices dco_decode_box_autoadd_tree_distance_services(
       dynamic raw);
+
+  @protected
+  TreeFigureRows dco_decode_box_autoadd_tree_figure_rows(dynamic raw);
+
+  @protected
+  TreeFigureSettings dco_decode_box_autoadd_tree_figure_settings(dynamic raw);
 
   @protected
   TreeInferReportData dco_decode_box_autoadd_tree_infer_report_data(
@@ -536,6 +549,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  FigureChart dco_decode_figure_chart(dynamic raw);
+
+  @protected
+  FigureChartKind dco_decode_figure_chart_kind(dynamic raw);
+
+  @protected
+  FigureFormat dco_decode_figure_format(dynamic raw);
+
+  @protected
+  FigureOptions dco_decode_figure_options(dynamic raw);
+
+  @protected
+  FigureSeries dco_decode_figure_series(dynamic raw);
+
+  @protected
+  FigureTheme dco_decode_figure_theme(dynamic raw);
+
+  @protected
+  FigureZone dco_decode_figure_zone(dynamic raw);
+
+  @protected
   FileListServices dco_decode_file_list_services(dynamic raw);
 
   @protected
@@ -630,6 +664,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DistanceGroupCount> dco_decode_list_distance_group_count(dynamic raw);
+
+  @protected
+  List<FigureSeries> dco_decode_list_figure_series(dynamic raw);
+
+  @protected
+  List<FigureZone> dco_decode_list_figure_zone(dynamic raw);
 
   @protected
   List<FrbDownloadFailure> dco_decode_list_frb_download_failure(dynamic raw);
@@ -1075,6 +1115,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeDistanceServices dco_decode_tree_distance_services(dynamic raw);
 
   @protected
+  TreeFigureAxis dco_decode_tree_figure_axis(dynamic raw);
+
+  @protected
+  TreeFigureRows dco_decode_tree_figure_rows(dynamic raw);
+
+  @protected
+  TreeFigureSettings dco_decode_tree_figure_settings(dynamic raw);
+
+  @protected
   TreeInferReportData dco_decode_tree_infer_report_data(dynamic raw);
 
   @protected
@@ -1480,6 +1529,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
+  FigureChart sse_decode_box_autoadd_figure_chart(SseDeserializer deserializer);
+
+  @protected
+  FigureOptions sse_decode_box_autoadd_figure_options(
+      SseDeserializer deserializer);
+
+  @protected
   FileListServices sse_decode_box_autoadd_file_list_services(
       SseDeserializer deserializer);
 
@@ -1593,6 +1649,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeDistanceServices sse_decode_box_autoadd_tree_distance_services(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeFigureRows sse_decode_box_autoadd_tree_figure_rows(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeFigureSettings sse_decode_box_autoadd_tree_figure_settings(
       SseDeserializer deserializer);
 
   @protected
@@ -1745,6 +1809,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  FigureChart sse_decode_figure_chart(SseDeserializer deserializer);
+
+  @protected
+  FigureChartKind sse_decode_figure_chart_kind(SseDeserializer deserializer);
+
+  @protected
+  FigureFormat sse_decode_figure_format(SseDeserializer deserializer);
+
+  @protected
+  FigureOptions sse_decode_figure_options(SseDeserializer deserializer);
+
+  @protected
+  FigureSeries sse_decode_figure_series(SseDeserializer deserializer);
+
+  @protected
+  FigureTheme sse_decode_figure_theme(SseDeserializer deserializer);
+
+  @protected
+  FigureZone sse_decode_figure_zone(SseDeserializer deserializer);
+
+  @protected
   FileListServices sse_decode_file_list_services(SseDeserializer deserializer);
 
   @protected
@@ -1858,6 +1943,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   List<DistanceGroupCount> sse_decode_list_distance_group_count(
       SseDeserializer deserializer);
+
+  @protected
+  List<FigureSeries> sse_decode_list_figure_series(
+      SseDeserializer deserializer);
+
+  @protected
+  List<FigureZone> sse_decode_list_figure_zone(SseDeserializer deserializer);
 
   @protected
   List<FrbDownloadFailure> sse_decode_list_frb_download_failure(
@@ -2371,6 +2463,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeFigureAxis sse_decode_tree_figure_axis(SseDeserializer deserializer);
+
+  @protected
+  TreeFigureRows sse_decode_tree_figure_rows(SseDeserializer deserializer);
+
+  @protected
+  TreeFigureSettings sse_decode_tree_figure_settings(
+      SseDeserializer deserializer);
+
+  @protected
   TreeInferReportData sse_decode_tree_infer_report_data(
       SseDeserializer deserializer);
 
@@ -2791,6 +2893,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_figure_chart(
+      FigureChart self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_figure_options(
+      FigureOptions self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_file_list_services(
       FileListServices self, SseSerializer serializer);
 
@@ -2905,6 +3015,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_tree_distance_services(
       TreeDistanceServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_figure_rows(
+      TreeFigureRows self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_figure_settings(
+      TreeFigureSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_infer_report_data(
@@ -3063,6 +3181,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_figure_chart(FigureChart self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_figure_chart_kind(
+      FigureChartKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_figure_format(FigureFormat self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_figure_options(FigureOptions self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_figure_series(FigureSeries self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_figure_theme(FigureTheme self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_figure_zone(FigureZone self, SseSerializer serializer);
+
+  @protected
   void sse_encode_file_list_services(
       FileListServices self, SseSerializer serializer);
 
@@ -3182,6 +3322,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_distance_group_count(
       List<DistanceGroupCount> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_figure_series(
+      List<FigureSeries> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_figure_zone(
+      List<FigureZone> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_frb_download_failure(
@@ -3730,6 +3878,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_distance_services(
       TreeDistanceServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_figure_axis(
+      TreeFigureAxis self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_figure_rows(
+      TreeFigureRows self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_figure_settings(
+      TreeFigureSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_infer_report_data(

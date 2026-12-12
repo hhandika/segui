@@ -21,7 +21,7 @@ serde_json = "1"
 tar = "0.4"
 zip = { version = "9", default-features = false, features = ["deflate"] }
 tokio = "1"
-# SEGUL library. Plotting and PDF export are left out; the app draws its own charts.
+# SEGUL library. The app draws its own charts on screen; `typst` exports figures.
 segul-core = { version = "0.25.0", default-features = false, features = [
     "align",
     "sequence",
@@ -31,6 +31,7 @@ segul-core = { version = "0.25.0", default-features = false, features = [
     "download",
     "tree",
     "timescale-update",
+    "typst",
 ] }
 
 [lints.rust]

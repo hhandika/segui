@@ -1,0 +1,4 @@
+# Local only: build segui against the local SEGUL checkout until the figure
+# export changes are on the SEGUL dev branch. Delete this file afterwards.
+[patch.crates-io]
+segul-core = { path = "/Users/hhandika/Codes/Rust/segul/crates/segul-core" }

@@ -8,19 +8,24 @@ import 'package:path/path.dart' as p;
 import 'package:segui/main.dart';
 import 'package:segui/screens/home/components/quick_start.dart';
 import 'package:segui/screens/home/home.dart';
+import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/providers/settings.dart';
+import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/tasks/genomics.dart';
 import 'package:segui/services/tasks/sequences.dart';
+import 'package:segui/services/viewers/chart_figure.dart';
+import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/workflow/files.dart';
 import 'package:segui/services/workflow/runner.dart';
 import 'package:segui/services/workflow/workflow.dart';
 import 'package:segui/src/rust/api/common.dart';
 import 'package:segui/src/rust/api/csv.dart';
+import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/progress.dart';
 import 'package:segui/src/rust/api/report.dart';
 import 'package:segui/src/rust/api/sequence.dart';
@@ -85,6 +90,126 @@ void main() {
     );
     expect(await summary.getLine(), BigInt.from(3));
     expect(await summary.getColumnNames(), ['length']);
+  });
+
+  test('The tree viewer exports figures in every format', () async {
+    final directory = await Directory.systemTemp.createTemp('segui-figure-');
+    addTearDown(() => directory.delete(recursive: true));
+    final File tree = File(p.join(directory.path, 'tree.nwk'));
+    await tree.writeAsString('((A:0.1,B:0.2)90:0.3,(C:0.1,D:0.2)70:0.2);\n');
+    final TreeViewData data = await loadTreeView(tree.path, 0);
+    addTearDown(data.dispose);
+    final TreeViewController controller = TreeViewController(data.source);
+    addTearDown(controller.dispose);
+    const Map<FigureFormat, List<int>> magic = {
+      FigureFormat.pdf: [0x25, 0x50, 0x44, 0x46],
+      FigureFormat.png: [0x89, 0x50, 0x4E, 0x47],
+      FigureFormat.svg: [0x3C],
+      FigureFormat.typst: [0x23, 0x73, 0x65, 0x74],
+    };
+    for (final MapEntry(key: format, value: start) in magic.entries) {
+      final String path =
+          p.join(directory.path, figureFileName(tree.path, format));
+      final String? error = await controller.exportFigure(
+        path,
+        settings: treeFigureSettings(
+          const TreeViewStyle(),
+          colormap: 'viridis',
+          title: 'Example',
+        ),
+        options: FigureOptions(
+          format: format,
+          theme: FigureTheme.light,
+          widthMm: 85,
+          isArchival: format == FigureFormat.pdf,
+          pngScale: 2,
+        ),
+      );
+      expect(error, isNull, reason: '$format');
+      final List<int> bytes = await File(path).readAsBytes();
+      expect(bytes.take(start.length), start, reason: '$format');
+    }
+  });
+
+  test('Report charts export as figures in every format', () async {
+    final directory = await Directory.systemTemp.createTemp('segui-chart-');
+    addTearDown(() => directory.delete(recursive: true));
+    final FigureChart bars = barChartFigure(
+      title: 'Site types',
+      xLabel: 'Site type',
+      yLabel: 'Share (%)',
+      categories: const ['Conserved', 'Variable'],
+      series: const [
+        (name: 'Sites (%)', values: [60, 40], color: 0xFF1B9E77),
+        (name: 'Loci (%)', values: [10, 90], color: 0xFFD95F02),
+      ],
+    );
+    final FigureChart lines = lineChartFigure(
+      title: 'Quality',
+      xLabel: 'Position (bp)',
+      yLabel: 'Quality score',
+      minY: 0,
+      maxY: 42,
+      lines: const [
+        (
+          name: 'Q1',
+          x: [1, 2, 3],
+          y: [20, 22, 21],
+          color: 0xFF336699,
+          visible: false,
+          dashed: false,
+        ),
+        (
+          name: 'Q3',
+          x: [1, 2, 3],
+          y: [34, 36, 35],
+          color: 0xFF336699,
+          visible: false,
+          dashed: false,
+        ),
+        (
+          name: 'Median',
+          x: [1, 2, 3],
+          y: [30, 31, 29],
+          color: 0xFF336699,
+          visible: true,
+          dashed: true,
+        ),
+      ],
+      bands: const [(from: 0, to: 1, color: 0x33336699)],
+      zones: const [(from: 0, to: 20, color: 0x1FFF0000)],
+    );
+    const Map<FigureFormat, List<int>> magic = {
+      FigureFormat.pdf: [0x25, 0x50, 0x44, 0x46],
+      FigureFormat.png: [0x89, 0x50, 0x4E, 0x47],
+      FigureFormat.svg: [0x3C],
+      FigureFormat.typst: [0x23, 0x73, 0x65, 0x74],
+    };
+    for (final (String name, FigureChart chart) in [
+      ('bars', bars),
+      ('lines', lines),
+    ]) {
+      for (final MapEntry(key: format, value: start) in magic.entries) {
+        final String path = p.join(
+          directory.path,
+          '$name.${figureFormatExtensions[format]!}',
+        );
+        final String? error = await exportChartFigure(
+          path,
+          chart,
+          FigureOptions(
+            format: format,
+            theme: FigureTheme.dark,
+            widthMm: 120,
+            isArchival: format == FigureFormat.pdf,
+            pngScale: 2,
+          ),
+        );
+        expect(error, isNull, reason: '$name $format');
+        final List<int> bytes = await File(path).readAsBytes();
+        expect(bytes.take(start.length), start, reason: '$name $format');
+      }
+    }
   });
 
   test('Native bridge writes converted sequence output', () async {

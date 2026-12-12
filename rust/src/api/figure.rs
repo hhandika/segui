@@ -1,0 +1,436 @@
+//! Figure export with SEGUL's embedded Typst compiler.
+//!
+//! Figures are drawn by SEGUL (`segul_core::core::tree::figure` for trees,
+//! `segul_core::plot::typst` for charts) and compiled in process to PDF,
+//! SVG, or PNG, or written as Typst source. Text uses the system fonts,
+//! loaded once.
+
+use std::path::Path;
+use std::sync::OnceLock;
+
+use anyhow::Context;
+use segul_core::color::{Colormap, Rgb, Theme};
+use segul_core::core::tree::figure::{TreeAxisKind, TreeFigure, TreeFigureStyle, TreeScene};
+use segul_core::plot::fonts::PlotFonts;
+use segul_core::plot::spec::{ChartKind, PlotFormat, PlotSpec, Series, YZone};
+use segul_core::plot::typst::{TypstExporter, TypstOptions, TypstPdfStandard};
+
+/// Points per millimeter.
+const PT_PER_MM: f64 = 72.0 / 25.4;
+/// Flutter logical pixels to Typst points, matching SEGUL charts.
+const PX_TO_PT: f64 = 0.75;
+/// Chart height as a share of its width.
+const CHART_ASPECT: f64 = 0.625;
+
+/// File formats figures are exported in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FigureFormat {
+    Pdf,
+    Svg,
+    Png,
+    /// Typst source, to edit and compile with Typst.
+    Typst,
+}
+
+impl FigureFormat {
+    fn plot_format(self) -> PlotFormat {
+        match self {
+            Self::Pdf => PlotFormat::Pdf,
+            Self::Svg => PlotFormat::Svg,
+            Self::Png => PlotFormat::Png,
+            Self::Typst => PlotFormat::Typst,
+        }
+    }
+}
+
+/// Figure colors: dark text on white, or light text on black.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FigureTheme {
+    Light,
+    Dark,
+}
+
+/// How to export a figure.
+pub struct FigureOptions {
+    pub format: FigureFormat,
+    pub theme: FigureTheme,
+    /// Figure width in millimeters; none sizes it to the content.
+    pub width_mm: Option<f64>,
+    /// Writes archival PDF/A-2b.
+    pub is_archival: bool,
+    /// PNG pixels per point.
+    pub png_scale: f64,
+}
+
+/// Axis below a tree figure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeFigureAxis {
+    None,
+    ScaleBar,
+    Ruler,
+}
+
+/// How a tree figure looks. Sizes are logical pixels, as in the viewer.
+pub struct TreeFigureSettings {
+    pub title: Option<String>,
+    pub row_height: f64,
+    pub branch_width: f64,
+    pub tip_font_size: f64,
+    pub show_tip_names: bool,
+    pub bold_tips: bool,
+    pub align_tips: bool,
+    pub show_node_labels: bool,
+    pub axis: TreeFigureAxis,
+    pub grid: bool,
+    /// Scale bar length in tree units; none picks a round one.
+    pub scale_bar_length: Option<f64>,
+    pub axis_unit: String,
+    pub axis_label: Option<String>,
+    pub axis_decimals: Option<u32>,
+    /// SEGUL colormap name for colored branches, such as `viridis`.
+    pub colormap: Option<String>,
+    /// Node bar color as `0xAARRGGBB`.
+    pub bar_color: Option<u32>,
+    pub bar_opacity: f64,
+    /// Node bar height as a share of the row.
+    pub bar_thickness: f64,
+}
+
+/// Kinds of charts exported from the report viewers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FigureChartKind {
+    /// Bars grouped by category.
+    Bar,
+    /// Lines over numeric x values.
+    Line,
+}
+
+/// One series of a chart.
+pub struct FigureSeries {
+    pub name: String,
+    /// Numeric x values of a line; empty for bars.
+    pub x: Vec<f64>,
+    pub y: Vec<f64>,
+    /// Lower edge of a shaded band around a line.
+    pub lower: Option<Vec<f64>>,
+    /// Upper edge of a shaded band around a line.
+    pub upper: Option<Vec<f64>>,
+    /// Color as `0xAARRGGBB`.
+    pub color: u32,
+    pub dashed: bool,
+}
+
+/// Band behind a chart between two y values. The color's alpha sets its
+/// opacity.
+pub struct FigureZone {
+    pub from: f64,
+    pub to: f64,
+    /// Color as `0xAARRGGBB`.
+    pub color: u32,
+}
+
+/// A chart as the report viewer shows it.
+pub struct FigureChart {
+    pub kind: FigureChartKind,
+    pub title: String,
+    pub x_label: String,
+    pub y_label: String,
+    /// Bar categories; empty for lines.
+    pub categories: Vec<String>,
+    pub series: Vec<FigureSeries>,
+    pub y_min: Option<f64>,
+    pub y_max: Option<f64>,
+    pub zones: Vec<FigureZone>,
+}
+
+/// Writes `chart` as a figure to `path`.
+pub fn export_chart(
+    path: String,
+    chart: FigureChart,
+    options: FigureOptions,
+) -> anyhow::Result<()> {
+    let spec = chart_spec(chart, options.png_scale);
+    spec.validate().context("Failed exporting the chart")?;
+    let width_pt = options.width_mm.map(|mm| mm * PT_PER_MM);
+    let typst = TypstOptions {
+        theme: theme(options.theme),
+        width_pt,
+        height_pt: width_pt.map(|w| w * CHART_ASPECT),
+        pdf_standard: pdf_standard(&options),
+        ..TypstOptions::default()
+    };
+    let exporter = TypstExporter::new(&spec).with_options(typst);
+    let path = Path::new(&path);
+    if options.format == FigureFormat::Typst {
+        return exporter.write_typst(path);
+    }
+    exporter.render(path, &options.format.plot_format(), fonts())
+}
+
+fn chart_spec(chart: FigureChart, png_scale: f64) -> PlotSpec {
+    let kind = match chart.kind {
+        FigureChartKind::Bar => ChartKind::Bar,
+        FigureChartKind::Line => ChartKind::Line,
+    };
+    let mut spec = PlotSpec::new(chart.title.trim(), kind, &chart.x_label, &chart.y_label);
+    spec.categories = chart.categories;
+    spec.series = chart
+        .series
+        .into_iter()
+        .map(|s| Series {
+            name: s.name,
+            x: s.x,
+            y: s.y,
+            lower: s.lower,
+            upper: s.upper,
+            color: Some(Rgb::from_argb(s.color)),
+            dashed: s.dashed,
+        })
+        .collect();
+    spec.y_min = chart.y_min;
+    spec.y_max = chart.y_max;
+    spec.zones = chart
+        .zones
+        .into_iter()
+        .map(|z| YZone::new(z.from, z.to, Rgb::from_argb(z.color), alpha(z.color)))
+        .collect();
+    spec.style.png_scale = png_scale.clamp(0.5, 8.0) as f32;
+    spec
+}
+
+/// Opacity of a `0xAARRGGBB` color, from 0 to 1.
+fn alpha(argb: u32) -> f64 {
+    f64::from(argb >> 24) / 255.0
+}
+
+/// Writes `scene` as a figure to `path`.
+pub(crate) fn export_tree_scene(
+    scene: &TreeScene,
+    settings: TreeFigureSettings,
+    options: &FigureOptions,
+    path: &Path,
+) -> anyhow::Result<()> {
+    let style = tree_style(settings, options)?;
+    let figure = TreeFigure::new(scene, &style);
+    if options.format == FigureFormat::Typst {
+        return figure.write_typst(path);
+    }
+    figure.render(
+        path,
+        &options.format.plot_format(),
+        fonts(),
+        pdf_standard(options),
+        options.png_scale.clamp(0.5, 8.0) as f32,
+    )
+}
+
+fn tree_style(
+    settings: TreeFigureSettings,
+    options: &FigureOptions,
+) -> anyhow::Result<TreeFigureStyle> {
+    let colormap = match settings.colormap.as_deref() {
+        Some(name) => name
+            .parse::<Colormap>()
+            .map_err(|e| anyhow::anyhow!(e))
+            .context("Failed reading the branch colormap")?,
+        None => Colormap::Viridis,
+    };
+    let tip_size = settings.tip_font_size * PX_TO_PT;
+    Ok(TreeFigureStyle {
+        theme: theme(options.theme),
+        font_family: None,
+        title: settings.title.filter(|t| !t.trim().is_empty()),
+        width_pt: options.width_mm.map(|mm| mm * PT_PER_MM),
+        row_pt: (settings.row_height * PX_TO_PT).max(tip_size),
+        branch_width_pt: settings.branch_width * PX_TO_PT,
+        colormap,
+        tip_size_pt: tip_size,
+        bold_tips: settings.bold_tips,
+        show_tip_names: settings.show_tip_names,
+        align_tips: settings.align_tips,
+        node_label_size_pt: tip_size * 0.8,
+        show_node_labels: settings.show_node_labels,
+        symbol_size_pt: tip_size * 0.6,
+        bar_color: settings.bar_color.map(Rgb::from_argb),
+        bar_opacity: settings.bar_opacity,
+        bar_thickness: settings.bar_thickness,
+        axis: match settings.axis {
+            TreeFigureAxis::None => TreeAxisKind::None,
+            TreeFigureAxis::ScaleBar => TreeAxisKind::ScaleBar,
+            TreeFigureAxis::Ruler => TreeAxisKind::Ruler,
+        },
+        grid: settings.grid,
+        scale_bar_length: settings.scale_bar_length,
+        axis_unit: settings.axis_unit,
+        axis_label: settings.axis_label.filter(|l| !l.trim().is_empty()),
+        axis_decimals: settings.axis_decimals.map(|d| d as usize),
+        ..TreeFigureStyle::default()
+    })
+}
+
+fn theme(theme: FigureTheme) -> Theme {
+    match theme {
+        FigureTheme::Light => Theme::Light,
+        FigureTheme::Dark => Theme::Dark,
+    }
+}
+
+fn pdf_standard(options: &FigureOptions) -> TypstPdfStandard {
+    if options.is_archival {
+        TypstPdfStandard::PdfA2b
+    } else {
+        TypstPdfStandard::Default
+    }
+}
+
+// Reading every system font is slow, so it happens once.
+fn fonts() -> &'static PlotFonts {
+    static FONTS: OnceLock<PlotFonts> = OnceLock::new();
+    FONTS.get_or_init(PlotFonts::system)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use segul_core::core::tree::view::{TreeScale, TreeView};
+    use segul_core::parser::tree::parse_tree_str;
+
+    fn settings() -> TreeFigureSettings {
+        TreeFigureSettings {
+            title: Some("Tree".to_string()),
+            row_height: 20.0,
+            branch_width: 1.5,
+            tip_font_size: 12.0,
+            show_tip_names: true,
+            bold_tips: false,
+            align_tips: false,
+            show_node_labels: true,
+            axis: TreeFigureAxis::ScaleBar,
+            grid: false,
+            scale_bar_length: None,
+            axis_unit: String::new(),
+            axis_label: None,
+            axis_decimals: None,
+            colormap: None,
+            bar_color: None,
+            bar_opacity: 0.3,
+            bar_thickness: 0.4,
+        }
+    }
+
+    fn options(format: FigureFormat) -> FigureOptions {
+        FigureOptions {
+            format,
+            theme: FigureTheme::Light,
+            width_mm: Some(85.0),
+            is_archival: false,
+            png_scale: 2.0,
+        }
+    }
+
+    #[test]
+    fn test_export_tree_formats() {
+        let view = TreeView::new(parse_tree_str("((A:1,B:2)95:1,C:3);").unwrap());
+        let scene = TreeScene::from_view(&view, TreeScale::Length);
+        let dir = std::env::temp_dir().join(format!("segui-figure-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let typ = dir.join("tree.typ");
+        export_tree_scene(&scene, settings(), &options(FigureFormat::Typst), &typ).unwrap();
+        assert!(std::fs::read_to_string(&typ).unwrap().contains("\"Tree\""));
+        if !fonts().is_empty() {
+            let pdf = dir.join("tree.pdf");
+            export_tree_scene(&scene, settings(), &options(FigureFormat::Pdf), &pdf).unwrap();
+            assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF"));
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn chart(kind: FigureChartKind) -> FigureChart {
+        let series = |name: &str, y: Vec<f64>| FigureSeries {
+            name: name.to_string(),
+            x: if kind == FigureChartKind::Line {
+                vec![1.0, 2.0]
+            } else {
+                Vec::new()
+            },
+            y,
+            lower: None,
+            upper: None,
+            color: 0xFF1B9E77,
+            dashed: false,
+        };
+        FigureChart {
+            kind,
+            title: "Sites".to_string(),
+            x_label: "Type".to_string(),
+            y_label: "Share (%)".to_string(),
+            categories: if kind == FigureChartKind::Bar {
+                vec!["Conserved".to_string(), "Variable".to_string()]
+            } else {
+                Vec::new()
+            },
+            series: vec![series("Sites", vec![60.0, 40.0])],
+            y_min: Some(0.0),
+            y_max: None,
+            zones: vec![FigureZone {
+                from: 0.0,
+                to: 20.0,
+                color: 0x33D95F02,
+            }],
+        }
+    }
+
+    #[test]
+    fn test_chart_spec() {
+        let spec = chart_spec(chart(FigureChartKind::Bar), 4.0);
+        assert_eq!(spec.kind, ChartKind::Bar);
+        assert_eq!(spec.series[0].color, Some(Rgb::new(0x1B, 0x9E, 0x77)));
+        assert_eq!(spec.zones[0].color, Rgb::new(0xD9, 0x5F, 0x02));
+        assert!((spec.zones[0].opacity - 0.2).abs() < 1e-9);
+        assert_eq!(spec.style.png_scale, 4.0);
+        spec.validate().unwrap();
+    }
+
+    #[test]
+    fn test_export_chart_formats() {
+        let dir = std::env::temp_dir().join(format!("segui-chart-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let typ = dir.join("chart.typ");
+        let path = typ.to_string_lossy().to_string();
+        export_chart(
+            path,
+            chart(FigureChartKind::Bar),
+            options(FigureFormat::Typst),
+        )
+        .unwrap();
+        assert!(std::fs::read_to_string(&typ).unwrap().contains("Conserved"));
+        if !fonts().is_empty() {
+            let svg = dir.join("chart.svg");
+            let path = svg.to_string_lossy().to_string();
+            export_chart(
+                path,
+                chart(FigureChartKind::Line),
+                options(FigureFormat::Svg),
+            )
+            .unwrap();
+            assert!(std::fs::read_to_string(&svg).unwrap().starts_with('<'));
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_export_chart_rejects_mismatched_series() {
+        let mut chart = chart(FigureChartKind::Bar);
+        chart.series[0].y.pop();
+        let path = std::env::temp_dir().join("segui-never-written.typ");
+        let path = path.to_string_lossy().to_string();
+        assert!(export_chart(path, chart, options(FigureFormat::Typst)).is_err());
+    }
+
+    #[test]
+    fn test_bad_colormap() {
+        let mut settings = settings();
+        settings.colormap = Some("not-a-map".to_string());
+        assert!(tree_style(settings, &options(FigureFormat::Pdf)).is_err());
+    }
+}

@@ -70,9 +70,12 @@ class DistanceReportBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(distanceReportProvider(path)).when(
-          data: (report) => DistanceReportContent(
-            report: report,
-            runReport: runReport,
+          data: (report) => ChartExportScope(
+            source: path,
+            child: DistanceReportContent(
+              report: report,
+              runReport: runReport,
+            ),
           ),
           loading: () => const FileLoadingIndicator(),
           error: (error, _) => FileErrorView(

@@ -217,9 +217,15 @@ void main() {
       expect(find.text('Trees summarized'), findsOneWidget);
       expect(find.text('62.5%'), findsOneWidget);
       expect(find.text('Clade support'), findsWidgets);
-      expect(find.text('Top topologies'), findsOneWidget);
       expect(find.text('Open summary tree'), findsOneWidget);
       expect(find.text('Files'), findsOneWidget);
+      // Below the charts, past what the list builds at first.
+      await tester.dragUntilVisible(
+        find.text('Top topologies'),
+        find.byType(ListView).first,
+        const Offset(0, -300),
+      );
+      expect(find.text('Top topologies'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

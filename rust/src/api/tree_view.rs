@@ -13,6 +13,10 @@ use std::path::{Path, PathBuf};
 
 use flutter_rust_bridge::frb;
 use segul_core::core::tree::collapse::CollapseRule;
+use segul_core::core::tree::figure::{
+    LabelSpan, SceneBar, SceneBranch, SceneConnector, SceneNodeLabel, SceneSymbol, SceneTip,
+    TreeScene,
+};
 use segul_core::core::tree::overview::{overview_kinds, overview_plot, OverviewKind};
 use segul_core::core::tree::shape::{shape_layout, TreeShape};
 use segul_core::core::tree::support::{
@@ -29,9 +33,11 @@ use segul_core::parser::tree::{
 };
 use segul_core::writer::tree::{TreeWriteOptions, TreeWriter};
 
+use crate::api::figure::{export_tree_scene, FigureOptions, TreeFigureSettings};
 use crate::api::tree_load::{source_format, TreeLoadProgress};
 
 /// How the viewer places nodes across.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TreeLayoutScale {
     /// Distance from the root along branch lengths.
     Lengths,
@@ -320,6 +326,15 @@ pub struct TreeRowPage {
     pub connectors: Vec<TreeConnector>,
     pub items: Vec<TreeRowItem>,
     pub marks: Vec<TreeNodeMark>,
+}
+
+/// Which rows, layers, and marks a figure draws, as in [`TreeHandle::rows`].
+pub struct TreeFigureRows {
+    pub scale: TreeLayoutScale,
+    pub layers: Vec<u32>,
+    pub color: Option<TreeColorBy>,
+    pub bar_layer: Option<u32>,
+    pub decimals: Option<u32>,
 }
 
 /// A layer value of a node.
@@ -756,6 +771,19 @@ impl TreeHandle {
             });
         }
         page
+    }
+
+    /// Exports the tree as shown, every row, as a figure at `path`. The
+    /// row arguments match [`TreeHandle::rows`].
+    pub fn export_figure(
+        &self,
+        path: String,
+        rows: TreeFigureRows,
+        settings: TreeFigureSettings,
+        options: FigureOptions,
+    ) -> anyhow::Result<()> {
+        let scene = self.figure_scene(rows);
+        export_tree_scene(&scene, settings, &options, Path::new(&path))
     }
 
     /// Smallest and largest number in layer `layer`, or none without numbers.
@@ -1195,6 +1223,104 @@ impl TreeHandle {
         Ok(trees)
     }
 
+    // Everything the viewer draws, for a figure.
+    fn figure_scene(&self, rows: TreeFigureRows) -> TreeScene {
+        let view = &self.view;
+        let tree = view.tree();
+        let scale = to_scale(rows.scale);
+        let is_heights = rows.scale == TreeLayoutScale::Heights;
+        let page = self.rows(
+            0,
+            to_u32(view.row_count()),
+            rows.scale,
+            rows.layers,
+            rows.color,
+            rows.bar_layer,
+            rows.decimals,
+        );
+        let marks: HashMap<u32, &TreeNodeMark> = page.marks.iter().map(|m| (m.node, m)).collect();
+        let mut scene = TreeScene {
+            row_count: view.row_count(),
+            x_range: view.x_range(scale),
+            age_top: (is_heights && view.has_heights()).then(|| view.age_at(0.0)),
+            ..TreeScene::default()
+        };
+        for branch in &page.branches {
+            let mark = marks.get(&branch.node);
+            scene.branches.push(SceneBranch {
+                y: branch.y,
+                from: branch.from,
+                to: branch.to,
+                color: mark.and_then(|m| m.color),
+            });
+            let Some(mark) = mark else { continue };
+            let is_tip = self.node(branch.node).is_some_and(|id| tree.is_leaf(id));
+            if let (Some(from), Some(to)) = (mark.bar_from, mark.bar_to) {
+                scene.bars.push(SceneBar {
+                    y: branch.y,
+                    from,
+                    to,
+                });
+            }
+            if is_tip {
+                continue;
+            }
+            if let Some(support) = &mark.support {
+                scene.symbols.push(SceneSymbol {
+                    y: branch.y,
+                    x: branch.to,
+                    strong: matches!(support, TreeSupportClass::Strong),
+                });
+            }
+            if let Some(text) = mark.text.as_ref().filter(|t| !t.is_empty()) {
+                scene.node_labels.push(SceneNodeLabel {
+                    y: branch.y,
+                    x: branch.to,
+                    text: text.clone(),
+                });
+            }
+        }
+        // Node bars may reach past the tree, as in the viewer.
+        for bar in &scene.bars {
+            scene.x_range.0 = scene.x_range.0.min(bar.from.min(bar.to));
+            scene.x_range.1 = scene.x_range.1.max(bar.from.max(bar.to));
+        }
+        scene.connectors = page
+            .connectors
+            .iter()
+            .map(|c| SceneConnector {
+                x: c.x,
+                top_y: c.top_y,
+                bottom_y: c.bottom_y,
+            })
+            .collect();
+        for item in &page.items {
+            let label = if item.is_folded {
+                vec![LabelSpan::plain(item.label.clone())]
+            } else {
+                self.tip_format
+                    .spans(&item.label)
+                    .into_iter()
+                    .map(|span| LabelSpan {
+                        text: span.text,
+                        italic: span.is_italic,
+                    })
+                    .collect()
+            };
+            let y = self
+                .node(item.node)
+                .and_then(|id| view.y(id))
+                .unwrap_or(item.row as f64);
+            scene.tips.push(SceneTip {
+                y,
+                x: item.x,
+                label,
+                folded_tips: item.is_folded.then_some(item.tips as usize),
+            });
+        }
+        scene
+    }
+
     fn node(&self, node: u32) -> Option<NodeId> {
         self.view.tree().node_id(node as usize)
     }
@@ -1425,6 +1551,39 @@ mod test {
         // The last good format stays.
         assert_eq!(handle.tip_spans(String::from("Taxon_B"))[1].text, " B");
         assert!(tip_format_error(tip_format("Taxon", "", false)).is_none());
+    }
+
+    #[test]
+    fn test_figure_scene_matches_rows() {
+        let mut handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
+        handle
+            .set_tip_format(tip_format(r"^Taxon_(\w)$", "Rattus_rattus_$1", true))
+            .expect("Failed setting tip format");
+        let clade = handle
+            .view
+            .tree()
+            .parent(handle.view.row_node(0))
+            .expect("Failed finding a clade");
+        handle.view.toggle_fold(clade);
+        let rows = TreeFigureRows {
+            scale: TreeLayoutScale::Lengths,
+            layers: vec![0],
+            color: None,
+            bar_layer: None,
+            decimals: None,
+        };
+        let scene = handle.figure_scene(rows);
+        assert_eq!(scene.row_count, handle.view.row_count());
+        assert_eq!(scene.tips.len(), scene.row_count);
+        assert!(scene.tips.iter().any(|t| t.folded_tips.is_some()));
+        // Tip names keep the viewer's italics.
+        let tip = scene
+            .tips
+            .iter()
+            .find(|t| t.folded_tips.is_none())
+            .expect("Failed finding a tip");
+        assert!(tip.label[0].italic);
+        assert_eq!(tip.label[0].text, "Rattus rattus");
     }
 
     #[test]

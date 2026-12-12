@@ -2708,6 +2708,31 @@ void main() {
       expect(find.text('Burn-in 10%'), findsOneWidget);
     });
 
+    testWidgets('Export figure shows with a file', (tester) async {
+      await pumpExplorer(tester);
+      expect(find.byTooltip('Export figure'), findsNothing);
+      await pumpExplorer(tester, path: 'simple.nwk');
+      await tester.tap(find.byTooltip('Export figure'));
+      await tester.pumpAndSettle();
+      expect(find.text('Export figure'), findsOneWidget);
+      expect(find.byKey(const ValueKey('figure-format')), findsOneWidget);
+    });
+
+    testWidgets('Phones save or export from one menu', (tester) async {
+      await pumpExplorer(
+        tester,
+        size: const Size(400, 800),
+        path: 'simple.nwk',
+      );
+      expect(find.byTooltip('Export figure'), findsNothing);
+      await tester.tap(find.byTooltip('Save or export'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save tree'), findsOneWidget);
+      await tester.tap(find.text('Export figure'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('figure-format')), findsOneWidget);
+    });
+
     testWidgets('Save hides without a file', (tester) async {
       await pumpExplorer(tester);
       expect(find.byTooltip('Save tree'), findsNothing);

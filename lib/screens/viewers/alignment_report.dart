@@ -65,9 +65,12 @@ class AlignmentReportBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(alignReportProvider(path)).when(
-          data: (report) => AlignmentReportContent(
-            report: report,
-            runReport: runReport,
+          data: (report) => ChartExportScope(
+            source: path,
+            child: AlignmentReportContent(
+              report: report,
+              runReport: runReport,
+            ),
           ),
           loading: () => const FileLoadingIndicator(),
           error: (error, _) => FileErrorView(
