@@ -8,7 +8,6 @@ import 'api/alignment_view.dart';
 import 'api/archive.dart';
 import 'api/colors.dart';
 import 'api/common.dart';
-import 'api/compute.dart';
 import 'api/contig.dart';
 import 'api/contig_report.dart';
 import 'api/csv.dart';
@@ -482,9 +481,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ColormapOption dco_decode_colormap_option(dynamic raw);
-
-  @protected
-  ComputeStatus dco_decode_compute_status(dynamic raw);
 
   @protected
   ContigOverviewData dco_decode_contig_overview_data(dynamic raw);
@@ -1732,9 +1728,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ColormapOption sse_decode_colormap_option(SseDeserializer deserializer);
-
-  @protected
-  ComputeStatus sse_decode_compute_status(SseDeserializer deserializer);
 
   @protected
   ContigOverviewData sse_decode_contig_overview_data(
@@ -3102,9 +3095,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_colormap_option(
       ColormapOption self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_compute_status(ComputeStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_contig_overview_data(
