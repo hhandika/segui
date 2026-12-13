@@ -514,6 +514,35 @@ class TreeViewStyle {
   }
 }
 
+// Characters that mark text as a regex. A dot alone does not, so text such
+// as `sp.` is found as written.
+final RegExp _regexCharacters = RegExp(r'[\\^$|?*+()\[\]{}]');
+
+/// [style] renaming tips by [find] and [replace], every match. [find] is
+/// a regex when it uses regex characters other than a dot and [isValid]
+/// accepts it as one,
+/// so `(\w+)_(\w+)` with `$2 $1` swaps words; other text, such as `-` or
+/// an unfinished pattern, is found as written. An empty [find] renames
+/// nothing.
+TreeViewStyle withTipRename(
+  TreeViewStyle style,
+  String find,
+  String replace, {
+  required bool Function(TreeTipFormat format) isValid,
+}) {
+  final TreeViewStyle text = style.copyWith(
+    tipFind: find,
+    tipReplace: replace,
+    tipRegex: false,
+    tipAllMatches: true,
+  );
+  if (!_regexCharacters.hasMatch(find)) return text;
+  final TreeViewStyle regex = text.copyWith(tipRegex: true);
+  return isValid(regex.copyWith(italicRule: TreeItalicRule.off).tipFormat)
+      ? regex
+      : text;
+}
+
 /// Holds the [TreeViewStyle] of the tree viewer.
 class TreeViewStyleNotifier extends Notifier<TreeViewStyle> {
   @override

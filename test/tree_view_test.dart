@@ -1369,27 +1369,59 @@ void main() {
       await tester.pumpAndSettle();
       expect(style().italicWords, 3);
 
-      await tester.tap(find.widgetWithText(FilterChip, 'Use regex'));
-      await tester.pumpAndSettle();
+      Future<void> rename(String from, String to) async {
+        await tester.enterText(
+          find.byKey(const ValueKey('tree-tip-find')),
+          from,
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('tree-tip-replace')),
+          to,
+        );
+        await tester.pump();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('tree-tip-rename')),
+        );
+        await tester.tap(find.byKey(const ValueKey('tree-tip-rename')));
+        await tester.pumpAndSettle();
+      }
+
+      final ViewerLinkedText hint = tester.widget(
+        find.widgetWithText(
+            ViewerLinkedText, 'Support plain text and Rust regex.'),
+      );
+      expect(hint.link, 'Rust regex');
+      expect(hint.onLink, isNotNull);
+
+      // Typing alone renames nothing.
       await tester.enterText(
         find.byKey(const ValueKey('tree-tip-find')),
-        '(',
+        '-',
       );
       await tester.pump();
-      expect(find.text('Invalid regex'), findsOneWidget);
-      await tester.enterText(
-        find.byKey(const ValueKey('tree-tip-find')),
-        'Taxon_',
-      );
-      await tester.pump();
+      expect(style().tipFind, isEmpty);
+      await rename('-', ' ');
+      expect(style().tipFind, '-');
+      expect(style().tipReplace, ' ');
+      expect(style().tipRegex, isFalse);
+      await rename(r'(\w+)_', r'$1 ');
+      expect(style().tipRegex, isTrue);
+      expect(style().tipAllMatches, isTrue);
+      // Not a valid regex: found as written.
+      await rename('(', '');
+      expect(style().tipFind, '(');
+      expect(style().tipRegex, isFalse);
       expect(find.text('Invalid regex'), findsNothing);
-      expect(style().tipFind, 'Taxon_');
-      await tester.enterText(
-        find.byKey(const ValueKey('tree-tip-replace')),
-        'T',
+      await tester.tap(find.byKey(const ValueKey('tree-tip-reset')));
+      await tester.pumpAndSettle();
+      expect(style().tipFind, isEmpty);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('tree-tip-find')))
+            .controller!
+            .text,
+        isEmpty,
       );
-      await tester.pump();
-      expect(style().tipReplace, 'T');
       expect(tester.takeException(), isNull);
       container.read(treeViewStyleProvider.notifier).update(
             const TreeViewStyle(),

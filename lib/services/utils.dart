@@ -12,6 +12,9 @@ const String viewerGuideUrl = '${segulDocUrl}docs/gui-usage/viewer/';
 const String alignmentViewerGuideUrl =
     '${segulDocUrl}docs/gui-usage/viewer-alignment/';
 const String treeViewerGuideUrl = '${segulDocUrl}docs/gui-usage/viewer-tree/';
+
+/// Renaming tree tips, with the regex syntax.
+const String treeRenameGuideUrl = '$treeViewerGuideUrl#rename-tips';
 const String tableViewerGuideUrl = '${segulDocUrl}docs/gui-usage/viewer-table/';
 const String reportViewerGuideUrl =
     '${segulDocUrl}docs/gui-usage/viewer-summary-reports/';
@@ -151,6 +154,11 @@ void launchSegulDocUrl() {
 /// Opens a tool's guide on the SEGUL website.
 void launchToolGuideUrl(String url) {
   launchUrl(Uri.parse(url));
+}
+
+/// Opens the guide to renaming tree tips.
+void launchTreeRenameGuide() {
+  launchUrl(Uri.parse(treeRenameGuideUrl));
 }
 
 /// Opens the feature guides on the SEGUL website.

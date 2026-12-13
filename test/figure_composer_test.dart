@@ -216,7 +216,7 @@ void main() {
     });
   });
 
-  testWidgets('Add to figure passes the titles and closes the sheet',
+  testWidgets('Add to composer passes the titles and closes the sheet',
       (tester) async {
     String? added;
     await tester.pumpWidget(MaterialApp(

@@ -196,7 +196,7 @@ class _FigureSheetState extends State<FigureSheet> {
           OutlinedButton.icon(
             key: const ValueKey('figure-add'),
             icon: const Icon(Icons.dashboard_customize_outlined),
-            label: const Text('Add to figure'),
+            label: const Text('Add to composer'),
             onPressed: _addToFigure,
           ),
         FilledButton.icon(

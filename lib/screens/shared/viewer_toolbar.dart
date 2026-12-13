@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/services/keyboard.dart';
@@ -189,10 +190,24 @@ class _ViewerToolbarState extends State<ViewerToolbar> {
 /// Muted heading of a settings section in a viewer panel, set off from the
 /// section above by a divider unless [isFirst].
 class ViewerSectionHeading extends StatelessWidget {
-  const ViewerSectionHeading(this.label, {super.key, this.isFirst = false});
+  const ViewerSectionHeading(
+    this.label, {
+    super.key,
+    this.isFirst = false,
+    this.description,
+    this.link,
+    this.onLink,
+  });
 
   final String label;
   final bool isFirst;
+
+  /// Short help shown under the heading.
+  final String? description;
+
+  /// Words of [description] that open [onLink] when tapped.
+  final String? link;
+  final VoidCallback? onLink;
 
   @override
   Widget build(BuildContext context) {
@@ -208,8 +223,72 @@ class ViewerSectionHeading extends StatelessWidget {
           const SizedBox(height: SeguiSpacing.md),
         ],
         Text(label, style: theme.textTheme.titleSmall),
+        if (description case final String text) ...[
+          const SizedBox(height: SeguiSpacing.xxs),
+          ViewerLinkedText(text: text, link: link, onLink: onLink),
+        ],
         const SizedBox(height: SeguiSpacing.xs),
       ],
+    );
+  }
+}
+
+/// Muted help text, with [link] words that open [onLink] when tapped.
+class ViewerLinkedText extends StatefulWidget {
+  const ViewerLinkedText({
+    super.key,
+    required this.text,
+    this.link,
+    this.onLink,
+  });
+
+  final String text;
+  final String? link;
+  final VoidCallback? onLink;
+
+  @override
+  State<ViewerLinkedText> createState() => _ViewerLinkedTextState();
+}
+
+class _ViewerLinkedTextState extends State<ViewerLinkedText> {
+  final TapGestureRecognizer _tap = TapGestureRecognizer();
+
+  @override
+  void dispose() {
+    _tap.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final TextStyle? style = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final String? link = widget.link;
+    final int start = link == null ? -1 : widget.text.indexOf(link);
+    if (link == null || start < 0 || widget.onLink == null) {
+      return Text(widget.text, style: style);
+    }
+    _tap.onTap = widget.onLink;
+    return Text.rich(
+      TextSpan(
+        style: style,
+        children: [
+          TextSpan(text: widget.text.substring(0, start)),
+          TextSpan(
+            text: link,
+            recognizer: _tap,
+            mouseCursor: SystemMouseCursors.click,
+            style: TextStyle(
+              color: theme.colorScheme.primary,
+              decoration: TextDecoration.underline,
+              decorationColor: theme.colorScheme.primary,
+            ),
+          ),
+          TextSpan(text: widget.text.substring(start + link.length)),
+        ],
+      ),
     );
   }
 }

@@ -11,6 +11,7 @@ import 'package:segui/screens/viewers/tree/tree_support.dart';
 import 'package:segui/screens/viewers/tree/tree_timescale.dart';
 import 'package:segui/screens/viewers/tree/tree_toolbar.dart';
 import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/utils.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
@@ -673,9 +674,7 @@ class TreeTipNameSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     final double themeSize = text.bodySmall?.fontSize ?? 12;
-    // Errors of the rename and the italic pattern, checked apart.
-    final String? renameError =
-        check(style.copyWith(italicRule: TreeItalicRule.off).tipFormat);
+    // Error of the italic pattern; renames fall back to plain text.
     final String? italicError = style.italicRule == TreeItalicRule.pattern
         ? check(style.copyWith(tipFind: '').tipFormat)
         : null;
@@ -771,44 +770,137 @@ class TreeTipNameSettings extends StatelessWidget {
             errorText: italicError == null ? null : 'Invalid regex',
             onChanged: (v) => notifier.update(style.copyWith(italicPattern: v)),
           ),
-        const ViewerSectionHeading('Rename tips'),
-        TreeTipTextField(
-          fieldKey: const ValueKey('tree-tip-find'),
-          label: 'Find',
-          value: style.tipFind,
-          errorText: renameError == null ? null : 'Invalid regex',
-          onChanged: (v) => notifier.update(style.copyWith(tipFind: v)),
+        const ViewerSectionHeading(
+          'Rename tips',
+          description: 'Support plain text and Rust regex.',
+          link: 'Rust regex',
+          onLink: launchTreeRenameGuide,
         ),
-        TreeTipTextField(
-          fieldKey: const ValueKey('tree-tip-replace'),
-          label: 'Replace',
-          value: style.tipReplace,
-          hint: style.tipRegex ? r'Text or $1' : 'Text',
-          onChanged: (v) => notifier.update(style.copyWith(tipReplace: v)),
-        ),
-        const SizedBox(height: SeguiSpacing.xs),
-        Wrap(
-          spacing: SeguiSpacing.xs,
-          runSpacing: SeguiSpacing.xs,
-          children: [
-            FilterChip(
-              label: const Text('Use regex'),
-              visualDensity: VisualDensity.compact,
-              selected: style.tipRegex,
-              onSelected: (v) => notifier.update(style.copyWith(tipRegex: v)),
-            ),
-            if (style.tipRegex)
-              FilterChip(
-                label: const Text('All matches'),
-                visualDensity: VisualDensity.compact,
-                selected: style.tipAllMatches,
-                onSelected: (v) =>
-                    notifier.update(style.copyWith(tipAllMatches: v)),
-              ),
-          ],
-        ),
+        TreeTipRenameForm(style: style, notifier: notifier, check: check),
       ],
     );
+  }
+}
+
+/// Find and Replace for tip names, applied with Rename. Find takes plain
+/// text or a regex, as [withTipRename] reads it; Reset shows the names
+/// from the file again.
+class TreeTipRenameForm extends StatefulWidget {
+  const TreeTipRenameForm({
+    super.key,
+    required this.style,
+    required this.notifier,
+    required this.check,
+  });
+
+  final TreeViewStyle style;
+  final TreeViewStyleNotifier notifier;
+
+  /// Error of a tip format, or null when it is valid.
+  final String? Function(TreeTipFormat format) check;
+
+  @override
+  State<TreeTipRenameForm> createState() => _TreeTipRenameFormState();
+}
+
+class _TreeTipRenameFormState extends State<TreeTipRenameForm> {
+  late final TextEditingController _find =
+      TextEditingController(text: widget.style.tipFind);
+  late final TextEditingController _replace =
+      TextEditingController(text: widget.style.tipReplace);
+
+  @override
+  void didUpdateWidget(TreeTipRenameForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Follows a rename set elsewhere, such as a reset of the style.
+    final TreeViewStyle old = oldWidget.style;
+    final TreeViewStyle now = widget.style;
+    if (old.tipFind != now.tipFind) _find.text = now.tipFind;
+    if (old.tipReplace != now.tipReplace) _replace.text = now.tipReplace;
+  }
+
+  @override
+  void dispose() {
+    _find.dispose();
+    _replace.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle field = Theme.of(context).textTheme.bodySmall!;
+    final bool isApplied = widget.style.tipFind.isNotEmpty;
+    return ListenableBuilder(
+      listenable: Listenable.merge([_find, _replace]),
+      builder: (context, _) {
+        final bool isChanged = _find.text != widget.style.tipFind ||
+            _replace.text != widget.style.tipReplace;
+        final bool canRename = _find.text.isNotEmpty && isChanged;
+        return Padding(
+          padding: const EdgeInsets.only(top: SeguiSpacing.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            spacing: SeguiSpacing.sm,
+            children: [
+              TextField(
+                key: const ValueKey('tree-tip-find'),
+                controller: _find,
+                style: field,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  labelText: 'Find',
+                ),
+                onSubmitted: (_) => canRename ? _rename() : null,
+              ),
+              TextField(
+                key: const ValueKey('tree-tip-replace'),
+                controller: _replace,
+                style: field,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  labelText: 'Replace',
+                ),
+                onSubmitted: (_) => canRename ? _rename() : null,
+              ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: SeguiSpacing.sm,
+                runSpacing: SeguiSpacing.xs,
+                children: [
+                  if (isApplied)
+                    TextButton(
+                      key: const ValueKey('tree-tip-reset'),
+                      onPressed: _reset,
+                      child: const Text('Reset'),
+                    ),
+                  FilledButton.tonal(
+                    key: const ValueKey('tree-tip-rename'),
+                    onPressed: canRename ? _rename : null,
+                    child: const Text('Rename'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _rename() {
+    widget.notifier.update(withTipRename(
+      widget.style,
+      _find.text,
+      _replace.text,
+      isValid: (format) => widget.check(format) == null,
+    ));
+  }
+
+  void _reset() {
+    _find.clear();
+    _replace.clear();
+    widget.notifier.update(widget.style.copyWith(tipFind: '', tipReplace: ''));
   }
 }
 

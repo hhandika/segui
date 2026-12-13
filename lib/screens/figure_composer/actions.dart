@@ -31,13 +31,13 @@ void addToFigureTray(
 }) {
   if (json == null || error != null) {
     messenger?.showSnackBar(
-      SnackBar(content: Text('Failed adding to figure: ${error ?? ''}')),
+      SnackBar(content: Text('Failed adding to composer: ${error ?? ''}')),
     );
     return;
   }
   ref.read(figureTrayProvider.notifier).add(FigureSource.parse(json));
   messenger?.showSnackBar(SnackBar(
-    content: const Text('Added to figure tray'),
+    content: const Text('Added to composer'),
     showCloseIcon: true,
     action: SnackBarAction(
       label: 'Open',

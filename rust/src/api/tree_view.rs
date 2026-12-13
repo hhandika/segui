@@ -1811,6 +1811,101 @@ mod test {
         assert!(tip_format_error(tip_format("Taxon", "", false)).is_none());
     }
 
+    // The formats the Rename button sends: plain text, or a regex.
+    #[test]
+    fn test_tip_rename_text_or_regex() {
+        let mut handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
+        let mut shown = |find: &str, replace: &str, is_regex: bool| {
+            let mut format = tip_format(find, replace, is_regex);
+            format.spaces = false;
+            format.italic = TreeItalicRule::Off;
+            handle
+                .set_tip_format(format)
+                .expect("Failed setting tip format");
+            handle
+                .tip_spans(String::from("Taxon_A.1-b"))
+                .into_iter()
+                .map(|s| s.text)
+                .collect()
+        };
+        let text: String = shown("-", " ", false);
+        assert_eq!(text, "Taxon_A.1 b");
+        let dot: String = shown(".", "", false);
+        assert_eq!(dot, "Taxon_A1-b");
+        let regex: String = shown(r"^(\w+)_(\w)", "$2 $1", true);
+        assert_eq!(regex, "A Taxon.1-b");
+        let removed: String = shown(r"\d", "", true);
+        assert_eq!(removed, "Taxon_A.-b");
+    }
+
+    // The examples in the tree viewer guide, as the Rename button sends them.
+    #[test]
+    fn test_tip_rename_guide_examples() {
+        let examples = [
+            ("-", "_", false, "Rattus-rattus", "Rattus_rattus"),
+            (
+                "_",
+                " ",
+                false,
+                "Rattus_rattus_jalorensis",
+                "Rattus rattus jalorensis",
+            ),
+            (r"_\d+$", "", true, "Rattus_rattus_123", "Rattus_rattus"),
+            (
+                r"\|.*$",
+                "",
+                true,
+                "Rattus_rattus|MZ123456",
+                "Rattus_rattus",
+            ),
+            (
+                r"^[A-Z]+\d+_",
+                "",
+                true,
+                "FMNH12345_Rattus_rattus",
+                "Rattus_rattus",
+            ),
+            (
+                r"^([^_]+)_([^_]+).*$",
+                "${1}_$2",
+                true,
+                "Rattus_rattus_FMNH12345",
+                "Rattus_rattus",
+            ),
+            (
+                r"^([^_]+)_([^_]+)",
+                "${2}_$1",
+                true,
+                "Rattus_rattus",
+                "rattus_Rattus",
+            ),
+            (r"^(\w)[a-z]+_", "$1._", true, "Rattus_rattus", "R._rattus"),
+            (
+                r"_?\(.*?\)",
+                "",
+                true,
+                "Rattus_rattus_(FMNH12345)",
+                "Rattus_rattus",
+            ),
+            (r"(?i)_cf\.", "", true, "Rattus_CF._rattus", "Rattus_rattus"),
+        ];
+        let mut handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
+        for (find, replace, is_regex, label, expected) in examples {
+            let mut format = tip_format(find, replace, is_regex);
+            format.spaces = false;
+            format.italic = TreeItalicRule::Off;
+            handle
+                .set_tip_format(format)
+                .expect("Failed setting tip format");
+            let shown: String = handle
+                .tip_spans(label.to_string())
+                .into_iter()
+                .map(|s| s.text)
+                .collect();
+            assert_eq!(shown, expected, "{find} on {label}");
+        }
+    }
+
     #[test]
     fn test_figure_scene_matches_rows() {
         let mut handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
