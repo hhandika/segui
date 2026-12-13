@@ -196,10 +196,55 @@ void main() {
       expect(find.byType(FigureCompactStepper), findsNWidgets(2));
     });
 
-    testWidgets('phones keep the controls in view', (tester) async {
-      await pump(tester, topPanel(), size: const Size(390, 600));
-      expect(find.byTooltip('Export'), findsOneWidget);
-      expect(find.byTooltip('Show settings'), findsOneWidget);
+    Widget phoneHeader() => Scaffold(
+          body: FigureComposerPhoneHeader(
+            onUndo: () {},
+            onMenu: (_) {},
+            onExport: () {},
+            onTray: () {},
+            onSettings: () {},
+          ),
+        );
+
+    testWidgets('phones show one row of buttons', (tester) async {
+      await pump(tester, phoneHeader(), size: const Size(360, 640));
+      expect(tester.takeException(), isNull);
+      for (final String tooltip in [
+        'Undo',
+        'Tray',
+        'Page size and grid',
+        'Settings',
+        'Export',
+      ]) {
+        expect(find.byTooltip(tooltip), findsOneWidget);
+      }
+      // Page controls live in sheets, not in the header.
+      expect(find.byType(FigureComposerToolbar), findsNothing);
+      expect(find.text('Page 1'), findsOneWidget);
+    });
+
+    testWidgets('phone page sheet adds and switches pages', (tester) async {
+      await pump(tester, phoneHeader(), size: const Size(390, 844));
+      await tester.tap(find.byKey(const ValueKey('figure-pages-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add page'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('figure-page-tile-1')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('figure-page-tile-0')));
+      await tester.pumpAndSettle();
+      expect(container.read(figureComposerProvider).page, 0);
+      expect(find.text('Page 1 of 2'), findsOneWidget);
+    });
+
+    testWidgets('phone page setup sheet holds size and grid', (tester) async {
+      await pump(tester, phoneHeader(), size: const Size(390, 844));
+      await tester.tap(find.byTooltip('Page size and grid'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FigurePageSizeControl), findsOneWidget);
+      expect(find.byType(FigureGridControl), findsOneWidget);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('figure-custom-width')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

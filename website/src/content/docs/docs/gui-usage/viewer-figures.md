@@ -19,7 +19,7 @@ The export button in the tree viewer or above a chart opens `Export figure`.
 | `Title`, `Axis title` | Optional |
 | `Archival PDF` | For long-term storage |
 
-Trees keep names, italics, folds, support, branch colors, node bars, and the scale. They are always drawn rectangular. Charts show the whole chart, not the zoomed part. On phones, figures save beside the source file and offer `Share`.
+Trees keep names, italics, folds, support, branch colors, node bars, and the scale, and are always drawn rectangular. With `Show legend` on, the legend comes along in its corner, size, layout, and title. Charts show the whole chart, not the zoomed part. On phones, figures save beside the source file and offer `Share`.
 
 An export that takes more than a second shows `Exporting` with `Cancel`. A cancelled export writes no file.
 

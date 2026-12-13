@@ -45,6 +45,7 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
     final bool isCompact = !isTabletScreen(context);
     final bool showTray = !isCompact && (_showTray ?? width >= largeScreenSize);
     final bool showSettings = !isCompact && (_showSettings ?? true);
+    final bool isPhone = isPhoneScreen(context);
     final Color? background = getSEGULBackgroundColor(context);
     // The figure stays open after leaving, so closing needs no prompt.
     return Scaffold(
@@ -64,27 +65,36 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(
-            isPhoneScreen(context) ? SeguiSpacing.sm : SeguiSpacing.xl,
+            isPhone ? SeguiSpacing.sm : SeguiSpacing.xl,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FigureComposerTopPanel(
-                header: FigureComposerHeader(
-                  isTrayShown: showTray,
-                  isSettingsShown: showSettings,
+              if (isPhone)
+                FigureComposerPhoneHeader(
                   onUndo: ref.read(figureComposerProvider.notifier).undo,
                   onMenu: _onMenu,
                   onExport: _export,
-                  onTray: isCompact
-                      ? _showTraySheet
-                      : () => setState(() => _showTray = !showTray),
-                  onSettings: isCompact
-                      ? _showSettingsSheet
-                      : () => setState(() => _showSettings = !showSettings),
+                  onTray: _showTraySheet,
+                  onSettings: _showSettingsSheet,
+                )
+              else
+                FigureComposerTopPanel(
+                  header: FigureComposerHeader(
+                    isTrayShown: showTray,
+                    isSettingsShown: showSettings,
+                    onUndo: ref.read(figureComposerProvider.notifier).undo,
+                    onMenu: _onMenu,
+                    onExport: _export,
+                    onTray: isCompact
+                        ? _showTraySheet
+                        : () => setState(() => _showTray = !showTray),
+                    onSettings: isCompact
+                        ? _showSettingsSheet
+                        : () => setState(() => _showSettings = !showSettings),
+                  ),
                 ),
-              ),
-              const SizedBox(height: SeguiSpacing.md),
+              SizedBox(height: isPhone ? SeguiSpacing.sm : SeguiSpacing.md),
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,6 +108,9 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
                   ],
                 ),
               ),
+              // Phones name the figure under the page, as the header has
+              // room only for buttons.
+              if (isPhone) const FigureStatusLine(),
             ],
           ),
         ),
@@ -374,6 +387,161 @@ class FigureComposerHeader extends ConsumerWidget {
             onPressed: isEmpty ? null : onExport,
           ),
       ],
+    );
+  }
+}
+
+/// Phone header, like the tree viewer's: one row of buttons that open the
+/// pages, tray, page setup, and settings as sheets, with undo, file
+/// actions, and export.
+class FigureComposerPhoneHeader extends ConsumerWidget {
+  const FigureComposerPhoneHeader({
+    super.key,
+    required this.onUndo,
+    required this.onMenu,
+    required this.onExport,
+    required this.onTray,
+    required this.onSettings,
+  });
+
+  final VoidCallback onUndo;
+  final ValueChanged<FigureComposerMenu> onMenu;
+  final VoidCallback onExport;
+  final VoidCallback onTray;
+  final VoidCallback onSettings;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FigureComposerState state = ref.watch(figureComposerProvider);
+    final bool isEmpty = state.recipe.isEmpty;
+    final int pages = state.recipe.pages.length;
+    return Container(
+      key: const ValueKey('figure-top-panel'),
+      decoration: getContainerDecoration(context),
+      padding: const EdgeInsets.fromLTRB(
+        SeguiSpacing.xs,
+        SeguiSpacing.xxs,
+        SeguiSpacing.xs,
+        SeguiSpacing.xxs,
+      ),
+      child: Row(
+        children: [
+          TextButton.icon(
+            key: const ValueKey('figure-pages-button'),
+            icon: const Icon(Icons.unfold_more_rounded),
+            label: Text(
+              pages == 1 ? 'Page 1' : 'Page ${state.page + 1} of $pages',
+            ),
+            onPressed: () => showResponsiveSheet<void>(
+              context: context,
+              builder: (context) => const FigurePagesSheet(),
+            ),
+          ),
+          // Narrow phones cannot fit every button at full size, so the
+          // group shrinks a little instead of overflowing.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Undo',
+                      icon: const Icon(Icons.undo),
+                      onPressed: state.history.isEmpty ? null : onUndo,
+                    ),
+                    IconButton(
+                      key: const ValueKey('figure-tray-toggle'),
+                      tooltip: 'Tray',
+                      icon: const Icon(Icons.add_box_outlined),
+                      onPressed: onTray,
+                    ),
+                    IconButton(
+                      key: const ValueKey('figure-page-setup'),
+                      tooltip: 'Page size and grid',
+                      icon: const Icon(Icons.crop_portrait_rounded),
+                      onPressed: () => showResponsiveSheet<void>(
+                        context: context,
+                        builder: (context) => const FigurePageSetupSheet(),
+                      ),
+                    ),
+                    IconButton(
+                      key: const ValueKey('figure-settings-toggle'),
+                      tooltip: 'Settings',
+                      icon: const Icon(Icons.tune_rounded),
+                      onPressed: onSettings,
+                    ),
+                    PopupMenuButton<FigureComposerMenu>(
+                      tooltip: 'More',
+                      onSelected: onMenu,
+                      itemBuilder: (context) => [
+                        PopupMenuItem(
+                          value: FigureComposerMenu.save,
+                          enabled: !isEmpty,
+                          child: const Text('Save'),
+                        ),
+                        const PopupMenuItem(
+                          value: FigureComposerMenu.newFigure,
+                          child: Text('New figure'),
+                        ),
+                        const PopupMenuItem(
+                          value: FigureComposerMenu.openFile,
+                          child: Text('Open file…'),
+                        ),
+                        const PopupMenuItem(
+                          value: FigureComposerMenu.saveAsFile,
+                          child: Text('Save as file…'),
+                        ),
+                      ],
+                    ),
+                    IconButton.filled(
+                      tooltip: 'Export',
+                      icon: const Icon(Icons.ios_share_outlined),
+                      onPressed: isEmpty ? null : onExport,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Name and summary of the figure under the page on phones.
+class FigureStatusLine extends ConsumerWidget {
+  const FigureStatusLine({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FigureComposerState state = ref.watch(figureComposerProvider);
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        SeguiSpacing.md,
+        SeguiSpacing.xs,
+        SeguiSpacing.md,
+        0,
+      ),
+      child: Text.rich(
+        TextSpan(children: [
+          TextSpan(
+            text: state.isDirty ? '${state.name} •' : state.name,
+            style: theme.textTheme.labelMedium,
+          ),
+          TextSpan(text: '  ${figureSummary(state.recipe)}'),
+        ]),
+        key: const ValueKey('figure-status'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: theme.textTheme.labelSmall!.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 }

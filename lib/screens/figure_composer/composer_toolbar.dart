@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
+import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
@@ -221,6 +222,86 @@ class FigureCompactStepper extends StatelessWidget {
           onPressed: value < max ? () => onChanged(value + 1) : null,
         ),
       ],
+    );
+  }
+}
+
+/// Pages of the figure in a sheet on phones: tap one to show it, or add
+/// and remove pages.
+class FigurePagesSheet extends ConsumerWidget {
+  const FigurePagesSheet({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FigureComposerState state = ref.watch(figureComposerProvider);
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    final List<FigurePage> pages = state.recipe.pages;
+    return SheetContent(
+      title: 'Pages',
+      hasDone: true,
+      actions: [
+        if (pages.length > 1)
+          TextButton.icon(
+            icon: const Icon(Icons.delete_outline),
+            label: Text('Remove page ${state.page + 1}'),
+            onPressed: () => composer.removePage(state.page),
+          ),
+        FilledButton.tonalIcon(
+          icon: const Icon(Icons.add),
+          label: const Text('Add page'),
+          onPressed: composer.addPage,
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (int i, FigurePage page) in pages.indexed)
+            ListTile(
+              key: ValueKey('figure-page-tile-$i'),
+              contentPadding: EdgeInsets.zero,
+              selected: i == state.page,
+              leading: Icon(
+                i == state.page
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_unchecked_rounded,
+              ),
+              title: Text('Page ${i + 1}'),
+              subtitle: Text(
+                '${page.panels.length} '
+                '${page.panels.length == 1 ? 'panel' : 'panels'} · '
+                '${page.columns} × ${page.rows} grid',
+              ),
+              onTap: () {
+                composer.showPage(i);
+                Navigator.of(context).pop();
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Page size and the grid of the current page in a sheet on phones.
+class FigurePageSetupSheet extends StatelessWidget {
+  const FigurePageSetupSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SheetContent(
+      title: 'Page',
+      hasDone: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ViewerSectionHeading('Page size', isFirst: true),
+          SizedBox(height: SeguiSpacing.sm),
+          FigurePageSizeControl(),
+          SizedBox(height: SeguiSpacing.sm),
+          ViewerSectionHeading('Grid'),
+          FigureGridControl(),
+        ],
+      ),
     );
   }
 }
