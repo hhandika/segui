@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:path/path.dart' as path;
 import 'package:segui/screens/shared/buttons.dart';
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/services/io/metadata.dart';
@@ -27,7 +28,8 @@ class UnknownFileView extends StatelessWidget {
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
-      body: SafeArea(
+      body: ColorVisionFilter(
+          child: SafeArea(
         child: Center(
           child: Padding(
               padding: const EdgeInsets.all(SeguiSpacing.xl),
@@ -54,7 +56,7 @@ class UnknownFileView extends StatelessWidget {
                 ),
               )),
         ),
-      ),
+      )),
     );
   }
 }

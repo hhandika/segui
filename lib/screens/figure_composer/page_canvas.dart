@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/figure_tray.dart';
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
@@ -153,11 +154,14 @@ class FigurePageSurface extends ConsumerWidget {
             children: [
               if (image != null)
                 Positioned.fill(
-                  child: Image.memory(
-                    image,
-                    fit: BoxFit.fill,
-                    gaplessPlayback: true,
-                    filterQuality: FilterQuality.medium,
+                  // Previews the drawing only; exports keep their colors.
+                  child: ColorVisionFilter(
+                    child: Image.memory(
+                      image,
+                      fit: BoxFit.fill,
+                      gaplessPlayback: true,
+                      filterQuality: FilterQuality.medium,
+                    ),
                   ),
                 ),
               if (panels.isEmpty)

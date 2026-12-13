@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/settings/colors.dart';
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/io/info.dart';
 import 'package:segui/screens/shared/panel_page.dart';
@@ -24,6 +25,7 @@ enum ViewerAction {
   sendToTool('Send to tool', Icons.input_outlined),
   figures('Composer', Icons.dashboard_customize_outlined),
   colors('Colors', Icons.palette_outlined),
+  colorVision(colorVisionLabel, Icons.visibility_outlined),
   share('Share', Icons.ios_share_outlined),
   guide('Guide', Icons.menu_book_outlined),
   info('File info', Icons.info_outline_rounded);
@@ -141,6 +143,8 @@ class ViewerActions extends ConsumerWidget {
         await navigator.push(
           MaterialPageRoute<void>(builder: (context) => const ColorSettings()),
         );
+      case ViewerAction.colorVision:
+        await showColorVisionSheet(context);
       case ViewerAction.share:
         await IOServices().shareFile(context, file);
       case ViewerAction.guide:
@@ -198,6 +202,7 @@ List<List<ViewerAction>> viewerActionGroups({
     ],
     [
       ViewerAction.colors,
+      ViewerAction.colorVision,
       // Linux has no system share sheet for files.
       if (canShare) ViewerAction.share,
       ViewerAction.guide,

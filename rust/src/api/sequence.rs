@@ -373,8 +373,13 @@ impl AlignmentServices {
         outputs.report.display().to_string()
     }
 
-    // Write a summary file for each locus instead of a combined summary.
-    pub fn summarize_alignment_per_locus(&self, output_prefix: Option<String>) {
+    /// Write the combined summary plus a taxon summary for each locus.
+    /// Returns the path of the JSON report.
+    pub fn summarize_alignment_per_locus(
+        &self,
+        output_prefix: Option<String>,
+        interval: usize,
+    ) -> String {
         let time = Instant::now();
         let output_path = PathBuf::from(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -382,14 +387,14 @@ impl AlignmentServices {
         let input_files = self.find_input_input_files(&self.input_files, None, &input_fmt);
         let task = "Per Locus Alignment Summary";
         AlignSeqLogger::new(None, &input_fmt, &datatype, input_files.len()).log(task);
-        // The interval only applies to the combined summary.
-        let mut summary = AlignmentSummary::new(&input_fmt, &output_path, 5, &datatype)
+        let mut summary = AlignmentSummary::new(&input_fmt, &output_path, interval, &datatype)
             .with_report_context(current_report_context());
-        summary
-            .summarize_locus_with_report(&input_files, output_prefix.as_deref())
-            .expect("Failed writing locus summary report");
+        let outputs = summary
+            .summarize_per_locus(&input_files, output_prefix.as_deref())
+            .expect("Failed writing per-locus summary");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        outputs.report.display().to_string()
     }
 }
 

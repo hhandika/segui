@@ -293,11 +293,10 @@ class AlignmentSummaryRunner {
   final String outputPrefix;
   final BigInt interval;
 
-  /// Write one summary file per locus instead of a combined summary.
+  /// Also write a taxon summary for each locus.
   final bool isPerLocus;
 
-  /// Returns the alignment report, or null for a per-locus summary, which
-  /// writes none.
+  /// Returns the path of the alignment report.
   Future<String?> run() async {
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
@@ -311,10 +310,10 @@ class AlignmentSummaryRunner {
       outputDir: outputDir.path,
     );
     if (isPerLocus) {
-      await services.summarizeAlignmentPerLocus(
+      return services.summarizeAlignmentPerLocus(
         outputPrefix: outputPrefix.isEmpty ? null : outputPrefix,
+        interval: interval,
       );
-      return null;
     }
     return services.summarizeAlignment(
       outputPrefix: outputPrefix,

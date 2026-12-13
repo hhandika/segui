@@ -2,9 +2,12 @@
 /// and a bottom sheet on phones.
 library;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/shared/color_picker.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/forms.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -45,7 +48,7 @@ const Map<TreeLabelAlign, String> treeLabelAlignNames = {
 
 /// Settings of a mark of [style] for [count] selected clades: colored
 /// branches, a box, or a labeled bar. Pops a [TreeMarkSpec].
-class TreeMarkSheet extends StatefulWidget {
+class TreeMarkSheet extends ConsumerStatefulWidget {
   const TreeMarkSheet({super.key, required this.style, required this.count});
 
   final TreeMarkStyle style;
@@ -54,15 +57,17 @@ class TreeMarkSheet extends StatefulWidget {
   final int count;
 
   @override
-  State<TreeMarkSheet> createState() => _TreeMarkSheetState();
+  ConsumerState<TreeMarkSheet> createState() => _TreeMarkSheetState();
 }
 
-class _TreeMarkSheetState extends State<TreeMarkSheet> {
+class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
   final TextEditingController _label = TextEditingController();
   TreeBoxReach _reach = TreeBoxReach.names;
   int _radius = 20;
   TreeLabelAlign _align = TreeLabelAlign.center;
-  int _colorIndex = 1;
+
+  /// Null until picked: the second palette color.
+  Color? _picked;
 
   bool get _isLabel => widget.style == TreeMarkStyle.label;
 
@@ -74,7 +79,8 @@ class _TreeMarkSheetState extends State<TreeMarkSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final List<Color> colors = SeguiColors.of(context).series;
+    final List<Color> series = SeguiColors.of(context).series;
+    final Color color = _picked ?? series[1 % series.length];
     final String clades =
         widget.count == 1 ? 'clade' : '${widget.count} clades';
     final (String title, String action) = switch (widget.style) {
@@ -95,7 +101,7 @@ class _TreeMarkSheetState extends State<TreeMarkSheet> {
             key: const ValueKey('tree-mark-apply'),
             onPressed: _isLabel && value.text.trim().isEmpty
                 ? null
-                : () => _apply(colors),
+                : () => _apply(color),
             child: Text(action),
           ),
         ),
@@ -113,7 +119,7 @@ class _TreeMarkSheetState extends State<TreeMarkSheet> {
                 autofocus: true,
                 decoration: const InputDecoration(labelText: 'Label'),
                 onSubmitted: (_) {
-                  if (_label.text.trim().isNotEmpty) _apply(colors);
+                  if (_label.text.trim().isNotEmpty) _apply(color);
                 },
               ),
             ),
@@ -176,18 +182,11 @@ class _TreeMarkSheetState extends State<TreeMarkSheet> {
           ],
           SheetSection(
             label: 'Color',
-            child: Wrap(
-              spacing: SeguiSpacing.sm,
-              runSpacing: SeguiSpacing.sm,
-              children: [
-                for (int i = 0; i < colors.length; i++)
-                  TreeMarkSwatch(
-                    key: ValueKey('tree-mark-color-$i'),
-                    color: colors[i],
-                    isSelected: i == _colorIndex,
-                    onTap: () => setState(() => _colorIndex = i),
-                  ),
-              ],
+            child: SeguiColorPicker(
+              keyPrefix: 'tree-mark-color',
+              selected: color,
+              warning: _warning(color),
+              onChanged: (c) => setState(() => _picked = c),
             ),
           ),
         ],
@@ -195,55 +194,28 @@ class _TreeMarkSheetState extends State<TreeMarkSheet> {
     );
   }
 
-  void _apply(List<Color> colors) {
-    final int color =
-        colors[_colorIndex.clamp(0, colors.length - 1)].toARGB32();
+  void _apply(Color color) {
     Navigator.of(context).pop<TreeMarkSpec>(TreeMarkSpec(
       style: widget.style,
-      color: color,
+      color: color.toARGB32(),
       label: _isLabel ? _label.text.trim() : '',
       reach: _reach,
       radius: _radius,
       align: _align,
     ));
   }
-}
 
-/// A round color choice, ringed when selected.
-class TreeMarkSwatch extends StatelessWidget {
-  const TreeMarkSwatch({
-    super.key,
-    required this.color,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final Color color;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
+  /// Boxes are translucent fills under tip names; branches and label bars
+  /// are lines drawn at full strength.
+  String? _warning(Color color) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      child: InkResponse(
-        onTap: onTap,
-        radius: SeguiControlSize.swatch,
-        child: Container(
-          width: SeguiControlSize.swatch,
-          height: SeguiControlSize.swatch,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: isSelected ? scheme.onSurface : scheme.outlineVariant,
-              width: isSelected ? SeguiStroke.regular : SeguiStroke.thin,
-            ),
-          ),
-        ),
-      ),
-    );
+    final bool isBox = widget.style == TreeMarkStyle.box;
+    return ref.read(colorLibraryProvider).contrastWarning(
+          color: isBox
+              ? color.withValues(alpha: SeguiTreeLayout.cladeBoxOpacity)
+              : color,
+          surface: scheme.surface,
+          text: isBox ? scheme.onSurface : null,
+        );
   }
 }

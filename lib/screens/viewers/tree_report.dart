@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/file_loading.dart';
@@ -61,11 +62,12 @@ class TreeReportView extends StatelessWidget {
         actions: [ViewerActions(file: file, guideUrl: reportViewerGuideUrl)],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
-      body: SafeArea(
-          child: TreeReportBody(
+      body: ColorVisionFilter(
+          child: SafeArea(
+              child: TreeReportBody(
         path: file.path,
         runReport: isRunReportFile(file) ? file : null,
-      )),
+      ))),
     );
   }
 }

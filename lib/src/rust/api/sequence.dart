@@ -125,10 +125,13 @@ class AlignmentServices {
       RustLib.instance.api.crateApiSequenceAlignmentServicesSummarizeAlignment(
           that: this, outputPrefix: outputPrefix, interval: interval);
 
-  Future<void> summarizeAlignmentPerLocus({String? outputPrefix}) =>
+  /// Write the combined summary plus a taxon summary for each locus.
+  /// Returns the path of the JSON report.
+  Future<String> summarizeAlignmentPerLocus(
+          {String? outputPrefix, required BigInt interval}) =>
       RustLib.instance.api
           .crateApiSequenceAlignmentServicesSummarizeAlignmentPerLocus(
-              that: this, outputPrefix: outputPrefix);
+              that: this, outputPrefix: outputPrefix, interval: interval);
 
   @override
   int get hashCode =>

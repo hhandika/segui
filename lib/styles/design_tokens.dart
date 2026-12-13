@@ -481,6 +481,12 @@ abstract final class SeguiColorSettingsLayout {
 
   /// Heights of the chart and heatmap in the preview.
   static const double chartHeight = 240;
+
+  /// Line chart preview: outward tick length, marker radius, and the
+  /// line drawn beside each legend name.
+  static const double chartTick = 4;
+  static const double chartMarker = 3;
+  static const double chartLegendKey = 18;
   static const double heatmapHeight = 200;
 
   /// Row height of the data bar table.

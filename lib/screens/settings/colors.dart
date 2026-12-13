@@ -70,6 +70,13 @@ class _ColorSettingViewState extends ConsumerState<ColorSettingView> {
       cvd: _cvd,
       onCvdChanged: (cvd) => setState(() => _cvd = cvd),
     );
+    final Widget fillingPreview = ColorPreview(
+      category: _category,
+      choices: choices,
+      cvd: _cvd,
+      onCvdChanged: (cvd) => setState(() => _cvd = cvd),
+      isFilling: true,
+    );
     return LayoutBuilder(builder: (context, constraints) {
       final double content =
           constraints.maxWidth - SeguiColorSettingsLayout.railWidth;
@@ -90,24 +97,28 @@ class _ColorSettingViewState extends ConsumerState<ColorSettingView> {
               selected: _category,
               onSelected: (c) => setState(() => _category = c),
             ),
-            SizedBox(
-              width: optionsWidth,
-              // The preview's padding supplies the gap between the two
-              // columns, so every edge is spaced alike.
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(
-                  SeguiSpacing.xl,
-                  SeguiSpacing.xl,
-                  0,
-                  SeguiSpacing.xl,
-                ),
-                child: options,
-              ),
-            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(SeguiSpacing.xl),
-                child: preview,
+                // The chart preview stretches to the option list's height;
+                // other previews keep their own, as their lists run long.
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: SeguiSpacing.xl,
+                    children: [
+                      SizedBox(width: optionsWidth, child: options),
+                      Expanded(
+                        child: _category == ColorCategory.charts
+                            ? fillingPreview
+                            : Align(
+                                alignment: Alignment.topCenter,
+                                child: preview,
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ],
@@ -368,12 +379,16 @@ class ColorPreview extends ConsumerWidget {
     required this.choices,
     required this.cvd,
     required this.onCvdChanged,
+    this.isFilling = false,
   });
 
   final ColorCategory category;
   final ColorChoices choices;
   final String? cvd;
   final ValueChanged<String?> onCvdChanged;
+
+  /// Grows the chart to fill a card taller than its content.
+  final bool isFilling;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -424,6 +439,7 @@ class ColorPreview extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.all(SeguiFormLayout.cardPadding),
         child: Column(
+          mainAxisSize: isFilling ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -462,7 +478,20 @@ class ColorPreview extends ConsumerWidget {
             ),
             const SizedBox(height: SeguiSpacing.xl),
             switch (category) {
-              ColorCategory.charts => MiniChart(colors: colors, series: 6),
+              ColorCategory.charts => isFilling
+                  ? Expanded(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minHeight: SeguiColorSettingsLayout.chartHeight,
+                        ),
+                        child: MiniChart(
+                          colors: colors,
+                          series: 6,
+                          height: null,
+                        ),
+                      ),
+                    )
+                  : MiniChart(colors: colors, series: 6),
               ColorCategory.heatmaps => HeatmapPreview(colors: colors),
               ColorCategory.tables => MiniDataTable(
                   barColor: colors.dataBar(theme.colorScheme),

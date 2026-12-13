@@ -153,13 +153,15 @@ void main() {
           ),
         );
 
-    testWidgets('groups pages, page size, and grid apart', (tester) async {
+    testWidgets('groups pages, page size, grid, and view apart',
+        (tester) async {
       await pump(tester, topPanel(), size: const Size(1200, 600));
-      for (final String label in ['Pages', 'Page size', 'Grid']) {
+      for (final String label in ['Pages', 'Page size', 'Grid', 'View']) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.byKey(const ValueKey('viewer-toolbar-divider')),
-          findsNWidgets(2));
+          findsNWidgets(3));
+      expect(find.byKey(const ValueKey('color-vision-button')), findsOneWidget);
       expect(find.text('Page 1'), findsOneWidget);
       expect(find.textContaining('A4 portrait'), findsOneWidget);
     });
@@ -268,13 +270,18 @@ void main() {
         viewerActionGroups(canSendToTool: false),
         [
           [ViewerAction.figures],
-          [ViewerAction.colors, ViewerAction.share, ViewerAction.guide],
+          [
+            ViewerAction.colors,
+            ViewerAction.colorVision,
+            ViewerAction.share,
+            ViewerAction.guide,
+          ],
           [ViewerAction.info],
         ],
       );
       expect(
         viewerActionGroups(canSendToTool: false, canShare: false)[1],
-        [ViewerAction.colors, ViewerAction.guide],
+        [ViewerAction.colors, ViewerAction.colorVision, ViewerAction.guide],
       );
       expect(
         viewerActionGroups(canSendToTool: true).first,

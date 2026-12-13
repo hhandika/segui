@@ -61,6 +61,16 @@ pub struct StatusColorsData {
     pub outlier_line: u32,
 }
 
+/// A labeled group of named colors for a color picker.
+pub struct SwatchGroupData {
+    pub label: String,
+    /// SEGUL names, such as `deep-blue`.
+    pub names: Vec<String>,
+    /// Names shown to the user, such as `Deep blue`.
+    pub labels: Vec<String>,
+    pub colors: Vec<u32>,
+}
+
 /// Every color an alignment viewer needs. Groups are in legend order.
 pub struct ResidueColors {
     pub group_labels: Vec<String>,
@@ -141,6 +151,20 @@ pub fn palette_colors(name: String, n: u32, background: u32) -> anyhow::Result<P
         fill: fills.iter().map(Rgb::to_argb).collect(),
         line,
     })
+}
+
+/// Black, grays, and white, then nine hues in light, mid, and deep shades.
+#[frb(sync)]
+pub fn swatch_groups() -> Vec<SwatchGroupData> {
+    color::swatch_groups()
+        .into_iter()
+        .map(|g| SwatchGroupData {
+            label: g.label.to_string(),
+            names: g.swatches.iter().map(|s| s.name.to_string()).collect(),
+            labels: g.swatches.iter().map(|s| s.label.to_string()).collect(),
+            colors: g.swatches.iter().map(|s| s.color.to_argb()).collect(),
+        })
+        .collect()
 }
 
 /// `n` evenly spaced colors of a colormap, from low to high.
@@ -225,6 +249,13 @@ pub fn simulate_cvd(color: u32, kind: String) -> anyhow::Result<u32> {
     Ok(color::simulate_cvd(Rgb::from_argb(color), &kind, 1.0).to_argb())
 }
 
+/// The color vision deficiency `kind` as a 3x3 linear RGB matrix, row major.
+#[frb(sync)]
+pub fn cvd_matrix(kind: String) -> anyhow::Result<Vec<f64>> {
+    let kind = kind.parse::<CvdKind>().map_err(|e| anyhow!(e))?;
+    Ok(kind.matrix().into_iter().flatten().collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -262,6 +293,23 @@ mod tests {
         assert_eq!(colors.group_labels, ["A", "C", "G", "T"]);
         assert_eq!(colors.group_codes[3], "TU");
         assert!(residue_colors("rainbow".to_string(), false, true).is_err());
+    }
+
+    #[test]
+    fn test_swatch_groups() {
+        let groups = swatch_groups();
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].colors[0], 0xFF000000);
+        for g in &groups {
+            assert_eq!(g.names.len(), g.colors.len());
+            assert_eq!(g.labels.len(), g.colors.len());
+        }
+    }
+
+    #[test]
+    fn test_cvd_matrix() {
+        assert_eq!(cvd_matrix("deuteranopia".to_string()).unwrap().len(), 9);
+        assert!(cvd_matrix("x".to_string()).is_err());
     }
 
     #[test]

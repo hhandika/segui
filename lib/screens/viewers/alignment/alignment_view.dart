@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/file_loading.dart';
@@ -101,7 +102,8 @@ class _AlignmentFileViewState extends ConsumerState<AlignmentFileView> {
             ],
           ),
           backgroundColor: getSEGULBackgroundColor(context),
-          body: SafeArea(
+          body: ColorVisionFilter(
+              child: SafeArea(
             child: Padding(
               // Phones keep more of the screen for the grid.
               padding:
@@ -178,7 +180,7 @@ class _AlignmentFileViewState extends ConsumerState<AlignmentFileView> {
                 ],
               ),
             ),
-          ),
+          )),
         ),
       ),
     );

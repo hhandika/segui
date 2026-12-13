@@ -24,6 +24,10 @@ PaletteColors paletteColors(
     RustLib.instance.api
         .crateApiColorsPaletteColors(name: name, n: n, background: background);
 
+/// Black, grays, and white, then nine hues in light, mid, and deep shades.
+List<SwatchGroupData> swatchGroups() =>
+    RustLib.instance.api.crateApiColorsSwatchGroups();
+
 /// `n` evenly spaced colors of a colormap, from low to high.
 Uint32List colormapStops({required String name, required int n}) =>
     RustLib.instance.api.crateApiColorsColormapStops(name: name, n: n);
@@ -53,6 +57,10 @@ int bestTextOn({required int background}) =>
 /// `color` as seen with a color vision deficiency, such as `deuteranopia`.
 int simulateCvd({required int color, required String kind}) =>
     RustLib.instance.api.crateApiColorsSimulateCvd(color: color, kind: kind);
+
+/// The color vision deficiency `kind` as a 3x3 linear RGB matrix, row major.
+Float64List cvdMatrix({required String kind}) =>
+    RustLib.instance.api.crateApiColorsCvdMatrix(kind: kind);
 
 /// A choice in a settings list.
 class ColorOption {
@@ -290,4 +298,37 @@ class StatusColorsData {
           failLine == other.failLine &&
           openLine == other.openLine &&
           outlierLine == other.outlierLine;
+}
+
+/// A labeled group of named colors for a color picker.
+class SwatchGroupData {
+  final String label;
+
+  /// SEGUL names, such as `deep-blue`.
+  final List<String> names;
+
+  /// Names shown to the user, such as `Deep blue`.
+  final List<String> labels;
+  final Uint32List colors;
+
+  const SwatchGroupData({
+    required this.label,
+    required this.names,
+    required this.labels,
+    required this.colors,
+  });
+
+  @override
+  int get hashCode =>
+      label.hashCode ^ names.hashCode ^ labels.hashCode ^ colors.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SwatchGroupData &&
+          runtimeType == other.runtimeType &&
+          label == other.label &&
+          names == other.names &&
+          labels == other.labels &&
+          colors == other.colors;
 }

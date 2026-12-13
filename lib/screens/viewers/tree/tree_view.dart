@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/figure_composer/actions.dart';
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/screens/shared/file_error_view.dart';
@@ -89,7 +90,8 @@ class _TreeFileViewState extends ConsumerState<TreeFileView> {
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
-      body: SafeArea(
+      body: ColorVisionFilter(
+          child: SafeArea(
         child: Padding(
           padding:
               EdgeInsets.all(isCompact ? SeguiSpacing.sm : SeguiSpacing.xl),
@@ -103,7 +105,7 @@ class _TreeFileViewState extends ConsumerState<TreeFileView> {
             onToggleSidebar: () => setState(() => _showSidebar = !_showSidebar),
           ),
         ),
-      ),
+      )),
     );
   }
 }

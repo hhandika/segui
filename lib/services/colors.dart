@@ -17,6 +17,21 @@ const double nonTextContrast = 3.0;
 /// WCAG 2.2 SC 1.4.3 contrast for normal text.
 const double textContrast = 4.5;
 
+/// Contrast a translucent fill needs to stand out from its background.
+const double minFillContrast = 1.1;
+
+/// Hues and shades in the SEGUL swatch library, for the picker grid.
+const int hueCount = 9;
+const int shadeCount = 3;
+
+/// WCAG contrast ratio from Flutter's relative luminance. Same formula as
+/// the SEGUL library, so it also works without the library, as in tests.
+double luminanceContrast(Color a, Color b) {
+  final double la = a.computeLuminance();
+  final double lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
 /// Colormap stops sent to the app. Heatmaps interpolate between them.
 const int heatmapStops = 64;
 
@@ -106,6 +121,83 @@ class ColorLibraryServices {
 
   double contrastRatio(Color a, Color b) =>
       lib.contrastRatio(a: a.toARGB32(), b: b.toARGB32());
+
+  /// Color picker groups: the colors of [palette], then black and grays,
+  /// then more hues. Only the palette, black, and white when the library
+  /// is not loaded.
+  List<ColorPickerGroup> pickerGroups(PaletteChoice palette) {
+    final ColorPickerGroup chart = ColorPickerGroup(
+      label: 'Chart palette · ${palette.label}',
+      colors: [
+        for (final (int i, Color c) in palette.fills.indexed)
+          NamedColor(label: '${palette.label} ${i + 1}', color: c),
+      ],
+    );
+    try {
+      return [
+        chart,
+        for (final lib.SwatchGroupData g in lib.swatchGroups())
+          ColorPickerGroup(
+            label: g.label,
+            colors: [
+              for (int i = 0; i < g.colors.length; i++)
+                NamedColor(label: g.labels[i], color: Color(g.colors[i])),
+            ],
+            columns: g.colors.length == hueCount * shadeCount ? hueCount : null,
+          ),
+      ];
+    } catch (e) {
+      if (kDebugMode) print('Failed loading SEGUL swatches: $e');
+      return [
+        chart,
+        const ColorPickerGroup(label: 'Black & gray', colors: [
+          NamedColor(label: 'Black', color: Color(0xFF000000)),
+          NamedColor(label: 'White', color: Color(0xFFFFFFFF)),
+        ]),
+      ];
+    }
+  }
+
+  /// A short warning when [color] is hard to see on [surface], or null.
+  ///
+  /// An opaque [color] is a line or bar and needs [nonTextContrast]. A
+  /// translucent one is a fill: [text] drawn over it needs [textContrast],
+  /// and the fill should still stand out from [surface].
+  String? contrastWarning({
+    required Color color,
+    required Color surface,
+    Color? text,
+  }) {
+    final Color drawn = Color.alphaBlend(color, surface);
+    if (color.a >= 1) {
+      return luminanceContrast(drawn, surface) < nonTextContrast
+          ? 'Hard to see on the background'
+          : null;
+    }
+    if (text != null && luminanceContrast(text, drawn) < textContrast) {
+      return 'Text hard to read over this color';
+    }
+    return luminanceContrast(drawn, surface) < minFillContrast
+        ? 'Barely visible on the background'
+        : null;
+  }
+
+  /// The 4x5 [ColorFilter.matrix] values that simulate the color vision
+  /// deficiency [cvd] on linear RGB, or null when the library is not loaded.
+  List<double>? cvdFilterMatrix(String cvd) {
+    try {
+      final List<double> m = lib.cvdMatrix(kind: cvd);
+      return [
+        m[0], m[1], m[2], 0, 0, //
+        m[3], m[4], m[5], 0, 0, //
+        m[6], m[7], m[8], 0, 0, //
+        0, 0, 0, 1, 0,
+      ];
+    } catch (e) {
+      if (kDebugMode) print('Failed loading SEGUL color vision matrix: $e');
+      return null;
+    }
+  }
 
   /// Every choice, with colors for a [surface] of the given [brightness].
   ColorChoices choices({
@@ -411,4 +503,33 @@ class ContrastSummary {
 
   /// Weakest residue letter on its cell.
   final double residues;
+}
+
+/// A named color in a color picker.
+@immutable
+class NamedColor {
+  const NamedColor({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  /// `#RRGGBB`.
+  String get hex =>
+      '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+}
+
+/// A labeled group of colors in a color picker.
+@immutable
+class ColorPickerGroup {
+  const ColorPickerGroup({
+    required this.label,
+    required this.colors,
+    this.columns,
+  });
+
+  final String label;
+  final List<NamedColor> colors;
+
+  /// Colors per row for a grid, such as hues by shade, or null to wrap.
+  final int? columns;
 }

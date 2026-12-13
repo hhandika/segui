@@ -35,7 +35,7 @@ Summary statistics for many alignments.
 3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
 4. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
 5. Add prefix for the output files.
-6. Turn on `Summarize each locus separately` to write a summary file for each alignment instead (optional).
+6. Turn on `Also summarize each locus` to add a taxon summary for each alignment (optional).
 7. Select the run button {% ref id="D" /%}, labeled `Summarize`, to start the task.
 8. When the task finishes, the `Workbench` tab of the file panel {% ref id="E" /%} shows a `Report ready` card with the SEGUL gull. Select `View report` to open the [alignment report](#alignment-report). Its `Run` tab shows how the run was made and checks its files. You can also open `report.json` from the `Output` tab later.
 9. Export or share the output (optional). See [exporting output](/docs/gui-usage/intro/#exporting-output).
@@ -64,11 +64,9 @@ The alignment report shows the summary as charts and tables. It works like the o
 - **Taxa**: every taxon across the alignments, the same way: the loci it appears in, its characters and missing characters, missing data, and GC content. Use it to find taxa missing from many loci.
 - **Distributions**: histograms across loci of locus length, taxa per locus, and parsimony informative sites, and of missing data per locus and per taxon. Each gives the median. Hover over or touch a bar to see its range and count.
 
-Per-locus summaries write no report. Open their CSV files in the table viewer instead.
-
 ## Per-locus summary
 
-With `Summarize each locus separately` on, the app writes a taxon summary for each alignment instead of the combined summary files. The summary interval does not apply to this mode.
+With `Also summarize each locus` on, the app writes every output above and a taxon summary for each alignment in the `per_locus` folder, named after the alignment. The report also holds these per-locus taxa.
 
 ## Prefix
 

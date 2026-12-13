@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/viewers/report/layout.dart';
 import 'package:segui/screens/viewers/report/run_details.dart';
 import 'package:segui/styles/decoration.dart';
@@ -26,7 +27,8 @@ class RunReportView extends StatelessWidget {
         actions: [ViewerActions(file: file, guideUrl: runReportGuideUrl)],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
-      body: SafeArea(
+      body: ColorVisionFilter(
+          child: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -39,7 +41,7 @@ class RunReportView extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

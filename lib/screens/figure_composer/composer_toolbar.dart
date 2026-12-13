@@ -1,11 +1,12 @@
-/// Controls in the composer's top panel: pages, page size, and the grid of
-/// the current page.
+/// Controls in the composer's top panel: pages, page size, the grid of
+/// the current page, and the colorblind view.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/services/figures/recipe.dart';
@@ -13,7 +14,7 @@ import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
-/// Pages, page size, and grid, in groups set apart by dividers.
+/// Pages, page size, grid, and view, in groups set apart by dividers.
 class FigureComposerToolbar extends StatelessWidget {
   const FigureComposerToolbar({super.key});
 
@@ -28,6 +29,7 @@ class FigureComposerToolbar extends StatelessWidget {
         ),
         ViewerToolbarGroup(label: 'Page size', child: FigurePageSizeControl()),
         ViewerToolbarGroup(label: 'Grid', child: FigureGridControl()),
+        ViewerToolbarGroup(label: 'View', child: ColorVisionButton()),
       ],
     );
   }
@@ -289,7 +291,8 @@ class FigurePagesSheet extends ConsumerWidget {
   }
 }
 
-/// Page size and the grid of the current page in a sheet on phones.
+/// Page size, the grid of the current page, and the colorblind view in a
+/// sheet on phones.
 class FigurePageSetupSheet extends StatelessWidget {
   const FigurePageSetupSheet({super.key});
 
@@ -307,6 +310,8 @@ class FigurePageSetupSheet extends StatelessWidget {
           SizedBox(height: SeguiSpacing.sm),
           ViewerSectionHeading('Grid'),
           FigureGridControl(),
+          ViewerSectionHeading('View'),
+          ColorVisionTile(),
         ],
       ),
     );

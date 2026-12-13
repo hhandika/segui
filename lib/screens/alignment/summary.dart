@@ -89,7 +89,7 @@ class AlignmentSummaryPageState extends ConsumerState<AlignmentSummaryPage>
             onChanged: (_) => setState(() {}),
           ),
           SwitchForm(
-            label: 'Summarize each locus separately',
+            label: 'Also summarize each locus',
             value: _isPerLocus,
             onPressed: (value) {
               setState(() {
@@ -100,7 +100,6 @@ class AlignmentSummaryPageState extends ConsumerState<AlignmentSummaryPage>
           SharedDropdownField(
             value: _interval,
             label: 'Summary Interval',
-            enabled: !_isPerLocus,
             items: summaryInt,
             onChanged: (String? value) {
               setState(() {
@@ -167,10 +166,10 @@ class AlignmentSummaryPageState extends ConsumerState<AlignmentSummaryPage>
         RunParameter('Data type', _ctr.dataTypeController),
         RunParameter('Output prefix', _ctr.prefixController.text),
         RunParameter(
-          'Summarize each locus separately',
+          'Also summarize each locus',
           _isPerLocus ? 'Yes' : 'No',
         ),
-        if (!_isPerLocus) RunParameter('Summary interval', _interval ?? '5'),
+        RunParameter('Summary interval', _interval ?? '5'),
       ];
 
   void _applyPendingRerun() {

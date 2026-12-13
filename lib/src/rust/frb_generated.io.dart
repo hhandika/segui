@@ -797,6 +797,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ReportOutputFileDto> dco_decode_list_report_output_file_dto(dynamic raw);
 
   @protected
+  List<SwatchGroupData> dco_decode_list_swatch_group_data(dynamic raw);
+
+  @protected
   List<TimescaleBand> dco_decode_list_timescale_band(dynamic raw);
 
   @protected
@@ -1085,6 +1088,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StatusColorsData dco_decode_status_colors_data(dynamic raw);
+
+  @protected
+  SwatchGroupData dco_decode_swatch_group_data(dynamic raw);
 
   @protected
   TaskCountsDto dco_decode_task_counts_dto(dynamic raw);
@@ -2183,6 +2189,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<SwatchGroupData> sse_decode_list_swatch_group_data(
+      SseDeserializer deserializer);
+
+  @protected
   List<TimescaleBand> sse_decode_list_timescale_band(
       SseDeserializer deserializer);
 
@@ -2517,6 +2527,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   StatusColorsData sse_decode_status_colors_data(SseDeserializer deserializer);
+
+  @protected
+  SwatchGroupData sse_decode_swatch_group_data(SseDeserializer deserializer);
 
   @protected
   TaskCountsDto sse_decode_task_counts_dto(SseDeserializer deserializer);
@@ -3667,6 +3680,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<ReportOutputFileDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_swatch_group_data(
+      List<SwatchGroupData> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_timescale_band(
       List<TimescaleBand> self, SseSerializer serializer);
 
@@ -4023,6 +4040,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_status_colors_data(
       StatusColorsData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_swatch_group_data(
+      SwatchGroupData self, SseSerializer serializer);
 
   @protected
   void sse_encode_task_counts_dto(TaskCountsDto self, SseSerializer serializer);

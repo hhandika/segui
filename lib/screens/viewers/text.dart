@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart';
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/file_loading.dart';
@@ -27,7 +28,8 @@ class PlainTextView extends StatelessWidget {
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
-      body: SafeArea(child: PlainTextViewBody(file: file)),
+      body: ColorVisionFilter(
+          child: SafeArea(child: PlainTextViewBody(file: file))),
     );
   }
 }

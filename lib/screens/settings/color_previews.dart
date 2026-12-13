@@ -221,7 +221,7 @@ class _ResidueCell extends StatelessWidget {
   }
 }
 
-/// A sample line and bar chart in the palette's colors.
+/// A sample bar chart and line chart in the palette's colors.
 class MiniChart extends StatelessWidget {
   const MiniChart({
     super.key,
@@ -234,106 +234,336 @@ class MiniChart extends StatelessWidget {
 
   /// Bars and lines drawn, one per palette color.
   final int series;
-  final double height;
+
+  /// Fixed height, or null to fill the parent.
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final ThemeData theme = Theme.of(context);
+    final List<Color> lines = [
+      for (int i = 0; i < series; i++) colors.lineAt(i),
+    ];
+    final TextStyle text = theme.textTheme.labelSmall!.copyWith(
+      color: theme.colorScheme.onSurface,
+    );
     return ExcludeSemantics(
       child: SizedBox(
         height: height,
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: _MiniChartPainter(
-            fills: [for (int i = 0; i < series; i++) colors.seriesAt(i)],
-            lines: [for (int i = 0; i < series; i++) colors.lineAt(i)],
-            axis: scheme.outline,
-          ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: SeguiSpacing.lg,
+          children: [
+            Expanded(
+              flex: 2,
+              child: CustomPaint(
+                painter: PublicationBarPainter(
+                  fills: [for (int i = 0; i < series; i++) colors.seriesAt(i)],
+                  lines: lines,
+                  axis: theme.colorScheme.onSurface,
+                  text: text,
+                ),
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: CustomPaint(
+                painter: PublicationLinePainter(
+                  lines: lines,
+                  axis: theme.colorScheme.onSurface,
+                  text: text,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _MiniChartPainter extends CustomPainter {
-  _MiniChartPainter({
+/// Draws a chart's frame like a figure in a paper: left and bottom axes,
+/// outward ticks with numbered labels on the y-axis, and axis titles.
+/// Subclasses draw the data inside [plotRect].
+abstract class PublicationChartPainter extends CustomPainter {
+  PublicationChartPainter({
+    required this.axis,
+    required this.text,
+    required this.yTicks,
+    required this.yTitle,
+    required this.xTitle,
+  });
+
+  final Color axis;
+  final TextStyle text;
+  final List<double> yTicks;
+  final String yTitle;
+  final String xTitle;
+
+  Paint get axisPaint => Paint()
+    ..color = axis
+    ..strokeWidth = SeguiStroke.thin
+    ..style = PaintingStyle.stroke;
+
+  /// Width kept right of the plot, such as for a legend.
+  double get rightReserve => 0;
+
+  /// The data area of a chart of [size], leaving room for the axes.
+  Rect plotRect(Size size) {
+    final double yLabelWidth =
+        yTicks.map((v) => label(v.toStringAsFixed(0)).width).reduce(math.max);
+    final double row = label(yTitle).height;
+    return Rect.fromLTRB(
+      row +
+          SeguiSpacing.xs +
+          yLabelWidth +
+          SeguiSpacing.xs +
+          SeguiColorSettingsLayout.chartTick,
+      text.fontSize! / 2,
+      size.width - SeguiSpacing.sm - rightReserve,
+      size.height -
+          SeguiColorSettingsLayout.chartTick -
+          SeguiSpacing.xs -
+          row * 2,
+    );
+  }
+
+  /// Pixel height of [value] on the y-axis of [plot].
+  double yAt(Rect plot, double value) =>
+      plot.bottom -
+      plot.height * (value - yTicks.first) / (yTicks.last - yTicks.first);
+
+  /// Draws both axes, the y ticks and labels, and the axis titles.
+  void paintFrame(Canvas canvas, Size size, Rect plot) {
+    const double tick = SeguiColorSettingsLayout.chartTick;
+    final Paint paint = axisPaint;
+    canvas.drawLine(plot.bottomLeft, plot.topLeft, paint);
+    canvas.drawLine(plot.bottomLeft, plot.bottomRight, paint);
+    for (final double v in yTicks) {
+      final Offset p = Offset(plot.left, yAt(plot, v));
+      canvas.drawLine(p, p.translate(-tick, 0), paint);
+      final TextPainter value = label(v.toStringAsFixed(0));
+      value.paint(
+        canvas,
+        p.translate(-tick - SeguiSpacing.xs - value.width, -value.height / 2),
+      );
+    }
+    final TextPainter x = label(xTitle);
+    x.paint(
+      canvas,
+      Offset(plot.center.dx - x.width / 2, size.height - x.height),
+    );
+    final TextPainter y = label(yTitle);
+    canvas
+      ..save()
+      ..translate(0, plot.center.dy + y.width / 2)
+      ..rotate(-math.pi / 2);
+    y.paint(canvas, Offset.zero);
+    canvas.restore();
+  }
+
+  /// A tick below the x-axis at [x] with [value] under it.
+  void paintXTick(Canvas canvas, Rect plot, double x, String value) {
+    const double tick = SeguiColorSettingsLayout.chartTick;
+    final Offset p = Offset(x, plot.bottom);
+    canvas.drawLine(p, p.translate(0, tick), axisPaint);
+    final TextPainter painter = label(value);
+    painter.paint(canvas, p.translate(-painter.width / 2, tick));
+  }
+
+  TextPainter label(String value) => TextPainter(
+        text: TextSpan(text: value, style: text),
+        textDirection: TextDirection.ltr,
+      )..layout();
+
+  @override
+  bool shouldRepaint(covariant PublicationChartPainter old) {
+    return old.axis != axis || old.text != text;
+  }
+}
+
+/// Sample read shares as bars, each fill outlined in its line color.
+class PublicationBarPainter extends PublicationChartPainter {
+  PublicationBarPainter({
     required this.fills,
     required this.lines,
-    required this.axis,
-  });
+    required super.axis,
+    required super.text,
+  }) : super(
+          yTicks: const [0, 25, 50, 75, 100],
+          yTitle: 'Reads (%)',
+          xTitle: 'Sample',
+        );
 
   final List<Color> fills;
   final List<Color> lines;
-  final Color axis;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final double half = size.width / 2;
-    final Paint axisPaint = Paint()
-      ..color = axis
-      ..strokeWidth = SeguiStroke.thin;
-    // Bars on the left half, each fill outlined in its line color.
-    final double barWidth = (half - SeguiSpacing.xl) / fills.length;
+    final Rect plot = plotRect(size);
+    final double slot = plot.width / fills.length;
     for (int i = 0; i < fills.length; i++) {
-      final double height = size.height * (0.92 - 0.7 * i / fills.length);
-      final Rect bar = Rect.fromLTWH(
-        i * barWidth + SeguiSpacing.xs,
-        size.height - height,
-        barWidth - SeguiSpacing.xs,
-        height,
+      final double value = 92 - 70 * i / fills.length;
+      final Rect bar = Rect.fromLTRB(
+        plot.left + slot * (i + 0.15),
+        yAt(plot, value),
+        plot.left + slot * (i + 0.85),
+        plot.bottom,
       );
-      final RRect rounded = RRect.fromRectAndCorners(
+      canvas.drawRect(bar, Paint()..color = fills[i]);
+      canvas.drawRect(
         bar,
-        topLeft: const Radius.circular(SeguiRadius.xs),
-        topRight: const Radius.circular(SeguiRadius.xs),
-      );
-      canvas.drawRRect(rounded, Paint()..color = fills[i]);
-      canvas.drawRRect(
-        rounded,
         Paint()
           ..color = lines[i]
           ..style = PaintingStyle.stroke
           ..strokeWidth = SeguiStroke.thin,
       );
+      paintXTick(canvas, plot, bar.center.dx, '${i + 1}');
     }
-    // Lines on the right half.
+    paintFrame(canvas, size, plot);
+  }
+
+  @override
+  bool shouldRepaint(covariant PublicationBarPainter old) {
+    return super.shouldRepaint(old) || old.fills != fills || old.lines != lines;
+  }
+}
+
+/// Marker shapes that tell series apart without color, in series order.
+enum ChartMarker { circle, square, triangle, diamond, invertedTriangle, cross }
+
+/// Sample read quality as lines, with a marker shape per series and a
+/// legend without a frame.
+class PublicationLinePainter extends PublicationChartPainter {
+  PublicationLinePainter({
+    required this.lines,
+    required super.axis,
+    required super.text,
+  }) : super(
+          yTicks: const [20, 25, 30, 35, 40],
+          yTitle: 'Mean quality',
+          xTitle: 'Position (bp)',
+        );
+
+  final List<Color> lines;
+
+  static const List<double> _xTicks = [0, 50, 100, 150];
+  static const int _points = 7;
+
+  /// Sample mean quality along a 150 bp read, falling toward the end.
+  static double sampleValue(int series, double x) {
+    final double t = x / 150;
+    return 38.5 - series * 0.8 - (5 + series * 1.6) * t * t;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect plot = plotRect(size);
+    Offset at(double x, double y) =>
+        Offset(plot.left + plot.width * x / _xTicks.last, yAt(plot, y));
     for (int i = 0; i < lines.length; i++) {
       final Path path = Path();
-      for (int x = 0; x <= 12; x++) {
-        final double t = x / 12;
-        final double y = size.height *
-            (0.5 +
-                0.35 *
-                    math.sin(t * math.pi * 2 + i) *
-                    (1 - 0.6 * i / lines.length));
-        final Offset point = Offset(
-          half + SeguiSpacing.md + t * (half - SeguiSpacing.xl),
-          y,
-        );
-        if (x == 0) {
-          path.moveTo(point.dx, point.dy);
-        } else {
-          path.lineTo(point.dx, point.dy);
-        }
+      for (int x = 0; x <= _xTicks.last; x += 5) {
+        final Offset p = at(x.toDouble(), sampleValue(i, x.toDouble()));
+        x == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
       }
       canvas.drawPath(
         path,
         Paint()
           ..color = lines[i]
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = SeguiStroke.regular,
+          ..strokeWidth = SeguiStroke.regular
+          ..style = PaintingStyle.stroke,
       );
+      for (int k = 0; k < _points; k++) {
+        final double x = _xTicks.last * k / (_points - 1);
+        _marker(canvas, at(x, sampleValue(i, x)), i, lines[i]);
+      }
     }
-    canvas.drawLine(
-      Offset(0, size.height),
-      Offset(size.width, size.height),
-      axisPaint,
-    );
+    // Axes over the series, so lines never cover them.
+    paintFrame(canvas, size, plot);
+    for (final double v in _xTicks) {
+      paintXTick(canvas, plot, at(v, yTicks.first).dx, v.toStringAsFixed(0));
+    }
+    _legend(canvas, plot);
   }
 
   @override
-  bool shouldRepaint(covariant _MiniChartPainter old) {
-    return old.fills != fills || old.lines != lines || old.axis != axis;
+  bool shouldRepaint(covariant PublicationLinePainter old) {
+    return super.shouldRepaint(old) || old.lines != lines;
+  }
+
+  @override
+  double get rightReserve {
+    if (lines.isEmpty) return 0;
+    final double names = [
+      for (int i = 0; i < lines.length; i++) label('Sample ${i + 1}').width,
+    ].reduce(math.max);
+    return SeguiSpacing.md +
+        SeguiColorSettingsLayout.chartLegendKey +
+        SeguiSpacing.xs +
+        names;
+  }
+
+  /// One row per series right of the plot, from its top.
+  void _legend(Canvas canvas, Rect plot) {
+    const double key = SeguiColorSettingsLayout.chartLegendKey;
+    final List<TextPainter> names = [
+      for (int i = 0; i < lines.length; i++) label('Sample ${i + 1}'),
+    ];
+    if (names.isEmpty) return;
+    final double row = names.first.height;
+    final double left = plot.right + SeguiSpacing.md;
+    for (int i = 0; i < names.length; i++) {
+      final double y = plot.top + row * i + row / 2;
+      canvas.drawLine(
+        Offset(left, y),
+        Offset(left + key, y),
+        Paint()
+          ..color = lines[i]
+          ..strokeWidth = SeguiStroke.regular,
+      );
+      _marker(canvas, Offset(left + key / 2, y), i, lines[i]);
+      names[i].paint(
+        canvas,
+        Offset(left + key + SeguiSpacing.xs, y - row / 2),
+      );
+    }
+  }
+
+  void _marker(Canvas canvas, Offset c, int series, Color color) {
+    const double r = SeguiColorSettingsLayout.chartMarker;
+    final Paint fill = Paint()..color = color;
+    final ChartMarker shape =
+        ChartMarker.values[series % ChartMarker.values.length];
+    switch (shape) {
+      case ChartMarker.circle:
+        canvas.drawCircle(c, r, fill);
+      case ChartMarker.square:
+        canvas.drawRect(Rect.fromCircle(center: c, radius: r * 0.85), fill);
+      case ChartMarker.triangle:
+        canvas.drawPath(_polygon(c, r * 1.15, -math.pi / 2, 3), fill);
+      case ChartMarker.diamond:
+        canvas.drawPath(_polygon(c, r * 1.2, 0, 4), fill);
+      case ChartMarker.invertedTriangle:
+        canvas.drawPath(_polygon(c, r * 1.15, math.pi / 2, 3), fill);
+      case ChartMarker.cross:
+        final Paint stroke = Paint()
+          ..color = color
+          ..strokeWidth = SeguiStroke.regular;
+        canvas
+          ..drawLine(c.translate(-r, -r), c.translate(r, r), stroke)
+          ..drawLine(c.translate(-r, r), c.translate(r, -r), stroke);
+    }
+  }
+
+  Path _polygon(Offset c, double r, double start, int sides) {
+    final Path path = Path();
+    for (int k = 0; k < sides; k++) {
+      final double a = start + 2 * math.pi * k / sides;
+      final Offset p = c + Offset(math.cos(a), math.sin(a)) * r;
+      k == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    return path..close();
   }
 }
 
