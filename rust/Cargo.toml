@@ -42,5 +42,5 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 [patch.crates-io]
 # TEMPORARY: local SEGUL checkout for the figure composer; restore the git line
 # below once SEGUL dev has the compose and recipe modules.
-# segul-core = { git = "https://github.com/hhandika/segul", branch = "dev" }
-segul-core = { path = "../../../Rust/segul/crates/segul-core" }
+segul-core = { git = "https://github.com/hhandika/segul", branch = "dev" }
+# segul-core = { path = "../../../Rust/segul/crates/segul-core" }
