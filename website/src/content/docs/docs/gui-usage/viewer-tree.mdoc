@@ -79,10 +79,57 @@ The `Style` group has four panels (one sheet on phones). The style stays when yo
 | `Axis` | Rulers, grid, scale bar, units, decimals, geologic timescale |
 
 - **Italics**: genus and species, subspecies, first words, or a `Custom` regex.
-- **Rename tips**: find and replace, with regex and `$1` captures. Changes only what is shown.
+- **Rename tips**: see [Rename tips](#rename-tips).
 - **Legend**: keys the symbols, colors, bars, and comparisons in use. Set its corner, background, size, layout, names first or last, and title. Stacked rows line up names and keys in columns.
 - **Geologic timescale**: dated trees on `Heights` show the ICS chart as bands. Pick divisions, colors, age unit, and youngest-tip age. **Settings › Timescale** updates the chart.
 - **Clean figures**: turn off `Show selection` under `Branches`.
+
+## Rename tips
+
+Renaming changes only the names shown, in the viewer and in exported figures. The tree file stays as it is.
+
+1. In `Style › Labels`, enter `Find` and `Replace`.
+2. Select `Rename` or press `Enter`. Every match in each tip name is replaced.
+3. Select `Reset` to show the names from the file again.
+
+`Find` takes plain text or a regex:
+
+- **Plain text** is matched as written. A dot alone is text, so `sp.` matches only `sp.`.
+- **Regex**: text with regex characters, such as `\`, `^`, `$`, `(`, `[`, `*`, `+`, `?`, `{`, or `|`, is read as a regex. A pattern that is not a valid regex is matched as text.
+
+An empty `Replace` removes matches. In `Replace`, `$1` and `$2` put back captured groups. Write `${1}` when a letter, digit, or `_` follows the group: `$1_` reads as a group named `1_` and puts back nothing.
+
+### Examples
+
+Copy `Find` and `Replace` into the fields.
+
+{% aside type="tip" %}
+To show underscores as spaces, turn on `_ as space` under `Tip names`. It is simpler than renaming and works with any rename.
+{% /aside %}
+
+| To | Find | Replace | Before | After |
+| --- | --- | --- | --- | --- |
+| Hyphens to underscores | `-` | `_` | `Rattus-rattus` | `Rattus_rattus` |
+| Remove a trailing number | `_\d+$` | | `Rattus_rattus_123` | `Rattus_rattus` |
+| Remove a voucher prefix | `^[A-Z]+\d+_` | | `FMNH12345_Rattus_rattus` | `Rattus_rattus` |
+| Keep genus and species | `^([^_]+)_([^_]+).*$` | `${1}_$2` | `Rattus_rattus_FMNH12345` | `Rattus_rattus` |
+| Swap the first two words | `^([^_]+)_([^_]+)` | `${2}_$1` | `Rattus_rattus` | `rattus_Rattus` |
+| Abbreviate the genus | `^(\w)[a-z]+_` | `$1._` | `Rattus_rattus` | `R._rattus` |
+| Remove text in parentheses | `_?\(.*?\)` | | `Rattus_rattus_(FMNH12345)` | `Rattus_rattus` |
+| Remove `cf.`, any case | `(?i)_cf\.` | | `Rattus_CF._rattus` | `Rattus_rattus` |
+
+To remove an accession after `|`, such as `Rattus_rattus|MZ123456`, find `\|.*$` and leave `Replace` empty.
+
+### Regex syntax
+
+Patterns use the [Rust regex syntax](https://docs.rs/regex/latest/regex/#syntax). It is close to Perl and PCRE regex, with these differences:
+
+- No look-around, such as `(?=…)` or `(?<=…)`, and no backreferences, such as `\1`.
+- `\d` and `\w` match Unicode digits and word characters, and `\w` includes `_`. Use `[^_]+` for one word of a name joined by underscores.
+- `(?i)` at the start ignores case.
+- Escape `.`, `|`, `(`, `)`, `[`, `]`, `{`, `}`, `*`, `+`, `?`, `^`, `$`, and `\` with `\` to match them as text.
+
+The custom italic pattern uses the same syntax.
 
 ## Density tree
 
