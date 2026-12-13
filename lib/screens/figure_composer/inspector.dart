@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/common.dart';
-import 'package:segui/screens/shared/side_panel.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
@@ -13,22 +12,24 @@ import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
 import 'package:segui/styles/design_tokens.dart';
 
-/// Panel, page, and figure settings, top to bottom, in the side panel on
-/// wide windows.
+/// Settings beside the page on wide windows.
 class FigureInspectorPanel extends StatelessWidget {
   const FigureInspectorPanel({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const SidePanel(
+    return OutlinedPanel(
       width: SeguiContentWidth.panel,
-      isEnd: true,
-      children: [FigureInspector()],
+      child: ListView(
+        key: const ValueKey('figure-settings-panel'),
+        padding: const EdgeInsets.all(SeguiSpacing.lg),
+        children: const [FigureInspector()],
+      ),
     );
   }
 }
 
-/// Panel, page, and figure settings in a sheet on narrower windows.
+/// Settings in a bottom sheet on phones, or a dialog on narrow windows.
 class FigureInspectorSheet extends StatelessWidget {
   const FigureInspectorSheet({super.key});
 
@@ -42,7 +43,8 @@ class FigureInspectorSheet extends StatelessWidget {
   }
 }
 
-/// Panel, page, and figure settings, top to bottom.
+/// The selected panel, then spacing, labels, and colors of the figure.
+/// Page size and the grid sit in the top panel.
 class FigureInspector extends ConsumerWidget {
   const FigureInspector({super.key});
 
@@ -55,8 +57,9 @@ class FigureInspector extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (hasPanel) const FigurePanelSettings(),
-        FigurePageSettings(isFirst: !hasPanel),
-        const FigureLayoutSettings(),
+        FigureSpacingSettings(isFirst: !hasPanel),
+        const FigureLabelSettings(),
+        const FigureColorSettings(),
       ],
     );
   }
@@ -189,114 +192,23 @@ class FigureSourceWarning extends ConsumerWidget {
   }
 }
 
-/// Grid of the current page.
-class FigurePageSettings extends ConsumerWidget {
-  const FigurePageSettings({super.key, this.isFirst = false});
+/// Margin around the page and the gap between panels.
+class FigureSpacingSettings extends ConsumerWidget {
+  const FigureSpacingSettings({super.key, this.isFirst = false});
 
   /// Whether the section is at the top, without a divider above.
   final bool isFirst;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final FigureComposerState state = ref.watch(figureComposerProvider);
+    final FigureLayout layout =
+        ref.watch(figureComposerProvider.select((s) => s.recipe.layout));
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
-    final FigurePage page = state.currentPage;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiSpacing.md,
       children: [
-        ViewerSectionHeading('Page ${state.page + 1}', isFirst: isFirst),
-        FigureStepper(
-          label: 'Columns',
-          value: page.columns,
-          min: 1,
-          max: 6,
-          onChanged: (value) => composer.setGrid(columns: value),
-        ),
-        FigureStepper(
-          label: 'Rows',
-          value: page.rows,
-          min: 1,
-          max: 8,
-          onChanged: (value) => composer.setGrid(rows: value),
-        ),
-        if (state.recipe.pages.length > 1)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              icon: const Icon(Icons.delete_outline),
-              label: const Text('Remove page'),
-              onPressed: () => composer.removePage(state.page),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Paper, margins, labels, title, and colors of the whole figure.
-class FigureLayoutSettings extends ConsumerWidget {
-  const FigureLayoutSettings({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final FigureLayout layout =
-        ref.watch(figureComposerProvider.select((s) => s.recipe.layout));
-    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
-    void set(FigureLayout next) => composer.setLayout(next);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.lg,
-      children: [
-        const ViewerSectionHeading('Figure'),
-        FigureTextField(
-          label: 'Title',
-          value: layout.title ?? '',
-          onChanged: (text) => set(layout.copyWith(title: () => text)),
-        ),
-        DropdownButtonFormField<FigurePageSize>(
-          key: ValueKey('paper-${layout.pageSize}'),
-          initialValue: layout.pageSize,
-          decoration: const InputDecoration(labelText: 'Paper'),
-          items: [
-            for (final FigurePageSize size in FigurePageSize.values)
-              DropdownMenuItem(value: size, child: Text(size.label)),
-          ],
-          onChanged: (size) {
-            if (size != null) set(layout.copyWith(pageSize: size));
-          },
-        ),
-        if (layout.pageSize == FigurePageSize.custom)
-          Row(
-            spacing: SeguiSpacing.md,
-            children: [
-              Expanded(
-                child: FigureNumberField(
-                  label: 'Width (mm)',
-                  value: layout.customWidthMm,
-                  min: 30,
-                  onChanged: (v) => set(layout.copyWith(customWidthMm: v)),
-                ),
-              ),
-              Expanded(
-                child: FigureNumberField(
-                  label: 'Height (mm)',
-                  value: layout.customHeightMm,
-                  min: 30,
-                  onChanged: (v) => set(layout.copyWith(customHeightMm: v)),
-                ),
-              ),
-            ],
-          ),
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: false, label: Text('Portrait')),
-            ButtonSegment(value: true, label: Text('Landscape')),
-          ],
-          selected: {layout.landscape},
-          onSelectionChanged: (v) => set(layout.copyWith(landscape: v.first)),
-        ),
+        ViewerSectionHeading('Spacing', isFirst: isFirst),
         Row(
           spacing: SeguiSpacing.md,
           children: [
@@ -304,19 +216,45 @@ class FigureLayoutSettings extends ConsumerWidget {
               child: FigureNumberField(
                 label: 'Margin (mm)',
                 value: layout.marginMm,
-                onChanged: (v) => set(layout.copyWith(marginMm: v)),
+                onChanged: (v) =>
+                    composer.setLayout(layout.copyWith(marginMm: v)),
               ),
             ),
             Expanded(
               child: FigureNumberField(
                 label: 'Gap (mm)',
                 value: layout.columnGutterMm,
-                onChanged: (v) => set(
+                onChanged: (v) => composer.setLayout(
                   layout.copyWith(columnGutterMm: v, rowGutterMm: v),
                 ),
               ),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Figure title and panel labels.
+class FigureLabelSettings extends ConsumerWidget {
+  const FigureLabelSettings({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FigureLayout layout =
+        ref.watch(figureComposerProvider.select((s) => s.recipe.layout));
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.md,
+      children: [
+        const ViewerSectionHeading('Labels'),
+        FigureTextField(
+          label: 'Title',
+          value: layout.title ?? '',
+          onChanged: (text) =>
+              composer.setLayout(layout.copyWith(title: () => text)),
         ),
         DropdownButtonFormField<FigurePanelLabels>(
           key: ValueKey('labels-${layout.panelLabels}'),
@@ -327,9 +265,30 @@ class FigureLayoutSettings extends ConsumerWidget {
               DropdownMenuItem(value: labels, child: Text(labels.label)),
           ],
           onChanged: (labels) {
-            if (labels != null) set(layout.copyWith(panelLabels: labels));
+            if (labels != null) {
+              composer.setLayout(layout.copyWith(panelLabels: labels));
+            }
           },
         ),
+      ],
+    );
+  }
+}
+
+/// Light or dark figure colors.
+class FigureColorSettings extends ConsumerWidget {
+  const FigureColorSettings({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FigureLayout layout =
+        ref.watch(figureComposerProvider.select((s) => s.recipe.layout));
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.md,
+      children: [
+        const ViewerSectionHeading('Colors'),
         SegmentedButton<bool>(
           showSelectedIcon: false,
           segments: const [
@@ -337,7 +296,8 @@ class FigureLayoutSettings extends ConsumerWidget {
             ButtonSegment(value: true, label: Text('Dark')),
           ],
           selected: {layout.isDark},
-          onSelectionChanged: (v) => set(layout.copyWith(isDark: v.first)),
+          onSelectionChanged: (v) =>
+              composer.setLayout(layout.copyWith(isDark: v.first)),
         ),
       ],
     );
@@ -445,6 +405,7 @@ class FigureNumberField extends StatefulWidget {
     required this.onChanged,
     this.min = 0,
     this.max = 1000,
+    this.isDense = false,
   });
 
   final String label;
@@ -452,6 +413,9 @@ class FigureNumberField extends StatefulWidget {
   final double min;
   final double max;
   final ValueChanged<double> onChanged;
+
+  /// Draws a shorter field, as in a toolbar.
+  final bool isDense;
 
   @override
   State<FigureNumberField> createState() => _FigureNumberFieldState();
@@ -481,7 +445,10 @@ class _FigureNumberFieldState extends State<FigureNumberField> {
       controller: _controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-      decoration: InputDecoration(labelText: widget.label),
+      decoration: InputDecoration(
+        labelText: widget.label,
+        isDense: widget.isDense,
+      ),
       onSubmitted: (_) => _commit(),
       onTapOutside: (_) => _commit(),
     );

@@ -12,7 +12,10 @@ use std::sync::{Mutex, OnceLock};
 use anyhow::Context;
 use flutter_rust_bridge::frb;
 use segul_core::color::{Colormap, Rgb, Theme};
-use segul_core::core::tree::figure::{TreeAxisKind, TreeFigure, TreeFigureStyle, TreeScene};
+use segul_core::core::tree::figure::{
+    TreeAxisKind, TreeFigure, TreeFigureStyle, TreeLegend, TreeLegendBackground, TreeLegendCorner,
+    TreeLegendEntry, TreeScene,
+};
 use segul_core::plot::fonts::PlotFonts;
 use segul_core::plot::spec::{ChartKind, PlotFormat, PlotSpec, Series, YZone};
 use segul_core::plot::typst::{TypstExporter, TypstOptions, TypstPdfStandard};
@@ -98,6 +101,61 @@ pub struct TreeFigureSettings {
     pub bar_opacity: f64,
     /// Node bar height as a share of the row.
     pub bar_thickness: f64,
+    /// Key to symbols, colors, and bars; none draws no legend.
+    #[serde(default)]
+    pub legend: Option<TreeFigureLegend>,
+}
+
+/// Corner of the tree drawing that holds the legend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TreeFigureLegendCorner {
+    BottomLeft,
+    BottomRight,
+    TopLeft,
+    TopRight,
+}
+
+/// What the legend sits on: a filled card, an outline, or nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TreeFigureLegendBackground {
+    Card,
+    Outline,
+    None,
+}
+
+/// A row of a tree figure legend.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum TreeFigureLegendEntry {
+    /// Support symbols: filled for `strong`, open for `weak`, then the name
+    /// of the support value.
+    Symbols {
+        strong: String,
+        weak: String,
+        label: String,
+    },
+    /// Branch colors from `min` to `max`.
+    Colors {
+        label: String,
+        min: String,
+        max: String,
+    },
+    /// Node bars.
+    Bars { label: String },
+    /// A name and its value, such as `Collapsed <` and `50`.
+    Note { label: String, value: String },
+}
+
+/// Legend of a tree figure, as the viewer shows it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TreeFigureLegend {
+    pub title: Option<String>,
+    pub entries: Vec<TreeFigureLegendEntry>,
+    pub corner: TreeFigureLegendCorner,
+    pub background: TreeFigureLegendBackground,
+    /// Rows side by side on one line instead of stacked.
+    pub is_row: bool,
+    /// Text size in logical pixels.
+    pub font_size: f64,
 }
 
 /// Width and height of a figure in points.
@@ -372,8 +430,49 @@ pub(crate) fn tree_style_for(
         axis_unit: settings.axis_unit,
         axis_label: settings.axis_label.filter(|l| !l.trim().is_empty()),
         axis_decimals: settings.axis_decimals.map(|d| d as usize),
+        legend: settings.legend.map(tree_legend),
         ..TreeFigureStyle::default()
     })
+}
+
+fn tree_legend(legend: TreeFigureLegend) -> TreeLegend {
+    let entries = legend
+        .entries
+        .into_iter()
+        .map(|entry| match entry {
+            TreeFigureLegendEntry::Symbols {
+                strong,
+                weak,
+                label,
+            } => TreeLegendEntry::Symbols {
+                strong,
+                weak,
+                label,
+            },
+            TreeFigureLegendEntry::Colors { label, min, max } => {
+                TreeLegendEntry::Colors { label, min, max }
+            }
+            TreeFigureLegendEntry::Bars { label } => TreeLegendEntry::Bars { label },
+            TreeFigureLegendEntry::Note { label, value } => TreeLegendEntry::Note { label, value },
+        })
+        .collect();
+    TreeLegend {
+        title: legend.title.filter(|t| !t.trim().is_empty()),
+        entries,
+        corner: match legend.corner {
+            TreeFigureLegendCorner::BottomLeft => TreeLegendCorner::BottomLeft,
+            TreeFigureLegendCorner::BottomRight => TreeLegendCorner::BottomRight,
+            TreeFigureLegendCorner::TopLeft => TreeLegendCorner::TopLeft,
+            TreeFigureLegendCorner::TopRight => TreeLegendCorner::TopRight,
+        },
+        background: match legend.background {
+            TreeFigureLegendBackground::Card => TreeLegendBackground::Card,
+            TreeFigureLegendBackground::Outline => TreeLegendBackground::Outline,
+            TreeFigureLegendBackground::None => TreeLegendBackground::None,
+        },
+        is_row: legend.is_row,
+        size_pt: legend.font_size * PX_TO_PT,
+    }
 }
 
 /// Hands memory freed by a figure back to the system when dropped, also
@@ -491,6 +590,7 @@ mod tests {
             bar_color: None,
             bar_opacity: 0.3,
             bar_thickness: 0.4,
+            legend: None,
         }
     }
 
@@ -574,6 +674,128 @@ mod tests {
             assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF"));
         }
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn legend() -> TreeFigureLegend {
+        TreeFigureLegend {
+            title: Some("Key".to_string()),
+            entries: vec![
+                TreeFigureLegendEntry::Symbols {
+                    strong: "≥95".to_string(),
+                    weak: "70–95".to_string(),
+                    label: "UFboot".to_string(),
+                },
+                TreeFigureLegendEntry::Colors {
+                    label: "rate".to_string(),
+                    min: "0.1".to_string(),
+                    max: "2.5".to_string(),
+                },
+                TreeFigureLegendEntry::Bars {
+                    label: "height_95%_HPD".to_string(),
+                },
+                TreeFigureLegendEntry::Note {
+                    label: "Collapsed <".to_string(),
+                    value: "50".to_string(),
+                },
+            ],
+            corner: TreeFigureLegendCorner::TopRight,
+            background: TreeFigureLegendBackground::Outline,
+            is_row: true,
+            font_size: 12.0,
+        }
+    }
+
+    #[test]
+    fn test_export_tree_legend_only_when_set() {
+        let view = TreeView::new(parse_tree_str("((A:1,B:2)95:1,C:3);").unwrap());
+        let scene = TreeScene::from_view(&view, TreeScale::Length);
+        let dir = std::env::temp_dir().join(format!("segui-legend-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let typ = dir.join("tree.typ");
+        let export = |settings: TreeFigureSettings| {
+            export_tree_scene(
+                &scene,
+                settings,
+                &options(FigureFormat::Typst),
+                &typ,
+                &none(),
+            )
+            .unwrap();
+            std::fs::read_to_string(&typ).unwrap()
+        };
+        let plain = export(settings());
+        assert!(!plain.contains("UFboot"));
+        let source = export(TreeFigureSettings {
+            legend: Some(legend()),
+            ..settings()
+        });
+        for text in [
+            "\"Key\"",
+            "\"≥95\"",
+            "\"UFboot\"",
+            "\"rate\"",
+            "\"height_95%_HPD\"",
+            "\"Collapsed <\"",
+            "#place(top + right",
+            "stack(dir: ltr",
+        ] {
+            assert!(source.contains(text), "missing {text}");
+        }
+        if !fonts().is_empty() {
+            for (format, name) in [
+                (FigureFormat::Pdf, "tree.pdf"),
+                (FigureFormat::Svg, "tree.svg"),
+                (FigureFormat::Png, "tree.png"),
+            ] {
+                let path = dir.join(name);
+                let settings = TreeFigureSettings {
+                    legend: Some(legend()),
+                    ..settings()
+                };
+                export_tree_scene(&scene, settings, &options(format), &path, &none()).unwrap();
+                assert!(std::fs::metadata(&path).unwrap().len() > 0);
+            }
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_tree_legend_style() {
+        let style = tree_style_for(
+            TreeFigureSettings {
+                legend: Some(legend()),
+                ..settings()
+            },
+            Theme::Light,
+            None,
+        )
+        .unwrap();
+        let legend = style.legend.unwrap();
+        assert_eq!(legend.corner, TreeLegendCorner::TopRight);
+        assert_eq!(legend.background, TreeLegendBackground::Outline);
+        assert!(legend.is_row);
+        assert_eq!(legend.size_pt, 12.0 * PX_TO_PT);
+        assert_eq!(legend.entries.len(), 4);
+        assert!(tree_style_for(settings(), Theme::Light, None)
+            .unwrap()
+            .legend
+            .is_none());
+    }
+
+    #[test]
+    fn test_settings_without_legend_read() {
+        // Figure sources saved before legends keep working.
+        let mut json = serde_json::to_value(settings()).unwrap();
+        json.as_object_mut().unwrap().remove("legend");
+        let read: TreeFigureSettings = serde_json::from_value(json).unwrap();
+        assert!(read.legend.is_none());
+        let with_legend = TreeFigureSettings {
+            legend: Some(legend()),
+            ..settings()
+        };
+        let json = serde_json::to_string(&with_legend).unwrap();
+        let read: TreeFigureSettings = serde_json::from_str(&json).unwrap();
+        assert_eq!(read.legend, Some(legend()));
     }
 
     #[test]

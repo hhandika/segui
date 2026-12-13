@@ -11,6 +11,7 @@ import 'package:segui/screens/settings/colors.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/io/info.dart';
 import 'package:segui/screens/shared/panel_page.dart';
+import 'package:segui/services/io/export.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/figure_tray.dart';
 import 'package:segui/services/utils.dart';
@@ -58,8 +59,13 @@ class ViewerActions extends ConsumerWidget {
     final List<List<ViewerAction>> groups = viewerActionGroups(
       canSendToTool: canSendToTool,
       hasFigures: trayCount > 0,
+      canShare: canShareFiles,
     );
-    if (isPhoneScreen(context)) {
+    // Small screens list the actions in a bottom sheet and medium ones in
+    // a menu; both keep File info in view. Wider screens show them all.
+    if (!isTabletScreen(context)) {
+      final List<List<ViewerAction>> menuGroups =
+          groups.where((g) => !g.contains(ViewerAction.info)).toList();
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -67,28 +73,35 @@ class ViewerActions extends ConsumerWidget {
             action: ViewerAction.info,
             onPressed: () => _run(context, ref, ViewerAction.info),
           ),
-          PopupMenuButton<ViewerAction>(
-            key: const ValueKey('viewer-actions-menu'),
-            tooltip: 'More',
-            icon: const Icon(Icons.more_vert_rounded),
-            onSelected: (action) => _run(context, ref, action),
-            itemBuilder: (context) => [
-              for (final (int i, List<ViewerAction> group) in groups
-                  .where((g) => !g.contains(ViewerAction.info))
-                  .indexed) ...[
-                if (i > 0) const PopupMenuDivider(),
-                for (final ViewerAction action in group)
-                  PopupMenuItem(
-                    value: action,
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(action.icon),
-                      title: Text(action.label),
+          if (isPhoneScreen(context))
+            IconButton(
+              key: const ValueKey('viewer-actions-menu'),
+              tooltip: 'More',
+              icon: const Icon(Icons.more_vert_rounded),
+              onPressed: () => _openSheet(context, ref, menuGroups, trayCount),
+            )
+          else
+            PopupMenuButton<ViewerAction>(
+              key: const ValueKey('viewer-actions-menu'),
+              tooltip: 'More',
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: (action) => _run(context, ref, action),
+              itemBuilder: (context) => [
+                for (final (int i, List<ViewerAction> group)
+                    in menuGroups.indexed) ...[
+                  if (i > 0) const PopupMenuDivider(),
+                  for (final ViewerAction action in group)
+                    PopupMenuItem(
+                      value: action,
+                      child: ViewerActionTile(
+                        action: action,
+                        badgeCount:
+                            action == ViewerAction.figures ? trayCount : null,
+                      ),
                     ),
-                  ),
+                ],
               ],
-            ],
-          ),
+            ),
           const SizedBox(width: SeguiSpacing.xs),
         ],
       );
@@ -137,6 +150,20 @@ class ViewerActions extends ConsumerWidget {
     }
   }
 
+  Future<void> _openSheet(
+    BuildContext context,
+    WidgetRef ref,
+    List<List<ViewerAction>> groups,
+    int trayCount,
+  ) async {
+    final ViewerAction? action = await showResponsiveSheet<ViewerAction>(
+      context: context,
+      builder: (context) =>
+          ViewerActionSheet(groups: groups, trayCount: trayCount),
+    );
+    if (action != null && context.mounted) await _run(context, ref, action);
+  }
+
   Future<void> _sendToTool(BuildContext context, WidgetRef ref) async {
     final ToolTarget? target = await showResponsiveSheet<ToolTarget>(
       context: context,
@@ -160,13 +187,19 @@ class ViewerActions extends ConsumerWidget {
 List<List<ViewerAction>> viewerActionGroups({
   required bool canSendToTool,
   required bool hasFigures,
+  bool canShare = true,
 }) {
   final List<List<ViewerAction>> groups = [
     [
       if (canSendToTool) ViewerAction.sendToTool,
       if (hasFigures) ViewerAction.figures,
     ],
-    const [ViewerAction.colors, ViewerAction.share, ViewerAction.guide],
+    [
+      ViewerAction.colors,
+      // Linux has no system share sheet for files.
+      if (canShare) ViewerAction.share,
+      ViewerAction.guide,
+    ],
     const [ViewerAction.info],
   ];
   return groups.where((group) => group.isNotEmpty).toList();
@@ -198,6 +231,71 @@ class ViewerActionButton extends StatelessWidget {
         label: Text('${badgeCount ?? ''}'),
         child: Icon(action.icon),
       ),
+    );
+  }
+}
+
+/// Viewer actions in a bottom sheet on small screens, in groups set apart
+/// by dividers. Returns the picked action.
+class ViewerActionSheet extends StatelessWidget {
+  const ViewerActionSheet({
+    super.key,
+    required this.groups,
+    required this.trayCount,
+  });
+
+  final List<List<ViewerAction>> groups;
+
+  /// Items in the figure tray, shown on Figures.
+  final int trayCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: SeguiSpacing.md),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (int i, List<ViewerAction> group) in groups.indexed) ...[
+            if (i > 0) const Divider(height: SeguiSpacing.lg),
+            for (final ViewerAction action in group)
+              InkWell(
+                key: ValueKey('viewer-sheet-${action.name}'),
+                onTap: () => Navigator.of(context).pop(action),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: SeguiSpacing.xl,
+                  ),
+                  child: ViewerActionTile(
+                    action: action,
+                    badgeCount:
+                        action == ViewerAction.figures ? trayCount : null,
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Icon, label, and an optional count of a viewer action in a list.
+class ViewerActionTile extends StatelessWidget {
+  const ViewerActionTile({super.key, required this.action, this.badgeCount});
+
+  final ViewerAction action;
+  final int? badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final int? count = badgeCount;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(action.icon),
+      title: Text(action.label),
+      trailing: count == null ? null : Badge(label: Text('$count')),
     );
   }
 }

@@ -7,7 +7,6 @@ import 'package:path/path.dart' as p;
 import 'package:segui/screens/figure_composer/saved_figures.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/panel_page.dart';
-import 'package:segui/screens/shared/side_panel.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
@@ -16,18 +15,22 @@ import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// Tray and saved figures beside the page on wide windows.
-class FigureComposerSidePanel extends StatelessWidget {
-  const FigureComposerSidePanel({super.key});
+class FigureTrayPanel extends StatelessWidget {
+  const FigureTrayPanel({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const SidePanel(
+    return OutlinedPanel(
       width: toolListWidth,
-      children: [
-        FigureTraySection(),
-        SizedBox(height: SeguiSpacing.xl),
-        SavedFiguresSection(),
-      ],
+      child: ListView(
+        key: const ValueKey('figure-tray-panel'),
+        padding: const EdgeInsets.all(SeguiSpacing.lg),
+        children: const [
+          FigureTraySection(),
+          SizedBox(height: SeguiSpacing.xl),
+          SavedFiguresSection(),
+        ],
+      ),
     );
   }
 }

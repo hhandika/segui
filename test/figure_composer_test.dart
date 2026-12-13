@@ -47,8 +47,11 @@ void main() {
 }''';
       final FigureRecipe recipe = FigureRecipe.parse(json);
       expect(recipe.layout.pageSize, FigurePageSize.custom);
-      expect(recipe.layout.customWidthMm, 170);
-      expect(recipe.layout.landscape, isTrue);
+      // A custom page turned sideways is stored as drawn: 200 by 170 mm.
+      expect(recipe.layout.customWidthMm, 200);
+      expect(recipe.layout.customHeightMm, 170);
+      expect(recipe.layout.landscape, isFalse);
+      expect(recipe.layout.pageSizeMm, (200.0, 170.0));
       expect(recipe.layout.panelLabels, FigurePanelLabels.upper);
       expect(recipe.layout.isDark, isTrue);
       expect(recipe.pages.single.panels.single.colSpan, 2);
@@ -61,12 +64,47 @@ void main() {
       expect(out['export'], isA<Map>());
       final Map layout = out['layout'] as Map;
       expect(layout['page'], {
-        'custom': {'width_mm': 170.0, 'height_mm': 200.0},
+        'custom': {'width_mm': 200.0, 'height_mm': 170.0},
       });
+      expect(layout['landscape'], isFalse);
       // Fields SEGUI does not edit are kept.
       expect(layout['font_family'], 'Inter');
       expect(layout['panel_labels'], 'upper');
       expect(FigureRecipe.parse(recipe.encode()).encode(), recipe.encode());
+    });
+
+    test('custom pages keep their width and height when turned', () {
+      const FigureLayout custom = FigureLayout(
+        pageSize: FigurePageSize.custom,
+        customWidthMm: 180,
+        customHeightMm: 240,
+      );
+      expect(custom.isLandscape, isFalse);
+      final FigureLayout turned = custom.withOrientation(true);
+      expect(turned.pageSizeMm, (240.0, 180.0));
+      expect(turned.customWidthMm, 240);
+      expect(turned.landscape, isFalse);
+      expect(turned.isLandscape, isTrue);
+      // A wide custom size reads as landscape without the switch.
+      final FigureLayout wide = custom.withCustomSize(widthMm: 300);
+      expect(wide.isLandscape, isTrue);
+      expect(wide.pageSizeMm, (300.0, 240.0));
+      expect(
+          custom.withCustomSize(heightMm: 5).customHeightMm, figureMinPageMm);
+    });
+
+    test('changing paper keeps the page as drawn', () {
+      const FigureLayout a4Landscape = FigureLayout(landscape: true);
+      final FigureLayout custom =
+          a4Landscape.withPageSize(FigurePageSize.custom);
+      expect(custom.pageSizeMm, (297.0, 210.0));
+      expect(custom.landscape, isFalse);
+      final FigureLayout letter = custom.withPageSize(FigurePageSize.usLetter);
+      expect(letter.landscape, isTrue);
+      expect(letter.pageSizeMm, (279.4, 215.9));
+      // Spacing and labels stay as they are.
+      expect(letter.marginMm, a4Landscape.marginMm);
+      expect(letter.panelLabels, a4Landscape.panelLabels);
     });
 
     test('blank captions and titles are left out', () {

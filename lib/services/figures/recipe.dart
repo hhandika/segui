@@ -12,14 +12,24 @@ const String figureRecipeExtension = 'segul-figure.json';
 
 /// Paper sizes of composed figures.
 enum FigurePageSize {
-  a4('A4'),
-  usLetter('US Letter'),
-  custom('Custom');
+  a4('A4', 210, 297),
+  usLetter('US Letter', 215.9, 279.4),
+  custom('Custom', 0, 0);
 
-  const FigurePageSize(this.label);
+  const FigurePageSize(this.label, this.widthMm, this.heightMm);
 
   final String label;
+
+  /// Portrait width and height in millimeters; unused for [custom].
+  final double widthMm;
+  final double heightMm;
 }
+
+/// Smallest side of a custom page, in millimeters.
+const double figureMinPageMm = 30;
+
+/// Largest side of a custom page, in millimeters.
+const double figureMaxPageMm = 1000;
 
 /// How panels are labeled.
 enum FigurePanelLabels {
@@ -71,11 +81,19 @@ class FigureLayout {
       width = _number(custom['width_mm'], width);
       height = _number(custom['height_mm'], height);
     }
+    // A custom page is stored as drawn, so its width and height are what
+    // the page shows. Recipes that turned a custom page sideways are
+    // turned upright here, which draws the same page.
+    bool landscape = json['landscape'] == true;
+    if (size == FigurePageSize.custom && landscape) {
+      (width, height) = (height, width);
+      landscape = false;
+    }
     return FigureLayout(
       pageSize: size,
       customWidthMm: width,
       customHeightMm: height,
-      landscape: json['landscape'] == true,
+      landscape: landscape,
       marginMm: _number(json['margin_mm'], 12),
       columnGutterMm: _number(json['column_gutter_mm'], 4),
       rowGutterMm: _number(json['row_gutter_mm'], 6),
@@ -119,6 +137,67 @@ class FigureLayout {
     'caption_size_pt',
     'theme',
   };
+
+  /// Page width and height in millimeters, as the page is drawn.
+  (double, double) get pageSizeMm {
+    if (pageSize == FigurePageSize.custom) {
+      return (customWidthMm, customHeightMm);
+    }
+    final double w = pageSize.widthMm;
+    final double h = pageSize.heightMm;
+    return landscape ? (h, w) : (w, h);
+  }
+
+  /// Whether the page is wider than tall. Custom pages follow their width
+  /// and height.
+  bool get isLandscape {
+    final (double w, double h) = pageSizeMm;
+    return w > h;
+  }
+
+  /// This layout on paper of [size]. A custom page starts as the page
+  /// drawn now; a preset keeps the orientation of the page drawn now.
+  FigureLayout withPageSize(FigurePageSize size) {
+    if (size == pageSize) return this;
+    if (size == FigurePageSize.custom) {
+      final (double w, double h) = pageSizeMm;
+      return copyWith(
+        pageSize: size,
+        customWidthMm: w,
+        customHeightMm: h,
+        landscape: false,
+      );
+    }
+    return copyWith(pageSize: size, landscape: isLandscape);
+  }
+
+  /// This layout turned to [isLandscape]. A custom page swaps its width
+  /// and height, so they keep matching the page.
+  FigureLayout withOrientation(bool isLandscape) {
+    if (isLandscape == this.isLandscape) return this;
+    if (pageSize == FigurePageSize.custom) {
+      return copyWith(
+        customWidthMm: customHeightMm,
+        customHeightMm: customWidthMm,
+      );
+    }
+    return copyWith(landscape: isLandscape);
+  }
+
+  /// This layout with a custom page of [widthMm] by [heightMm], each kept
+  /// between [figureMinPageMm] and [figureMaxPageMm].
+  FigureLayout withCustomSize({double? widthMm, double? heightMm}) {
+    return copyWith(
+      pageSize: FigurePageSize.custom,
+      customWidthMm: (widthMm ?? customWidthMm)
+          .clamp(figureMinPageMm, figureMaxPageMm)
+          .toDouble(),
+      customHeightMm: (heightMm ?? customHeightMm)
+          .clamp(figureMinPageMm, figureMaxPageMm)
+          .toDouble(),
+      landscape: false,
+    );
+  }
 
   FigureLayout copyWith({
     FigurePageSize? pageSize,

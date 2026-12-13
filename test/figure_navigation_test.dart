@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/figure_composer/composer_page.dart';
+import 'package:segui/screens/figure_composer/composer_toolbar.dart';
 import 'package:segui/screens/figure_composer/figure_tray.dart';
 import 'package:segui/screens/home/components/navigation.dart';
 import 'package:segui/screens/home/large_screen.dart';
 import 'package:segui/screens/home/more_page.dart';
 import 'package:segui/screens/viewers/viewer_actions.dart';
 import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/io/export.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
@@ -133,6 +136,74 @@ void main() {
     });
   });
 
+  group('Composer top panel', () {
+    Widget topPanel() => Scaffold(
+          body: FigureComposerTopPanel(
+            header: FigureComposerHeader(
+              isTrayShown: false,
+              isSettingsShown: true,
+              onUndo: () {},
+              onMenu: (_) {},
+              onExport: () {},
+              onTray: () {},
+              onSettings: () {},
+            ),
+          ),
+        );
+
+    testWidgets('groups pages, page size, and grid apart', (tester) async {
+      await pump(tester, topPanel(), size: const Size(1200, 600));
+      for (final String label in ['Pages', 'Page size', 'Grid']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.byKey(const ValueKey('viewer-toolbar-divider')),
+          findsNWidgets(2));
+      expect(find.text('Page 1'), findsOneWidget);
+      expect(find.textContaining('A4 portrait'), findsOneWidget);
+    });
+
+    testWidgets('custom size fields follow orientation', (tester) async {
+      await pump(tester, topPanel(), size: const Size(1200, 600));
+      expect(find.byKey(const ValueKey('figure-custom-width')), findsNothing);
+      await tester.tap(find.text('Custom'));
+      await tester.pumpAndSettle();
+      // A4 portrait becomes a custom page of the same size.
+      expect(find.text('210'), findsOneWidget);
+      expect(find.text('297'), findsOneWidget);
+      await tester.tap(find.byTooltip('Landscape'));
+      await tester.pumpAndSettle();
+      final FigureLayout layout =
+          container.read(figureComposerProvider).recipe.layout;
+      expect(layout.pageSizeMm, (297.0, 210.0));
+      expect(
+        tester
+            .widget<TextField>(find.descendant(
+              of: find.byKey(const ValueKey('figure-custom-width')),
+              matching: find.byType(TextField),
+            ))
+            .controller!
+            .text,
+        '297',
+      );
+      expect(find.textContaining('297 × 210 mm'), findsOneWidget);
+    });
+
+    testWidgets('grid steppers change the current page', (tester) async {
+      await pump(tester, topPanel(), size: const Size(1200, 600));
+      await tester.tap(find.byTooltip('More columns'));
+      await tester.pumpAndSettle();
+      expect(container.read(figureComposerProvider).currentPage.columns, 3);
+      expect(find.byType(FigureCompactStepper), findsNWidgets(2));
+    });
+
+    testWidgets('phones keep the controls in view', (tester) async {
+      await pump(tester, topPanel(), size: const Size(390, 600));
+      expect(find.byTooltip('Export'), findsOneWidget);
+      expect(find.byTooltip('Show settings'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('Viewer actions', () {
     test('groups leave out empty groups', () {
       expect(
@@ -141,6 +212,14 @@ void main() {
           [ViewerAction.colors, ViewerAction.share, ViewerAction.guide],
           [ViewerAction.info],
         ],
+      );
+      expect(
+        viewerActionGroups(
+          canSendToTool: false,
+          hasFigures: false,
+          canShare: false,
+        ).first,
+        [ViewerAction.colors, ViewerAction.guide],
       );
       expect(
         viewerActionGroups(canSendToTool: true, hasFigures: true).first,
@@ -175,28 +254,55 @@ void main() {
           findsNWidgets(2));
     });
 
-    testWidgets('Phones keep File info and put the rest in a menu',
-        (tester) async {
-      await pump(
-        tester,
-        Scaffold(
-          appBar: AppBar(
-            actions: [ViewerActions(file: File('a.fas'), canSendToTool: true)],
+    Future<void> pumpActions(WidgetTester tester, Size size) => pump(
+          tester,
+          Scaffold(
+            appBar: AppBar(
+              actions: [
+                ViewerActions(file: File('a.fas'), canSendToTool: true),
+              ],
+            ),
           ),
-        ),
-        size: const Size(390, 844),
-      );
+          size: size,
+        );
+
+    testWidgets('Phones keep File info and list the rest in a sheet',
+        (tester) async {
+      await pumpActions(tester, const Size(390, 844));
       expect(find.byKey(const ValueKey('viewer-action-info')), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('viewer-action-colors')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('viewer-action-colors')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('viewer-actions-menu')));
       await tester.pumpAndSettle();
-      for (final String label in ['Send to tool', 'Colors', 'Share', 'Guide']) {
+      expect(find.byType(ViewerActionSheet), findsOneWidget);
+      expect(find.byType(PopupMenuDivider), findsNothing);
+      for (final String label in ['Send to tool', 'Colors', 'Guide']) {
         expect(find.text(label), findsOneWidget);
       }
+      // Linux has no share sheet for files.
+      expect(find.text('Share'), canShareFiles ? findsOneWidget : findsNothing);
       expect(find.text('File info'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(ViewerActionSheet),
+          matching: find.byType(Divider),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Medium screens keep File info and put the rest in a menu',
+        (tester) async {
+      await pumpActions(tester, const Size(700, 900));
+      expect(find.byKey(const ValueKey('viewer-action-info')), findsOneWidget);
+      expect(find.byKey(const ValueKey('viewer-action-colors')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('viewer-actions-menu')));
+      await tester.pumpAndSettle();
+      expect(find.byType(ViewerActionSheet), findsNothing);
+      for (final String label in ['Send to tool', 'Colors', 'Guide']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      // Linux has no share sheet for files.
+      expect(find.text('Share'), canShareFiles ? findsOneWidget : findsNothing);
       expect(find.byType(PopupMenuDivider), findsOneWidget);
     });
   });

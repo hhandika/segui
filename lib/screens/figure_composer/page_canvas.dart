@@ -17,37 +17,6 @@ import 'package:segui/styles/design_tokens.dart';
 const double _defaultPageWidth = 595.28;
 const double _defaultPageHeight = 841.89;
 
-/// Page tabs above the canvas, with a button for a new page.
-class FigurePageTabs extends ConsumerWidget {
-  const FigurePageTabs({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final FigureComposerState state = ref.watch(figureComposerProvider);
-    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
-    return SingleChildScrollView(
-      key: const ValueKey('figure-page-tabs'),
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: SeguiSpacing.lg,
-        vertical: SeguiSpacing.sm,
-      ),
-      child: Row(
-        spacing: SeguiSpacing.sm,
-        children: [
-          for (int i = 0; i < state.recipe.pages.length; i++)
-            FigurePageChip(index: i, isSelected: i == state.page),
-          ActionChip(
-            avatar: const Icon(Icons.add),
-            label: const Text('Page'),
-            onPressed: composer.addPage,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// A page tab. Panels dragged onto it move to that page.
 class FigurePageChip extends ConsumerWidget {
   const FigurePageChip({
