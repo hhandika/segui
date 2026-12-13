@@ -251,6 +251,17 @@ abstract class TreeSource {
   /// clades hidden in folded clades.
   List<TreeCladeMark> cladeMarks(TreeLayoutScale scale);
 
+  /// Names on every row that may end farthest right on [scale].
+  List<TreeNameTip> tipNameFrontier(TreeLayoutScale scale);
+
+  /// The marks [removeCladeMarks] would remove for [nodes], with their
+  /// settings.
+  List<TreeMarkEntry> cladeMarksOn(List<int> nodes);
+
+  /// Changes the settings of the mark at [index], keeping its tips.
+  /// Returns whether it changed; another style is refused.
+  bool updateCladeMark(int index, TreeMarkSpec spec);
+
   void dispose();
 }
 
@@ -425,6 +436,18 @@ class RustTreeSource implements TreeSource {
   @override
   List<TreeCladeMark> cladeMarks(TreeLayoutScale scale) =>
       _handle.cladeMarks(scale: scale);
+
+  @override
+  List<TreeNameTip> tipNameFrontier(TreeLayoutScale scale) =>
+      _handle.tipNameFrontier(scale: scale);
+
+  @override
+  List<TreeMarkEntry> cladeMarksOn(List<int> nodes) =>
+      _handle.cladeMarksOn(nodes: Uint32List.fromList(nodes));
+
+  @override
+  bool updateCladeMark(int index, TreeMarkSpec spec) =>
+      _handle.updateCladeMark(index: index, spec: spec);
 
   @override
   int rootAtMidpoint() => _refresh(_handle.rootAtMidpoint());
@@ -1231,6 +1254,7 @@ class MemoryTreeSource implements TreeSource {
           reach: spec.reach,
           radius: spec.radius,
           align: spec.align,
+          alignTo: spec.alignTo,
         ),
       ));
       return 1;
@@ -1270,6 +1294,60 @@ class MemoryTreeSource implements TreeSource {
 
   @override
   int cladeMarkCountOn(List<int> nodes) => _marksOn(nodes).length;
+
+  @override
+  List<TreeMarkEntry> cladeMarksOn(List<int> nodes) {
+    final Set<({List<int> nodes, TreeMarkSpec spec})> on =
+        _marksOn(nodes).toSet();
+    return [
+      for (int i = 0; i < _marks.length; i++)
+        if (on.contains(_marks[i]))
+          TreeMarkEntry(
+            index: i,
+            spec: _marks[i].spec,
+            tips: _tipsUnder(_marks[i].nodes).length,
+          ),
+    ];
+  }
+
+  @override
+  bool updateCladeMark(int index, TreeMarkSpec spec) {
+    if (index < 0 || index >= _marks.length) return false;
+    final mark = _marks[index];
+    if (mark.spec.style != spec.style) return false;
+    _marks[index] = (
+      nodes: mark.nodes,
+      spec: TreeMarkSpec(
+        style: spec.style,
+        color: spec.color,
+        label: spec.label.trim(),
+        reach: spec.reach,
+        radius: spec.radius,
+        align: spec.align,
+        alignTo: spec.alignTo,
+      ),
+    );
+    return true;
+  }
+
+  // Every row's name between rows [top] and [bottom]; enough for tests,
+  // which need no frontier.
+  List<TreeNameTip> _names(TreeLayoutScale scale, double top, double bottom) {
+    return [
+      for (int row = 0; row < _rows.length; row++)
+        if (row >= top && row <= bottom)
+          TreeNameTip(
+            x: _x(_rows[row], scale),
+            label: nodes[_rows[row]].label,
+            isFolded: _folded.contains(_rows[row]),
+            tips: _folded.contains(_rows[row]) ? _tipsOf(_rows[row]).length : 0,
+          ),
+    ];
+  }
+
+  @override
+  List<TreeNameTip> tipNameFrontier(TreeLayoutScale scale) =>
+      _names(scale, double.negativeInfinity, double.infinity);
 
   @override
   void clearCladeMarks() => _marks.clear();
@@ -1331,12 +1409,16 @@ class MemoryTreeSource implements TreeSource {
         reach: mark.spec.reach,
         radius: mark.spec.radius,
         align: mark.spec.align,
+        alignTo: mark.spec.alignTo,
         topY: top,
         bottomY: bottom,
         column: column,
         nodes: Uint32List.fromList(
           mark.spec.style == TreeMarkStyle.branches ? clade : const [],
         ),
+        nameTips: mark.spec.style == TreeMarkStyle.branches
+            ? const []
+            : _names(scale, top, bottom),
       ));
     }
     return placed;
@@ -1764,11 +1846,38 @@ class TreeViewController extends ChangeNotifier {
 
   /// Highlighted and labeled clades placed on the rows as shown.
   List<TreeCladeMark> get cladeMarks {
-    if (_marks == null || _marksVersion != layoutVersion) {
-      _marks = source.cladeMarks(scale);
-      _marksVersion = layoutVersion;
-    }
+    _placeMarks();
     return _marks!;
+  }
+
+  // Names of the whole tree that may end farthest right, placed with the
+  // marks, which are the only ones to need them.
+  List<TreeNameTip>? _tipNames;
+
+  /// Names on every row that may end farthest right, to line marks up
+  /// after the tree's names.
+  List<TreeNameTip> get tipNameFrontier {
+    _placeMarks();
+    return _tipNames!;
+  }
+
+  void _placeMarks() {
+    if (_marks != null && _marksVersion == layoutVersion) return;
+    _marks = source.cladeMarks(scale);
+    _tipNames = source.tipNameFrontier(scale);
+    _marksVersion = layoutVersion;
+  }
+
+  /// Marks on the selected clades, with their settings, for editing.
+  List<TreeMarkEntry> get selectionMarks =>
+      isSelected ? source.cladeMarksOn(selectedNodes) : const [];
+
+  /// Changes the mark at [index] to [spec], keeping its tips. Returns
+  /// whether it changed.
+  bool updateMark(int index, TreeMarkSpec spec) {
+    final bool changed = source.updateCladeMark(index, spec);
+    if (changed) _marksChanged();
+    return changed;
   }
 
   /// Whether any clade is marked, shown or not.

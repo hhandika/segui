@@ -311,6 +311,7 @@ class TreeSelectionList extends StatelessWidget {
     required this.onCopy,
     required this.onEditName,
     required this.onMark,
+    required this.onEditMarks,
   });
 
   final TreeViewController controller;
@@ -321,6 +322,9 @@ class TreeSelectionList extends StatelessWidget {
 
   /// Marks the selected clades with a mark of this style.
   final ValueChanged<TreeMarkStyle> onMark;
+
+  /// Edits the marks of the selected clades.
+  final VoidCallback onEditMarks;
 
   @override
   Widget build(BuildContext context) {
@@ -381,6 +385,16 @@ class TreeSelectionList extends StatelessWidget {
                   tooltip: markReason,
                   onPressed: markReason == null
                       ? () => onMark(TreeMarkStyle.label)
+                      : null,
+                ),
+                ActionChip(
+                  key: const ValueKey('tree-mark-edit-chip'),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  label: const Text('Edit'),
+                  tooltip: 'Edit marks of the selection',
+                  onPressed: markReason == null && controller.selectionHasMarks
+                      ? onEditMarks
                       : null,
                 ),
                 ActionChip(

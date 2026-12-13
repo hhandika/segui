@@ -20,7 +20,7 @@ use segul_core::core::tree::figure::{
 };
 use segul_core::core::tree::overview::{overview_kinds, overview_plot, OverviewKind};
 use segul_core::core::tree::recipe::{
-    CladeBoxReach, CladeLabelAlign, CladeMark, CladeMarkKind, TreeViewState,
+    CladeBoxReach, CladeLabelAlign, CladeMark, CladeMarkAlign, CladeMarkKind, TreeViewState,
 };
 use segul_core::core::tree::shape::{shape_layout, TreeShape};
 use segul_core::core::tree::support::{
@@ -457,6 +457,15 @@ pub enum TreeLabelAlign {
     Bottom,
 }
 
+/// Which tip names a clade bar, or a box past the names, lines up after.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeMarkAlign {
+    /// The longest name of the whole tree, so marks line up.
+    Tree,
+    /// The longest name of the marked rows.
+    Clade,
+}
+
 /// A mark to add to selected clades.
 #[derive(Debug, Clone)]
 pub struct TreeMarkSpec {
@@ -469,6 +478,29 @@ pub struct TreeMarkSpec {
     /// Box corner rounding, in percent of half its shorter side.
     pub radius: u8,
     pub align: TreeLabelAlign,
+    pub align_to: TreeMarkAlign,
+}
+
+/// A mark on the selected clades, with its settings, for editing.
+#[derive(Debug, Clone)]
+pub struct TreeMarkEntry {
+    /// Index of the mark, for [`TreeHandle::update_clade_mark`].
+    pub index: u32,
+    pub spec: TreeMarkSpec,
+    /// Number of marked tips.
+    pub tips: u32,
+}
+
+/// A row's tip name as shown, to find where names end on screen.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TreeNameTip {
+    /// Position of the tip across.
+    pub x: f64,
+    /// The tip's name; for a folded clade, its label without the count.
+    pub label: String,
+    pub is_folded: bool,
+    /// Tips in a folded clade; zero for a tip.
+    pub tips: u32,
 }
 
 /// A highlighted or labeled clade, placed on the rows as shown.
@@ -487,6 +519,7 @@ pub struct TreeCladeMark {
     pub reach: TreeBoxReach,
     pub radius: u8,
     pub align: TreeLabelAlign,
+    pub align_to: TreeMarkAlign,
     /// Heights in rows of the clade's first and last row.
     pub top_y: f64,
     pub bottom_y: f64,
@@ -494,6 +527,9 @@ pub struct TreeCladeMark {
     pub column: u32,
     /// Nodes whose branches a branch highlight colors; empty for others.
     pub nodes: Vec<u32>,
+    /// Names on the mark's rows that may end farthest right, for labels
+    /// and boxes; empty for branch highlights.
+    pub name_tips: Vec<TreeNameTip>,
 }
 
 /// Settings of a tree figure source: how the tree is opened, shown, and
@@ -523,6 +559,81 @@ pub(crate) struct TreeSourceSettings {
 #[frb(sync)]
 pub fn tip_format_error(format: TreeTipFormat) -> Option<String> {
     to_tip_format(format).err().map(|e| format!("{e:#}"))
+}
+
+fn to_mark_align(align: TreeMarkAlign) -> CladeMarkAlign {
+    match align {
+        TreeMarkAlign::Tree => CladeMarkAlign::Tree,
+        TreeMarkAlign::Clade => CladeMarkAlign::Clade,
+    }
+}
+
+// What a mark of `spec` draws.
+fn mark_kind(spec: &TreeMarkSpec) -> CladeMarkKind {
+    match spec.style {
+        TreeMarkStyle::Branches => CladeMarkKind::Branches,
+        TreeMarkStyle::Box => CladeMarkKind::Box {
+            reach: match spec.reach {
+                TreeBoxReach::Tips => CladeBoxReach::Tips,
+                TreeBoxReach::Names => CladeBoxReach::Names,
+            },
+            radius: spec.radius.min(100),
+            align_to: to_mark_align(spec.align_to),
+        },
+        TreeMarkStyle::Label => CladeMarkKind::Label {
+            text: spec.label.trim().to_string(),
+            align: to_label_align(spec.align),
+            align_to: to_mark_align(spec.align_to),
+        },
+    }
+}
+
+// The settings of `mark`, as the viewer adds them.
+fn mark_spec(mark: &CladeMark) -> TreeMarkSpec {
+    let mut spec = TreeMarkSpec {
+        style: TreeMarkStyle::Branches,
+        color: mark.color.to_argb(),
+        label: String::new(),
+        reach: TreeBoxReach::Names,
+        radius: 0,
+        align: TreeLabelAlign::Center,
+        align_to: TreeMarkAlign::Clade,
+    };
+    let to_align_to = |align: &CladeMarkAlign| match align {
+        CladeMarkAlign::Tree => TreeMarkAlign::Tree,
+        CladeMarkAlign::Clade => TreeMarkAlign::Clade,
+    };
+    match &mark.kind {
+        CladeMarkKind::Branches => {}
+        CladeMarkKind::Box {
+            reach,
+            radius,
+            align_to,
+        } => {
+            spec.style = TreeMarkStyle::Box;
+            spec.reach = match reach {
+                CladeBoxReach::Tips => TreeBoxReach::Tips,
+                CladeBoxReach::Names => TreeBoxReach::Names,
+            };
+            spec.radius = *radius;
+            spec.align_to = to_align_to(align_to);
+        }
+        CladeMarkKind::Label {
+            text,
+            align,
+            align_to,
+        } => {
+            spec.style = TreeMarkStyle::Label;
+            spec.label = text.clone();
+            spec.align = match align {
+                CladeLabelAlign::Top => TreeLabelAlign::Top,
+                CladeLabelAlign::Center => TreeLabelAlign::Center,
+                CladeLabelAlign::Bottom => TreeLabelAlign::Bottom,
+            };
+            spec.align_to = to_align_to(align_to);
+        }
+    }
+    spec
 }
 
 fn to_label_align(align: TreeLabelAlign) -> CladeLabelAlign {
@@ -989,19 +1100,11 @@ impl TreeHandle {
                 &ids,
                 spec.label.trim().to_string(),
                 to_label_align(spec.align),
+                to_mark_align(spec.align_to),
                 color,
             )],
-            style => {
-                let kind = match style {
-                    TreeMarkStyle::Box => CladeMarkKind::Box {
-                        reach: match spec.reach {
-                            TreeBoxReach::Tips => CladeBoxReach::Tips,
-                            TreeBoxReach::Names => CladeBoxReach::Names,
-                        },
-                        radius: spec.radius.min(100),
-                    },
-                    _ => CladeMarkKind::Branches,
-                };
+            _ => {
+                let kind = mark_kind(&spec);
                 ids.iter()
                     .map(|&id| CladeMark::capture(&self.view, id, kind.clone(), color))
                     .collect()
@@ -1057,54 +1160,125 @@ impl TreeHandle {
             .into_iter()
             .map(|place| {
                 let mark = &self.marks[place.index];
-                let (mut reach, mut radius, mut align) =
-                    (TreeBoxReach::Names, 0, TreeLabelAlign::Center);
-                let (style, label) = match &mark.kind {
-                    CladeMarkKind::Branches => (TreeMarkStyle::Branches, String::new()),
-                    CladeMarkKind::Box {
-                        reach: box_reach,
-                        radius: box_radius,
-                    } => {
-                        reach = match box_reach {
-                            CladeBoxReach::Tips => TreeBoxReach::Tips,
-                            CladeBoxReach::Names => TreeBoxReach::Names,
-                        };
-                        radius = *box_radius;
-                        (TreeMarkStyle::Box, String::new())
-                    }
-                    CladeMarkKind::Label {
-                        text,
-                        align: label_align,
-                    } => {
-                        align = match label_align {
-                            CladeLabelAlign::Top => TreeLabelAlign::Top,
-                            CladeLabelAlign::Center => TreeLabelAlign::Center,
-                            CladeLabelAlign::Bottom => TreeLabelAlign::Bottom,
-                        };
-                        (TreeMarkStyle::Label, text.clone())
-                    }
-                };
-                let nodes = if style == TreeMarkStyle::Branches {
-                    place.nodes.iter().map(|id| to_u32(id.index())).collect()
+                let spec = mark_spec(mark);
+                let (nodes, name_tips) = if spec.style == TreeMarkStyle::Branches {
+                    let nodes = place.nodes.iter().map(|id| to_u32(id.index())).collect();
+                    (nodes, Vec::new())
                 } else {
-                    Vec::new()
+                    (Vec::new(), self.name_frontier(scale, place.top_y, place.bottom_y))
                 };
                 TreeCladeMark {
                     node: to_u32(place.node.index()),
-                    style,
-                    label,
-                    color: mark.color.to_argb(),
+                    style: spec.style,
+                    label: spec.label,
+                    color: spec.color,
                     x: place.x,
                     tips_x: place.tips_x,
-                    reach,
-                    radius,
-                    align,
+                    reach: spec.reach,
+                    radius: spec.radius,
+                    align: spec.align,
+                    align_to: spec.align_to,
                     top_y: place.top_y,
                     bottom_y: place.bottom_y,
                     column: to_u32(place.column),
                     nodes,
+                    name_tips,
                 }
             })
+            .collect()
+    }
+
+    /// Names on every row that may end farthest right on `scale`, to find
+    /// where the tree's names end.
+    #[frb(sync)]
+    pub fn tip_name_frontier(&self, scale: TreeLayoutScale) -> Vec<TreeNameTip> {
+        self.name_frontier(scale, f64::NEG_INFINITY, f64::INFINITY)
+    }
+
+    /// The marks on the clades of `nodes`, as
+    /// [`Self::remove_clade_marks`] finds them, with their settings.
+    #[frb(sync)]
+    pub fn clade_marks_on(&self, nodes: Vec<u32>) -> Vec<TreeMarkEntry> {
+        self.marks_on(&nodes)
+            .into_iter()
+            .map(|index| {
+                let mark = &self.marks[index];
+                TreeMarkEntry {
+                    index: to_u32(index),
+                    spec: mark_spec(mark),
+                    tips: to_u32(mark.tips.len()),
+                }
+            })
+            .collect()
+    }
+
+    /// Changes the settings of the mark at `index`, keeping its tips.
+    /// Refuses another style or an index out of range. Returns whether
+    /// the mark changed.
+    #[frb(sync)]
+    pub fn update_clade_mark(&mut self, index: u32, spec: TreeMarkSpec) -> bool {
+        let Some(mark) = self.marks.get_mut(index as usize) else {
+            return false;
+        };
+        if mark_spec(mark).style != spec.style {
+            return false;
+        }
+        mark.kind = mark_kind(&spec);
+        mark.color = Rgb::from_argb(spec.color);
+        true
+    }
+
+    // Names on rows `top_y` to `bottom_y` that may end farthest right:
+    // a name is left out when another reaches as far across and is as
+    // long. Folded clades, drawn after a wedge, are always kept.
+    fn name_frontier(&self, scale: TreeLayoutScale, top_y: f64, bottom_y: f64) -> Vec<TreeNameTip> {
+        let view = &self.view;
+        let scale = to_scale(scale);
+        let first = top_y.max(0.0).ceil() as usize;
+        let end = if bottom_y.is_finite() {
+            (bottom_y.max(0.0).floor() as usize + 1).min(view.row_count())
+        } else {
+            view.row_count()
+        };
+        let mut names: Vec<(TreeNameTip, usize)> = (first..end)
+            .map(|row| {
+                let node = view.row_node(row);
+                let is_folded = view.is_folded(node);
+                let raw = self.shown_label(node).unwrap_or_default();
+                let label = if is_folded {
+                    raw.to_string()
+                } else {
+                    self.tip_format.display(raw).to_string()
+                };
+                let len = label.chars().count();
+                let tip = TreeNameTip {
+                    x: view.x(node, scale),
+                    label,
+                    is_folded,
+                    tips: if is_folded {
+                        to_u32(view.tips_below(node))
+                    } else {
+                        0
+                    },
+                };
+                (tip, len)
+            })
+            .collect();
+        names.sort_by(|a, b| b.0.x.total_cmp(&a.0.x).then(b.1.cmp(&a.1)));
+        let mut longest = None;
+        names
+            .into_iter()
+            .filter(|(tip, len)| {
+                if tip.is_folded {
+                    return true;
+                }
+                let keep = longest.is_none_or(|l| *len > l);
+                if keep {
+                    longest = Some(*len);
+                }
+                keep
+            })
+            .map(|(tip, _)| tip)
             .collect()
     }
 
@@ -2093,7 +2267,73 @@ mod test {
             reach: TreeBoxReach::Names,
             radius: 0,
             align: TreeLabelAlign::Center,
+            align_to: TreeMarkAlign::Clade,
         }
+    }
+
+    #[test]
+    fn test_edit_clade_marks() {
+        let mut handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
+        let ab = handle
+            .node_info(tip_node(&handle, "Taxon_A"), None)
+            .and_then(|info| info.parent)
+            .expect("Failed finding a clade");
+        handle.add_clade_marks(vec![ab], spec(TreeMarkStyle::Label, "Old"));
+        let entries = handle.clade_marks_on(vec![ab]);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].spec.label, "Old");
+        assert_eq!(entries[0].spec.align_to, TreeMarkAlign::Clade);
+        assert_eq!(entries[0].tips, 2);
+        let index = entries[0].index;
+        // Another style is refused, as is a missing mark.
+        assert!(!handle.update_clade_mark(index, spec(TreeMarkStyle::Box, "")));
+        assert!(!handle.update_clade_mark(9, spec(TreeMarkStyle::Label, "X")));
+        let edited = TreeMarkSpec {
+            align: TreeLabelAlign::Top,
+            align_to: TreeMarkAlign::Tree,
+            color: 0xFF00_0000,
+            ..spec(TreeMarkStyle::Label, " New ")
+        };
+        assert!(handle.update_clade_mark(index, edited));
+        let marks = handle.clade_marks(TreeLayoutScale::Lengths);
+        assert_eq!(marks.len(), 1);
+        assert_eq!(marks[0].label, "New");
+        assert_eq!(marks[0].align, TreeLabelAlign::Top);
+        assert_eq!(marks[0].align_to, TreeMarkAlign::Tree);
+        assert_eq!(marks[0].color, 0xFF00_0000);
+        assert!(!marks[0].name_tips.is_empty());
+
+        handle.add_clade_marks(vec![ab], spec(TreeMarkStyle::Box, ""));
+        let index = handle
+            .clade_marks_on(vec![ab])
+            .into_iter()
+            .find(|e| e.spec.style == TreeMarkStyle::Box)
+            .expect("Failed finding the box")
+            .index;
+        let boxed = TreeMarkSpec {
+            reach: TreeBoxReach::Tips,
+            radius: 60,
+            ..spec(TreeMarkStyle::Box, "")
+        };
+        assert!(handle.update_clade_mark(index, boxed));
+        let entry = &handle.clade_marks_on(vec![ab])[index as usize];
+        assert_eq!((entry.spec.reach, entry.spec.radius), (TreeBoxReach::Tips, 60));
+    }
+
+    #[test]
+    fn test_tip_name_frontier() {
+        let handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
+        let names = handle.tip_name_frontier(TreeLayoutScale::Lengths);
+        assert!(!names.is_empty());
+        // The farthest tip leads, and each name after it is longer.
+        for pair in names.windows(2) {
+            assert!(pair[0].x >= pair[1].x);
+            assert!(pair[0].label.chars().count() < pair[1].label.chars().count());
+        }
+        let longest = handle.summary().longest_tip;
+        // Of names as long, only the farthest is kept.
+        let len = longest.chars().count();
+        assert!(names.iter().any(|n| n.label.chars().count() == len));
     }
 
     #[test]

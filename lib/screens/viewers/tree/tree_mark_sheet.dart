@@ -1,5 +1,5 @@
-/// Highlights, boxes, or labels the selected clades, in a dialog on larger screens
-/// and a bottom sheet on phones.
+/// Highlights, boxes, or labels the selected clades, or edits their marks,
+/// in a dialog on larger screens and a bottom sheet on phones.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,16 +22,54 @@ Future<void> showTreeMarkSheet(
   TreeMarkStyle style = TreeMarkStyle.branches,
 }) async {
   if (!controller.isSelected) return;
-  final TreeMarkSpec? spec = await showResponsiveSheet<TreeMarkSpec>(
+  final TreeMarkResult? result = await showResponsiveSheet<TreeMarkResult>(
     context: context,
     builder: (context) => TreeMarkSheet(
       style: style,
       count: controller.selectedNodes.length,
     ),
   );
-  if (spec == null || !controller.isSelected) return;
-  controller.markSelection(spec);
+  if (result == null || !controller.isSelected) return;
+  controller.markSelection(result.spec);
 }
+
+/// Opens [TreeMarkSheet] on the marks of the selected clades of
+/// [controller] and saves the edited mark. Does nothing without marks.
+Future<void> showTreeMarkEditSheet(
+  BuildContext context,
+  TreeViewController controller,
+) async {
+  final List<TreeMarkEntry> entries = controller.selectionMarks;
+  if (entries.isEmpty) return;
+  final TreeMarkResult? result = await showResponsiveSheet<TreeMarkResult>(
+    context: context,
+    builder: (context) => TreeMarkSheet(
+      style: entries.first.spec.style,
+      count: controller.selectedNodes.length,
+      entries: entries,
+    ),
+  );
+  final int? index = result?.index;
+  if (result == null || index == null) return;
+  controller.updateMark(index, result.spec);
+}
+
+/// What [TreeMarkSheet] pops: the mark's settings, and the index of the
+/// mark edited, or null for a new mark.
+typedef TreeMarkResult = ({int? index, TreeMarkSpec spec});
+
+/// Names of the mark styles.
+const Map<TreeMarkStyle, String> treeMarkStyleNames = {
+  TreeMarkStyle.branches: 'Highlight',
+  TreeMarkStyle.box: 'Box',
+  TreeMarkStyle.label: 'Label',
+};
+
+/// Names of the mark alignments past the tip names.
+const Map<TreeMarkAlign, String> treeMarkAlignNames = {
+  TreeMarkAlign.clade: 'Selection',
+  TreeMarkAlign.tree: 'Whole tree',
+};
 
 /// Names of the box reaches.
 const Map<TreeBoxReach, String> treeBoxReachNames = {
@@ -47,14 +85,23 @@ const Map<TreeLabelAlign, String> treeLabelAlignNames = {
 };
 
 /// Settings of a mark of [style] for [count] selected clades: colored
-/// branches, a box, or a labeled bar. Pops a [TreeMarkSpec].
+/// branches, a box, or a labeled bar. Given [entries], edits one of those
+/// marks instead, picked at the top. Pops a [TreeMarkResult].
 class TreeMarkSheet extends ConsumerStatefulWidget {
-  const TreeMarkSheet({super.key, required this.style, required this.count});
+  const TreeMarkSheet({
+    super.key,
+    required this.style,
+    required this.count,
+    this.entries = const [],
+  });
 
   final TreeMarkStyle style;
 
   /// Number of selected clades.
   final int count;
+
+  /// Marks to edit; empty adds a new mark.
+  final List<TreeMarkEntry> entries;
 
   @override
   ConsumerState<TreeMarkSheet> createState() => _TreeMarkSheetState();
@@ -62,14 +109,25 @@ class TreeMarkSheet extends ConsumerStatefulWidget {
 
 class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
   final TextEditingController _label = TextEditingController();
+  late TreeMarkStyle _style = widget.style;
   TreeBoxReach _reach = TreeBoxReach.names;
   int _radius = 20;
   TreeLabelAlign _align = TreeLabelAlign.center;
+  TreeMarkAlign _alignTo = TreeMarkAlign.clade;
+
+  /// Mark edited, as a position in the entries; null adds a mark.
+  int? _editing;
 
   /// Null until picked: the second palette color.
   Color? _picked;
 
-  bool get _isLabel => widget.style == TreeMarkStyle.label;
+  bool get _isLabel => _style == TreeMarkStyle.label;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.entries.isNotEmpty) _edit(0);
+  }
 
   @override
   void dispose() {
@@ -83,11 +141,21 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
     final Color color = _picked ?? series[1 % series.length];
     final String clades =
         widget.count == 1 ? 'clade' : '${widget.count} clades';
-    final (String title, String action) = switch (widget.style) {
-      TreeMarkStyle.branches => ('Highlight $clades', 'Highlight'),
-      TreeMarkStyle.box => ('Box $clades', 'Add box'),
-      TreeMarkStyle.label => ('Label $clades', 'Add label'),
-    };
+    final bool isEditing = _editing != null;
+    final (String title, String action) = isEditing
+        ? switch (_style) {
+            TreeMarkStyle.branches => ('Edit highlight', 'Save'),
+            TreeMarkStyle.box => ('Edit box', 'Save'),
+            TreeMarkStyle.label => ('Edit label', 'Save'),
+          }
+        : switch (_style) {
+            TreeMarkStyle.branches => ('Highlight $clades', 'Highlight'),
+            TreeMarkStyle.box => ('Box $clades', 'Add box'),
+            TreeMarkStyle.label => ('Label $clades', 'Add label'),
+          };
+    // Marks past the names line up after names, so alignment applies.
+    final bool hasAlignTo = _isLabel ||
+        (_style == TreeMarkStyle.box && _reach == TreeBoxReach.names);
     return SheetContent(
       title: title,
       actions: [
@@ -108,15 +176,31 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
       ],
       child: FormCard(
         children: [
+          if (widget.entries.length > 1)
+            DropdownButtonFormField<int>(
+              key: const ValueKey('tree-mark-edit-pick'),
+              initialValue: _editing,
+              decoration: const InputDecoration(labelText: 'Mark'),
+              items: [
+                for (int i = 0; i < widget.entries.length; i++)
+                  DropdownMenuItem(
+                    value: i,
+                    child: Text(_entryName(widget.entries[i])),
+                  ),
+              ],
+              onChanged: (i) {
+                if (i != null) setState(() => _edit(i));
+              },
+            ),
           if (_isLabel) ...[
             FieldWithHelper(
-              helper: widget.count > 1
+              helper: !isEditing && widget.count > 1
                   ? 'One bar spans all selected clades.'
                   : 'Shown beside the tip names with a bar.',
               child: TextField(
                 key: const ValueKey('tree-mark-label'),
                 controller: _label,
-                autofocus: true,
+                autofocus: !isEditing,
                 decoration: const InputDecoration(labelText: 'Label'),
                 onSubmitted: (_) {
                   if (_label.text.trim().isNotEmpty) _apply(color);
@@ -139,7 +223,7 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
               ),
             ),
           ],
-          if (widget.style == TreeMarkStyle.box) ...[
+          if (_style == TreeMarkStyle.box) ...[
             SheetSection(
               label: 'Reach',
               child: SegmentedButton<TreeBoxReach>(
@@ -180,6 +264,22 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
               ),
             ),
           ],
+          if (hasAlignTo)
+            SheetSection(
+              label: 'Align to',
+              child: SegmentedButton<TreeMarkAlign>(
+                key: const ValueKey('tree-mark-align-to'),
+                showSelectedIcon: false,
+                segments: [
+                  for (final MapEntry<TreeMarkAlign, String> entry
+                      in treeMarkAlignNames.entries)
+                    ButtonSegment(value: entry.key, label: Text(entry.value)),
+                ],
+                selected: {_alignTo},
+                onSelectionChanged: (value) =>
+                    setState(() => _alignTo = value.first),
+              ),
+            ),
           SheetSection(
             label: 'Color',
             child: SeguiColorPicker(
@@ -194,14 +294,38 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
     );
   }
 
+  // Fills the fields from the entry at [i].
+  void _edit(int i) {
+    final TreeMarkSpec spec = widget.entries[i].spec;
+    _editing = i;
+    _style = spec.style;
+    _label.text = spec.label;
+    _reach = spec.reach;
+    _radius = spec.radius;
+    _align = spec.align;
+    _alignTo = spec.alignTo;
+    _picked = Color(spec.color);
+  }
+
+  String _entryName(TreeMarkEntry entry) {
+    final String style = treeMarkStyleNames[entry.spec.style]!;
+    if (entry.spec.label.isNotEmpty) return '$style · ${entry.spec.label}';
+    return '$style · ${entry.tips} tips';
+  }
+
   void _apply(Color color) {
-    Navigator.of(context).pop<TreeMarkSpec>(TreeMarkSpec(
-      style: widget.style,
-      color: color.toARGB32(),
-      label: _isLabel ? _label.text.trim() : '',
-      reach: _reach,
-      radius: _radius,
-      align: _align,
+    final int? editing = _editing;
+    Navigator.of(context).pop<TreeMarkResult>((
+      index: editing == null ? null : widget.entries[editing].index,
+      spec: TreeMarkSpec(
+        style: _style,
+        color: color.toARGB32(),
+        label: _isLabel ? _label.text.trim() : '',
+        reach: _reach,
+        radius: _radius,
+        align: _align,
+        alignTo: _alignTo,
+      ),
     ));
   }
 
@@ -209,7 +333,7 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
   /// are lines drawn at full strength.
   String? _warning(Color color) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool isBox = widget.style == TreeMarkStyle.box;
+    final bool isBox = _style == TreeMarkStyle.box;
     return ref.read(colorLibraryProvider).contrastWarning(
           color: isBox
               ? color.withValues(alpha: SeguiTreeLayout.cladeBoxOpacity)

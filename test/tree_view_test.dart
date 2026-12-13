@@ -47,6 +47,7 @@ TreeMarkSpec _spec(
   TreeMarkStyle style, {
   String label = '',
   TreeLabelAlign align = TreeLabelAlign.center,
+  TreeMarkAlign alignTo = TreeMarkAlign.clade,
 }) =>
     TreeMarkSpec(
       style: style,
@@ -55,6 +56,7 @@ TreeMarkSpec _spec(
       reach: TreeBoxReach.names,
       radius: 0,
       align: align,
+      alignTo: alignTo,
     );
 
 /// A time tree: node heights and a 95% HPD layer, as from BEAST.
@@ -319,6 +321,7 @@ void main() {
         reach: TreeBoxReach.tips,
         radius: 40,
         align: TreeLabelAlign.center,
+        alignTo: TreeMarkAlign.clade,
       ));
       c.markSelection(_spec(TreeMarkStyle.label, label: '  Clade A '));
       final List<TreeCladeMark> one =
@@ -334,6 +337,39 @@ void main() {
       c.clearCladeMarks();
       expect(c.hasCladeMarks, isFalse);
       expect(changes, greaterThan(0));
+    });
+
+    test('Marks are edited in place', () {
+      final TreeViewController c = TreeViewController(_simple())..select(1);
+      c.markSelection(_spec(TreeMarkStyle.label, label: 'Old'));
+      c.markSelection(_spec(TreeMarkStyle.box));
+      final List<TreeMarkEntry> entries = c.selectionMarks;
+      expect(entries.map((e) => e.spec.style),
+          [TreeMarkStyle.label, TreeMarkStyle.box]);
+      expect(entries.first.tips, 2);
+      final int version = c.layoutVersion;
+      // Another style is refused.
+      expect(
+          c.updateMark(entries.first.index, _spec(TreeMarkStyle.box)), isFalse);
+      expect(
+        c.updateMark(
+          entries.first.index,
+          _spec(
+            TreeMarkStyle.label,
+            label: ' New ',
+            alignTo: TreeMarkAlign.tree,
+          ),
+        ),
+        isTrue,
+      );
+      expect(c.layoutVersion, greaterThan(version));
+      final TreeCladeMark label =
+          c.cladeMarks.firstWhere((m) => m.style == TreeMarkStyle.label);
+      expect((label.label, label.alignTo), ('New', TreeMarkAlign.tree));
+      expect(label.nameTips.map((n) => n.label), ['Taxon_A', 'Taxon_B']);
+      expect(c.tipNameFrontier, isNotEmpty);
+      c.clearSelection();
+      expect(c.selectionMarks, isEmpty);
     });
 
     test('One label bar spans every selected clade', () {
@@ -2640,6 +2676,33 @@ void main() {
           c.cladeMarks.where((m) => m.style == TreeMarkStyle.label).toList();
       expect(labels, hasLength(1));
       expect(labels.single.align, TreeLabelAlign.bottom);
+      expect(labels.single.alignTo, TreeMarkAlign.clade);
+
+      // Edit picks one of the marks and saves it in place.
+      await tester.tap(find.byKey(const ValueKey('tree-mark-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit mark…'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit box'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tree-mark-edit-pick')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Label · Clade X').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit label'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('tree-mark-label')),
+        'Clade Y',
+      );
+      await tester.tap(find.text('Whole tree'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('tree-mark-apply')));
+      await tester.pumpAndSettle();
+      final TreeCladeMark edited =
+          c.cladeMarks.singleWhere((m) => m.style == TreeMarkStyle.label);
+      expect(edited.label, 'Clade Y');
+      expect(edited.alignTo, TreeMarkAlign.tree);
+      expect(edited.align, TreeLabelAlign.bottom);
+      expect(c.cladeMarks, hasLength(3));
       expect(tester.takeException(), isNull);
     });
 

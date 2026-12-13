@@ -331,7 +331,7 @@ void main() {
       return results;
     }
 
-    testWidgets('Exports a single-column PDF with titles', (tester) async {
+    testWidgets('Exports a fitted PDF with titles', (tester) async {
       final String picked = p.join('data', 'figure.pdf');
       final List<String> asked = [];
       final List<FigureRequest?> results =
@@ -353,7 +353,8 @@ void main() {
       expect(request.path, picked);
       expect(request.title, 'Species tree');
       expect(request.options.format, FigureFormat.pdf);
-      expect(request.options.widthMm, 85);
+      // Fit by default: as wide as the figure needs.
+      expect(request.options.widthMm, isNull);
       expect(request.options.isArchival, isTrue);
     });
 

@@ -832,6 +832,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeLayerValue> dco_decode_list_tree_layer_value(dynamic raw);
 
   @protected
+  List<TreeMarkEntry> dco_decode_list_tree_mark_entry(dynamic raw);
+
+  @protected
+  List<TreeNameTip> dco_decode_list_tree_name_tip(dynamic raw);
+
+  @protected
   List<TreeNodeMark> dco_decode_list_tree_node_mark(dynamic raw);
 
   @protected
@@ -1229,10 +1235,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeLoadStatus dco_decode_tree_load_status(dynamic raw);
 
   @protected
+  TreeMarkAlign dco_decode_tree_mark_align(dynamic raw);
+
+  @protected
+  TreeMarkEntry dco_decode_tree_mark_entry(dynamic raw);
+
+  @protected
   TreeMarkSpec dco_decode_tree_mark_spec(dynamic raw);
 
   @protected
   TreeMarkStyle dco_decode_tree_mark_style(dynamic raw);
+
+  @protected
+  TreeNameTip dco_decode_tree_name_tip(dynamic raw);
 
   @protected
   TreeNodeInfo dco_decode_tree_node_info(dynamic raw);
@@ -2231,6 +2246,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<TreeMarkEntry> sse_decode_list_tree_mark_entry(
+      SseDeserializer deserializer);
+
+  @protected
+  List<TreeNameTip> sse_decode_list_tree_name_tip(SseDeserializer deserializer);
+
+  @protected
   List<TreeNodeMark> sse_decode_list_tree_node_mark(
       SseDeserializer deserializer);
 
@@ -2682,10 +2704,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeLoadStatus sse_decode_tree_load_status(SseDeserializer deserializer);
 
   @protected
+  TreeMarkAlign sse_decode_tree_mark_align(SseDeserializer deserializer);
+
+  @protected
+  TreeMarkEntry sse_decode_tree_mark_entry(SseDeserializer deserializer);
+
+  @protected
   TreeMarkSpec sse_decode_tree_mark_spec(SseDeserializer deserializer);
 
   @protected
   TreeMarkStyle sse_decode_tree_mark_style(SseDeserializer deserializer);
+
+  @protected
+  TreeNameTip sse_decode_tree_name_tip(SseDeserializer deserializer);
 
   @protected
   TreeNodeInfo sse_decode_tree_node_info(SseDeserializer deserializer);
@@ -3724,6 +3755,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeLayerValue> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_mark_entry(
+      List<TreeMarkEntry> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tree_name_tip(
+      List<TreeNameTip> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_node_mark(
       List<TreeNodeMark> self, SseSerializer serializer);
 
@@ -4212,10 +4251,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeLoadStatus self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_mark_align(TreeMarkAlign self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_mark_entry(TreeMarkEntry self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_mark_spec(TreeMarkSpec self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_mark_style(TreeMarkStyle self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_name_tip(TreeNameTip self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_node_info(TreeNodeInfo self, SseSerializer serializer);

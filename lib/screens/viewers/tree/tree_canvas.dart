@@ -918,6 +918,14 @@ class TreePainter extends CustomPainter {
     final double right = barsLeft - SeguiSpacing.xs;
     final List<TreeCladeMark> cladeMarks =
         controller.hasCladeMarks ? controller.cladeMarks : const [];
+    // Marks past the names end after the tree's longest name, or their
+    // own rows' longest name, never past the room kept for clade bars.
+    final double treeNamesEnd = cladeMarks.isEmpty
+        ? right
+        : math.min(_namesEnd(controller.tipNameFrontier), right);
+    double namesEndOf(TreeCladeMark mark) => mark.alignTo == TreeMarkAlign.tree
+        ? treeNamesEnd
+        : math.min(_namesEnd(mark.nameTips), right);
     // Shaded boxes behind boxed clades, from the node to the farthest tip
     // or past the names.
     final double boxPad = rowHeight * SeguiTreeLayout.cladeBoxPad;
@@ -927,7 +935,7 @@ class TreePainter extends CustomPainter {
       final double boxLeft = scale.toPixel(mark.x) - boxPad;
       final double boxRight = mark.reach == TreeBoxReach.tips
           ? scale.toPixel(mark.tipsX) + boxPad
-          : right;
+          : namesEndOf(mark);
       final double boxTop = geometry.yCenter(mark.topY) - rowHeight / 2;
       final double boxBottom = geometry.yCenter(mark.bottomY) + rowHeight / 2;
       final double corner = math.min(boxRight - boxLeft, boxBottom - boxTop) /
@@ -1169,30 +1177,49 @@ class TreePainter extends CustomPainter {
         }
       }
     }
-    _paintCladeBars(canvas, cladeMarks, barsLeft, first, last);
+    _paintCladeBars(canvas, cladeMarks, namesEndOf, barsLeft, first, last);
     if (hasAxis && viewStyle.showScaleBar) {
       _paintScaleBar(canvas, top);
     }
     if (arcs.isNotEmpty) _paintArcs(canvas, size, arcRoom);
   }
 
-  // Bars beside the names of labeled clades, in columns from [left]
-  // outward, with their labels after them.
+  // Bars beside the names of labeled clades, after the names [namesEnd]
+  // gives and no farther than [maxLeft], in columns outward, with their
+  // labels after them. A bar sits past bars of lower columns on rows it
+  // shares, so bars never cross.
   void _paintCladeBars(
     Canvas canvas,
     List<TreeCladeMark> cladeMarks,
-    double left,
+    double Function(TreeCladeMark) namesEnd,
+    double maxLeft,
     int first,
     int last,
   ) {
     final List<double> columns = geometry.markColumns;
     final double rowHeight = geometry.rowHeight;
     final double inset = rowHeight * SeguiTreeLayout.cladeBarInset;
-    for (final TreeCladeMark mark in cladeMarks) {
-      if (mark.style != TreeMarkStyle.label) continue;
-      if (mark.column >= columns.length) continue;
+    final List<TreeCladeMark> bars = [
+      for (final TreeCladeMark mark in cladeMarks)
+        if (mark.style == TreeMarkStyle.label && mark.column < columns.length)
+          mark,
+    ]..sort((a, b) => a.column.compareTo(b.column));
+    final List<double> anchors = [];
+    for (int i = 0; i < bars.length; i++) {
+      final TreeCladeMark bar = bars[i];
+      double anchor = math.min(namesEnd(bar), maxLeft);
+      for (int j = 0; j < i; j++) {
+        final TreeCladeMark lower = bars[j];
+        final bool overlaps = lower.column < bar.column &&
+            !(lower.bottomY < bar.topY || lower.topY > bar.bottomY);
+        if (overlaps) anchor = math.max(anchor, anchors[j]);
+      }
+      anchors.add(anchor);
+    }
+    for (int b = 0; b < bars.length; b++) {
+      final TreeCladeMark mark = bars[b];
       if (mark.bottomY < first - 1 || mark.topY > last + 1) continue;
-      double x = left + SeguiTreeLayout.cladeBarGap;
+      double x = anchors[b] + SeguiTreeLayout.cladeBarGap;
       for (int i = 0; i < mark.column; i++) {
         x += columns[i];
       }
@@ -1357,6 +1384,56 @@ class TreePainter extends CustomPainter {
   }
 
   // Short dashes from [from] to [to] at [y].
+  // Right end of [names] as drawn, or of the tips without names. Widths
+  // are measured once per painter.
+  double _namesEnd(List<TreeNameTip> names) {
+    final TreeScaleMap scale = geometry.scale;
+    final double? alignedX = viewStyle.alignTips
+        ? scale.toPixel(controller.tipX) + SeguiSpacing.xs
+        : null;
+    double end = double.negativeInfinity;
+    for (final TreeNameTip name in names) {
+      double x = scale.toPixel(name.x);
+      if (!viewStyle.showTipNames) {
+        end = math.max(end, x);
+        continue;
+      }
+      x += SeguiSpacing.xs;
+      final InlineSpan span;
+      if (name.isFolded) {
+        x += SeguiTreeLayout.row / 3 * 1.5 + SeguiSpacing.xs;
+        final String tips = '${name.tips} tips';
+        span = TextSpan(
+          text: name.label.isEmpty ? tips : '${name.label} · $tips',
+          style: style.labelStyle,
+        );
+      } else {
+        if (alignedX != null && x < alignedX) x = alignedX;
+        span = tipTextSpan(
+          controller.source.tipSpans(name.label),
+          style.labelStyle,
+        );
+      }
+      end = math.max(end, x + _spanWidth(span));
+    }
+    if (!end.isFinite) return scale.toPixel(controller.tipX);
+    return end + SeguiSpacing.xs;
+  }
+
+  final Map<InlineSpan, double> _widths = {};
+
+  double _spanWidth(InlineSpan span) => _widths.putIfAbsent(span, () {
+        final TextPainter painter = TextPainter(
+          text: span,
+          textDirection: TextDirection.ltr,
+          textScaler: textScaler,
+          maxLines: 1,
+        )..layout();
+        final double width = painter.width;
+        painter.dispose();
+        return width;
+      });
+
   TextPainter _text(
     String text,
     TextStyle textStyle, {

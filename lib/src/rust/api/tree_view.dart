@@ -8,9 +8,9 @@ import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'tree_load.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `current_tree`, `extensions`, `figure_scene`, `file_trees`, `from_figure_settings`, `from_overview`, `from_source`, `has_annotations`, `has_support`, `mark`, `marks_on`, `node`, `output`, `refresh_tip_varies`, `same_file`, `scene`, `shown_label`, `support_class`, `to_label_align`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `current_tree`, `extensions`, `figure_scene`, `file_trees`, `from_figure_settings`, `from_overview`, `from_source`, `has_annotations`, `has_support`, `mark_kind`, `mark_spec`, `mark`, `marks_on`, `name_frontier`, `node`, `output`, `refresh_tip_varies`, `same_file`, `scene`, `shown_label`, `support_class`, `to_label_align`, `to_mark_align`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `TreeSourceSettings`, `TreeSymbols`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// The error of an invalid tip format, such as a bad regex, or none.
 String? tipFormatError({required TreeTipFormat format}) =>
@@ -40,6 +40,10 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Marked clades placed on the rows as shown on `scale`, leaving out
   /// clades hidden in folded clades or split by rerooting.
   List<TreeCladeMark> cladeMarks({required TreeLayoutScale scale});
+
+  /// The marks on the clades of `nodes`, as
+  /// [`Self::remove_clade_marks`] finds them, with their settings.
+  List<TreeMarkEntry> cladeMarksOn({required List<int> nodes});
 
   /// Removes every mark.
   void clearCladeMarks();
@@ -239,6 +243,10 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// `label`, `gCF`, or `sCF`.
   List<String> supportSources();
 
+  /// Names on every row that may end farthest right on `scale`, to find
+  /// where the tree's names end.
+  List<TreeNameTip> tipNameFrontier({required TreeLayoutScale scale});
+
   /// `label` as shown, in italic and regular runs.
   List<TreeTipSpan> tipSpans({required String label});
 
@@ -246,6 +254,11 @@ abstract class TreeHandle implements RustOpaqueInterface {
   bool toggleFold({required int node});
 
   void unfoldAll();
+
+  /// Changes the settings of the mark at `index`, keeping its tips.
+  /// Refuses another style or an index out of range. Returns whether
+  /// the mark changed.
+  bool updateCladeMark({required int index, required TreeMarkSpec spec});
 }
 
 /// How far right a clade box reaches.
@@ -353,6 +366,7 @@ class TreeCladeMark {
   final TreeBoxReach reach;
   final int radius;
   final TreeLabelAlign align;
+  final TreeMarkAlign alignTo;
 
   /// Heights in rows of the clade's first and last row.
   final double topY;
@@ -364,6 +378,10 @@ class TreeCladeMark {
   /// Nodes whose branches a branch highlight colors; empty for others.
   final Uint32List nodes;
 
+  /// Names on the mark's rows that may end farthest right, for labels
+  /// and boxes; empty for branch highlights.
+  final List<TreeNameTip> nameTips;
+
   const TreeCladeMark({
     required this.node,
     required this.style,
@@ -374,10 +392,12 @@ class TreeCladeMark {
     required this.reach,
     required this.radius,
     required this.align,
+    required this.alignTo,
     required this.topY,
     required this.bottomY,
     required this.column,
     required this.nodes,
+    required this.nameTips,
   });
 
   @override
@@ -391,10 +411,12 @@ class TreeCladeMark {
       reach.hashCode ^
       radius.hashCode ^
       align.hashCode ^
+      alignTo.hashCode ^
       topY.hashCode ^
       bottomY.hashCode ^
       column.hashCode ^
-      nodes.hashCode;
+      nodes.hashCode ^
+      nameTips.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -410,10 +432,12 @@ class TreeCladeMark {
           reach == other.reach &&
           radius == other.radius &&
           align == other.align &&
+          alignTo == other.alignTo &&
           topY == other.topY &&
           bottomY == other.bottomY &&
           column == other.column &&
-          nodes == other.nodes;
+          nodes == other.nodes &&
+          nameTips == other.nameTips;
 }
 
 /// Layer whose numbers color the branches, with its value range.
@@ -594,6 +618,44 @@ enum TreeLayoutScale {
   ;
 }
 
+/// Which tip names a clade bar, or a box past the names, lines up after.
+enum TreeMarkAlign {
+  /// The longest name of the whole tree, so marks line up.
+  tree,
+
+  /// The longest name of the marked rows.
+  clade,
+  ;
+}
+
+/// A mark on the selected clades, with its settings, for editing.
+class TreeMarkEntry {
+  /// Index of the mark, for [`TreeHandle::update_clade_mark`].
+  final int index;
+  final TreeMarkSpec spec;
+
+  /// Number of marked tips.
+  final int tips;
+
+  const TreeMarkEntry({
+    required this.index,
+    required this.spec,
+    required this.tips,
+  });
+
+  @override
+  int get hashCode => index.hashCode ^ spec.hashCode ^ tips.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeMarkEntry &&
+          runtimeType == other.runtimeType &&
+          index == other.index &&
+          spec == other.spec &&
+          tips == other.tips;
+}
+
 /// A mark to add to selected clades.
 class TreeMarkSpec {
   final TreeMarkStyle style;
@@ -608,6 +670,7 @@ class TreeMarkSpec {
   /// Box corner rounding, in percent of half its shorter side.
   final int radius;
   final TreeLabelAlign align;
+  final TreeMarkAlign alignTo;
 
   const TreeMarkSpec({
     required this.style,
@@ -616,6 +679,7 @@ class TreeMarkSpec {
     required this.reach,
     required this.radius,
     required this.align,
+    required this.alignTo,
   });
 
   @override
@@ -625,7 +689,8 @@ class TreeMarkSpec {
       label.hashCode ^
       reach.hashCode ^
       radius.hashCode ^
-      align.hashCode;
+      align.hashCode ^
+      alignTo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -637,7 +702,8 @@ class TreeMarkSpec {
           label == other.label &&
           reach == other.reach &&
           radius == other.radius &&
-          align == other.align;
+          align == other.align &&
+          alignTo == other.alignTo;
 }
 
 /// How a clade mark shows its clade.
@@ -651,6 +717,40 @@ enum TreeMarkStyle {
   /// A bar beside the tip names, with a label.
   label,
   ;
+}
+
+/// A row's tip name as shown, to find where names end on screen.
+class TreeNameTip {
+  /// Position of the tip across.
+  final double x;
+
+  /// The tip's name; for a folded clade, its label without the count.
+  final String label;
+  final bool isFolded;
+
+  /// Tips in a folded clade; zero for a tip.
+  final int tips;
+
+  const TreeNameTip({
+    required this.x,
+    required this.label,
+    required this.isFolded,
+    required this.tips,
+  });
+
+  @override
+  int get hashCode =>
+      x.hashCode ^ label.hashCode ^ isFolded.hashCode ^ tips.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeNameTip &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          label == other.label &&
+          isFolded == other.isFolded &&
+          tips == other.tips;
 }
 
 /// Details of one node, for the status bar and navigation.

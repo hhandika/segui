@@ -855,6 +855,10 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             Navigator.of(sheetContext).pop();
             showTreeMarkSheet(context, _controller, style: style);
           },
+          onEditMarks: () {
+            Navigator.of(sheetContext).pop();
+            showTreeMarkEditSheet(context, _controller);
+          },
         ),
       ),
     );

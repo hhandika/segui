@@ -166,14 +166,14 @@ void main() {
 
   testWidgets('Tree box sheet pops the picked color', (tester) async {
     final ProviderContainer container = await _container();
-    TreeMarkSpec? spec;
+    TreeMarkResult? result;
     await _pump(
       tester,
       container,
       Builder(
         builder: (context) => TextButton(
           onPressed: () async {
-            spec = await showDialog<TreeMarkSpec>(
+            result = await showDialog<TreeMarkResult>(
               context: context,
               builder: (context) => const Dialog(
                 child: TreeMarkSheet(style: TreeMarkStyle.box, count: 1),
@@ -195,7 +195,9 @@ void main() {
     expect(find.byKey(const ValueKey('color-picker-warning')), findsNothing);
     await tester.tap(find.byKey(const ValueKey('tree-mark-apply')));
     await tester.pumpAndSettle();
-    expect(spec?.color, _deepBlue.toARGB32());
+    expect(result?.spec.color, _deepBlue.toARGB32());
+    expect(result?.index, isNull);
+    expect(result?.spec.alignTo, TreeMarkAlign.clade);
   });
 
   testWidgets('Colorblind view filters content once picked', (tester) async {

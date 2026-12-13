@@ -479,6 +479,13 @@ class TreeMarkMenu extends StatelessWidget {
             ),
           ),
           _TreeMenuItem(
+            icon: Icons.edit_outlined,
+            label: 'Edit mark…',
+            reason: reason ??
+                (controller.selectionHasMarks ? null : 'No marks selected'),
+            onPressed: () => showTreeMarkEditSheet(context, controller),
+          ),
+          _TreeMenuItem(
             icon: Icons.format_color_reset_outlined,
             label: 'Remove marks',
             reason: reason ??

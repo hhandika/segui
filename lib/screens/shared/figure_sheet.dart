@@ -163,7 +163,7 @@ class FigureSheet extends StatefulWidget {
 
 class _FigureSheetState extends State<FigureSheet> {
   FigureFormat _format = FigureFormat.pdf;
-  FigureWidth _width = FigureWidth.single;
+  FigureWidth _width = FigureWidth.fit;
   late FigureTheme _theme =
       widget.isDark ? FigureTheme.dark : FigureTheme.light;
   FigureResolution _resolution = FigureResolution.print;
