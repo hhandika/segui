@@ -49,6 +49,8 @@ The top panel holds the figure's name and summary, `Undo`, `Save`, the ⋮ menu 
 - **Page size**: A4, US Letter, or `Custom`, and portrait or landscape. A custom page takes a width and height in millimeters, which turn with the page.
 - **Grid**: `Columns` and `Rows` of the current page. Panels fill it left to right, top to bottom; rows grow as needed.
 
+On phones, the top panel is one row of buttons, each opening a sheet: the page button (`Page 1 of 2`) lists, adds, and removes pages; the page button beside `Settings` holds `Page size` and `Grid`. The figure's name and summary sit under the page.
+
 `Settings` shows beside the page on wide windows, and as a sheet on phones:
 
 - **Panel**: `Columns spanned`, `Rows spanned`, `Caption`, the panel's page, and `Remove panel`. Drag a panel to reorder it.

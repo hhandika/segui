@@ -287,17 +287,16 @@ class FigureComposerMenuTile extends StatelessWidget {
   }
 }
 
-/// Rail item that opens the figure composer, with the tray count.
-class FigureComposerButton extends ConsumerWidget {
+/// Rail item that opens the figure composer.
+class FigureComposerButton extends StatelessWidget {
   const FigureComposerButton({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return RailLinkButton(
       key: const ValueKey('figure-composer-button'),
       label: 'Figures',
       icon: Icons.dashboard_customize_outlined,
-      badgeCount: ref.watch(figureTrayProvider).length,
       onPressed: () => openFigureComposer(Navigator.of(context)),
     );
   }

@@ -67,8 +67,7 @@ void main() {
       expect(find.byType(FigureComposerButton), findsNothing);
     });
 
-    testWidgets('Rail shows Figures below Run with the tray count',
-        (tester) async {
+    testWidgets('Rail shows Figures below Run without a count', (tester) async {
       await pump(tester, const LargeScreenView());
       addToTray();
       await tester.pumpAndSettle();
@@ -79,8 +78,8 @@ void main() {
         greaterThan(tester.getTopLeft(find.byType(RunButton)).dy),
       );
       expect(
-        find.descendant(of: figures, matching: find.text('1')),
-        findsOneWidget,
+        find.descendant(of: figures, matching: find.byType(Badge)),
+        findsNothing,
       );
     });
 

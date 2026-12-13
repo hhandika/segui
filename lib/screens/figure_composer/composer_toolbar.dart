@@ -117,34 +117,41 @@ class FigurePageSizeControl extends ConsumerWidget {
           onSelectionChanged: (values) =>
               composer.setLayout(layout.withOrientation(values.first)),
         ),
-        if (layout.pageSize == FigurePageSize.custom) ...[
-          SizedBox(
-            width: SeguiControlSize.figureSizeField,
-            child: FigureNumberField(
-              key: const ValueKey('figure-custom-width'),
-              label: 'Width (mm)',
-              value: layout.customWidthMm,
-              min: figureMinPageMm,
-              max: figureMaxPageMm,
-              isDense: true,
-              onChanged: (width) =>
-                  composer.setLayout(layout.withCustomSize(widthMm: width)),
-            ),
+        // Width and height wrap as one, so a narrow sheet keeps them on
+        // the same line.
+        if (layout.pageSize == FigurePageSize.custom)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: SeguiSpacing.sm,
+            children: [
+              SizedBox(
+                width: SeguiControlSize.figureSizeField,
+                child: FigureNumberField(
+                  key: const ValueKey('figure-custom-width'),
+                  label: 'Width (mm)',
+                  value: layout.customWidthMm,
+                  min: figureMinPageMm,
+                  max: figureMaxPageMm,
+                  isDense: true,
+                  onChanged: (width) =>
+                      composer.setLayout(layout.withCustomSize(widthMm: width)),
+                ),
+              ),
+              SizedBox(
+                width: SeguiControlSize.figureSizeField,
+                child: FigureNumberField(
+                  key: const ValueKey('figure-custom-height'),
+                  label: 'Height (mm)',
+                  value: layout.customHeightMm,
+                  min: figureMinPageMm,
+                  max: figureMaxPageMm,
+                  isDense: true,
+                  onChanged: (height) => composer
+                      .setLayout(layout.withCustomSize(heightMm: height)),
+                ),
+              ),
+            ],
           ),
-          SizedBox(
-            width: SeguiControlSize.figureSizeField,
-            child: FigureNumberField(
-              key: const ValueKey('figure-custom-height'),
-              label: 'Height (mm)',
-              value: layout.customHeightMm,
-              min: figureMinPageMm,
-              max: figureMaxPageMm,
-              isDense: true,
-              onChanged: (height) =>
-                  composer.setLayout(layout.withCustomSize(heightMm: height)),
-            ),
-          ),
-        ],
       ],
     );
   }
