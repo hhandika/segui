@@ -468,7 +468,7 @@ export const viewerShowcase = {
       terminal: false,
       src: desktopSummaryScreenshot,
       alt: "SEGUI alignment summary report showing a histogram of locus length across 4,040 loci",
-      href: "/docs/gui-usage/viewer/#summary-reports",
+      href: "/docs/gui-usage/viewer-summary-reports/",
     },
     {
       title: "segul view summary.",

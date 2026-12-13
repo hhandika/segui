@@ -1,0 +1,51 @@
+---
+title: Alignment Viewer
+sidebar:
+  order: 98.1
+---
+
+{% screenshots
+   large="gui/viewer-alignment-large.webp"
+   largeAlt="SEGUI alignment viewer on a desktop showing aligned bases of a UCE locus"
+   small="gui/viewer-alignment-small.webp"
+   smallAlt="SEGUI alignment viewer on a phone showing aligned bases of a UCE locus" %}
+{% pin id="A" label="File switcher" large=[12.5, 13.2] small=[31.7, 17.6] /%}
+{% pin id="B" label="Overview" large=[50, 28.3] small=[50, 27.4] /%}
+{% pin id="C" label="Settings" large=[96, 13.2] small=[91, 22.7] /%}
+{% /screenshots %}
+
+FASTA, NEXUS, and PHYLIP files open here. Only the part on screen is drawn, so alignments of any length scroll smoothly. Taxon names stay on the left and site numbers on top. NEXUS partition files open as text.
+
+## Move around
+
+- **Switch files** {% ref id="A" /%}: arrows, `Alt` + `↑`/`↓` (`Option` on macOS), or click the name to search. The list button shows every file beside the viewer, with filter and sort. Zoom, colors, and window size stay; selections reset.
+- **Overview** {% ref id="B" /%}: the strip above the grid shows the whole alignment. Tap or drag it to jump. `Overview` switches it between `Residues`, `Site occupancy`, `Variable sites`, and `Missing data`.
+- **Windows**: the alignment is split into windows (`Auto`: 1,000 sites, or about 100 windows for long alignments; or 250–2,000 or `Custom…`). The window list shows each window's gaps, variable sites, and informative sites.
+- **Partitions**: concatenated alignments show partitions above the site numbers, read from a NEXUS `sets` block or a `<name>_partition` file beside it. `Load partitions` picks another file. The side list then filters and sorts partitions; select one to go to it.
+- **Go to site**: enter a site number.
+
+## Display
+
+| Control | What it does |
+| --- | --- |
+| `Base` | Colors nucleotides (A green, C blue, G amber, T red) or amino acids by chemistry |
+| `Mono` | One color, so gaps stand out |
+| `Diff to first` | Grays residues that match the top sequence |
+| Zoom | Buttons, slider, or `Ctrl` (`Cmd`) + scroll. Zoomed out, sites become blocks |
+| `Letters` | Shows or hides residue letters |
+| Hide settings {% ref id="C" /%} | Arrow at the right, or `Ctrl` (`Cmd`) + `\`, gives the grid more room |
+
+Hover over or select a cell for its taxon, site, ungapped position, and residue. Drag the divider beside the names to resize them; double-click to reset.
+
+## Select sequences
+
+Click a name to select it; `Shift` selects a range, `Ctrl` (`Cmd`) adds or removes one. Below the grid:
+
+- `Copy as FASTA`
+- `Only selected` hides the rest.
+- `Pin to top`, such as to compare with `Diff to first`.
+- `Clear`
+
+## On phones
+
+Only the grid scrolls. The settings button {% ref id="C" /%} opens colors, windows, overview, `Go to site`, and the legend as a sheet. Pinch to zoom, tap a cell for details, and tap names to select, then `N selected` for actions.
