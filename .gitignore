@@ -69,3 +69,5 @@ keys
 /dist
 
 .kotlin/
+
+*.pdf
