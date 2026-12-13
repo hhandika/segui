@@ -12,6 +12,7 @@ import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/chart_figure.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/figure.dart';
+import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/themes.dart';
 
 MemoryTreeSource _simple() => MemoryTreeSource(const [
@@ -112,6 +113,122 @@ void main() {
         treeFigureSettings(const TreeViewStyle(), colormap: 'viridis')
             .tipFontSize,
         treeFigureTipFontSize,
+      );
+    });
+  });
+
+  group('Tree figure legend', () {
+    const TreeSupportInfo support = TreeSupportInfo(
+      hasSupport: true,
+      isFraction: false,
+      weak: 70,
+      strong: 95,
+      strongText: '≥95',
+      weakText: '70–95',
+      label: 'UFboot',
+      parts: ['UFboot'],
+      partIndex: 0,
+      partName: 'UFboot',
+    );
+
+    TreeFigureLegend? legendFor(TreeViewStyle style) => treeFigureLegend(
+          style,
+          support: support,
+          colors: (layer: 'rate', min: 0.1, max: 2.5),
+          barLayer: 'height_95%_HPD',
+          collapseCutoff: 50,
+          fileName: 'tree.nwk',
+        );
+
+    test('Left out when the legend is off', () {
+      expect(legendFor(const TreeViewStyle()), isNull);
+      final TreeFigureLegend? legend =
+          legendFor(const TreeViewStyle(showLegend: true));
+      expect(
+        treeFigureSettings(
+          const TreeViewStyle(),
+          colormap: 'viridis',
+          legend: legend,
+        ).legend,
+        isNull,
+      );
+      expect(
+        treeFigureSettings(const TreeViewStyle(), colormap: 'viridis').legend,
+        isNull,
+      );
+    });
+
+    test('Carries the rows the viewer legend shows', () {
+      const TreeViewStyle style = TreeViewStyle(
+        showLegend: true,
+        legendCorner: TreeLegendCorner.topRight,
+        legendBackground: TreeLegendBackground.outline,
+        legendSize: TreeLegendSize.large,
+        legendLayout: TreeLegendLayout.row,
+        legendTitle: TreeLegendTitle.fileName,
+      );
+      final TreeFigureLegend? legend = legendFor(style);
+      final TreeFigureSettings settings = treeFigureSettings(
+        style,
+        colormap: 'viridis',
+        legend: legend,
+      );
+      expect(settings.legend, isNotNull);
+      expect(settings.legend, legend);
+      expect(legend!.entries, const [
+        TreeFigureLegendEntry.symbols(
+          strong: '≥95',
+          weak: '70–95',
+          label: 'UFboot',
+        ),
+        TreeFigureLegendEntry.note(label: 'Collapsed <', value: '50'),
+        TreeFigureLegendEntry.colors(label: 'rate', min: '0.1', max: '2.5'),
+        TreeFigureLegendEntry.bars(label: 'height_95%_HPD'),
+      ]);
+      expect(legend.title, 'tree.nwk');
+      expect(legend.corner, TreeFigureLegendCorner.topRight);
+      expect(legend.background, TreeFigureLegendBackground.outline);
+      expect(legend.isRow, isTrue);
+      expect(legend.fontSize, treeFigureLegendFontSize * 1.5);
+    });
+
+    test('Keeps only the chosen rows, with a custom title', () {
+      final TreeFigureLegend? legend = legendFor(const TreeViewStyle(
+        showLegend: true,
+        legendItems: {TreeLegendItem.bars},
+        legendTitle: TreeLegendTitle.custom,
+        legendTitleText: '  Key ',
+      ));
+      expect(legend!.entries, const [
+        TreeFigureLegendEntry.bars(label: 'height_95%_HPD'),
+      ]);
+      expect(legend.title, 'Key');
+      expect(
+        legendFor(const TreeViewStyle(
+          showLegend: true,
+          legendItems: {TreeLegendItem.compare},
+        )),
+        isNull,
+      );
+    });
+
+    test('Follows the open tree', () {
+      final TreeViewController controller = TreeViewController(_simple());
+      addTearDown(controller.dispose);
+      const TreeViewStyle style = TreeViewStyle(showLegend: true);
+      // Nothing to explain until symbols are on.
+      expect(treeViewFigureLegend(controller, style), isNull);
+      controller.setSupportSymbols(TreeSupportPreset.ufBoot);
+      final TreeFigureLegend? legend = treeViewFigureLegend(controller, style);
+      expect(legend!.entries, hasLength(1));
+      expect(
+        legend.entries.single,
+        isA<TreeFigureLegendEntry_Symbols>()
+            .having((e) => e.label, 'label', 'UFboot'),
+      );
+      expect(
+        treeViewFigureLegend(controller, const TreeViewStyle()),
+        isNull,
       );
     });
   });

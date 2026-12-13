@@ -1326,6 +1326,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       barColor: _barColor(theme.colorScheme, style.barColor).toARGB32(),
       title: title,
       axisLabel: axisLabel,
+      legend: treeViewFigureLegend(
+        _controller,
+        style,
+        fileName: widget.fileName,
+      ),
     );
   }
 

@@ -8,6 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:path/path.dart' as p;
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/figure_compose.dart' as composer;
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -266,6 +267,31 @@ TreeFigureLegend? treeFigureLegend(
     },
     isRow: style.legendLayout == TreeLegendLayout.row,
     fontSize: treeFigureLegendFontSize * treeLegendScale(style.legendSize),
+  );
+}
+
+/// The figure legend of the tree [controller] shows with [style], as the
+/// viewer's legend shows it.
+TreeFigureLegend? treeViewFigureLegend(
+  TreeViewController controller,
+  TreeViewStyle style, {
+  String? fileName,
+}) {
+  final TreeColorBy? color = controller.colorBy;
+  final int? bar = controller.cladogram ? null : controller.barLayer;
+  return treeFigureLegend(
+    style,
+    support: controller.supportPreset == null ? null : controller.supportInfo(),
+    colors: color == null
+        ? null
+        : (
+            layer: controller.layers[color.layer],
+            min: color.min,
+            max: color.max,
+          ),
+    barLayer: bar == null ? null : controller.layers[bar],
+    collapseCutoff: controller.collapseCutoff,
+    fileName: fileName,
   );
 }
 

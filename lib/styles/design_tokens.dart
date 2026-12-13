@@ -127,7 +127,6 @@ abstract final class SeguiContentWidth {
   /// Side panels and pickers beside a page.
   static const double panel = 320;
 
-
   /// Thumbnails in the figure tray and saved figures.
   static const double figureThumbnail = 120;
   static const double card = 380;
