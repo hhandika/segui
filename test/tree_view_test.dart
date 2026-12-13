@@ -43,6 +43,20 @@ MemoryTreeSource _simple() => MemoryTreeSource(const [
 
 String? _label(TreeViewController c) => c.cursorInfo?.label;
 
+TreeMarkSpec _spec(
+  TreeMarkStyle style, {
+  String label = '',
+  TreeLabelAlign align = TreeLabelAlign.center,
+}) =>
+    TreeMarkSpec(
+      style: style,
+      color: 0xFF1B9E77,
+      label: label,
+      reach: TreeBoxReach.names,
+      radius: 0,
+      align: align,
+    );
+
 /// A time tree: node heights and a 95% HPD layer, as from BEAST.
 /// A tree too big for whole-tree shapes.
 class _HugeSource extends MemoryTreeSource {
@@ -277,17 +291,17 @@ void main() {
       expect(c.selectedNodes, [3]);
     });
 
-    test('Marks highlight and label the selected clades', () {
+    test('Marks highlight, box, and label the selected clades', () {
       final TreeViewController c = TreeViewController(_simple());
       int changes = 0;
       c.addListener(() => changes++);
-      expect(c.highlightSelection(TreeMarkStyle.box, 0xFFD95F02),
-          'Select a branch first');
+      expect(
+          c.markSelection(_spec(TreeMarkStyle.box)), 'Select a branch first');
       c
         ..select(1)
         ..toggleSelected(4);
       final int version = c.layoutVersion;
-      expect(c.highlightSelection(TreeMarkStyle.branches, 0xFF1B9E77), isNull);
+      expect(c.markSelection(_spec(TreeMarkStyle.branches)), isNull);
       expect(c.layoutVersion, greaterThan(version));
       final List<TreeCladeMark> marks = c.cladeMarks;
       expect(marks.map((m) => m.node), [1, 4]);
@@ -298,13 +312,22 @@ void main() {
 
       // A box replaces the branch highlight; a label sits beside it.
       c.select(1);
-      c.highlightSelection(TreeMarkStyle.box, 0xFFD95F02);
-      c.labelSelection('  Clade A ', 0xFF7570B3);
+      c.markSelection(TreeMarkSpec(
+        style: TreeMarkStyle.box,
+        color: 0xFFD95F02,
+        label: '',
+        reach: TreeBoxReach.tips,
+        radius: 40,
+        align: TreeLabelAlign.center,
+      ));
+      c.markSelection(_spec(TreeMarkStyle.label, label: '  Clade A '));
       final List<TreeCladeMark> one =
           c.cladeMarks.where((m) => m.node == 1).toList();
       expect(one.map((m) => m.style), [TreeMarkStyle.box, TreeMarkStyle.label]);
+      expect((one.first.reach, one.first.radius), (TreeBoxReach.tips, 40));
+      // Taxon_B's branch is the longer one.
+      expect(one.first.tipsX, closeTo(0.56 + 0.34, 1e-9));
       expect(one.last.label, 'Clade A');
-      expect(one.last.color, 0xFF7570B3);
 
       expect(c.removeSelectionMarks(), 2);
       expect(c.cladeMarks.map((m) => m.node), [4]);
@@ -313,13 +336,35 @@ void main() {
       expect(changes, greaterThan(0));
     });
 
+    test('One label bar spans every selected clade', () {
+      final TreeViewController c = TreeViewController(_simple())
+        ..select(2)
+        ..toggleSelected(6);
+      c.markSelection(
+        _spec(TreeMarkStyle.label, label: 'Both', align: TreeLabelAlign.top),
+      );
+      final List<TreeCladeMark> marks = c.cladeMarks;
+      expect(marks, hasLength(1));
+      expect((marks.single.topY, marks.single.bottomY), (0.0, 3.0));
+      expect(marks.single.align, TreeLabelAlign.top);
+      // One of the tips alone does not hold the whole label.
+      c.select(2);
+      expect(c.selectionHasMarks, isFalse);
+      expect(c.removeSelectionMarks(), 0);
+      c
+        ..select(2)
+        ..toggleSelected(6);
+      expect(c.selectionHasMarks, isTrue);
+      expect(c.removeSelectionMarks(), 1);
+    });
+
     test('Nested clade labels stack outward', () {
       final TreeViewController c = TreeViewController(_simple())..select(1);
-      c.labelSelection('Inner', 0xFF000000);
+      c.markSelection(_spec(TreeMarkStyle.label, label: 'Inner'));
       c.select(0);
-      c.labelSelection('All', 0xFF000000);
+      c.markSelection(_spec(TreeMarkStyle.label, label: 'All'));
       c.select(4);
-      c.labelSelection('Other', 0xFF000000);
+      c.markSelection(_spec(TreeMarkStyle.label, label: 'Other'));
       final Map<String, int> columns = {
         for (final TreeCladeMark m in c.cladeMarks) m.label: m.column,
       };
@@ -2564,20 +2609,37 @@ void main() {
       await tester.pump();
       expect(c.selectionCount, 2);
 
-      // The mark menu highlights the selection.
-      await tester.tap(find.byKey(const ValueKey('tree-mark-menu')));
+      // The box button boxes each selected clade.
+      await tester.tap(find.byKey(const ValueKey('tree-box-button')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Highlight…'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Box'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Highlight'));
+      await tester.tap(find.text('Tip ends'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('tree-mark-apply')));
       await tester.pumpAndSettle();
       expect(c.selectionCount, 2);
       expect(
-        c.cladeMarks.map((m) => m.style).toSet(),
-        {TreeMarkStyle.box},
+        c.cladeMarks.map((m) => (m.style, m.reach, m.radius)).toSet(),
+        {(TreeMarkStyle.box, TreeBoxReach.tips, 20)},
       );
       expect(c.cladeMarks, hasLength(2));
+
+      // A clade label over both is one bar, placed at the bottom.
+      await tester.tap(find.byKey(const ValueKey('tree-mark-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add clade label…'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('tree-mark-label')),
+        'Clade X',
+      );
+      await tester.tap(find.text('Bottom'));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('tree-mark-apply')));
+      await tester.pumpAndSettle();
+      final List<TreeCladeMark> labels =
+          c.cladeMarks.where((m) => m.style == TreeMarkStyle.label).toList();
+      expect(labels, hasLength(1));
+      expect(labels.single.align, TreeLabelAlign.bottom);
       expect(tester.takeException(), isNull);
     });
 

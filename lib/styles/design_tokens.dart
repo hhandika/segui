@@ -325,6 +325,10 @@ abstract final class SeguiTreeLayout {
   /// Opacity of the shaded box behind a highlighted clade.
   static const double cladeBoxOpacity = 0.18;
 
+  /// Room a clade box leaves around its node and tips, in rows.
+
+  static const double cladeBoxPad = 0.35;
+
   /// Widest the tree legend grows.
   static const double legendMax = 280;
 }

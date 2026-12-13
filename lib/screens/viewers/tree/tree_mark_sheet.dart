@@ -1,4 +1,4 @@
-/// Highlights or labels the selected clades, in a dialog on larger screens
+/// Highlights, boxes, or labels the selected clades, in a dialog on larger screens
 /// and a bottom sheet on phones.
 library;
 
@@ -10,48 +10,45 @@ import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 
-/// How to mark the selected clades: a highlight [style] or a label with
-/// [label], in [color] (`0xAARRGGBB`).
-typedef TreeMarkRequest = ({TreeMarkStyle style, int color, String label});
-
 /// Opens [TreeMarkSheet] for the selection of [controller] and marks the
-/// selected clades as chosen. [isLabel] opens it for a clade label instead
-/// of a highlight. Does nothing without a selection.
+/// selected clades with a mark of [style]. Does nothing without a
+/// selection.
 Future<void> showTreeMarkSheet(
   BuildContext context,
   TreeViewController controller, {
-  bool isLabel = false,
+  TreeMarkStyle style = TreeMarkStyle.branches,
 }) async {
   if (!controller.isSelected) return;
-  final List<int> nodes = controller.selectedNodes;
-  final TreeMarkRequest? request = await showResponsiveSheet<TreeMarkRequest>(
+  final TreeMarkSpec? spec = await showResponsiveSheet<TreeMarkSpec>(
     context: context,
     builder: (context) => TreeMarkSheet(
-      isLabel: isLabel,
-      count: nodes.length,
+      style: style,
+      count: controller.selectedNodes.length,
     ),
   );
-  if (request == null || !controller.isSelected) return;
-  if (request.style == TreeMarkStyle.label) {
-    controller.labelSelection(request.label, request.color);
-  } else {
-    controller.highlightSelection(request.style, request.color);
-  }
+  if (spec == null || !controller.isSelected) return;
+  controller.markSelection(spec);
 }
 
-/// Names of the highlight styles.
-const Map<TreeMarkStyle, String> treeHighlightNames = {
-  TreeMarkStyle.branches: 'Branches',
-  TreeMarkStyle.box: 'Box',
+/// Names of the box reaches.
+const Map<TreeBoxReach, String> treeBoxReachNames = {
+  TreeBoxReach.tips: 'Tip ends',
+  TreeBoxReach.names: 'Tip names',
 };
 
-/// A highlight style or a clade label, and a color, for [count] selected
-/// clades. Pops a [TreeMarkRequest].
-class TreeMarkSheet extends StatefulWidget {
-  const TreeMarkSheet({super.key, required this.isLabel, required this.count});
+/// Names of the label positions along a bar.
+const Map<TreeLabelAlign, String> treeLabelAlignNames = {
+  TreeLabelAlign.top: 'Top',
+  TreeLabelAlign.center: 'Center',
+  TreeLabelAlign.bottom: 'Bottom',
+};
 
-  /// Labels the clades instead of highlighting them.
-  final bool isLabel;
+/// Settings of a mark of [style] for [count] selected clades: colored
+/// branches, a box, or a labeled bar. Pops a [TreeMarkSpec].
+class TreeMarkSheet extends StatefulWidget {
+  const TreeMarkSheet({super.key, required this.style, required this.count});
+
+  final TreeMarkStyle style;
 
   /// Number of selected clades.
   final int count;
@@ -62,8 +59,12 @@ class TreeMarkSheet extends StatefulWidget {
 
 class _TreeMarkSheetState extends State<TreeMarkSheet> {
   final TextEditingController _label = TextEditingController();
-  TreeMarkStyle _style = TreeMarkStyle.branches;
+  TreeBoxReach _reach = TreeBoxReach.names;
+  int _radius = 20;
+  TreeLabelAlign _align = TreeLabelAlign.center;
   int _colorIndex = 1;
+
+  bool get _isLabel => widget.style == TreeMarkStyle.label;
 
   @override
   void dispose() {
@@ -76,8 +77,13 @@ class _TreeMarkSheetState extends State<TreeMarkSheet> {
     final List<Color> colors = SeguiColors.of(context).series;
     final String clades =
         widget.count == 1 ? 'clade' : '${widget.count} clades';
+    final (String title, String action) = switch (widget.style) {
+      TreeMarkStyle.branches => ('Highlight $clades', 'Highlight'),
+      TreeMarkStyle.box => ('Box $clades', 'Add box'),
+      TreeMarkStyle.label => ('Label $clades', 'Add label'),
+    };
     return SheetContent(
-      title: widget.isLabel ? 'Label $clades' : 'Highlight $clades',
+      title: title,
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
@@ -86,18 +92,21 @@ class _TreeMarkSheetState extends State<TreeMarkSheet> {
         ValueListenableBuilder<TextEditingValue>(
           valueListenable: _label,
           builder: (context, value, _) => FilledButton(
-            onPressed: widget.isLabel && value.text.trim().isEmpty
+            key: const ValueKey('tree-mark-apply'),
+            onPressed: _isLabel && value.text.trim().isEmpty
                 ? null
                 : () => _apply(colors),
-            child: Text(widget.isLabel ? 'Add label' : 'Highlight'),
+            child: Text(action),
           ),
         ),
       ],
       child: FormCard(
         children: [
-          if (widget.isLabel)
+          if (_isLabel) ...[
             FieldWithHelper(
-              helper: 'Shown beside the tip names with a bar.',
+              helper: widget.count > 1
+                  ? 'One bar spans all selected clades.'
+                  : 'Shown beside the tip names with a bar.',
               child: TextField(
                 key: const ValueKey('tree-mark-label'),
                 controller: _label,
@@ -107,23 +116,64 @@ class _TreeMarkSheetState extends State<TreeMarkSheet> {
                   if (_label.text.trim().isNotEmpty) _apply(colors);
                 },
               ),
-            )
-          else
+            ),
             SheetSection(
-              label: 'Style',
-              child: SegmentedButton<TreeMarkStyle>(
-                key: const ValueKey('tree-mark-style'),
+              label: 'Label position',
+              child: SegmentedButton<TreeLabelAlign>(
+                key: const ValueKey('tree-mark-align'),
                 showSelectedIcon: false,
                 segments: [
-                  for (final MapEntry<TreeMarkStyle, String> entry
-                      in treeHighlightNames.entries)
+                  for (final MapEntry<TreeLabelAlign, String> entry
+                      in treeLabelAlignNames.entries)
                     ButtonSegment(value: entry.key, label: Text(entry.value)),
                 ],
-                selected: {_style},
+                selected: {_align},
                 onSelectionChanged: (value) =>
-                    setState(() => _style = value.first),
+                    setState(() => _align = value.first),
               ),
             ),
+          ],
+          if (widget.style == TreeMarkStyle.box) ...[
+            SheetSection(
+              label: 'Reach',
+              child: SegmentedButton<TreeBoxReach>(
+                key: const ValueKey('tree-mark-reach'),
+                showSelectedIcon: false,
+                segments: [
+                  for (final MapEntry<TreeBoxReach, String> entry
+                      in treeBoxReachNames.entries)
+                    ButtonSegment(value: entry.key, label: Text(entry.value)),
+                ],
+                selected: {_reach},
+                onSelectionChanged: (value) =>
+                    setState(() => _reach = value.first),
+              ),
+            ),
+            SheetSection(
+              label: 'Corners',
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Slider(
+                      key: const ValueKey('tree-mark-radius'),
+                      value: _radius.toDouble(),
+                      max: 100,
+                      divisions: 20,
+                      label: '$_radius%',
+                      onChanged: (v) => setState(() => _radius = v.round()),
+                    ),
+                  ),
+                  SizedBox(
+                    width: SeguiSpacing.xxxl,
+                    child: Text(
+                      _radius == 0 ? 'Square' : '$_radius%',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           SheetSection(
             label: 'Color',
             child: Wrap(
@@ -148,10 +198,13 @@ class _TreeMarkSheetState extends State<TreeMarkSheet> {
   void _apply(List<Color> colors) {
     final int color =
         colors[_colorIndex.clamp(0, colors.length - 1)].toARGB32();
-    Navigator.of(context).pop<TreeMarkRequest>((
-      style: widget.isLabel ? TreeMarkStyle.label : _style,
+    Navigator.of(context).pop<TreeMarkSpec>(TreeMarkSpec(
+      style: widget.style,
       color: color,
-      label: _label.text.trim(),
+      label: _isLabel ? _label.text.trim() : '',
+      reach: _reach,
+      radius: _radius,
+      align: _align,
     ));
   }
 }

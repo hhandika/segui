@@ -849,9 +849,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             Navigator.of(sheetContext).pop();
             _editTipName();
           },
-          onMark: (isLabel) {
+          onMark: (style) {
             Navigator.of(sheetContext).pop();
-            showTreeMarkSheet(context, _controller, isLabel: isLabel);
+            showTreeMarkSheet(context, _controller, style: style);
           },
         ),
       ),

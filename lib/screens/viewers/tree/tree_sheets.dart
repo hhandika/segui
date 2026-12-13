@@ -319,8 +319,8 @@ class TreeSelectionList extends StatelessWidget {
   final VoidCallback onCopy;
   final VoidCallback onEditName;
 
-  /// Highlights the selected clades, or labels them when the value is true.
-  final ValueChanged<bool> onMark;
+  /// Marks the selected clades with a mark of this style.
+  final ValueChanged<TreeMarkStyle> onMark;
 
   @override
   Widget build(BuildContext context) {
@@ -352,23 +352,40 @@ class TreeSelectionList extends StatelessWidget {
             // Marks share one row, so the sheet stays short.
             Wrap(
               key: const ValueKey('tree-mark-actions'),
-              spacing: SeguiSpacing.sm,
+              spacing: SeguiSpacing.xs,
               runSpacing: SeguiSpacing.xs,
               children: [
                 ActionChip(
-                  avatar: const Icon(Icons.highlight_rounded),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   label: const Text('Highlight'),
                   tooltip: markReason,
-                  onPressed: markReason == null ? () => onMark(false) : null,
+                  onPressed: markReason == null
+                      ? () => onMark(TreeMarkStyle.branches)
+                      : null,
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.label_outline_rounded),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  key: const ValueKey('tree-box-chip'),
+                  label: const Text('Box'),
+                  tooltip: markReason,
+                  onPressed: markReason == null
+                      ? () => onMark(TreeMarkStyle.box)
+                      : null,
+                ),
+                ActionChip(
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   label: const Text('Label'),
                   tooltip: markReason,
-                  onPressed: markReason == null ? () => onMark(true) : null,
+                  onPressed: markReason == null
+                      ? () => onMark(TreeMarkStyle.label)
+                      : null,
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.format_color_reset_outlined),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   label: const Text('Remove'),
                   tooltip: 'Remove marks of the selection',
                   onPressed: markReason == null && controller.selectionHasMarks
@@ -376,7 +393,8 @@ class TreeSelectionList extends StatelessWidget {
                       : null,
                 ),
                 ActionChip(
-                  avatar: const Icon(Icons.clear_all_rounded),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   label: const Text('Clear all'),
                   tooltip: 'Clear all marks',
                   onPressed: controller.hasCladeMarks

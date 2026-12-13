@@ -437,6 +437,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  TreeMarkSpec dco_decode_box_autoadd_tree_mark_spec(dynamic raw);
+
+  @protected
   TreeNodeInfo dco_decode_box_autoadd_tree_node_info(dynamic raw);
 
   @protected
@@ -1117,6 +1120,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TranslationServices dco_decode_translation_services(dynamic raw);
 
   @protected
+  TreeBoxReach dco_decode_tree_box_reach(dynamic raw);
+
+  @protected
   TreeBranch dco_decode_tree_branch(dynamic raw);
 
   @protected
@@ -1199,6 +1205,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeItalicRule dco_decode_tree_italic_rule(dynamic raw);
 
   @protected
+  TreeLabelAlign dco_decode_tree_label_align(dynamic raw);
+
+  @protected
   TreeLadder dco_decode_tree_ladder(dynamic raw);
 
   @protected
@@ -1212,6 +1221,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeLoadStatus dco_decode_tree_load_status(dynamic raw);
+
+  @protected
+  TreeMarkSpec dco_decode_tree_mark_spec(dynamic raw);
 
   @protected
   TreeMarkStyle dco_decode_tree_mark_style(dynamic raw);
@@ -1742,6 +1754,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeInferenceServices sse_decode_box_autoadd_tree_inference_services(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeMarkSpec sse_decode_box_autoadd_tree_mark_spec(
       SseDeserializer deserializer);
 
   @protected
@@ -2538,6 +2554,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeBoxReach sse_decode_tree_box_reach(SseDeserializer deserializer);
+
+  @protected
   TreeBranch sse_decode_tree_branch(SseDeserializer deserializer);
 
   @protected
@@ -2632,6 +2651,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeItalicRule sse_decode_tree_italic_rule(SseDeserializer deserializer);
 
   @protected
+  TreeLabelAlign sse_decode_tree_label_align(SseDeserializer deserializer);
+
+  @protected
   TreeLadder sse_decode_tree_ladder(SseDeserializer deserializer);
 
   @protected
@@ -2645,6 +2667,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeLoadStatus sse_decode_tree_load_status(SseDeserializer deserializer);
+
+  @protected
+  TreeMarkSpec sse_decode_tree_mark_spec(SseDeserializer deserializer);
 
   @protected
   TreeMarkStyle sse_decode_tree_mark_style(SseDeserializer deserializer);
@@ -3190,6 +3215,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_tree_inference_services(
       TreeInferenceServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_mark_spec(
+      TreeMarkSpec self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_node_info(
@@ -4034,6 +4063,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TranslationServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_box_reach(TreeBoxReach self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_branch(TreeBranch self, SseSerializer serializer);
 
   @protected
@@ -4137,6 +4169,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeItalicRule self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_label_align(
+      TreeLabelAlign self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_ladder(TreeLadder self, SseSerializer serializer);
 
   @protected
@@ -4153,6 +4189,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_load_status(
       TreeLoadStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_mark_spec(TreeMarkSpec self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_mark_style(TreeMarkStyle self, SseSerializer serializer);

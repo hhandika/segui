@@ -229,18 +229,18 @@ abstract class TreeSource {
     double openAngle,
   );
 
-  /// Marks the clades of [nodes] in [color] (`0xAARRGGBB`). A branch or box
-  /// highlight replaces an earlier highlight of a clade, and a label with
-  /// [label] its earlier label. Returns how many clades were marked.
-  int addCladeMarks(
-    List<int> nodes,
-    TreeMarkStyle style, {
-    required int color,
-    String label = '',
-  });
+  /// Marks the clades of [nodes] as [spec] says. A branch or box highlight
+  /// replaces an earlier highlight of a clade. A label draws one bar over
+  /// the tips of all [nodes], replacing an earlier label of the same tips.
+  /// Returns how many marks were added.
+  int addCladeMarks(List<int> nodes, TreeMarkSpec spec);
 
-  /// Removes every mark on the clades of [nodes]. Returns how many.
+  /// Removes the marks on the clades of [nodes]: highlights of those
+  /// clades, and labels whose tips all lie in them. Returns how many.
   int removeCladeMarks(List<int> nodes);
+
+  /// How many marks [removeCladeMarks] would remove for [nodes].
+  int cladeMarkCountOn(List<int> nodes);
 
   void clearCladeMarks();
 
@@ -405,22 +405,16 @@ class RustTreeSource implements TreeSource {
   int rootOn(int node) => _refresh(_handle.rootOn(node: node));
 
   @override
-  int addCladeMarks(
-    List<int> nodes,
-    TreeMarkStyle style, {
-    required int color,
-    String label = '',
-  }) =>
-      _handle.addCladeMarks(
-        nodes: Uint32List.fromList(nodes),
-        style: style,
-        color: color,
-        label: label,
-      );
+  int addCladeMarks(List<int> nodes, TreeMarkSpec spec) =>
+      _handle.addCladeMarks(nodes: Uint32List.fromList(nodes), spec: spec);
 
   @override
   int removeCladeMarks(List<int> nodes) =>
       _handle.removeCladeMarks(nodes: Uint32List.fromList(nodes));
+
+  @override
+  int cladeMarkCountOn(List<int> nodes) =>
+      _handle.cladeMarkCountOn(nodes: Uint32List.fromList(nodes));
 
   @override
   void clearCladeMarks() => _handle.clearCladeMarks();
@@ -1208,38 +1202,74 @@ class MemoryTreeSource implements TreeSource {
     return points;
   }
 
-  // Marks in the order added, by node; nodes keep their numbers here.
-  final List<({int node, TreeMarkStyle style, int color, String label})>
-      _marks = [];
+  // Marks in the order added; nodes keep their numbers here. A label
+  // lists every clade it spans, a highlight its one clade.
+  final List<({List<int> nodes, TreeMarkSpec spec})> _marks = [];
+
+  // Tips below [node].
+  Set<int> _tipsOf(int node) {
+    if (_isLeaf(node)) return {node};
+    return {for (final int child in _children[node]) ..._tipsOf(child)};
+  }
 
   @override
-  int addCladeMarks(
-    List<int> nodes,
-    TreeMarkStyle style, {
-    required int color,
-    String label = '',
-  }) {
-    final bool isLabel = style == TreeMarkStyle.label;
+  int addCladeMarks(List<int> nodes, TreeMarkSpec spec) {
+    if (nodes.isEmpty) return 0;
+    if (spec.style == TreeMarkStyle.label) {
+      final Set<int> tips = _tipsUnder(nodes);
+      _marks.removeWhere((m) {
+        if (m.spec.style != TreeMarkStyle.label) return false;
+        final Set<int> other = _tipsUnder(m.nodes);
+        return other.length == tips.length && other.containsAll(tips);
+      });
+      _marks.add((
+        nodes: List.of(nodes),
+        spec: TreeMarkSpec(
+          style: spec.style,
+          color: spec.color,
+          label: spec.label.trim(),
+          reach: spec.reach,
+          radius: spec.radius,
+          align: spec.align,
+        ),
+      ));
+      return 1;
+    }
     for (final int node in nodes) {
       _marks.removeWhere(
-        (m) => m.node == node && (m.style == TreeMarkStyle.label) == isLabel,
+        (m) => m.spec.style != TreeMarkStyle.label && m.nodes.first == node,
       );
-      _marks.add((
-        node: node,
-        style: style,
-        color: color,
-        label: isLabel ? label.trim() : '',
-      ));
+      _marks.add((nodes: [node], spec: spec));
     }
     return nodes.length;
   }
 
+  // Tips below any of [nodes].
+  Set<int> _tipsUnder(List<int> nodes) =>
+      {for (final int n in nodes) ..._tipsOf(n)};
+
+  // Marks [removeCladeMarks] removes for [nodes].
+  List<({List<int> nodes, TreeMarkSpec spec})> _marksOn(List<int> nodes) {
+    final Set<int> tips = _tipsUnder(nodes);
+    return [
+      for (final mark in _marks)
+        if (mark.spec.style == TreeMarkStyle.label
+            ? tips.containsAll(_tipsUnder(mark.nodes))
+            : nodes.contains(mark.nodes.first))
+          mark,
+    ];
+  }
+
   @override
   int removeCladeMarks(List<int> nodes) {
-    final int before = _marks.length;
-    _marks.removeWhere((m) => nodes.contains(m.node));
-    return before - _marks.length;
+    final Set<({List<int> nodes, TreeMarkSpec spec})> on =
+        _marksOn(nodes).toSet();
+    _marks.removeWhere(on.contains);
+    return on.length;
   }
+
+  @override
+  int cladeMarkCountOn(List<int> nodes) => _marksOn(nodes).length;
 
   @override
   void clearCladeMarks() => _marks.clear();
@@ -1253,26 +1283,35 @@ class MemoryTreeSource implements TreeSource {
     // Bars stack outward where clades overlap; smaller clades sit nearest.
     final List<List<(double, double)>> columns = [];
     for (final mark in _marks) {
-      if (!_nodeYs.containsKey(mark.node)) continue;
+      final bool isLabel = mark.spec.style == TreeMarkStyle.label;
+      final int node = mark.nodes.first;
+      if (!isLabel && !_nodeYs.containsKey(node)) continue;
       final List<int> clade = [];
       double top = double.infinity;
       double bottom = double.negativeInfinity;
-      void walk(int node) {
-        clade.add(node);
-        if (_isLeaf(node) || _folded.contains(node)) {
+      double tipsX = _x(node, scale);
+      void walk(int node, bool isShown) {
+        if (isShown) clade.add(node);
+        tipsX = math.max(tipsX, _x(node, scale));
+        if (isShown && (_isLeaf(node) || _folded.contains(node))) {
           final double? y = _nodeYs[node];
           if (y != null) {
             top = math.min(top, y);
             bottom = math.max(bottom, y);
           }
-          return;
         }
-        _children[node].forEach(walk);
+        final bool showsChildren = isShown && !_folded.contains(node);
+        for (final int child in _children[node]) {
+          walk(child, showsChildren);
+        }
       }
 
-      walk(mark.node);
+      for (final int marked in mark.nodes) {
+        walk(marked, true);
+      }
+      if (!top.isFinite) continue;
       int column = 0;
-      if (mark.style == TreeMarkStyle.label) {
+      if (isLabel) {
         column = columns.indexWhere(
           (spans) => spans.every((s) => bottom < s.$1 || top > s.$2),
         );
@@ -1283,16 +1322,20 @@ class MemoryTreeSource implements TreeSource {
         columns[column].add((top, bottom));
       }
       placed.add(TreeCladeMark(
-        node: mark.node,
-        style: mark.style,
-        label: mark.label,
-        color: mark.color,
-        x: _x(mark.node, scale),
+        node: node,
+        style: mark.spec.style,
+        label: isLabel ? mark.spec.label : '',
+        color: mark.spec.color,
+        x: _x(node, scale),
+        tipsX: tipsX,
+        reach: mark.spec.reach,
+        radius: mark.spec.radius,
+        align: mark.spec.align,
         topY: top,
         bottomY: bottom,
         column: column,
         nodes: Uint32List.fromList(
-          mark.style == TreeMarkStyle.branches ? clade : const [],
+          mark.spec.style == TreeMarkStyle.branches ? clade : const [],
         ),
       ));
     }
@@ -1732,32 +1775,15 @@ class TreeViewController extends ChangeNotifier {
   bool get hasCladeMarks => source.cladeMarkCount > 0;
 
   /// Whether a selected clade has a mark.
-  bool get selectionHasMarks {
-    final Set<int> selected = selectedNodes.toSet();
-    return cladeMarks.any((m) => selected.contains(m.node));
-  }
+  bool get selectionHasMarks =>
+      isSelected && source.cladeMarkCountOn(selectedNodes) > 0;
 
-  /// Highlights the selected clades with [style], branches or a box, in
-  /// [color] (`0xAARRGGBB`). Returns an error message, or null when it
-  /// worked.
-  String? highlightSelection(TreeMarkStyle style, int color) {
-    assert(style != TreeMarkStyle.label, 'Use labelSelection for labels');
-    return _markSelection(style, color, '');
-  }
-
-  /// Puts a bar with [label] in [color] beside the tip names of each
-  /// selected clade. Returns an error message, or null when it worked.
-  String? labelSelection(String label, int color) =>
-      _markSelection(TreeMarkStyle.label, color, label);
-
-  String? _markSelection(TreeMarkStyle style, int color, String label) {
+  /// Marks the selected clades as [spec] says: their branches, a box
+  /// behind each, or one bar over all of them. Returns an error message,
+  /// or null when it worked.
+  String? markSelection(TreeMarkSpec spec) {
     if (!isSelected) return 'Select a branch first';
-    source.addCladeMarks(
-      selectedNodes,
-      style,
-      color: color,
-      label: label,
-    );
+    source.addCladeMarks(selectedNodes, spec);
     _marksChanged();
     return null;
   }

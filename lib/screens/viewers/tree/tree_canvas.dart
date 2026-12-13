@@ -918,17 +918,29 @@ class TreePainter extends CustomPainter {
     final double right = barsLeft - SeguiSpacing.xs;
     final List<TreeCladeMark> cladeMarks =
         controller.hasCladeMarks ? controller.cladeMarks : const [];
-    // Shaded boxes behind highlighted clades, from the node to the names.
+    // Shaded boxes behind boxed clades, from the node to the farthest tip
+    // or past the names.
+    final double boxPad = rowHeight * SeguiTreeLayout.cladeBoxPad;
     for (final TreeCladeMark mark in cladeMarks) {
       if (mark.style != TreeMarkStyle.box) continue;
       if (mark.bottomY < first - 1 || mark.topY > last + 1) continue;
+      final double boxLeft = scale.toPixel(mark.x) - boxPad;
+      final double boxRight = mark.reach == TreeBoxReach.tips
+          ? scale.toPixel(mark.tipsX) + boxPad
+          : right;
+      final double boxTop = geometry.yCenter(mark.topY) - rowHeight / 2;
+      final double boxBottom = geometry.yCenter(mark.bottomY) + rowHeight / 2;
+      final double corner = math.min(boxRight - boxLeft, boxBottom - boxTop) /
+          2 *
+          mark.radius.clamp(0, 100) /
+          100;
       canvas.drawRRect(
         RRect.fromLTRBR(
-          scale.toPixel(mark.x) - rowHeight * 0.35,
-          geometry.yCenter(mark.topY) - rowHeight / 2,
-          right,
-          geometry.yCenter(mark.bottomY) + rowHeight / 2,
-          const Radius.circular(SeguiRadius.xs),
+          boxLeft,
+          boxTop,
+          boxRight,
+          boxBottom,
+          Radius.circular(math.max(0, corner)),
         ),
         Paint()
           ..color = Color(mark.color)
@@ -1197,7 +1209,11 @@ class TreePainter extends CustomPainter {
         label,
         Offset(
           x + SeguiTreeLayout.cladeBar + SeguiSpacing.xs,
-          (y1 + y2) / 2 - label.height / 2,
+          switch (mark.align) {
+            TreeLabelAlign.top => y1,
+            TreeLabelAlign.center => (y1 + y2) / 2 - label.height / 2,
+            TreeLabelAlign.bottom => y2 - label.height,
+          },
         ),
       );
     }

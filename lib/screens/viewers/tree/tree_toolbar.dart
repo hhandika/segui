@@ -349,9 +349,10 @@ class TreeSelectionControls extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        TreeMultiSelectButton(controller: controller),
         _RootMenu(controller: controller, onRoot: onRoot, onRotate: onRotate),
         TreeMarkMenu(controller: controller),
+        TreeBoxButton(controller: controller),
+        TreeMultiSelectButton(controller: controller),
         IconButton(
           tooltip: info == null
               ? 'Copy subtree · select a branch first'
@@ -421,6 +422,31 @@ class TreeMultiSelectButton extends StatelessWidget {
   }
 }
 
+/// Draws a box behind each selected clade, after asking how.
+class TreeBoxButton extends StatelessWidget {
+  const TreeBoxButton({super.key, required this.controller});
+
+  final TreeViewController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: const ValueKey('tree-box-button'),
+      tooltip:
+          controller.isSelected ? 'Add box' : 'Add box · select a branch first',
+      visualDensity: controlDensity(context),
+      icon: const Icon(Icons.crop_square_rounded),
+      onPressed: controller.isSelected
+          ? () => showTreeMarkSheet(
+                context,
+                controller,
+                style: TreeMarkStyle.box,
+              )
+          : null,
+    );
+  }
+}
+
 /// Menu that highlights or labels the selected clades, or removes marks.
 /// Items that cannot run say why.
 class TreeMarkMenu extends StatelessWidget {
@@ -438,7 +464,7 @@ class TreeMarkMenu extends StatelessWidget {
         for (final Widget item in [
           _TreeMenuItem(
             icon: Icons.highlight_rounded,
-            label: 'Highlight…',
+            label: 'Highlight branches…',
             reason: reason,
             onPressed: () => showTreeMarkSheet(context, controller),
           ),
@@ -446,8 +472,11 @@ class TreeMarkMenu extends StatelessWidget {
             icon: Icons.label_outline_rounded,
             label: 'Add clade label…',
             reason: reason,
-            onPressed: () =>
-                showTreeMarkSheet(context, controller, isLabel: true),
+            onPressed: () => showTreeMarkSheet(
+              context,
+              controller,
+              style: TreeMarkStyle.label,
+            ),
           ),
           _TreeMenuItem(
             icon: Icons.format_color_reset_outlined,
