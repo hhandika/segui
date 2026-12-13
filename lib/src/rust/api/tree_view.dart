@@ -28,13 +28,20 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Number of tips with an edited name.
   int editedTipCount();
 
-  /// Exports the tree as shown, every row, as a figure at `path`. The
-  /// row arguments match [`TreeHandle::rows`].
+  /// Exports the tree as shown, every row, as a figure at
+  /// `path`. The row arguments match [`TreeHandle::rows`]. With
+  /// `export_id`, [`crate::api::figure::cancel_figure_export`] stops it.
   Future<void> exportFigure(
       {required String path,
       required TreeFigureRows rows,
       required TreeFigureSettings settings,
-      required FigureOptions options});
+      required FigureOptions options,
+      int? exportId});
+
+  /// Size of the figure [`TreeHandle::export_figure`] draws, sized to its
+  /// content, to check a PNG export before drawing it.
+  Future<FigureSize> figureSize(
+      {required TreeFigureRows rows, required TreeFigureSettings settings});
 
   /// The tree as shown, as a figure source in JSON: the file, its
   /// checksum, and every setting that draws it again. The row arguments

@@ -317,14 +317,45 @@ final figurePreviewProvider =
   await Future<void>.delayed(figurePreviewDelay);
   if (isCancelled) throw const _Superseded();
   try {
-    return await bridge.renderFigurePreview(
-      recipe: recipe,
-      scale: figurePreviewScale,
-    );
+    return await ref.read(_previewQueueProvider).run(
+          () => isCancelled,
+          () => bridge.renderFigurePreview(
+            recipe: recipe,
+            scale: figurePreviewScale,
+          ),
+        );
   } on AnyhowException catch (e) {
     throw FigurePreviewException(e.message);
   }
 });
+
+/// Draws one preview at a time. A drawing that started cannot stop, so
+/// later edits wait for it, and only the newest of them draws.
+class _PreviewQueue {
+  Future<void>? _running;
+
+  Future<T> run<T>(
+    bool Function() isCancelled,
+    Future<T> Function() draw,
+  ) async {
+    for (Future<void>? running = _running;
+        running != null;
+        running = _running) {
+      await running;
+      if (isCancelled()) throw const _Superseded();
+    }
+    final Future<T> drawing = draw();
+    final Future<void> done = drawing.then<void>((_) {}, onError: (_) {});
+    _running = done;
+    try {
+      return await drawing;
+    } finally {
+      if (identical(_running, done)) _running = null;
+    }
+  }
+}
+
+final _previewQueueProvider = Provider<_PreviewQueue>((ref) => _PreviewQueue());
 
 /// Why the preview could not be drawn.
 class FigurePreviewException implements Exception {

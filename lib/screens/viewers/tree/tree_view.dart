@@ -34,6 +34,7 @@ import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/services/viewers/tree_density.dart';
 import 'package:segui/services/viewers/tree_save.dart';
+import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
@@ -244,6 +245,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   // Every tree of the file drawn at once, kept while trees switch.
   TreeDensityController? _density;
   bool _isDensity = false;
+  // A figure export is running, so taps on Export start no other. The
+  // button stays shown: the header hides it without a callback.
+  bool _isExporting = false;
   // Whether the open tree was picked in the density legend.
   bool _isFromDensity = false;
 
@@ -1259,10 +1263,23 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   // Asks how to export, then draws the tree as shown as a figure.
   Future<void> _exportFigure() async {
     final String? path = widget.path;
-    if (path == null || _isDensity) return;
+    if (path == null || _isDensity || _isExporting) return;
+    setState(() => _isExporting = true);
+    try {
+      await _askAndExportFigure(path);
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  Future<void> _askAndExportFigure(String path) async {
     final ThemeData theme = Theme.of(context);
     final bool isRectangular =
         ref.read(treeViewStyleProvider).shape == TreeViewShape.rectangular;
+    final FigureSize? size = await _controller.figureSize(
+      _figureSettings(theme, ref.read(treeViewStyleProvider)),
+    );
+    if (!mounted) return;
     final FigureRequest? request = await showFigureSheet(
       context,
       name: figureStem(path),
@@ -1270,24 +1287,43 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       isDark: theme.brightness == Brightness.dark,
       showAxisLabel: true,
       note: isRectangular ? null : 'Figures draw the tree rectangular.',
+      size: size,
       onAddToFigure: _addToFigure,
     );
     if (request == null || !mounted) return;
     final TreeViewStyle style = ref.read(treeViewStyleProvider);
     final ScaffoldMessengerState? messenger =
         ScaffoldMessenger.maybeOf(context);
-    final String? error = await _controller.exportFigure(
-      request.path,
-      settings: treeFigureSettings(
-        style,
-        colormap: ref.read(heatmapColormapProvider),
-        barColor: _barColor(theme.colorScheme, style.barColor).toARGB32(),
-        title: request.title,
-        axisLabel: request.axisLabel,
-      ),
-      options: request.options,
+    final TreeFigureSettings settings = _figureSettings(
+      theme,
+      style,
+      title: request.title,
+      axisLabel: request.axisLabel,
     );
-    showFigureExportResult(messenger, request.path, error);
+    await runFigureExport(messenger, request.path, (exportId) async {
+      final String? error = await _controller.exportFigure(
+        request.path,
+        settings: settings,
+        options: request.options,
+        exportId: exportId,
+      );
+      return (path: request.path, error: error);
+    });
+  }
+
+  TreeFigureSettings _figureSettings(
+    ThemeData theme,
+    TreeViewStyle style, {
+    String? title,
+    String? axisLabel,
+  }) {
+    return treeFigureSettings(
+      style,
+      colormap: ref.read(heatmapColormapProvider),
+      barColor: _barColor(theme.colorScheme, style.barColor).toARGB32(),
+      title: title,
+      axisLabel: axisLabel,
+    );
   }
 
   // Adds the tree as shown to the figure tray.
@@ -1299,10 +1335,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     final NavigatorState navigator = Navigator.of(context);
     final ({String? source, String? error}) result =
         await _controller.figureSource(
-      settings: treeFigureSettings(
+      settings: _figureSettings(
+        theme,
         style,
-        colormap: ref.read(heatmapColormapProvider),
-        barColor: _barColor(theme.colorScheme, style.barColor).toARGB32(),
         title: title,
         axisLabel: axisLabel,
       ),

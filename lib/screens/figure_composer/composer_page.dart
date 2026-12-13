@@ -197,13 +197,15 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
     );
     if (path == null || !mounted) return;
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    final ({List<String> paths, String? error}) result =
-        await exportComposedFigure(state.recipe.encode(), path, options);
-    showFigureExportResult(
-      messenger,
-      result.paths.isEmpty ? path : result.paths.first,
-      result.error,
-    );
+    final String recipe = state.recipe.encode();
+    await runFigureExport(messenger, path, (exportId) async {
+      final ({List<String> paths, String? error}) result =
+          await exportComposedFigure(recipe, path, options, exportId: exportId);
+      return (
+        path: result.paths.isEmpty ? path : result.paths.first,
+        error: result.error,
+      );
+    });
   }
 
   // Asks before dropping unsaved edits.

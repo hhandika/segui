@@ -33,11 +33,14 @@ use segul_core::parser::tree::{
     NodeId, ParseOptions, Rootedness, Tree, TreeFmt, TreeOutputFmt, TreeReader,
 };
 use segul_core::plot::typst::recipe::RecipeSource;
-use segul_core::report::checksum::sha256_file;
 use segul_core::writer::tree::{TreeWriteOptions, TreeWriter};
 use serde::{Deserialize, Serialize};
 
-use crate::api::figure::{export_tree_scene, FigureOptions, TreeFigureSettings};
+use crate::api::figure::{
+    export_tree_scene, tree_scene_size, ExportCancel, FigureOptions, FigureSize, ReleaseMemory,
+    TreeFigureSettings,
+};
+use crate::api::figure_compose::cached_sha256;
 use crate::api::tree_load::{source_format, TreeLoadProgress};
 
 /// How the viewer places nodes across.
@@ -844,7 +847,7 @@ impl TreeHandle {
             figure: settings,
         };
         let mut source = RecipeSource::new("tree", &self.path);
-        source.sha256 = sha256_file(&self.path).ok();
+        source.sha256 = cached_sha256(&self.path).ok();
         source.name = self
             .path
             .file_name()
@@ -888,17 +891,31 @@ impl TreeHandle {
         self.figure_scene(rows)
     }
 
-    /// Exports the tree as shown, every row, as a figure at `path`. The
-    /// row arguments match [`TreeHandle::rows`].
+    /// Exports the tree as shown, every row, as a figure at
+    /// `path`. The row arguments match [`TreeHandle::rows`]. With
+    /// `export_id`, [`crate::api::figure::cancel_figure_export`] stops it.
     pub fn export_figure(
         &self,
         path: String,
         rows: TreeFigureRows,
         settings: TreeFigureSettings,
         options: FigureOptions,
+        export_id: Option<u32>,
     ) -> anyhow::Result<()> {
+        let cancel = ExportCancel::new(export_id);
         let scene = self.figure_scene(rows);
-        export_tree_scene(&scene, settings, &options, Path::new(&path))
+        export_tree_scene(&scene, settings, &options, Path::new(&path), &cancel)
+    }
+
+    /// Size of the figure [`TreeHandle::export_figure`] draws, sized to its
+    /// content, to check a PNG export before drawing it.
+    pub fn figure_size(
+        &self,
+        rows: TreeFigureRows,
+        settings: TreeFigureSettings,
+    ) -> anyhow::Result<FigureSize> {
+        let _release = ReleaseMemory;
+        tree_scene_size(&self.figure_scene(rows), settings)
     }
 
     /// Smallest and largest number in layer `layer`, or none without numbers.

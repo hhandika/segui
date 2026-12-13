@@ -130,13 +130,22 @@ abstract class TreeSource {
     required TreeFigureSettings settings,
   });
 
+  /// Size of the figure [exportFigure] draws, fitted to its content. Throws
+  /// when it cannot be measured.
+  Future<FigureSize> figureSize({
+    required TreeFigureRows rows,
+    required TreeFigureSettings settings,
+  });
+
   /// Draws the tree as shown, every row, as a figure at [path]. Throws
-  /// when the figure cannot be written.
+  /// when the figure cannot be written. A figure export job's [exportId]
+  /// lets it stop the export.
   Future<void> exportFigure(
     String path, {
     required TreeFigureRows rows,
     required TreeFigureSettings settings,
     required FigureOptions options,
+    int? exportId,
   });
 
   /// The error of an invalid [format], such as a bad regex, or null.
@@ -337,17 +346,26 @@ class RustTreeSource implements TreeSource {
       _handle.save(path: path, format: format, allTrees: allTrees);
 
   @override
+  Future<FigureSize> figureSize({
+    required TreeFigureRows rows,
+    required TreeFigureSettings settings,
+  }) =>
+      _handle.figureSize(rows: rows, settings: settings);
+
+  @override
   Future<void> exportFigure(
     String path, {
     required TreeFigureRows rows,
     required TreeFigureSettings settings,
     required FigureOptions options,
+    int? exportId,
   }) =>
       _handle.exportFigure(
         path: path,
         rows: rows,
         settings: settings,
         options: options,
+        exportId: exportId,
       );
 
   @override
@@ -843,6 +861,17 @@ class MemoryTreeSource implements TreeSource {
     return jsonEncode({'kind': 'tree', 'path': '', 'name': 'Tree'});
   }
 
+  /// Size [figureSize] returns, for tests.
+  FigureSize figureSizeResult = const FigureSize(widthPt: 200, heightPt: 100);
+
+  // Memory trees report [figureSizeResult] instead of measuring.
+  @override
+  Future<FigureSize> figureSize({
+    required TreeFigureRows rows,
+    required TreeFigureSettings settings,
+  }) async =>
+      figureSizeResult;
+
   // Memory trees record figure requests instead of drawing them.
   @override
   Future<void> exportFigure(
@@ -850,6 +879,7 @@ class MemoryTreeSource implements TreeSource {
     required TreeFigureRows rows,
     required TreeFigureSettings settings,
     required FigureOptions options,
+    int? exportId,
   }) async {
     figures[path] = options;
   }
@@ -1462,10 +1492,21 @@ class TreeViewController extends ChangeNotifier {
     );
   }
 
+  /// Size of the tree as shown as a figure fitted to its content, or null
+  /// when it cannot be measured.
+  Future<FigureSize?> figureSize(TreeFigureSettings settings) async {
+    try {
+      return await source.figureSize(rows: _figureRows(), settings: settings);
+    } on AnyhowException {
+      return null;
+    }
+  }
+
   Future<String?> exportFigure(
     String path, {
     required TreeFigureSettings settings,
     required FigureOptions options,
+    int? exportId,
   }) async {
     try {
       await source.exportFigure(
@@ -1473,6 +1514,7 @@ class TreeViewController extends ChangeNotifier {
         rows: _figureRows(),
         settings: settings,
         options: options,
+        exportId: exportId,
       );
     } on AnyhowException catch (e) {
       return e.message;

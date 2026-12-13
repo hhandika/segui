@@ -5,10 +5,12 @@
 //! SVG, or PNG, or written as Typst source. Text uses the system fonts,
 //! loaded once, or Helvetica, Roboto, or Noto Sans on phones.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 use anyhow::Context;
+use flutter_rust_bridge::frb;
 use segul_core::color::{Colormap, Rgb, Theme};
 use segul_core::core::tree::figure::{TreeAxisKind, TreeFigure, TreeFigureStyle, TreeScene};
 use segul_core::plot::fonts::PlotFonts;
@@ -98,6 +100,16 @@ pub struct TreeFigureSettings {
     pub bar_thickness: f64,
 }
 
+/// Width and height of a figure in points.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FigureSize {
+    pub width_pt: f64,
+    pub height_pt: f64,
+    /// Why the figure is too large to draw, naming how many tips fit, or
+    /// none when it fits.
+    pub limit_error: Option<String>,
+}
+
 /// Kinds of charts exported from the report viewers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FigureChartKind {
@@ -154,6 +166,7 @@ pub fn export_chart(
     chart: FigureChart,
     options: FigureOptions,
 ) -> anyhow::Result<()> {
+    let _release = ReleaseMemory;
     let spec = chart_spec(chart, options.png_scale);
     spec.validate().context("Failed exporting the chart")?;
     let width_pt = options.width_mm.map(|mm| mm * PT_PER_MM);
@@ -214,19 +227,95 @@ pub(crate) fn export_tree_scene(
     settings: TreeFigureSettings,
     options: &FigureOptions,
     path: &Path,
+    cancel: &ExportCancel,
 ) -> anyhow::Result<()> {
+    let _release = ReleaseMemory;
     let style = tree_style(settings, options)?;
     let figure = TreeFigure::new(scene, &style);
+    cancel.check()?;
     if options.format == FigureFormat::Typst {
         return figure.write_typst(path);
     }
-    figure.render(
-        path,
+    let bytes = figure.render_bytes(
         &options.format.plot_format(),
         fonts(),
         pdf_standard(options),
         options.png_scale.clamp(0.5, 8.0) as f32,
-    )
+    )?;
+    // Compiling cannot stop midway, so a cancelled export ends here
+    // without writing.
+    cancel.check()?;
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("Failed creating {}", parent.display()))?;
+    }
+    std::fs::write(path, bytes).with_context(|| format!("Failed writing {}", path.display()))
+}
+
+/// Stops the figure export started with `export_id` at its next step,
+/// without writing its files. Does nothing once the export ended.
+#[frb(sync)]
+pub fn cancel_figure_export(export_id: u32) {
+    if let Ok(mut exports) = exports().lock() {
+        if let Some(cancelled) = exports.get_mut(&export_id) {
+            *cancelled = true;
+        }
+    }
+}
+
+// Running exports by id, and whether each was asked to stop.
+fn exports() -> &'static Mutex<HashMap<u32, bool>> {
+    static EXPORTS: OnceLock<Mutex<HashMap<u32, bool>>> = OnceLock::new();
+    EXPORTS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// A running export that [`cancel_figure_export`] can stop. Exports
+/// without an id cannot be stopped.
+pub(crate) struct ExportCancel(Option<u32>);
+
+impl ExportCancel {
+    pub(crate) fn new(export_id: Option<u32>) -> Self {
+        if let (Some(id), Ok(mut exports)) = (export_id, exports().lock()) {
+            exports.insert(id, false);
+        }
+        Self(export_id)
+    }
+
+    /// Fails when the export was asked to stop.
+    pub(crate) fn check(&self) -> anyhow::Result<()> {
+        let cancelled = self.0.is_some_and(|id| {
+            exports()
+                .lock()
+                .is_ok_and(|exports| exports.get(&id).copied().unwrap_or(false))
+        });
+        if cancelled {
+            anyhow::bail!("Export cancelled");
+        }
+        Ok(())
+    }
+}
+
+impl Drop for ExportCancel {
+    fn drop(&mut self) {
+        if let (Some(id), Ok(mut exports)) = (self.0, exports().lock()) {
+            exports.remove(&id);
+        }
+    }
+}
+
+/// Size of `scene` as a figure sized to its content.
+pub(crate) fn tree_scene_size(
+    scene: &TreeScene,
+    settings: TreeFigureSettings,
+) -> anyhow::Result<FigureSize> {
+    let style = tree_style_for(settings, Theme::Light, None)?;
+    let figure = TreeFigure::new(scene, &style);
+    let (width_pt, height_pt) = figure.size_pt();
+    Ok(FigureSize {
+        width_pt,
+        height_pt,
+        limit_error: figure.check_size().err().map(|e| e.to_string()),
+    })
 }
 
 fn tree_style(
@@ -285,6 +374,27 @@ pub(crate) fn tree_style_for(
         axis_decimals: settings.axis_decimals.map(|d| d as usize),
         ..TreeFigureStyle::default()
     })
+}
+
+/// Hands memory freed by a figure back to the system when dropped, also
+/// after an error. Glibc keeps freed memory in an arena per thread, and
+/// exports run on different bridge threads, so each large figure would
+/// otherwise keep its memory, about 1 GB for 20,000 tips.
+pub(crate) struct ReleaseMemory;
+
+impl Drop for ReleaseMemory {
+    fn drop(&mut self) {
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        // SAFETY: `malloc_trim` only returns free heap pages to the system.
+        unsafe {
+            malloc_trim(0);
+        }
+    }
+}
+
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+unsafe extern "C" {
+    fn malloc_trim(pad: usize) -> i32;
 }
 
 pub(crate) fn theme(theme: FigureTheme) -> Theme {
@@ -384,6 +494,37 @@ mod tests {
         }
     }
 
+    fn none() -> ExportCancel {
+        ExportCancel::new(None)
+    }
+
+    #[test]
+    fn test_cancelled_export_writes_nothing() {
+        let view = TreeView::new(parse_tree_str("((A:1,B:2)95:1,C:3);").unwrap());
+        let scene = TreeScene::from_view(&view, TreeScale::Length);
+        let dir = std::env::temp_dir().join(format!("segui-cancel-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let typ = dir.join("tree.typ");
+        let cancel = ExportCancel::new(Some(7_001));
+        assert!(cancel.check().is_ok());
+        cancel_figure_export(7_001);
+        let err = export_tree_scene(
+            &scene,
+            settings(),
+            &options(FigureFormat::Typst),
+            &typ,
+            &cancel,
+        )
+        .unwrap_err();
+        assert_eq!(err.to_string(), "Export cancelled");
+        assert!(!typ.exists());
+        drop(cancel);
+        // Ended exports forget their id.
+        cancel_figure_export(7_001);
+        assert!(ExportCancel::new(Some(7_001)).check().is_ok());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     fn options(format: FigureFormat) -> FigureOptions {
         FigureOptions {
             format,
@@ -411,14 +552,54 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("segui-figure-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let typ = dir.join("tree.typ");
-        export_tree_scene(&scene, settings(), &options(FigureFormat::Typst), &typ).unwrap();
+        export_tree_scene(
+            &scene,
+            settings(),
+            &options(FigureFormat::Typst),
+            &typ,
+            &none(),
+        )
+        .unwrap();
         assert!(std::fs::read_to_string(&typ).unwrap().contains("\"Tree\""));
         if !fonts().is_empty() {
             let pdf = dir.join("tree.pdf");
-            export_tree_scene(&scene, settings(), &options(FigureFormat::Pdf), &pdf).unwrap();
+            export_tree_scene(
+                &scene,
+                settings(),
+                &options(FigureFormat::Pdf),
+                &pdf,
+                &none(),
+            )
+            .unwrap();
             assert!(std::fs::read(&pdf).unwrap().starts_with(b"%PDF"));
         }
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_tree_scene_size_matches_png() {
+        if fonts().is_empty() {
+            return;
+        }
+        let view = TreeView::new(parse_tree_str("((A:1,B:2)95:1,C:3);").unwrap());
+        let scene = TreeScene::from_view(&view, TreeScale::Length);
+        let size = tree_scene_size(&scene, settings()).unwrap();
+        let dir = std::env::temp_dir().join(format!("segui-figure-size-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = dir.join("tree.png");
+        let options = FigureOptions {
+            width_mm: None,
+            ..options(FigureFormat::Png)
+        };
+        export_tree_scene(&scene, settings(), &options, &png, &none()).unwrap();
+        // PNG IHDR stores big-endian width and height at bytes 16..24.
+        let bytes = std::fs::read(&png).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        let width = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
+        let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
+        let pixel_per_pt = options.png_scale / PX_TO_PT;
+        assert_eq!(width, (size.width_pt * pixel_per_pt).round() as u32);
+        assert_eq!(height, (size.height_pt * pixel_per_pt).round() as u32);
     }
 
     fn chart(kind: FigureChartKind) -> FigureChart {

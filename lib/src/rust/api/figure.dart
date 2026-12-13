@@ -6,8 +6,9 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `add_phone_fonts`, `alpha`, `chart_spec`, `export_tree_scene`, `fonts`, `pdf_standard`, `phone_font_root`, `plot_format`, `theme`, `tree_style_for`, `tree_style`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `add_phone_fonts`, `alpha`, `chart_spec`, `check`, `export_tree_scene`, `exports`, `fonts`, `new`, `pdf_standard`, `phone_font_root`, `plot_format`, `theme`, `tree_scene_size`, `tree_style_for`, `tree_style`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ExportCancel`, `ReleaseMemory`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Writes `chart` as a figure to `path`.
 Future<void> exportChart(
@@ -16,6 +17,11 @@ Future<void> exportChart(
         required FigureOptions options}) =>
     RustLib.instance.api
         .crateApiFigureExportChart(path: path, chart: chart, options: options);
+
+/// Stops the figure export started with `export_id` at its next step,
+/// without writing its files. Does nothing once the export ended.
+void cancelFigureExport({required int exportId}) =>
+    RustLib.instance.api.crateApiFigureCancelFigureExport(exportId: exportId);
 
 /// A chart as the report viewer shows it.
 class FigureChart {
@@ -184,6 +190,35 @@ class FigureSeries {
           upper == other.upper &&
           color == other.color &&
           dashed == other.dashed;
+}
+
+/// Width and height of a figure in points.
+class FigureSize {
+  final double widthPt;
+  final double heightPt;
+
+  /// Why the figure is too large to draw, naming how many tips fit, or
+  /// none when it fits.
+  final String? limitError;
+
+  const FigureSize({
+    required this.widthPt,
+    required this.heightPt,
+    this.limitError,
+  });
+
+  @override
+  int get hashCode =>
+      widthPt.hashCode ^ heightPt.hashCode ^ limitError.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FigureSize &&
+          runtimeType == other.runtimeType &&
+          widthPt == other.widthPt &&
+          heightPt == other.heightPt &&
+          limitError == other.limitError;
 }
 
 /// Figure colors: dark text on white, or light text on black.

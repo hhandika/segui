@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
@@ -56,6 +58,56 @@ enum FigureResolution {
   /// PNG pixels per point.
   final double scale;
   final String label;
+}
+
+/// Most pixels a PNG figure may hold, about 400 MB in memory. Matches SEGUL.
+const int maxPngPixels = 100000000;
+
+/// Longest side of a PNG figure in pixels. Matches SEGUL.
+const int maxPngSide = 32767;
+
+const double _pointsPerMm = 72 / 25.4;
+// Logical pixels per point, as SEGUL renders PNGs.
+const double _pxToPt = 0.75;
+
+/// Pixel size of a PNG figure.
+typedef PngSize = ({int width, int height});
+
+/// Size in points of a figure [width] wide, from its size fitted to the
+/// content, [fitWidthPt] by [heightPt]. Only the width changes.
+({double width, double height}) figureSizeAt(
+  FigureWidth width, {
+  required double fitWidthPt,
+  required double heightPt,
+}) {
+  final num? mm = width.millimeters;
+  return (
+    width: mm == null ? fitWidthPt : mm * _pointsPerMm,
+    height: heightPt,
+  );
+}
+
+/// Pixel size of a PNG of a [widthPt] by [heightPt] figure at [resolution].
+PngSize pngSize(double widthPt, double heightPt, FigureResolution resolution) {
+  final double pixelPerPt = resolution.scale / _pxToPt;
+  int side(double pt) => math.max(1, (pt * pixelPerPt).round());
+  return (width: side(widthPt), height: side(heightPt));
+}
+
+/// Whether a PNG of [size] is too large to draw without running out of
+/// memory.
+bool isPngTooLarge(PngSize size) {
+  return size.width * size.height > maxPngPixels ||
+      math.max(size.width, size.height) > maxPngSide;
+}
+
+/// Resolutions that keep a PNG of a [widthPt] by [heightPt] figure within
+/// the size limits, lowest first.
+List<FigureResolution> pngResolutionsFor(double widthPt, double heightPt) {
+  return [
+    for (final FigureResolution resolution in FigureResolution.values)
+      if (!isPngTooLarge(pngSize(widthPt, heightPt, resolution))) resolution,
+  ];
 }
 
 /// [path] with the extension of [format], adding it when missing.
@@ -214,20 +266,66 @@ Future<({String? source, String? error})> chartFigureSourceFor({
 }
 
 /// Exports the composed figure [recipe] to [path] with its recipe beside
-/// it. Returns the files written, or the error message.
+/// it. Returns the files written, or the error message. [exportId] lets
+/// [FigureExportJob.cancel] stop it.
 Future<({List<String> paths, String? error})> exportComposedFigure(
   String recipe,
   String path,
-  composer.FigureExportOptions options,
-) async {
+  composer.FigureExportOptions options, {
+  int? exportId,
+}) async {
   try {
     final List<String> paths = await composer.exportFigure(
       recipe: recipe,
       path: path,
       options: options,
+      exportId: exportId,
     );
     return (paths: paths, error: null);
   } on AnyhowException catch (e) {
     return (paths: const <String>[], error: e.message);
   }
 }
+
+/// Message of a figure export stopped with [FigureExportJob.cancel].
+const String figureExportCancelled = 'Export cancelled';
+
+/// A figure export that can be stopped. Cancelling stops waiting at once;
+/// Rust ends the export at its next step without writing files.
+class FigureExportJob {
+  FigureExportJob({this.stop = _stopInRust}) : id = _nextId++;
+
+  static int _nextId = 1;
+
+  /// Id passed to the export, which [cancel] names.
+  final int id;
+
+  /// Asks the export with an id to stop.
+  final void Function(int exportId) stop;
+  final Completer<void> _cancelled = Completer<void>();
+
+  bool get isCancelled => _cancelled.isCompleted;
+
+  void cancel() {
+    if (isCancelled) return;
+    _cancelled.complete();
+    stop(id);
+  }
+
+  /// Runs [export] with [id]. Returns its result, or null when cancelled.
+  Future<T?> run<T>(Future<T> Function(int exportId) export) async {
+    final Future<T> work = export(id);
+    final T? result = await Future.any<T?>([
+      work,
+      _cancelled.future.then((_) => null),
+    ]);
+    if (isCancelled) {
+      // The export may still end, with its result or an error, unheard.
+      work.ignore();
+      return null;
+    }
+    return result;
+  }
+}
+
+void _stopInRust(int exportId) => cancelFigureExport(exportId: exportId);

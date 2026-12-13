@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -144,6 +146,7 @@ void main() {
       List<String>? asked,
       bool showAxisLabel = true,
       String initialTitle = '',
+      FigureSize? size,
     }) async {
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1;
@@ -164,6 +167,7 @@ void main() {
                           name: figureStem(source),
                           showAxisLabel: showAxisLabel,
                           initialTitle: initialTitle,
+                          size: size,
                           pickLocation: ({
                             required String suggestedName,
                             required FigureFormat format,
@@ -224,6 +228,58 @@ void main() {
       expect(find.text('Archival PDF'), findsNothing);
     });
 
+    testWidgets('Tall PNGs offer only resolutions that fit', (tester) async {
+      final List<FigureRequest?> results = await pumpSheet(
+        tester,
+        picked: p.join('data', 'figure.png'),
+        size: const FigureSize(widthPt: 300, heightPt: 9000),
+      );
+      await tester.tap(find.byKey(const ValueKey('figure-format')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('PNG').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('× 24,000 px'), findsOneWidget);
+      final SegmentedButton<FigureResolution> resolutions = tester.widget(
+        find.byType(SegmentedButton<FigureResolution>),
+      );
+      expect(resolutions.selected, {FigureResolution.screen});
+      expect(
+        resolutions.segments.where((s) => s.enabled).map((s) => s.value),
+        [FigureResolution.screen],
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Choose file…'));
+      await tester.pumpAndSettle();
+      expect(results.single!.options.pngScale, FigureResolution.screen.scale);
+    });
+
+    testWidgets('Figures too large for PNG cannot pick it', (tester) async {
+      await pumpSheet(
+        tester,
+        size: const FigureSize(widthPt: 300, heightPt: 75000),
+      );
+      await tester.tap(find.byKey(const ValueKey('figure-format')));
+      await tester.pumpAndSettle();
+      final DropdownMenuItem<FigureFormat> png = tester.widget(
+        find.widgetWithText(DropdownMenuItem<FigureFormat>, 'PNG').last,
+      );
+      expect(png.enabled, isFalse);
+    });
+
+    testWidgets('Trees over the limit cannot export', (tester) async {
+      const String limit = 'Tree too large for a figure: 3,676,264 tips. '
+          'Figures fit about 230,000 tips of this tree. '
+          'Fold clades or hide labels first';
+      await pumpSheet(
+        tester,
+        size: const FigureSize(widthPt: 300, heightPt: 900, limitError: limit),
+      );
+      expect(find.text(limit), findsOneWidget);
+      final FilledButton export = tester.widget(
+        find.widgetWithText(FilledButton, 'Choose file…'),
+      );
+      expect(export.onPressed, isNull);
+    });
+
     testWidgets('Charts start with their title and no axis title',
         (tester) async {
       final List<FigureRequest?> results = await pumpSheet(
@@ -246,6 +302,107 @@ void main() {
       await tester.pumpAndSettle();
       expect(results, isEmpty);
       expect(find.text('Export figure'), findsOneWidget);
+    });
+  });
+
+  group('Export jobs', () {
+    test('Return the export result', () async {
+      final FigureExportJob job = FigureExportJob(stop: (_) {});
+      expect(await job.run((id) async => 'done $id'), 'done ${job.id}');
+    });
+
+    test('Cancel stops waiting and asks the export to stop', () async {
+      final List<int> stopped = [];
+      final FigureExportJob job = FigureExportJob(stop: stopped.add);
+      final Completer<String> never = Completer<String>();
+      final Future<String?> result = job.run((_) => never.future);
+      job.cancel();
+      job.cancel();
+      expect(await result, isNull);
+      expect(stopped, [job.id]);
+      // A late error from the stopped export goes unheard.
+      never.completeError(StateError('late'));
+    });
+  });
+
+  testWidgets('Slow exports show Cancel', (tester) async {
+    final List<int> stopped = [];
+    final Completer<({String path, String? error})> slow = Completer();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+          body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => runFigureExport(
+            ScaffoldMessenger.of(context),
+            p.join('out', 'tree.pdf'),
+            (_) => slow.future,
+            job: FigureExportJob(stop: stopped.add),
+          ),
+          child: const Text('Export'),
+        ),
+      )),
+    ));
+    await tester.tap(find.text('Export'));
+    await tester.pump(figureExportNoticeDelay);
+    await tester.pumpAndSettle();
+    expect(find.text('Exporting tree.pdf…'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(stopped, hasLength(1));
+    expect(find.text('Export cancelled'), findsOneWidget);
+  });
+
+  testWidgets('Quick exports skip the progress message', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+          body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => runFigureExport(
+            ScaffoldMessenger.of(context),
+            p.join('out', 'tree.pdf'),
+            (_) async => (path: p.join('out', 'tree.pdf'), error: null),
+            job: FigureExportJob(stop: (_) {}),
+          ),
+          child: const Text('Export'),
+        ),
+      )),
+    ));
+    await tester.tap(find.text('Export'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Exporting'), findsNothing);
+    expect(find.text('Exported tree.pdf'), findsOneWidget);
+  });
+
+  group('PNG size', () {
+    test('Pixels follow the resolution', () {
+      expect(
+          pngSize(75, 150, FigureResolution.screen), (width: 200, height: 400));
+      expect(
+          pngSize(75, 150, FigureResolution.print), (width: 400, height: 800));
+    });
+
+    test('Widths other than fit use their millimeters', () {
+      expect(
+        figureSizeAt(FigureWidth.fit, fitWidthPt: 300, heightPt: 900),
+        (width: 300.0, height: 900.0),
+      );
+      final ({double width, double height}) single =
+          figureSizeAt(FigureWidth.single, fitWidthPt: 300, heightPt: 900);
+      expect(single.width, closeTo(85 * 72 / 25.4, 1e-9));
+      expect(single.height, 900);
+    });
+
+    test('Limits pixels and side length', () {
+      expect(isPngTooLarge((width: 10000, height: 10000)), isFalse);
+      expect(isPngTooLarge((width: 10000, height: 10001)), isTrue);
+      expect(isPngTooLarge((width: 100, height: maxPngSide + 1)), isTrue);
+    });
+
+    test('Large trees allow fewer resolutions', () {
+      expect(pngResolutionsFor(300, 900), FigureResolution.values);
+      expect(pngResolutionsFor(300, 9000), [FigureResolution.screen]);
+      // About 5,000 tips of 15 pt rows.
+      expect(pngResolutionsFor(300, 75000), isEmpty);
     });
   });
 

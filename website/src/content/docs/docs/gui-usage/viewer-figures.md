@@ -21,6 +21,16 @@ The export button in the tree viewer or above a chart opens `Export figure`.
 
 Trees keep names, italics, folds, support, branch colors, node bars, and the scale. They are always drawn rectangular. Charts show the whole chart, not the zoomed part. On phones, figures save beside the source file and offer `Share`.
 
+An export that takes more than a second shows `Exporting` with `Cancel`. A cancelled export writes no file.
+
+### Size limits
+
+Any tree opens in the viewer, but figures have limits so an export cannot run out of memory:
+
+- **Figure**: up to 250,000 lines, labels, and symbols, about 50,000 tips of a resolved tree with names and support. `Export figure` shows the limit for the tree and how many of its tips fit. Fold clades, hide tip names or support, or export a subtree to fit.
+- **PNG**: up to 100 million pixels and 32,767 pixels per side. Taller trees offer fewer resolutions; export PDF or SVG instead.
+- **Composed figures**: a tree shrunk into a panel leaves out text too small to read and merges lines, so large trees still fit as panels.
+
 ## Compose a figure
 
 1. In `Export figure`, select `Add to figure`. The tree or chart goes to the figure tray.

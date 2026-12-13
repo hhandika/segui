@@ -2718,6 +2718,21 @@ void main() {
       expect(find.byKey(const ValueKey('figure-format')), findsOneWidget);
     });
 
+    testWidgets('Export figure stays while exporting', (tester) async {
+      await pumpExplorer(tester, path: 'simple.nwk');
+      await tester.tap(find.byTooltip('Export figure'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('figure-format')), findsOneWidget);
+      expect(find.byTooltip('Export figure'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Export figure'), findsOneWidget);
+      // Opens again after the first sheet closed.
+      await tester.tap(find.byTooltip('Export figure'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('figure-format')), findsOneWidget);
+    });
+
     testWidgets('Phones save or export from one menu', (tester) async {
       await pumpExplorer(
         tester,

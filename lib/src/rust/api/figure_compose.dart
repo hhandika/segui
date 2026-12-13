@@ -7,9 +7,9 @@ import '../frb_generated.dart';
 import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `compose`, `draw_chart`, `draw_tree`, `plot_format`, `recipe_format`, `recipe_path_for`, `stamp`, `to_bridge_box`, `tree_scene`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ChartSourceSettings`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `cached_sha256`, `compose`, `draw_chart`, `draw_tree`, `of`, `plot_format`, `recipe_format`, `recipe_path_for`, `stamp`, `to_bridge_box`, `tree_scene`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ChartSourceSettings`, `FileStamp`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
 
 /// An empty recipe with SEGUL's default layout, as JSON.
 String newFigureRecipe() =>
@@ -43,14 +43,20 @@ Future<List<Uint8List>> renderFigurePreview(
         recipe: recipe, recipeDir: recipeDir, scale: scale);
 
 /// Exports `recipe` to `path` and writes its recipe beside it, as
-/// `<name>.segul-figure.json`. Returns the files written.
+/// `<name>.segul-figure.json`. Returns the files written. With `export_id`,
+/// [`crate::api::figure::cancel_figure_export`] stops it.
 Future<List<String>> exportFigure(
         {required String recipe,
         String? recipeDir,
         required String path,
-        required FigureExportOptions options}) =>
+        required FigureExportOptions options,
+        int? exportId}) =>
     RustLib.instance.api.crateApiFigureComposeExportFigure(
-        recipe: recipe, recipeDir: recipeDir, path: path, options: options);
+        recipe: recipe,
+        recipeDir: recipeDir,
+        path: path,
+        options: options,
+        exportId: exportId);
 
 /// Reads the recipe at `path` as JSON, with source paths made absolute.
 Future<String> readFigureRecipe({required String path}) =>

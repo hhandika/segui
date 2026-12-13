@@ -9,6 +9,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::SystemTime;
 
 use anyhow::{bail, Context};
 use flutter_rust_bridge::frb;
@@ -22,11 +23,16 @@ use segul_core::plot::typst::TypstPdfStandard;
 use segul_core::report::checksum::sha256_file;
 use serde::{Deserialize, Serialize};
 
-use crate::api::figure::{chart_spec, fonts, tree_style_for, FigureChart, FigureFormat};
+use crate::api::figure::{
+    chart_spec, fonts, tree_style_for, ExportCancel, FigureChart, FigureFormat, ReleaseMemory,
+};
 use crate::api::tree_view::{TreeHandle, TreeSourceSettings};
 
 /// Tree scenes kept for the preview, so edits do not read files again.
 const SCENE_CACHE_SIZE: usize = 16;
+/// Most rows the kept scenes hold together, about 1 GB: a scene takes about
+/// 200 bytes a row. The newest scene is always kept.
+const SCENE_CACHE_ROWS: usize = 4_000_000;
 
 /// How to export a composed figure.
 pub struct FigureExportOptions {
@@ -117,7 +123,7 @@ pub fn chart_figure_source(
     let path = report_path.map(PathBuf::from).unwrap_or_default();
     let mut source = RecipeSource::new("chart", &path);
     if path.is_file() {
-        source.sha256 = sha256_file(&path).ok();
+        source.sha256 = cached_sha256(&path).ok();
     }
     source.name = Some(name).filter(|n| !n.is_empty());
     source.settings = serde_json::to_value(&settings)?;
@@ -147,25 +153,31 @@ pub fn render_figure_preview(
     recipe_dir: Option<String>,
     scale: f64,
 ) -> anyhow::Result<Vec<Vec<u8>>> {
+    let _release = ReleaseMemory;
     let recipe = FigureRecipe::from_json(&recipe)?;
     let composition = compose(&recipe, recipe_dir.as_deref().map(Path::new))?;
     composition.render_png_pages(fonts(), scale.clamp(0.1, 8.0) as f32)
 }
 
 /// Exports `recipe` to `path` and writes its recipe beside it, as
-/// `<name>.segul-figure.json`. Returns the files written.
+/// `<name>.segul-figure.json`. Returns the files written. With `export_id`,
+/// [`crate::api::figure::cancel_figure_export`] stops it.
 pub fn export_figure(
     recipe: String,
     recipe_dir: Option<String>,
     path: String,
     options: FigureExportOptions,
+    export_id: Option<u32>,
 ) -> anyhow::Result<Vec<String>> {
+    let _release = ReleaseMemory;
+    let cancel = ExportCancel::new(export_id);
     let mut recipe = FigureRecipe::from_json(&recipe)?;
     let dir = recipe_dir.as_deref().map(Path::new);
     if let Some(dir) = dir {
         recipe.absolutize_paths(dir);
     }
     let composition = compose(&recipe, None)?;
+    cancel.check()?;
     let pdf_standard = if options.is_archival && options.format == FigureFormat::Pdf {
         TypstPdfStandard::PdfA2b
     } else {
@@ -179,6 +191,14 @@ pub fn export_figure(
         pdf_standard,
         options.png_scale.clamp(0.5, 8.0) as f32,
     )?;
+    // Compiling cannot stop midway, so a cancelled export removes what it
+    // wrote.
+    if let Err(e) = cancel.check() {
+        for page in &written {
+            let _ = std::fs::remove_file(page);
+        }
+        return Err(e);
+    }
     recipe.export.format = recipe_format(options.format);
     recipe.export.archival = pdf_standard == TypstPdfStandard::PdfA2b;
     recipe.export.png_scale = options.png_scale;
@@ -218,7 +238,7 @@ pub fn check_figure_sources(
     let recipe = FigureRecipe::from_json(&recipe)?;
     let dir = recipe_dir.as_deref().map(Path::new);
     Ok(recipe
-        .check_sources(dir, sha256_file)
+        .check_sources(dir, cached_sha256)
         .into_iter()
         .map(|(id, status)| FigureSourceCheck {
             id,
@@ -234,7 +254,7 @@ pub fn check_figure_sources(
 
 /// The SHA-256 of the file at `path`.
 pub fn figure_file_sha256(path: String) -> anyhow::Result<String> {
-    sha256_file(Path::new(&path))
+    cached_sha256(Path::new(&path))
 }
 
 /// The recipe file written beside an export at `output`.
@@ -243,6 +263,42 @@ pub fn figure_recipe_path(output: String) -> String {
     recipe_path_for(Path::new(&output))
         .to_string_lossy()
         .into_owned()
+}
+
+/// The SHA-256 of the file at `path`, remembered while its size and time
+/// of change stay the same, so checking large tree files again is quick.
+pub(crate) fn cached_sha256(path: &Path) -> anyhow::Result<String> {
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, (FileStamp, String)>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let stamp = FileStamp::of(path)?;
+    if let Some((known, sha)) = cache.lock().ok().and_then(|c| c.get(path).cloned()) {
+        if known == stamp {
+            return Ok(sha);
+        }
+    }
+    let sha = sha256_file(path)?;
+    if let Ok(mut cache) = cache.lock() {
+        cache.insert(path.to_path_buf(), (stamp, sha.clone()));
+    }
+    Ok(sha)
+}
+
+/// Size and time of last change of a file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct FileStamp {
+    len: u64,
+    modified: Option<SystemTime>,
+}
+
+impl FileStamp {
+    fn of(path: &Path) -> anyhow::Result<Self> {
+        let meta = std::fs::metadata(path)
+            .with_context(|| format!("Failed reading {}", path.display()))?;
+        Ok(Self {
+            len: meta.len(),
+            modified: meta.modified().ok(),
+        })
+    }
 }
 
 fn recipe_path_for(output: &Path) -> PathBuf {
@@ -289,7 +345,13 @@ fn draw_tree(
     let settings: TreeSourceSettings = serde_json::from_value(source.settings.clone())
         .context("Failed reading the tree settings")?;
     let scene = tree_scene(source, path, &settings)?;
-    let style = tree_style_for(settings.figure, theme, Some(b.width_pt))?;
+    let mut style = tree_style_for(settings.figure, theme, Some(b.width_pt))?;
+    // The panel shrinks tall trees to fit; drawing them at that scale skips
+    // text and lines too small to see.
+    let (width_pt, height_pt) = TreeFigure::new(&scene, &style).size_pt();
+    style.display_scale = (b.width_pt / width_pt)
+        .min(b.height_pt / height_pt)
+        .min(1.0);
     TreeFigure::new(&scene, &style).to_panel_content()
 }
 
@@ -321,7 +383,8 @@ fn tree_scene(
     let handle = TreeHandle::from_figure_settings(path, settings)?;
     let scene = Arc::new(handle.scene(settings.rows.clone()));
     if let Ok(mut cache) = cache.lock() {
-        if cache.len() >= SCENE_CACHE_SIZE {
+        let rows: usize = cache.values().map(|s| s.row_count).sum();
+        if cache.len() >= SCENE_CACHE_SIZE || rows + scene.row_count > SCENE_CACHE_ROWS {
             cache.clear();
         }
         cache.insert(key, Arc::clone(&scene));
@@ -484,7 +547,7 @@ mod tests {
             is_archival: false,
             png_scale: 2.0,
         };
-        let written = export_figure(recipe, None, out, options).unwrap();
+        let written = export_figure(recipe, None, out, options, None).unwrap();
         assert_eq!(written.len(), 2);
         let typ = std::fs::read_to_string(&written[0]).unwrap();
         assert!(typ.contains("#pagebreak()"));
