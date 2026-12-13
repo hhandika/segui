@@ -26,6 +26,7 @@ class FigurePageTabs extends ConsumerWidget {
     final FigureComposerState state = ref.watch(figureComposerProvider);
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     return SingleChildScrollView(
+      key: const ValueKey('figure-page-tabs'),
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(
         horizontal: SeguiSpacing.lg,

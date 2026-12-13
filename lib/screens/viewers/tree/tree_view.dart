@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/figure_composer/actions.dart';
-import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/screens/shared/file_error_view.dart';
@@ -39,6 +38,8 @@ import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/screens/viewers/viewer_actions.dart';
+import 'package:segui/services/utils.dart';
 
 /// How long showing or hiding the display settings takes.
 const Duration _settingsDuration = Duration(milliseconds: 200);
@@ -82,7 +83,9 @@ class _TreeFileViewState extends ConsumerState<TreeFileView> {
               : null,
         ),
         backgroundColor: getSEGULBackgroundColor(context),
-        actions: [InfoButton(file: widget.file)],
+        actions: [
+          ViewerActions(file: widget.file, guideUrl: treeViewerGuideUrl)
+        ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
       body: SafeArea(

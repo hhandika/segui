@@ -455,12 +455,15 @@ void main() {
       final File csv = createFile(['empty.csv']);
       csv.writeAsStringSync('sample,reads\n');
 
-      await tester.pumpWidget(wrap(TabulatedFileView(
-        file: csv,
-        loadTable: (file) async => typedRows([
-          for (final line in await file.readAsLines()) line.split(','),
-        ]),
-      )));
+      // The viewer's app bar actions read the figure tray.
+      await tester.pumpWidget(ProviderScope(
+        child: wrap(TabulatedFileView(
+          file: csv,
+          loadTable: (file) async => typedRows([
+            for (final line in await file.readAsLines()) line.split(','),
+          ]),
+        )),
+      ));
       // The file is read off the test clock, so wait for it in real time.
       for (int i = 0; i < 5; i++) {
         await tester.runAsync(

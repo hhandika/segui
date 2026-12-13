@@ -9,6 +9,7 @@ import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/services/io/metadata.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/screens/viewers/viewer_actions.dart';
 
 class UnknownFileView extends StatelessWidget {
   const UnknownFileView({super.key, required this.file});
@@ -22,7 +23,7 @@ class UnknownFileView extends StatelessWidget {
         title: Text(path.basename(file.path)),
         backgroundColor: getSEGULBackgroundColor(context),
         actions: [
-          InfoButton(file: file),
+          ViewerActions(file: file),
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),

@@ -123,8 +123,12 @@ abstract final class SeguiContentWidth {
   /// Side panels and pickers beside a page.
   static const double panel = 320;
 
-  /// Figure tray beside the composer page.
-  static const double figureTray = 240;
+  /// Narrowest composer workspace that keeps the settings panel beside
+  /// the page; narrower ones open settings in a sheet.
+  static const double figureCanvasMin = 760;
+
+  /// Widest the figure name gets in the composer toolbar.
+  static const double figureName = 240;
 
   /// Thumbnails in the figure tray and saved figures.
   static const double figureThumbnail = 120;

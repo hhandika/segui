@@ -34,12 +34,12 @@ Any tree opens in the viewer, but figures have limits so an export cannot run ou
 ## Compose a figure
 
 1. In `Export figure`, select `Add to figure`. The tree or chart goes to the figure tray.
-2. Select the tray button in the app bar to open the composer.
-3. Drag items from `Tray` onto the page, or tap them. On phones, `Add` opens the tray and `Layout` the settings.
+2. Select `Figures` below `Run` in the navigation rail, in `More` on phones, or in a viewer's top-right actions. It shows once the tray has an item, with the item count.
+3. Drag items from `Tray` onto the page, or tap them. On phones, `Tray` opens the tray and saved figures, and `Settings` the panel, page, and figure settings.
 4. Arrange panels and set the layout. The preview is the exported page.
 5. Select `Export`.
 
-The tray is kept between launches. Save the figure to keep it too.
+The tray is kept between launches. Save the figure to keep it too; saved figures are listed below the tray, where you can open, rename, duplicate, or delete them.
 
 ## Pages and panels
 

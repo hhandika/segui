@@ -10,11 +10,10 @@ import 'package:segui/services/providers/figure_tray.dart';
 /// Route name of the figure composer.
 const String figureComposerRoute = 'figure-composer';
 
-/// Opens the full-screen figure composer.
+/// Opens the figure composer.
 Future<void> openFigureComposer(NavigatorState navigator) {
   return navigator.push(
     MaterialPageRoute<void>(
-      fullscreenDialog: true,
       settings: const RouteSettings(name: figureComposerRoute),
       builder: (context) => const FigureComposerPage(),
     ),
@@ -39,6 +38,7 @@ void addToFigureTray(
   ref.read(figureTrayProvider.notifier).add(FigureSource.parse(json));
   messenger?.showSnackBar(SnackBar(
     content: const Text('Added to figure tray'),
+    showCloseIcon: true,
     action: SnackBarAction(
       label: 'Open',
       onPressed: () => openFigureComposer(navigator),

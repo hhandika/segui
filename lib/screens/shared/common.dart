@@ -82,11 +82,15 @@ class RailLinkButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onPressed,
+    this.badgeCount,
   });
 
   final String label;
   final IconData icon;
   final VoidCallback onPressed;
+
+  /// Count shown on the icon, such as items in the figure tray.
+  final int? badgeCount;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +110,11 @@ class RailLinkButton extends StatelessWidget {
               SizedBox(
                 width: SeguiControlSize.railIndicatorWidth,
                 height: SeguiControlSize.railIndicatorHeight,
-                child: Icon(icon, color: color),
+                child: Badge(
+                  isLabelVisible: badgeCount != null,
+                  label: Text('${badgeCount ?? ''}'),
+                  child: Icon(icon, color: color),
+                ),
               ),
               const SizedBox(height: SeguiSpacing.xs),
               Text(

@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart';
-import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/file_loading.dart';
@@ -10,6 +9,7 @@ import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/services/viewers/text.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/screens/viewers/viewer_actions.dart';
 
 class PlainTextView extends StatelessWidget {
   const PlainTextView({super.key, required this.file});
@@ -23,7 +23,7 @@ class PlainTextView extends StatelessWidget {
         title: Text(basename(file.path)),
         backgroundColor: getSEGULBackgroundColor(context),
         actions: [
-          InfoButton(file: file),
+          ViewerActions(file: file),
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/home/components/pages.dart';
 import 'package:segui/screens/run/run_page.dart';
 import 'package:segui/screens/settings/about.dart';
@@ -13,6 +14,7 @@ import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/viewers/viewer_page.dart';
 import 'package:segui/services/io/folder_access.dart';
+import 'package:segui/services/providers/figure_tray.dart';
 import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/viewer.dart';
@@ -25,7 +27,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// GUI guide on the documentation website.
 const String _guideUrl = '${segulDocUrl}docs/gui-usage/intro/';
 
-/// Phone tab with the Trees tools and viewer, shortcuts to rerun, colors,
+/// Phone tab with the Trees tools, viewer, and figure composer, shortcuts to rerun, colors,
 /// logs, and guide, then settings: common ones change here, the rest open
 /// their pages.
 class MorePage extends StatelessWidget {
@@ -42,7 +44,7 @@ class MorePage extends StatelessWidget {
           children: const [
             TreesShortcutTile(),
             SizedBox(height: SeguiSpacing.md),
-            ViewerShortcutTile(),
+            ViewerShortcutRow(),
             SizedBox(height: SeguiSpacing.md),
             MoreShortcutGrid(),
             SettingTitle(title: 'Quick settings'),
@@ -81,7 +83,39 @@ class TreesShortcutTile extends ConsumerWidget {
   }
 }
 
-/// Full-width tile that opens the viewer.
+/// The viewer tile, full width, or beside the Figures tile when the figure
+/// tray has items.
+class ViewerShortcutRow extends ConsumerWidget {
+  const ViewerShortcutRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int trayCount = ref.watch(figureTrayProvider).length;
+    if (trayCount == 0) return const ViewerShortcutTile();
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: SeguiSpacing.md,
+      crossAxisSpacing: SeguiSpacing.md,
+      childAspectRatio: SeguiControlSize.moreTileAspect,
+      children: [
+        const ViewerShortcutTile(),
+        MoreShortcutTile(
+          key: const ValueKey('more-figures-tile'),
+          shortcut: MoreShortcut(
+            icon: Icons.dashboard_customize_outlined,
+            title: 'Figures',
+            subtitle: '$trayCount in tray',
+            onTap: () => openFigureComposer(Navigator.of(context)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Tile that opens the viewer.
 class ViewerShortcutTile extends ConsumerWidget {
   const ViewerShortcutTile({super.key});
 

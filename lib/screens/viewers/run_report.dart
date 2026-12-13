@@ -2,11 +2,12 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/viewers/report/layout.dart';
 import 'package:segui/screens/viewers/report/run_details.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/screens/viewers/viewer_actions.dart';
+import 'package:segui/services/utils.dart';
 
 /// Run details of a unified `report.json` on their own page, for reports
 /// without charts.
@@ -22,7 +23,7 @@ class RunReportView extends StatelessWidget {
       appBar: AppBar(
         title: Text(p.basename(file.path)),
         backgroundColor: getSEGULBackgroundColor(context),
-        actions: [InfoButton(file: file)],
+        actions: [ViewerActions(file: file, guideUrl: runReportGuideUrl)],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
       body: SafeArea(

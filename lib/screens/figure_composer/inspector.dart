@@ -4,11 +4,43 @@ library;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/side_panel.dart';
+import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
 import 'package:segui/styles/design_tokens.dart';
+
+/// Panel, page, and figure settings, top to bottom, in the side panel on
+/// wide windows.
+class FigureInspectorPanel extends StatelessWidget {
+  const FigureInspectorPanel({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SidePanel(
+      width: SeguiContentWidth.panel,
+      isEnd: true,
+      children: [FigureInspector()],
+    );
+  }
+}
+
+/// Panel, page, and figure settings in a sheet on narrower windows.
+class FigureInspectorSheet extends StatelessWidget {
+  const FigureInspectorSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SheetContent(
+      title: 'Settings',
+      hasDone: true,
+      child: FigureInspector(),
+    );
+  }
+}
 
 /// Panel, page, and figure settings, top to bottom.
 class FigureInspector extends ConsumerWidget {
@@ -16,33 +48,16 @@ class FigureInspector extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final FigureComposerState state = ref.watch(figureComposerProvider);
-    return ListView(
-      padding: const EdgeInsets.all(SeguiSpacing.xl),
+    final bool hasPanel = ref.watch(
+      figureComposerProvider.select((s) => s.selectedPanel != null),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (state.selectedPanel != null) ...[
-          const FigurePanelSettings(),
-          const Divider(height: SeguiSpacing.xxxl),
-        ],
-        const FigurePageSettings(),
-        const Divider(height: SeguiSpacing.xxxl),
+        if (hasPanel) const FigurePanelSettings(),
+        FigurePageSettings(isFirst: !hasPanel),
         const FigureLayoutSettings(),
       ],
-    );
-  }
-}
-
-/// Title of a group of settings.
-class FigureSettingsHeader extends StatelessWidget {
-  const FigureSettingsHeader({super.key, required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: SeguiSpacing.md),
-      child: Text(title, style: Theme.of(context).textTheme.titleSmall),
     );
   }
 }
@@ -66,7 +81,7 @@ class FigurePanelSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiSpacing.md,
       children: [
-        FigureSettingsHeader(title: source?.name ?? 'Panel'),
+        ViewerSectionHeading(source?.name ?? 'Panel', isFirst: true),
         FigureStepper(
           label: 'Columns spanned',
           value: panel.colSpan,
@@ -176,7 +191,10 @@ class FigureSourceWarning extends ConsumerWidget {
 
 /// Grid of the current page.
 class FigurePageSettings extends ConsumerWidget {
-  const FigurePageSettings({super.key});
+  const FigurePageSettings({super.key, this.isFirst = false});
+
+  /// Whether the section is at the top, without a divider above.
+  final bool isFirst;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -187,7 +205,7 @@ class FigurePageSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiSpacing.md,
       children: [
-        FigureSettingsHeader(title: 'Page ${state.page + 1}'),
+        ViewerSectionHeading('Page ${state.page + 1}', isFirst: isFirst),
         FigureStepper(
           label: 'Columns',
           value: page.columns,
@@ -230,7 +248,7 @@ class FigureLayoutSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiSpacing.lg,
       children: [
-        const FigureSettingsHeader(title: 'Figure'),
+        const ViewerSectionHeading('Figure'),
         FigureTextField(
           label: 'Title',
           value: layout.title ?? '',

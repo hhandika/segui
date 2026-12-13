@@ -3,67 +3,66 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:segui/screens/figure_composer/actions.dart';
-import 'package:segui/screens/figure_composer/composer_page.dart';
+import 'package:segui/screens/figure_composer/dialogs.dart';
+import 'package:segui/screens/shared/panel_page.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
+import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 enum _SavedFigureMenu { rename, duplicate, delete }
 
-class SavedFiguresPage extends ConsumerWidget {
-  const SavedFiguresPage({super.key});
+/// Saved figures section of the composer's side panel and tray sheet.
+class SavedFiguresSection extends ConsumerWidget {
+  const SavedFiguresSection({super.key, this.onOpened});
+
+  /// Called after a figure opens, such as to close a sheet.
+  final VoidCallback? onOpened;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<List<SavedFigure>> figures =
         ref.watch(savedFiguresProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Saved figures')),
-      body: SafeArea(
-        child: figures.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => Center(child: Text('$error')),
-          data: (figures) => figures.isEmpty
-              ? const SavedFiguresEmpty()
-              : Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: SeguiContentWidth.reading,
-                    ),
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: SeguiSpacing.md,
-                      ),
-                      children: [
-                        for (final SavedFigure figure in figures)
-                          SavedFigureTile(figure: figure),
-                      ],
-                    ),
-                  ),
-                ),
-        ),
-      ),
+    final List<SavedFigure> saved = figures.value ?? const [];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SectionHeader(title: 'Saved figures'),
+        if (figures.isLoading && saved.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: SeguiSpacing.md),
+            child: LinearProgressIndicator(),
+          )
+        else if (saved.isEmpty)
+          const FigurePanelNote(text: 'No saved figures')
+        else
+          for (final SavedFigure figure in saved)
+            // Material keeps ink splashes above the panel background.
+            Material(
+              type: MaterialType.transparency,
+              child: SavedFigureTile(figure: figure, onOpened: onOpened),
+            ),
+      ],
     );
   }
 }
 
-/// Shown when no figure is saved.
-class SavedFiguresEmpty extends StatelessWidget {
-  const SavedFiguresEmpty({super.key});
+/// Muted note in a composer panel, such as for an empty list.
+class FigurePanelNote extends StatelessWidget {
+  const FigurePanelNote({super.key, required this.text});
+
+  final String text;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(SeguiSpacing.xxl),
-        child: Text(
-          'Saved figures appear here.',
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: SeguiSpacing.md),
+      child: Text(
+        text,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -72,9 +71,10 @@ class SavedFiguresEmpty extends StatelessWidget {
 
 /// A saved figure. Tap to open it in the composer.
 class SavedFigureTile extends ConsumerWidget {
-  const SavedFigureTile({super.key, required this.figure});
+  const SavedFigureTile({super.key, required this.figure, this.onOpened});
 
   final SavedFigure figure;
+  final VoidCallback? onOpened;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -83,12 +83,23 @@ class SavedFigureTile extends ConsumerWidget {
         figure.panels == 1 ? '1 panel' : '${figure.panels} panels';
     final String date = MaterialLocalizations.of(context)
         .formatMediumDate(figure.modified.toLocal());
+    final bool isOpen = ref.watch(figureComposerProvider).path == figure.path;
     return ListTile(
-      leading: const Icon(Icons.dashboard_outlined),
-      title: Text(figure.name),
-      subtitle: Text('$pages · $panels · $date'),
+      contentPadding: EdgeInsets.zero,
+      selected: isOpen,
+      leading: Icon(
+        Icons.dashboard_outlined,
+        color: isOpen ? null : getIconColor(context),
+      ),
+      title: Text(figure.name, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        '$pages · $panels · $date',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       onTap: () => _open(context, ref),
       trailing: PopupMenuButton<_SavedFigureMenu>(
+        tooltip: 'More',
         onSelected: (item) => _onMenu(context, ref, item),
         itemBuilder: (context) => const [
           PopupMenuItem(value: _SavedFigureMenu.rename, child: Text('Rename')),
@@ -103,27 +114,21 @@ class SavedFigureTile extends ConsumerWidget {
   }
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
-    final NavigatorState navigator = Navigator.of(context);
+    if (ref.read(figureComposerProvider).path == figure.path) {
+      onOpened?.call();
+      return;
+    }
+    if (!await canDiscardFigure(context, ref) || !context.mounted) return;
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     try {
       final FigureRecipe recipe = await const FigureLibrary().read(figure.path);
       ref.read(figureComposerProvider.notifier).open(recipe, path: figure.path);
+      onOpened?.call();
     } on Object catch (e) {
       messenger.showSnackBar(
         SnackBar(content: Text('Failed opening the figure: $e')),
       );
-      return;
     }
-    // Opened from the composer, go back to it; otherwise open it.
-    bool isFromComposer = false;
-    navigator.popUntil((route) {
-      if (route.settings.name == figureComposerRoute) {
-        isFromComposer = true;
-        return true;
-      }
-      return route.isFirst;
-    });
-    if (!isFromComposer) await openFigureComposer(navigator);
   }
 
   Future<void> _onMenu(
@@ -148,26 +153,36 @@ class SavedFigureTile extends ConsumerWidget {
       case _SavedFigureMenu.delete:
         final bool? delete = await showDialog<bool>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: Text('Delete ${figure.name}?'),
-            content: const Text(
-              'Exported files stay. This cannot be undone.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Delete'),
-              ),
-            ],
-          ),
+          builder: (context) => SavedFigureDeleteDialog(name: figure.name),
         );
         if (delete != true) return;
         await library.delete(figure.path);
     }
     ref.invalidate(savedFiguresProvider);
+  }
+}
+
+/// Asks before deleting a saved figure.
+class SavedFigureDeleteDialog extends StatelessWidget {
+  const SavedFigureDeleteDialog({super.key, required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Delete $name?'),
+      content: const Text('Exported files stay. This cannot be undone.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Delete'),
+        ),
+      ],
+    );
   }
 }

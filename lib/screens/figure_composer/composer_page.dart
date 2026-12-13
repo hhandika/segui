@@ -1,5 +1,5 @@
-/// Full-screen composer for figures with several trees and charts over one
-/// or more pages.
+/// Composer for figures with several trees and charts over one or more
+/// pages.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,12 +8,16 @@ import 'package:segui/screens/figure_composer/export_sheet.dart';
 import 'package:segui/screens/figure_composer/figure_tray.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
-import 'package:segui/screens/figure_composer/saved_figures_page.dart';
+import 'package:segui/screens/figure_composer/dialogs.dart';
+import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/panel_page.dart';
+import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/providers/figure_composer.dart';
+import 'package:segui/services/utils.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -21,94 +25,219 @@ import 'package:segui/styles/design_tokens.dart';
 /// Menu actions of the composer.
 enum _ComposerMenu { newFigure, openFile, saveAsFile }
 
-class FigureComposerPage extends ConsumerStatefulWidget {
+/// Composer laid out like the Viewer: tray and saved figures in the side
+/// panel, and the page with its toolbar and settings beside it.
+class FigureComposerPage extends StatelessWidget {
   const FigureComposerPage({super.key});
 
   @override
-  ConsumerState<FigureComposerPage> createState() => _FigureComposerPageState();
+  Widget build(BuildContext context) {
+    // The figure stays open after leaving, so closing needs no prompt.
+    return const PanelPage(
+      title: 'Figure Composer',
+      sidePanel: FigureComposerSidePanel(),
+      body: FigureComposerWorkspace(),
+    );
+  }
 }
 
-class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
+/// Header, toolbar, page, and settings of the composer.
+class FigureComposerWorkspace extends StatelessWidget {
+  const FigureComposerWorkspace({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isCompact = PanelPageScope.isCompactOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PageHeader(
+          title: 'Compose Figure',
+          description: 'Arrange trees and charts into figures',
+          guideUrl: figureGuideUrl,
+          // The page spans the width, so the header starts where it does.
+          maxWidth: double.infinity,
+        ),
+        Expanded(
+          child: Padding(
+            // As wide as the page allows, so the figure page gets room.
+            padding: EdgeInsets.fromLTRB(
+              isCompact ? SeguiSpacing.md : SeguiSpacing.xxxl,
+              SeguiSpacing.md,
+              isCompact ? SeguiSpacing.md : SeguiSpacing.xxxl,
+              isCompact ? SeguiSpacing.md : SeguiSpacing.xxl,
+            ),
+            child: LayoutBuilder(builder: (context, constraints) {
+              final bool hasInspector = !isCompact &&
+                  constraints.maxWidth >= SeguiContentWidth.figureCanvasMin;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  FigureComposerToolbar(
+                    hasTray: isCompact,
+                    hasSettings: !hasInspector,
+                  ),
+                  const SizedBox(height: SeguiSpacing.md),
+                  Expanded(
+                    child: OutlinedPanel(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Expanded(child: FigureWorkspace()),
+                          if (hasInspector) const FigureInspectorPanel(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Figure, page, and export controls above the page.
+class FigureComposerToolbar extends ConsumerStatefulWidget {
+  const FigureComposerToolbar({
+    super.key,
+    required this.hasTray,
+    required this.hasSettings,
+  });
+
+  /// Shows a Tray button, for pages without the side panel.
+  final bool hasTray;
+
+  /// Shows a Settings button, for pages without the settings panel.
+  final bool hasSettings;
+
+  @override
+  ConsumerState<FigureComposerToolbar> createState() =>
+      _FigureComposerToolbarState();
+}
+
+class _FigureComposerToolbarState extends ConsumerState<FigureComposerToolbar> {
   @override
   Widget build(BuildContext context) {
     final FigureComposerState state = ref.watch(figureComposerProvider);
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
-    final bool isWide = MediaQuery.sizeOf(context).width >= expandedScreenSize;
     final bool isPhone = isPhoneScreen(context);
-    // The figure stays open after leaving, so closing needs no prompt.
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(state.isDirty ? '${state.name} •' : state.name),
-        actions: [
-          IconButton(
-            tooltip: 'Undo',
-            icon: const Icon(Icons.undo),
-            onPressed: state.history.isEmpty ? null : composer.undo,
+    final TextTheme text = Theme.of(context).textTheme;
+    final Widget name = Text(
+      state.isDirty ? '${state.name} •' : state.name,
+      key: const ValueKey('figure-name'),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: text.titleSmall,
+    );
+    final List<Widget> fileButtons = [
+      IconButton(
+        tooltip: 'Undo',
+        icon: const Icon(Icons.undo),
+        onPressed: state.history.isEmpty ? null : composer.undo,
+      ),
+      IconButton(
+        tooltip: 'Save',
+        icon: const Icon(Icons.save_outlined),
+        onPressed: state.recipe.isEmpty ? null : _save,
+      ),
+      PopupMenuButton<_ComposerMenu>(
+        tooltip: 'More',
+        onSelected: _onMenu,
+        itemBuilder: (context) => const [
+          PopupMenuItem(
+            value: _ComposerMenu.newFigure,
+            child: Text('New figure'),
           ),
-          IconButton(
-            tooltip: 'Saved figures',
-            icon: const Icon(Icons.collections_bookmark_outlined),
-            onPressed: _openLibrary,
+          PopupMenuItem(
+            value: _ComposerMenu.openFile,
+            child: Text('Open file…'),
           ),
-          IconButton(
-            tooltip: 'Save',
-            icon: const Icon(Icons.save_outlined),
-            onPressed: state.recipe.isEmpty ? null : _save,
-          ),
-          PopupMenuButton<_ComposerMenu>(
-            onSelected: _onMenu,
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: _ComposerMenu.newFigure,
-                child: Text('New figure'),
-              ),
-              PopupMenuItem(
-                value: _ComposerMenu.openFile,
-                child: Text('Open file…'),
-              ),
-              PopupMenuItem(
-                value: _ComposerMenu.saveAsFile,
-                child: Text('Save as file…'),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: SeguiSpacing.md),
-            child: isPhone
-                ? IconButton.filled(
-                    tooltip: 'Export',
-                    icon: const Icon(Icons.ios_share_outlined),
-                    onPressed: state.recipe.isEmpty ? null : _export,
-                  )
-                : FilledButton.icon(
-                    icon: const Icon(Icons.ios_share_outlined),
-                    label: const Text('Export'),
-                    onPressed: state.recipe.isEmpty ? null : _export,
-                  ),
+          PopupMenuItem(
+            value: _ComposerMenu.saveAsFile,
+            child: Text('Save as file…'),
           ),
         ],
       ),
-      body: SafeArea(
-        child: isWide
-            ? const Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    width: SeguiContentWidth.figureTray,
-                    child: FigureTrayList(),
-                  ),
-                  VerticalDivider(width: SeguiStroke.thin),
-                  Expanded(child: FigureWorkspace()),
-                  VerticalDivider(width: SeguiStroke.thin),
-                  SizedBox(
-                    width: SeguiContentWidth.panel,
-                    child: FigureInspector(),
-                  ),
-                ],
-              )
-            : const FigureWorkspace(),
-      ),
-      bottomNavigationBar: isWide ? null : const ComposerBottomBar(),
+    ];
+    final List<Widget> panelButtons = [
+      if (widget.hasTray)
+        OutlinedButton.icon(
+          icon: const Icon(Icons.add_box_outlined),
+          label: const Text('Tray'),
+          onPressed: () => showResponsiveSheet<void>(
+            context: context,
+            builder: (context) => const FigureTraySheet(),
+          ),
+        ),
+      if (widget.hasSettings)
+        OutlinedButton.icon(
+          icon: const Icon(Icons.tune),
+          label: const Text('Settings'),
+          onPressed: () => showResponsiveSheet<void>(
+            context: context,
+            builder: (context) => const FigureInspectorSheet(),
+          ),
+        ),
+    ];
+    final VoidCallback? onExport = state.recipe.isEmpty ? null : _export;
+    // Phones stack the controls in two rows, so Export stays in view.
+    if (isPhone) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: SeguiSpacing.xs,
+        children: [
+          Row(
+            children: [
+              Expanded(child: name),
+              ...fileButtons,
+              IconButton.filled(
+                tooltip: 'Export',
+                icon: const Icon(Icons.ios_share_outlined),
+                onPressed: onExport,
+              ),
+            ],
+          ),
+          if (panelButtons.isNotEmpty)
+            Row(spacing: SeguiSpacing.sm, children: panelButtons),
+        ],
+      );
+    }
+    return ViewerToolbar(
+      children: [
+        ViewerToolbarGroup(
+          isFirst: true,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: SeguiContentWidth.figureName,
+                ),
+                child: name,
+              ),
+              ...fileButtons,
+            ],
+          ),
+        ),
+        if (panelButtons.isNotEmpty)
+          ViewerToolbarGroup(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: SeguiSpacing.sm,
+              children: panelButtons,
+            ),
+          ),
+        ViewerToolbarGroup(
+          child: FilledButton.icon(
+            icon: const Icon(Icons.ios_share_outlined),
+            label: const Text('Export'),
+            onPressed: onExport,
+          ),
+        ),
+      ],
     );
   }
 
@@ -177,13 +306,6 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
     }
   }
 
-  Future<void> _openLibrary() async {
-    if (!await _canDiscard() || !mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (context) => const SavedFiguresPage(),
-    ));
-  }
-
   Future<void> _export() async {
     final FigureExportOptions? options = await showComposerExportSheet(
       context,
@@ -208,28 +330,7 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
     });
   }
 
-  // Asks before dropping unsaved edits.
-  Future<bool> _canDiscard() async {
-    if (!ref.read(figureComposerProvider).isDirty) return true;
-    final bool? discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Discard changes?'),
-        content: const Text('This figure has unsaved changes.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep editing'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Discard'),
-          ),
-        ],
-      ),
-    );
-    return discard ?? false;
-  }
+  Future<bool> _canDiscard() => canDiscardFigure(context, ref);
 }
 
 /// Page tabs above the page canvas.
@@ -239,107 +340,12 @@ class FigureWorkspace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FigurePageTabs(),
         Divider(height: SeguiStroke.thin),
         Expanded(child: FigurePageCanvas()),
       ],
     );
-  }
-}
-
-/// Tray and settings buttons on phones and narrow windows.
-class ComposerBottomBar extends StatelessWidget {
-  const ComposerBottomBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return BottomAppBar(
-      child: Row(
-        children: [
-          TextButton.icon(
-            icon: const Icon(Icons.add_box_outlined),
-            label: const Text('Add'),
-            onPressed: () => _showSheet(
-              context,
-              (close) => FigureTrayList(onAdded: close),
-            ),
-          ),
-          const Spacer(),
-          TextButton.icon(
-            icon: const Icon(Icons.tune),
-            label: const Text('Layout'),
-            onPressed: () =>
-                _showSheet(context, (_) => const FigureInspector()),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showSheet(
-    BuildContext context,
-    Widget Function(VoidCallback close) child,
-  ) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-          ),
-          child: child(() => Navigator.of(context).pop()),
-        ),
-      ),
-    );
-  }
-}
-
-/// Asks for the name of a figure to save.
-class FigureNameDialog extends StatefulWidget {
-  const FigureNameDialog({super.key, required this.initialName});
-
-  final String initialName;
-
-  @override
-  State<FigureNameDialog> createState() => _FigureNameDialogState();
-}
-
-class _FigureNameDialogState extends State<FigureNameDialog> {
-  late final TextEditingController _name =
-      TextEditingController(text: widget.initialName);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Save figure'),
-      content: TextField(
-        controller: _name,
-        autofocus: true,
-        decoration: const InputDecoration(labelText: 'Name'),
-        onSubmitted: (_) => _done(),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _done, child: const Text('Save')),
-      ],
-    );
-  }
-
-  void _done() {
-    final String name = _name.text.trim();
-    Navigator.of(context).pop(name.isEmpty ? null : name);
   }
 }

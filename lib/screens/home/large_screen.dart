@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/navigation.dart';
-import 'package:segui/screens/figure_composer/figure_tray.dart';
 import 'package:segui/screens/home/components/pages.dart';
 import 'package:segui/screens/home/components/navigation.dart';
 import 'package:segui/screens/shared/tool_search.dart';
@@ -46,7 +45,6 @@ class LargeScreenViewState extends ConsumerState<LargeScreenView> {
         // Home has its own tool search.
         actions: [
           if (tab != 0) const GlobalToolSearch(),
-          const FigureTrayButton(),
           const SizedBox(width: SeguiSpacing.xl),
         ],
         leading: screenWidth < expandedScreenSize

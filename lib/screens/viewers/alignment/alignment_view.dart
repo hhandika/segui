@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/file_loading.dart';
@@ -26,6 +25,8 @@ import 'package:segui/services/viewers/alignment_files.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/screens/viewers/viewer_actions.dart';
+import 'package:segui/services/utils.dart';
 
 final NumberFormat _siteFormat = NumberFormat('#,###');
 
@@ -93,7 +94,10 @@ class _AlignmentFileViewState extends ConsumerState<AlignmentFileView> {
             title: Text(p.basename(file.path)),
             backgroundColor: getSEGULBackgroundColor(context),
             actions: [
-              InfoButton(file: file),
+              ViewerActions(
+                  file: file,
+                  guideUrl: alignmentViewerGuideUrl,
+                  canSendToTool: true),
             ],
           ),
           backgroundColor: getSEGULBackgroundColor(context),

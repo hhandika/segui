@@ -529,21 +529,3 @@ class CommonDeleteTile extends StatelessWidget {
     );
   }
 }
-
-class InfoButton extends StatelessWidget {
-  const InfoButton({super.key, required this.file});
-
-  final File file;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-        onPressed: () {
-          showResponsiveSheet(
-            context: context,
-            builder: (context) => FileInfoScreen(file: file),
-          );
-        },
-        icon: const Icon(Icons.info_outline_rounded));
-  }
-}

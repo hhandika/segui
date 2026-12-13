@@ -94,10 +94,16 @@ class PageHeader extends StatelessWidget {
     required this.description,
     required this.guideUrl,
     this.bottom,
+    this.maxWidth = maxToolFormWidth,
   });
 
   final String title;
   final String description;
+
+  /// Widest the header grows, centered in wider pages. Pages whose content
+  /// spans the width, such as the figure composer, pass infinity to keep
+  /// the header at the start.
+  final double maxWidth;
 
   /// The page's guide on the SEGUL website.
   final String guideUrl;
@@ -120,7 +126,7 @@ class PageHeader extends StatelessWidget {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: maxToolFormWidth),
+          constraints: BoxConstraints(maxWidth: maxWidth),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -11,9 +11,14 @@ class SidePanel extends StatelessWidget {
     required this.children,
     this.title,
     this.subtitle,
+    this.isEnd = false,
   });
 
   final double width;
+
+  /// Whether the panel sits on the right of the page, with its border on
+  /// the left.
+  final bool isEnd;
   final List<Widget> children;
   final String? title;
   final String? subtitle;
@@ -26,7 +31,9 @@ class SidePanel extends StatelessWidget {
       width: width,
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
-        border: Border(right: BorderSide(color: colors.outlineVariant)),
+        border: isEnd
+            ? Border(left: BorderSide(color: colors.outlineVariant))
+            : Border(right: BorderSide(color: colors.outlineVariant)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

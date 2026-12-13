@@ -1,0 +1,262 @@
+/// App bar actions of a file viewer: send to a tool, figures, colors,
+/// share, guide, and file info.
+library;
+
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/actions.dart';
+import 'package:segui/screens/settings/colors.dart';
+import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/io/info.dart';
+import 'package:segui/screens/shared/panel_page.dart';
+import 'package:segui/services/io/io.dart';
+import 'package:segui/services/providers/figure_tray.dart';
+import 'package:segui/services/utils.dart';
+import 'package:segui/services/viewers/send_to_tool.dart';
+import 'package:segui/styles/decoration.dart';
+import 'package:segui/styles/design_tokens.dart';
+
+/// What a viewer action does.
+enum ViewerAction {
+  sendToTool('Send to tool', Icons.input_outlined),
+  figures('Figures', Icons.dashboard_customize_outlined),
+  colors('Colors', Icons.palette_outlined),
+  share('Share', Icons.ios_share_outlined),
+  guide('Guide', Icons.menu_book_outlined),
+  info('File info', Icons.info_outline_rounded);
+
+  const ViewerAction(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+/// Viewer actions in groups set apart by dividers: icon buttons on wider
+/// screens, and on phones File info with the rest in a menu.
+class ViewerActions extends ConsumerWidget {
+  const ViewerActions({
+    super.key,
+    required this.file,
+    this.guideUrl = viewerGuideUrl,
+    this.canSendToTool = false,
+  });
+
+  /// The open file.
+  final File file;
+
+  /// The viewer's guide on the SEGUL website.
+  final String guideUrl;
+
+  /// Shows Send to tool, for files the tools take as input.
+  final bool canSendToTool;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int trayCount = ref.watch(figureTrayProvider).length;
+    final List<List<ViewerAction>> groups = viewerActionGroups(
+      canSendToTool: canSendToTool,
+      hasFigures: trayCount > 0,
+    );
+    if (isPhoneScreen(context)) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ViewerActionButton(
+            action: ViewerAction.info,
+            onPressed: () => _run(context, ref, ViewerAction.info),
+          ),
+          PopupMenuButton<ViewerAction>(
+            key: const ValueKey('viewer-actions-menu'),
+            tooltip: 'More',
+            icon: const Icon(Icons.more_vert_rounded),
+            onSelected: (action) => _run(context, ref, action),
+            itemBuilder: (context) => [
+              for (final (int i, List<ViewerAction> group) in groups
+                  .where((g) => !g.contains(ViewerAction.info))
+                  .indexed) ...[
+                if (i > 0) const PopupMenuDivider(),
+                for (final ViewerAction action in group)
+                  PopupMenuItem(
+                    value: action,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(action.icon),
+                      title: Text(action.label),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+          const SizedBox(width: SeguiSpacing.xs),
+        ],
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (int i, List<ViewerAction> group) in groups.indexed) ...[
+          if (i > 0) const ViewerActionDivider(),
+          for (final ViewerAction action in group)
+            ViewerActionButton(
+              action: action,
+              badgeCount: action == ViewerAction.figures ? trayCount : null,
+              onPressed: () => _run(context, ref, action),
+            ),
+        ],
+        const SizedBox(width: SeguiSpacing.md),
+      ],
+    );
+  }
+
+  Future<void> _run(
+    BuildContext context,
+    WidgetRef ref,
+    ViewerAction action,
+  ) async {
+    final NavigatorState navigator = Navigator.of(context);
+    switch (action) {
+      case ViewerAction.sendToTool:
+        await _sendToTool(context, ref);
+      case ViewerAction.figures:
+        await openFigureComposer(navigator);
+      case ViewerAction.colors:
+        await navigator.push(
+          MaterialPageRoute<void>(builder: (context) => const ColorSettings()),
+        );
+      case ViewerAction.share:
+        await IOServices().shareFile(context, file);
+      case ViewerAction.guide:
+        launchToolGuideUrl(guideUrl);
+      case ViewerAction.info:
+        await showResponsiveSheet<void>(
+          context: context,
+          builder: (context) => FileInfoScreen(file: file),
+        );
+    }
+  }
+
+  Future<void> _sendToTool(BuildContext context, WidgetRef ref) async {
+    final ToolTarget? target = await showResponsiveSheet<ToolTarget>(
+      context: context,
+      builder: (context) => const SendToToolSheet(),
+    );
+    if (target == null || !context.mounted) return;
+    final NavigatorState navigator = Navigator.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    // Sent while the viewer is still open, as leaving it ends its ref.
+    await sendToTool(ref.read, file, target);
+    navigator.popUntil((route) => route.isFirst);
+    messenger.showSnackBar(SnackBar(
+      content: Text('Sent to ${target.label}'),
+      showCloseIcon: true,
+    ));
+  }
+}
+
+/// The actions a viewer shows, in groups: sending the file on, settings
+/// and help, then file info. Empty groups are left out.
+List<List<ViewerAction>> viewerActionGroups({
+  required bool canSendToTool,
+  required bool hasFigures,
+}) {
+  final List<List<ViewerAction>> groups = [
+    [
+      if (canSendToTool) ViewerAction.sendToTool,
+      if (hasFigures) ViewerAction.figures,
+    ],
+    const [ViewerAction.colors, ViewerAction.share, ViewerAction.guide],
+    const [ViewerAction.info],
+  ];
+  return groups.where((group) => group.isNotEmpty).toList();
+}
+
+/// An icon button for a viewer action, with its label as the tooltip.
+class ViewerActionButton extends StatelessWidget {
+  const ViewerActionButton({
+    super.key,
+    required this.action,
+    required this.onPressed,
+    this.badgeCount,
+  });
+
+  final ViewerAction action;
+  final VoidCallback onPressed;
+
+  /// Count shown on the icon, such as items in the figure tray.
+  final int? badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: ValueKey('viewer-action-${action.name}'),
+      tooltip: action.label,
+      onPressed: onPressed,
+      icon: Badge(
+        isLabelVisible: badgeCount != null,
+        label: Text('${badgeCount ?? ''}'),
+        child: Icon(action.icon),
+      ),
+    );
+  }
+}
+
+/// Short line between groups of viewer actions.
+class ViewerActionDivider extends StatelessWidget {
+  const ViewerActionDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const ValueKey('viewer-action-divider'),
+      width: SeguiStroke.thin,
+      height: SeguiControlSize.toolbarDivider,
+      margin: const EdgeInsets.symmetric(horizontal: SeguiSpacing.sm),
+      color: Theme.of(context).colorScheme.outlineVariant,
+    );
+  }
+}
+
+/// Alignment and sequence tools to send the open file to. Returns the
+/// picked [ToolTarget].
+class SendToToolSheet extends StatelessWidget {
+  const SendToToolSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetContent(
+      title: 'Send to tool',
+      hasDone: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SectionHeader(title: 'Alignment tools'),
+          for (final ToolTarget target in alignmentToolTargets)
+            SendToToolTile(target: target),
+          const SizedBox(height: SeguiSpacing.lg),
+          const SectionHeader(title: 'Sequence tools'),
+          for (final ToolTarget target in sequenceToolTargets)
+            SendToToolTile(target: target),
+        ],
+      ),
+    );
+  }
+}
+
+/// A tool to send the open file to.
+class SendToToolTile extends StatelessWidget {
+  const SendToToolTile({super.key, required this.target});
+
+  final ToolTarget target;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(target.label),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => Navigator.of(context).pop(target),
+    );
+  }
+}

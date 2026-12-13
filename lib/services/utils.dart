@@ -8,6 +8,19 @@ const String segulDocUrl = 'https://www.segul.app/';
 /// The viewer's guide on the SEGUL website.
 const String viewerGuideUrl = '${segulDocUrl}docs/gui-usage/viewer/';
 
+/// Guides to each kind of viewer on the SEGUL website.
+const String alignmentViewerGuideUrl =
+    '${segulDocUrl}docs/gui-usage/viewer-alignment/';
+const String treeViewerGuideUrl = '${segulDocUrl}docs/gui-usage/viewer-tree/';
+const String tableViewerGuideUrl = '${segulDocUrl}docs/gui-usage/viewer-table/';
+const String reportViewerGuideUrl =
+    '${segulDocUrl}docs/gui-usage/viewer-summary-reports/';
+const String runReportGuideUrl =
+    '${segulDocUrl}docs/gui-usage/viewer-run-reports/';
+
+/// The guide to exporting and composing figures on the SEGUL website.
+const String figureGuideUrl = '${segulDocUrl}docs/gui-usage/viewer-figures/';
+
 /// The guide to rerunning an analysis on the SEGUL website.
 const String rerunGuideUrl =
     '${segulDocUrl}docs/gui-usage/reproducibility/#rerun-an-analysis';
