@@ -1,0 +1,195 @@
+/// Saved figures: recipes kept in SEGUI's `figures` folder, plus the tray.
+library;
+
+import 'dart:io';
+
+import 'package:file_selector/file_selector.dart';
+
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
+    show AnyhowException;
+import 'package:path/path.dart' as p;
+import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/io/io.dart';
+import 'package:segui/src/rust/api/figure_compose.dart' as bridge;
+
+/// A recipe in the library.
+class SavedFigure {
+  const SavedFigure({
+    required this.path,
+    required this.name,
+    required this.modified,
+    required this.pages,
+    required this.panels,
+  });
+
+  final String path;
+  final String name;
+  final DateTime modified;
+  final int pages;
+  final int panels;
+}
+
+/// Reads and writes figure recipes.
+class FigureLibrary {
+  const FigureLibrary();
+
+  /// File name of the tray, hidden from the library list.
+  static const String trayFileName = '.tray.$figureRecipeExtension';
+
+  /// SEGUI's folder of saved figures, created when missing.
+  Future<Directory> directory() async {
+    final Directory root = await getSeguiDirectory();
+    final Directory dir = Directory(p.join(root.path, 'figures'));
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return dir;
+  }
+
+  /// Saved figures, newest first. Unreadable files are skipped.
+  Future<List<SavedFigure>> list() async {
+    final Directory dir = await directory();
+    final List<SavedFigure> figures = [];
+    await for (final FileSystemEntity entity in dir.list()) {
+      if (entity is! File || !isFigureRecipePath(entity.path)) continue;
+      if (p.basename(entity.path).startsWith('.')) continue;
+      try {
+        final FigureRecipe recipe = await read(entity.path);
+        figures.add(SavedFigure(
+          path: entity.path,
+          name: figureRecipeName(entity.path),
+          modified: await entity.lastModified(),
+          pages: recipe.pages.length,
+          panels: recipe.panelCount,
+        ));
+      } on Object {
+        continue;
+      }
+    }
+    figures.sort((a, b) => b.modified.compareTo(a.modified));
+    return figures;
+  }
+
+  /// Library path for a figure named [name] that no other file uses unless
+  /// [replace] is set.
+  Future<String> pathFor(String name, {bool replace = false}) async {
+    final Directory dir = await directory();
+    final String stem = safeFigureName(name);
+    String path = p.join(dir.path, '$stem.$figureRecipeExtension');
+    int index = 1;
+    while (!replace && await File(path).exists()) {
+      path = p.join(dir.path, '$stem-$index.$figureRecipeExtension');
+      index++;
+    }
+    return path;
+  }
+
+  /// Reads the recipe at [path], with source paths made absolute.
+  Future<FigureRecipe> read(String path) async {
+    return FigureRecipe.parse(await bridge.readFigureRecipe(path: path));
+  }
+
+  /// Writes [recipe] to [path]. Returns the error message, or null.
+  Future<String?> write(String path, FigureRecipe recipe) async {
+    try {
+      await bridge.writeFigureRecipe(path: path, recipe: recipe.encode());
+      return null;
+    } on AnyhowException catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<void> delete(String path) async {
+    final File file = File(path);
+    if (await file.exists()) await file.delete();
+  }
+
+  /// Renames the figure at [path] to [name]. Returns the new path.
+  Future<String> rename(String path, String name) async {
+    final String target = await pathFor(name);
+    await File(path).rename(target);
+    return target;
+  }
+
+  /// Copies the figure at [path] beside it. Returns the copy's path.
+  Future<String> duplicate(String path) async {
+    final String target = await pathFor('${figureRecipeName(path)} copy');
+    await File(path).copy(target);
+    return target;
+  }
+
+  /// The tray's sources, or none.
+  Future<Map<String, FigureSource>> readTray() async {
+    final File file = File(p.join((await directory()).path, trayFileName));
+    if (!await file.exists()) return const {};
+    try {
+      return (await read(file.path)).sources;
+    } on Object {
+      return const {};
+    }
+  }
+
+  Future<void> writeTray(Map<String, FigureSource> sources) async {
+    final String path = p.join((await directory()).path, trayFileName);
+    await write(path, FigureRecipe(pages: const [], sources: sources));
+  }
+}
+
+/// Whether [path] names a figure recipe.
+bool isFigureRecipePath(String path) =>
+    p.basename(path).toLowerCase().endsWith('.$figureRecipeExtension');
+
+/// The name of the recipe at [path], such as `Figure 1` for
+/// `Figure 1.segul-figure.json`.
+String figureRecipeName(String path) {
+  final String base = p.basename(path);
+  final String suffix = '.$figureRecipeExtension';
+  return base.toLowerCase().endsWith(suffix)
+      ? base.substring(0, base.length - suffix.length)
+      : p.basenameWithoutExtension(base);
+}
+
+/// [name] without characters file systems reject, or `Figure` when empty.
+String safeFigureName(String name) {
+  final String safe = name
+      .replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '-')
+      .trim()
+      .replaceAll(RegExp(r'^\.+'), '');
+  return safe.isEmpty ? 'Figure' : safe;
+}
+
+/// Asks for a figure recipe to open. Returns its path, or null.
+Future<String?> pickFigureRecipeToOpen() async {
+  final XFile? file = await openFile(acceptedTypeGroups: const [
+    XTypeGroup(label: 'SEGUL figure', extensions: ['json']),
+  ]);
+  return file?.path;
+}
+
+/// Asks where to save a recipe named [name]. Phones save into the library
+/// instead. Returns the path, or null.
+Future<String?> pickFigureRecipeSaveLocation(String name) async {
+  if (Platform.isAndroid || Platform.isIOS) {
+    return const FigureLibrary().pathFor(name);
+  }
+  final FileSaveLocation? location = await getSaveLocation(
+    suggestedName: '${safeFigureName(name)}.$figureRecipeExtension',
+    acceptedTypeGroups: const [
+      XTypeGroup(label: 'SEGUL figure', extensions: ['json']),
+    ],
+  );
+  if (location == null) return null;
+  return isFigureRecipePath(location.path)
+      ? location.path
+      : '${p.withoutExtension(location.path)}.$figureRecipeExtension';
+}
+
+/// [source] pointed at a file the user picks, such as after it moved.
+/// Returns null when none is picked.
+Future<FigureSource?> relinkFigureSource(FigureSource source) async {
+  final String current = source.path;
+  final XFile? file = await openFile(
+    initialDirectory: current.isEmpty ? null : p.dirname(current),
+  );
+  if (file == null) return null;
+  final String sha = await bridge.figureFileSha256(path: file.path);
+  return FigureSource({...source.json, 'path': file.path, 'sha256': sha});
+}

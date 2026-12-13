@@ -1,0 +1,193 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:segui/screens/figure_composer/composer_page.dart';
+import 'package:segui/services/colors.dart';
+import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/io/rust_library.dart';
+import 'package:segui/services/providers/figure_composer.dart';
+import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/src/rust/api/figure.dart';
+import 'package:segui/src/rust/api/figure_compose.dart' as bridge;
+import 'package:segui/src/rust/api/tree_view.dart';
+import 'package:segui/src/rust/frb_generated.dart';
+
+const String _newick = '((A:0.1,B:0.2)90:0.3,(C:0.15,D:0.25)75:0.2,E:0.4);';
+
+// Bar values are typed data, so the chart is built at run time.
+FigureChart _chart() => FigureChart(
+      kind: FigureChartKind.bar,
+      title: 'Sites',
+      xLabel: 'Locus',
+      yLabel: 'Count',
+      categories: const ['uce-1', 'uce-2', 'uce-3'],
+      series: [
+        FigureSeries(
+          name: 'Sites',
+          x: Float64List(0),
+          y: Float64List.fromList([120, 340, 210]),
+          color: 0xFF1B9E77,
+          dashed: false,
+        ),
+      ],
+      zones: const [],
+    );
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  late Directory dir;
+  late String treePath;
+
+  setUpAll(() async => RustLibraryService.init());
+
+  tearDownAll(RustLib.dispose);
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('segui-figure-');
+    treePath = p.join(dir.path, 'genes.nwk');
+    await File(treePath).writeAsString(_newick);
+  });
+
+  tearDown(() async {
+    if (await dir.exists()) await dir.delete(recursive: true);
+  });
+
+  // Composes a tree and a chart on page one and the chart again on page two.
+  Future<ProviderContainer> compose() async {
+    final TreeHandle tree = await TreeHandle.open(path: treePath, index: 0);
+    final String treeSource = await tree.figureSource(
+      rows: TreeFigureRows(
+        scale: TreeLayoutScale.lengths,
+        layers: Uint32List(0),
+      ),
+      settings: treeFigureSettings(
+        const TreeViewStyle(),
+        colormap: defaultHeatmapColormap,
+      ),
+    );
+    final String chartSource = await bridge.chartFigureSource(
+      report: 'align-summary',
+      chart: 'sites',
+      data: _chart(),
+    );
+
+    final ProviderContainer container = ProviderContainer();
+    final FigureComposer composer =
+        container.read(figureComposerProvider.notifier);
+    composer.setGrid(columns: 2);
+    composer.addSource(FigureSource.parse(treeSource));
+    composer.addSource(FigureSource.parse(chartSource));
+    composer.addPage();
+    composer.addSource(FigureSource.parse(chartSource));
+    return container;
+  }
+
+  test('Previews and exports a two-page figure with its recipe', () async {
+    final ProviderContainer container = await compose();
+    addTearDown(container.dispose);
+    final String recipe = container.read(figureRecipeJsonProvider);
+
+    final List<bridge.FigurePageBoxes> boxes =
+        bridge.figureRecipeBoxes(recipe: recipe);
+    expect(boxes, hasLength(2));
+    expect(boxes.first.panels, hasLength(2));
+
+    final List<Uint8List> pages =
+        await bridge.renderFigurePreview(recipe: recipe, scale: 1);
+    expect(pages, hasLength(2));
+    for (final Uint8List png in pages) {
+      expect(png.sublist(1, 4), utf8.encode('PNG'));
+    }
+
+    final String pdf = p.join(dir.path, 'figure.pdf');
+    final ({List<String> paths, String? error}) result =
+        await exportComposedFigure(
+      recipe,
+      pdf,
+      const bridge.FigureExportOptions(
+        format: FigureFormat.pdf,
+        isArchival: false,
+        pngScale: 2,
+      ),
+    );
+    expect(result.error, isNull);
+    expect(result.paths, contains(pdf));
+    expect(await File(pdf).readAsString(encoding: latin1), startsWith('%PDF'));
+
+    final String recipePath = bridge.figureRecipePath(output: pdf);
+    expect(File(recipePath).existsSync(), isTrue);
+    final FigureRecipe saved =
+        FigureRecipe.parse(await bridge.readFigureRecipe(path: recipePath));
+    expect(saved.pages, hasLength(2));
+    final List<bridge.FigureSourceCheck> checks =
+        await bridge.checkFigureSources(recipe: saved.encode());
+    final Map<String, bridge.FigureSourceStatus> status = {
+      for (final bridge.FigureSourceCheck c in checks) c.id: c.status,
+    };
+    expect(status.values, contains(bridge.FigureSourceStatus.ok));
+
+    await File(treePath).writeAsString('$_newick\n');
+    final List<bridge.FigureSourceCheck> changed =
+        await bridge.checkFigureSources(recipe: saved.encode());
+    expect(
+      changed.map((c) => c.status),
+      contains(bridge.FigureSourceStatus.changed),
+    );
+  });
+
+  test('Exports one PNG per page', () async {
+    final ProviderContainer container = await compose();
+    addTearDown(container.dispose);
+    final String png = p.join(dir.path, 'figure.png');
+    final ({List<String> paths, String? error}) result =
+        await exportComposedFigure(
+      container.read(figureRecipeJsonProvider),
+      png,
+      const bridge.FigureExportOptions(
+        format: FigureFormat.png,
+        isArchival: false,
+        pngScale: 1,
+      ),
+    );
+    expect(result.error, isNull);
+    expect(
+      result.paths.map(p.basename),
+      containsAll(['figure-1.png', 'figure-2.png']),
+    );
+  });
+
+  testWidgets('Composer shows the rendered pages', (tester) async {
+    final ProviderContainer container =
+        await tester.runAsync(compose) as ProviderContainer;
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: FigureComposerPage()),
+      ),
+    );
+    // The preview waits for edits to settle, then renders in Rust.
+    for (int i = 0; i < 60; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 250)),
+      );
+      await tester.pump();
+      if (find.byType(Image).evaluate().isNotEmpty) break;
+    }
+    expect(find.byType(Image), findsWidgets);
+    // Phones show export as an icon button; larger screens add a label.
+    expect(
+      find.byTooltip('Export').evaluate().isNotEmpty ||
+          find.text('Export').evaluate().isNotEmpty,
+      isTrue,
+    );
+  });
+}

@@ -72,6 +72,7 @@ class DistanceReportBody extends ConsumerWidget {
     return ref.watch(distanceReportProvider(path)).when(
           data: (report) => ChartExportScope(
             source: path,
+            report: 'align-distance',
             child: DistanceReportContent(
               report: report,
               runReport: runReport,

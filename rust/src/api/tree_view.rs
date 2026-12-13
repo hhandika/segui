@@ -7,7 +7,7 @@
 //!
 //! Nodes are passed to Dart as their index in the tree.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -18,6 +18,7 @@ use segul_core::core::tree::figure::{
     TreeScene,
 };
 use segul_core::core::tree::overview::{overview_kinds, overview_plot, OverviewKind};
+use segul_core::core::tree::recipe::TreeViewState;
 use segul_core::core::tree::shape::{shape_layout, TreeShape};
 use segul_core::core::tree::support::{
     node_support, support_sources, SupportClass, SupportClassifier, SupportParts, SupportScheme,
@@ -31,13 +32,16 @@ use segul_core::core::tree::view::{
 use segul_core::parser::tree::{
     NodeId, ParseOptions, Rootedness, Tree, TreeFmt, TreeOutputFmt, TreeReader,
 };
+use segul_core::plot::typst::recipe::RecipeSource;
+use segul_core::report::checksum::sha256_file;
 use segul_core::writer::tree::{TreeWriteOptions, TreeWriter};
+use serde::{Deserialize, Serialize};
 
 use crate::api::figure::{export_tree_scene, FigureOptions, TreeFigureSettings};
 use crate::api::tree_load::{source_format, TreeLoadProgress};
 
 /// How the viewer places nodes across.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TreeLayoutScale {
     /// Distance from the root along branch lengths.
     Lengths,
@@ -138,6 +142,7 @@ pub struct TreeOverviewPlot {
 }
 
 /// Cutoffs that sort node support into strong and weak.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TreeSupportPreset {
     /// Standard bootstrap: strong at 70 or more, weak at 50 or more.
     Bootstrap,
@@ -312,6 +317,7 @@ pub struct TreeNodeMark {
 }
 
 /// Layer whose numbers color the branches, with its value range.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TreeColorBy {
     pub layer: u32,
     pub min: f64,
@@ -329,6 +335,7 @@ pub struct TreeRowPage {
 }
 
 /// Which rows, layers, and marks a figure draws, as in [`TreeHandle::rows`].
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TreeFigureRows {
     pub scale: TreeLayoutScale,
     pub layers: Vec<u32>,
@@ -370,6 +377,7 @@ pub struct TreeClade {
 }
 
 /// Which part of tip names is italic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TreeItalicRule {
     Off,
     /// A leading genus and species, such as *Rattus rattus*.
@@ -383,6 +391,7 @@ pub enum TreeItalicRule {
 }
 
 /// How tip names are shown. The tree keeps its names.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TreeTipFormat {
     /// Text or regex to find; empty leaves names as they are.
     pub find: String,
@@ -402,6 +411,36 @@ pub struct TreeTipFormat {
 pub struct TreeTipSpan {
     pub text: String,
     pub is_italic: bool,
+}
+
+/// Support symbol settings as set on a [`TreeHandle`].
+#[frb(ignore)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub(crate) struct TreeSymbols {
+    preset: TreeSupportPreset,
+    weak: f64,
+    strong: f64,
+    part_index: Option<u32>,
+}
+
+/// Settings of a tree figure source: how the tree is opened, shown, and
+/// drawn.
+#[frb(ignore)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct TreeSourceSettings {
+    pub tree_index: usize,
+    pub view: TreeViewState,
+    #[serde(default)]
+    pub support_names: Vec<String>,
+    #[serde(default)]
+    pub tip_format: Option<TreeTipFormat>,
+    #[serde(default)]
+    pub symbols: Option<TreeSymbols>,
+    /// Tip names edited by hand, keyed by the name in the file.
+    #[serde(default)]
+    pub tip_names: BTreeMap<String, String>,
+    pub rows: TreeFigureRows,
+    pub figure: TreeFigureSettings,
 }
 
 /// The error of an invalid tip format, such as a bad regex, or none.
@@ -447,6 +486,9 @@ pub struct TreeHandle {
     // Per layer, whether tips differ; others are left off tip labels.
     tip_varies: Vec<bool>,
     tip_format: TipFormat,
+    // The tip format and symbol settings as set, to record in figures.
+    tip_format_input: Option<TreeTipFormat>,
+    symbols_input: Option<TreeSymbols>,
     // Support cutoffs when symbols are on, and whether nodes have support.
     symbols: Option<SupportClassifier>,
     has_support: bool,
@@ -495,6 +537,8 @@ impl TreeHandle {
             layers,
             tip_varies: Vec::new(),
             tip_format: TipFormat::default(),
+            tip_format_input: None,
+            symbols_input: None,
             symbols: None,
             has_support,
             support_names: Vec::new(),
@@ -555,7 +599,8 @@ impl TreeHandle {
     /// the last format.
     #[frb(sync)]
     pub fn set_tip_format(&mut self, format: TreeTipFormat) -> anyhow::Result<()> {
-        self.tip_format = to_tip_format(format)?;
+        self.tip_format = to_tip_format(format.clone())?;
+        self.tip_format_input = Some(format);
         Ok(())
     }
 
@@ -573,10 +618,17 @@ impl TreeHandle {
     ) -> anyhow::Result<()> {
         let Some(preset) = preset else {
             self.symbols = None;
+            self.symbols_input = None;
             return Ok(());
         };
         let scheme = to_scheme(preset, weak, strong)?;
         self.symbols = Some(self.classifier(scheme, part_index));
+        self.symbols_input = Some(TreeSymbols {
+            preset,
+            weak,
+            strong,
+            part_index,
+        });
         Ok(())
     }
 
@@ -771,6 +823,69 @@ impl TreeHandle {
             });
         }
         page
+    }
+
+    /// The tree as shown, as a figure source in JSON: the file, its
+    /// checksum, and every setting that draws it again. The row arguments
+    /// match [`TreeHandle::rows`].
+    pub fn figure_source(
+        &self,
+        rows: TreeFigureRows,
+        settings: TreeFigureSettings,
+    ) -> anyhow::Result<String> {
+        let state = TreeSourceSettings {
+            tree_index: self.index,
+            view: TreeViewState::capture(&self.view),
+            support_names: self.support_names.clone(),
+            tip_format: self.tip_format_input.clone(),
+            symbols: self.symbols_input,
+            tip_names: self.tip_names.clone().into_iter().collect(),
+            rows,
+            figure: settings,
+        };
+        let mut source = RecipeSource::new("tree", &self.path);
+        source.sha256 = sha256_file(&self.path).ok();
+        source.name = self
+            .path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned());
+        source.settings = serde_json::to_value(&state)?;
+        Ok(serde_json::to_string(&source)?)
+    }
+
+    /// Opens the tree at `path` and sets it up as `settings` recorded.
+    pub(crate) fn from_figure_settings(
+        path: &Path,
+        settings: &TreeSourceSettings,
+    ) -> anyhow::Result<TreeHandle> {
+        let path = path.to_string_lossy().into_owned();
+        let mut handle = Self::open(path, to_u32(settings.tree_index))?;
+        if !settings.support_names.is_empty() {
+            handle.set_support_names(settings.support_names.clone());
+        }
+        if let Some(source) = &settings.view.support_source {
+            handle.set_support_source(source.clone(), 0)?;
+        }
+        if let Some(symbols) = settings.symbols {
+            handle.set_support_symbols(
+                Some(symbols.preset),
+                symbols.weak,
+                symbols.strong,
+                symbols.part_index,
+            )?;
+        }
+        settings.view.apply(&mut handle.view)?;
+        if let Some(format) = &settings.tip_format {
+            handle.set_tip_format(format.clone())?;
+        }
+        handle.tip_names = settings.tip_names.clone().into_iter().collect();
+        handle.refresh_tip_varies();
+        Ok(handle)
+    }
+
+    /// What a figure of the tree as shown draws.
+    pub(crate) fn scene(&self, rows: TreeFigureRows) -> TreeScene {
+        self.figure_scene(rows)
     }
 
     /// Exports the tree as shown, every row, as a figure at `path`. The

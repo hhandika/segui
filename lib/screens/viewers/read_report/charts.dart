@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/screens/viewers/report/layout.dart';
 import 'package:segui/services/io/figure_export.dart';
@@ -654,14 +656,14 @@ class ReadBarChart extends StatelessWidget {
 
 /// A button above a chart, on the right, that exports the chart as a
 /// figure. It shows only when the chart is in a report section.
-class ChartExportButton extends StatelessWidget {
+class ChartExportButton extends ConsumerWidget {
   const ChartExportButton({super.key, required this.figure});
 
   /// The chart as a figure with the given title.
   final FigureChart Function(String title) figure;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ChartExportScope? scope = ChartExportScope.maybeOf(context);
     if (scope == null) return const SizedBox.shrink();
     return Align(
@@ -672,13 +674,17 @@ class ChartExportButton extends StatelessWidget {
           tooltip: 'Export chart',
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.ios_share_outlined),
-          onPressed: () => _export(context, scope),
+          onPressed: () => _export(context, ref, scope),
         ),
       ),
     );
   }
 
-  Future<void> _export(BuildContext context, ChartExportScope scope) async {
+  Future<void> _export(
+    BuildContext context,
+    WidgetRef ref,
+    ChartExportScope scope,
+  ) async {
     final String? source = scope.source;
     final FigureRequest? request = await showFigureSheet(
       context,
@@ -686,6 +692,7 @@ class ChartExportButton extends StatelessWidget {
       directory: source == null ? null : p.dirname(source),
       isDark: Theme.of(context).brightness == Brightness.dark,
       initialTitle: scope.title,
+      onAddToFigure: (title, _) => _addToFigure(context, ref, scope, title),
     );
     if (request == null) return;
     final String? error = await exportChartFigure(
@@ -698,6 +705,31 @@ class ChartExportButton extends StatelessWidget {
       ScaffoldMessenger.maybeOf(context),
       request.path,
       error,
+    );
+  }
+
+  // Adds the chart to the figure tray.
+  Future<void> _addToFigure(
+    BuildContext context,
+    WidgetRef ref,
+    ChartExportScope scope,
+    String title,
+  ) async {
+    final ScaffoldMessengerState? messenger =
+        ScaffoldMessenger.maybeOf(context);
+    final NavigatorState navigator = Navigator.of(context);
+    final ({String? source, String? error}) result = await chartFigureSourceFor(
+      reportPath: scope.source,
+      report: scope.report,
+      chart: figure(title.trim()),
+    );
+    if (!context.mounted) return;
+    addToFigureTray(
+      ref,
+      messenger: messenger,
+      navigator: navigator,
+      json: result.source,
+      error: result.error,
     );
   }
 }

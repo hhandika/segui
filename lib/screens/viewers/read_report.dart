@@ -71,6 +71,7 @@ class ReadReportBody extends ConsumerWidget {
     return ref.watch(readReportProvider(path)).when(
           data: (report) => ChartExportScope(
             source: path,
+            report: 'read-summary',
             child: ReadReportContent(
               report: report,
               runReport: runReport,

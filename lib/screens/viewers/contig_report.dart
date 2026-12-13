@@ -68,6 +68,7 @@ class ContigReportBody extends ConsumerWidget {
     return ref.watch(contigReportProvider(path)).when(
           data: (report) => ChartExportScope(
             source: path,
+            report: 'contig-summary',
             child: ContigReportContent(
               report: report,
               runReport: runReport,

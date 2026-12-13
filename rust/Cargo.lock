@@ -4219,6 +4219,7 @@ dependencies = [
  "polars",
  "rayon",
  "segul-core",
+ "serde",
  "serde_json",
  "tar",
  "tokio",
@@ -4410,7 +4411,6 @@ dependencies = [
 [[package]]
 name = "segul-core"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#40fccd708fae3ae847755c8d076731f1adee7050"
 dependencies = [
  "ahash",
  "alphanumeric-sort",
@@ -4454,7 +4454,6 @@ dependencies = [
 [[package]]
 name = "segul-plot"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#40fccd708fae3ae847755c8d076731f1adee7050"
 dependencies = [
  "anyhow",
  "colorous",

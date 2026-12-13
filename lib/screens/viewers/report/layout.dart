@@ -132,8 +132,10 @@ class ReportSectionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
+    final ChartExportScope? parent = ChartExportScope.maybeOf(context);
     final Widget child = ChartExportScope(
-      source: ChartExportScope.maybeOf(context)?.source,
+      source: parent?.source,
+      report: parent?.report ?? 'report',
       title: section.title,
       child: section.child,
     );
@@ -163,11 +165,15 @@ class ChartExportScope extends InheritedWidget {
     super.key,
     this.source,
     this.title = '',
+    this.report = 'report',
     required super.child,
   });
 
   /// The report file, to name figures after and save beside.
   final String? source;
+
+  /// Report kind, such as `read-summary`, recorded with figure panels.
+  final String report;
 
   /// The section title, as the figure's title.
   final String title;
@@ -178,7 +184,9 @@ class ChartExportScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(ChartExportScope oldWidget) {
-    return oldWidget.source != source || oldWidget.title != title;
+    return oldWidget.source != source ||
+        oldWidget.title != title ||
+        oldWidget.report != report;
   }
 }
 

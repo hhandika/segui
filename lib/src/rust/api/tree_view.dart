@@ -8,8 +8,9 @@ import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'tree_load.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `current_tree`, `extensions`, `figure_scene`, `file_trees`, `from_overview`, `from_source`, `has_annotations`, `has_support`, `mark`, `node`, `output`, `refresh_tip_varies`, `same_file`, `shown_label`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `current_tree`, `extensions`, `figure_scene`, `file_trees`, `from_figure_settings`, `from_overview`, `from_source`, `has_annotations`, `has_support`, `mark`, `node`, `output`, `refresh_tip_varies`, `same_file`, `scene`, `shown_label`, `support_class`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `TreeSourceSettings`, `TreeSymbols`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// The error of an invalid tip format, such as a bad regex, or none.
 String? tipFormatError({required TreeTipFormat format}) =>
@@ -34,6 +35,12 @@ abstract class TreeHandle implements RustOpaqueInterface {
       required TreeFigureRows rows,
       required TreeFigureSettings settings,
       required FigureOptions options});
+
+  /// The tree as shown, as a figure source in JSON: the file, its
+  /// checksum, and every setting that draws it again. The row arguments
+  /// match [`TreeHandle::rows`].
+  Future<String> figureSource(
+      {required TreeFigureRows rows, required TreeFigureSettings settings});
 
   /// Name of the tip `node` in the file, or `None` for internal nodes and
   /// tips without a name.

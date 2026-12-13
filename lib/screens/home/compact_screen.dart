@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:segui/screens/figure_composer/figure_tray.dart';
 import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/screens/home/components/navigation.dart';
 import 'package:segui/screens/home/components/pages.dart';
@@ -32,6 +33,7 @@ class CompactScreenView extends ConsumerWidget {
             // Home has its own tool search.
             // Settings live under More in the bottom bar.
             if (tab != 0 && !isMore) const GlobalToolSearch(),
+            const FigureTrayButton(),
           ],
         ),
         backgroundColor: tab == 0 ? null : mainColor,

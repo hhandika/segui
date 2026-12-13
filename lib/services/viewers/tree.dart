@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -121,6 +122,13 @@ abstract class TreeSource {
   /// or extension that does not fit.
   Future<int> save(String path, TreeSaveFormat format,
       {required bool allTrees});
+
+  /// The tree as shown as a figure source in JSON: the file and every
+  /// setting that draws it again. Throws when it cannot be recorded.
+  Future<String> figureSource({
+    required TreeFigureRows rows,
+    required TreeFigureSettings settings,
+  });
 
   /// Draws the tree as shown, every row, as a figure at [path]. Throws
   /// when the figure cannot be written.
@@ -341,6 +349,13 @@ class RustTreeSource implements TreeSource {
         settings: settings,
         options: options,
       );
+
+  @override
+  Future<String> figureSource({
+    required TreeFigureRows rows,
+    required TreeFigureSettings settings,
+  }) =>
+      _handle.figureSource(rows: rows, settings: settings);
 
   @override
   String? tipFormatError(TreeTipFormat format) =>
@@ -818,6 +833,15 @@ class MemoryTreeSource implements TreeSource {
 
   /// Paths and options passed to [exportFigure], for tests.
   final Map<String, FigureOptions> figures = {};
+
+  // Memory trees have no file, so their source names none.
+  @override
+  Future<String> figureSource({
+    required TreeFigureRows rows,
+    required TreeFigureSettings settings,
+  }) async {
+    return jsonEncode({'kind': 'tree', 'path': '', 'name': 'Tree'});
+  }
 
   // Memory trees record figure requests instead of drawing them.
   @override
@@ -1410,6 +1434,34 @@ class TreeViewController extends ChangeNotifier {
 
   /// Draws the tree as shown as a figure at [path], with the layers,
   /// colors, and node bars on screen. Returns an error message, or null.
+  /// The tree as shown as a figure source, or the error message.
+  Future<({String? source, String? error})> figureSource({
+    required TreeFigureSettings settings,
+  }) async {
+    try {
+      final String json = await source.figureSource(
+        rows: _figureRows(),
+        settings: settings,
+      );
+      return (source: json, error: null);
+    } on AnyhowException catch (e) {
+      return (source: null, error: e.message);
+    }
+  }
+
+  TreeFigureRows _figureRows() {
+    return TreeFigureRows(
+      scale: scale,
+      layers: Uint32List.fromList([
+        for (int i = 0; i < layers.length; i++)
+          if (visibleLayers.contains(i)) i,
+      ]),
+      color: colorBy,
+      barLayer: barLayer,
+      decimals: labelDecimals,
+    );
+  }
+
   Future<String?> exportFigure(
     String path, {
     required TreeFigureSettings settings,
@@ -1418,16 +1470,7 @@ class TreeViewController extends ChangeNotifier {
     try {
       await source.exportFigure(
         path,
-        rows: TreeFigureRows(
-          scale: scale,
-          layers: Uint32List.fromList([
-            for (int i = 0; i < layers.length; i++)
-              if (visibleLayers.contains(i)) i,
-          ]),
-          color: colorBy,
-          barLayer: barLayer,
-          decimals: labelDecimals,
-        ),
+        rows: _figureRows(),
         settings: settings,
         options: options,
       );

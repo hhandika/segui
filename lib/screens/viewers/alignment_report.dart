@@ -67,6 +67,7 @@ class AlignmentReportBody extends ConsumerWidget {
     return ref.watch(alignReportProvider(path)).when(
           data: (report) => ChartExportScope(
             source: path,
+            report: 'align-summary',
             child: AlignmentReportContent(
               report: report,
               runReport: runReport,

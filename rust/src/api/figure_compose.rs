@@ -1,0 +1,503 @@
+//! Composed figures: trees and charts on a grid over one or more pages.
+//!
+//! The composer works on figure recipes (SEGUL `segul-figure` JSON). Each
+//! panel names a source: a tree file with the view and figure settings
+//! that draw it, or a report chart with its plotted values. Rust draws the
+//! sources, lays the pages out with SEGUL, and compiles them with Typst, so
+//! the preview and the export are the same pages.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+
+use anyhow::{bail, Context};
+use flutter_rust_bridge::frb;
+use segul_core::core::tree::figure::{TreeFigure, TreeScene};
+use segul_core::plot::spec::PlotFormat;
+use segul_core::plot::typst::compose::{Composition, PanelBox, PanelContent};
+use segul_core::plot::typst::recipe::{
+    FigureRecipe, RecipeFormat, RecipeSource, SourceStatus, RECIPE_EXTENSION,
+};
+use segul_core::plot::typst::TypstPdfStandard;
+use segul_core::report::checksum::sha256_file;
+use serde::{Deserialize, Serialize};
+
+use crate::api::figure::{chart_spec, fonts, tree_style_for, FigureChart, FigureFormat};
+use crate::api::tree_view::{TreeHandle, TreeSourceSettings};
+
+/// Tree scenes kept for the preview, so edits do not read files again.
+const SCENE_CACHE_SIZE: usize = 16;
+
+/// How to export a composed figure.
+pub struct FigureExportOptions {
+    pub format: FigureFormat,
+    /// Writes archival PDF/A-2b.
+    pub is_archival: bool,
+    /// PNG pixels per point.
+    pub png_scale: f64,
+}
+
+/// A panel's place on its page, in points from the top-left corner.
+pub struct FigurePanelBox {
+    /// Panel index on its page.
+    pub index: u32,
+    /// Panel number across pages, as labeled.
+    pub number: u32,
+    pub column: u32,
+    pub row: u32,
+    pub col_span: u32,
+    pub row_span: u32,
+    pub x_pt: f64,
+    pub y_pt: f64,
+    pub width_pt: f64,
+    /// Height of the panel with its caption.
+    pub height_pt: f64,
+}
+
+/// Page size and the panel boxes of one page.
+pub struct FigurePageBoxes {
+    pub width_pt: f64,
+    pub height_pt: f64,
+    pub panels: Vec<FigurePanelBox>,
+}
+
+/// Whether a source file still matches its recipe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FigureSourceStatus {
+    Ok,
+    /// The file differs from when the panel was made.
+    Changed,
+    Missing,
+    /// No checksum was recorded.
+    Unchecked,
+}
+
+/// Status of one source of a recipe.
+pub struct FigureSourceCheck {
+    pub id: String,
+    pub status: FigureSourceStatus,
+}
+
+/// Settings of a chart source: the report it shows and its values.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct ChartSourceSettings {
+    /// Report kind, such as `read-summary`.
+    report: String,
+    /// Chart name within the report.
+    chart: String,
+    /// Sample or file the chart shows, when the report has several.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sample: Option<String>,
+    data: FigureChart,
+}
+
+/// An empty recipe with SEGUL's default layout, as JSON.
+#[frb(sync)]
+pub fn new_figure_recipe() -> anyhow::Result<String> {
+    FigureRecipe::default().to_json()
+}
+
+/// A chart from the report at `report_path` as a figure source in JSON.
+/// `report` is the report kind, `chart` the chart name, and `sample` the
+/// sample it shows, if any.
+pub fn chart_figure_source(
+    report_path: Option<String>,
+    report: String,
+    chart: String,
+    sample: Option<String>,
+    data: FigureChart,
+) -> anyhow::Result<String> {
+    let name = data.title.trim().to_string();
+    let settings = ChartSourceSettings {
+        report,
+        chart,
+        sample,
+        data,
+    };
+    let path = report_path.map(PathBuf::from).unwrap_or_default();
+    let mut source = RecipeSource::new("chart", &path);
+    if path.is_file() {
+        source.sha256 = sha256_file(&path).ok();
+    }
+    source.name = Some(name).filter(|n| !n.is_empty());
+    source.settings = serde_json::to_value(&settings)?;
+    Ok(serde_json::to_string(&source)?)
+}
+
+/// Page sizes and panel boxes of `recipe`, page by page.
+#[frb(sync)]
+pub fn figure_recipe_boxes(recipe: String) -> anyhow::Result<Vec<FigurePageBoxes>> {
+    let recipe = FigureRecipe::from_json(&recipe)?;
+    let (width_pt, height_pt) = recipe.layout.page_size_pt();
+    Ok(recipe
+        .panel_boxes()?
+        .into_iter()
+        .map(|boxes| FigurePageBoxes {
+            width_pt,
+            height_pt,
+            panels: boxes.iter().map(to_bridge_box).collect(),
+        })
+        .collect())
+}
+
+/// Renders every page of `recipe` as PNG for the preview. Relative source
+/// paths are read from `recipe_dir`. `scale` is pixels per CSS pixel.
+pub fn render_figure_preview(
+    recipe: String,
+    recipe_dir: Option<String>,
+    scale: f64,
+) -> anyhow::Result<Vec<Vec<u8>>> {
+    let recipe = FigureRecipe::from_json(&recipe)?;
+    let composition = compose(&recipe, recipe_dir.as_deref().map(Path::new))?;
+    composition.render_png_pages(fonts(), scale.clamp(0.1, 8.0) as f32)
+}
+
+/// Exports `recipe` to `path` and writes its recipe beside it, as
+/// `<name>.segul-figure.json`. Returns the files written.
+pub fn export_figure(
+    recipe: String,
+    recipe_dir: Option<String>,
+    path: String,
+    options: FigureExportOptions,
+) -> anyhow::Result<Vec<String>> {
+    let mut recipe = FigureRecipe::from_json(&recipe)?;
+    let dir = recipe_dir.as_deref().map(Path::new);
+    if let Some(dir) = dir {
+        recipe.absolutize_paths(dir);
+    }
+    let composition = compose(&recipe, None)?;
+    let pdf_standard = if options.is_archival && options.format == FigureFormat::Pdf {
+        TypstPdfStandard::PdfA2b
+    } else {
+        TypstPdfStandard::Default
+    };
+    let output = Path::new(&path);
+    let mut written = composition.render(
+        output,
+        &plot_format(options.format),
+        fonts(),
+        pdf_standard,
+        options.png_scale.clamp(0.5, 8.0) as f32,
+    )?;
+    recipe.export.format = recipe_format(options.format);
+    recipe.export.archival = pdf_standard == TypstPdfStandard::PdfA2b;
+    recipe.export.png_scale = options.png_scale;
+    let recipe_path = recipe_path_for(output);
+    stamp(&mut recipe);
+    recipe.write(&recipe_path)?;
+    written.push(recipe_path);
+    Ok(written
+        .into_iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect())
+}
+
+/// Reads the recipe at `path` as JSON, with source paths made absolute.
+pub fn read_figure_recipe(path: String) -> anyhow::Result<String> {
+    let path = Path::new(&path);
+    let mut recipe = FigureRecipe::read(path)?;
+    if let Some(dir) = path.parent() {
+        recipe.absolutize_paths(dir);
+    }
+    recipe.to_json()
+}
+
+/// Writes `recipe` to `path`, with sources inside its folder stored
+/// relative to it.
+pub fn write_figure_recipe(path: String, recipe: String) -> anyhow::Result<()> {
+    let mut recipe = FigureRecipe::from_json(&recipe)?;
+    stamp(&mut recipe);
+    recipe.write(Path::new(&path))
+}
+
+/// Whether each source of `recipe` still matches its file.
+pub fn check_figure_sources(
+    recipe: String,
+    recipe_dir: Option<String>,
+) -> anyhow::Result<Vec<FigureSourceCheck>> {
+    let recipe = FigureRecipe::from_json(&recipe)?;
+    let dir = recipe_dir.as_deref().map(Path::new);
+    Ok(recipe
+        .check_sources(dir, sha256_file)
+        .into_iter()
+        .map(|(id, status)| FigureSourceCheck {
+            id,
+            status: match status {
+                SourceStatus::Ok => FigureSourceStatus::Ok,
+                SourceStatus::Changed => FigureSourceStatus::Changed,
+                SourceStatus::Missing => FigureSourceStatus::Missing,
+                SourceStatus::Unchecked => FigureSourceStatus::Unchecked,
+            },
+        })
+        .collect())
+}
+
+/// The SHA-256 of the file at `path`.
+pub fn figure_file_sha256(path: String) -> anyhow::Result<String> {
+    sha256_file(Path::new(&path))
+}
+
+/// The recipe file written beside an export at `output`.
+#[frb(sync)]
+pub fn figure_recipe_path(output: String) -> String {
+    recipe_path_for(Path::new(&output))
+        .to_string_lossy()
+        .into_owned()
+}
+
+fn recipe_path_for(output: &Path) -> PathBuf {
+    let stem = output
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "figure".to_string());
+    output.with_file_name(format!("{stem}.{RECIPE_EXTENSION}"))
+}
+
+fn stamp(recipe: &mut FigureRecipe) {
+    recipe.created = Some(chrono::Utc::now().to_rfc3339());
+}
+
+fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composition> {
+    let theme = recipe.layout.theme;
+    recipe.to_composition(|_, source, b| {
+        let path = match dir {
+            Some(dir) if source.path.is_relative() => dir.join(&source.path),
+            _ => source.path.clone(),
+        };
+        match source.kind.as_str() {
+            "tree" => draw_tree(source, &path, b, theme),
+            "chart" => draw_chart(source),
+            other => bail!("Unknown figure source {other}"),
+        }
+    })
+}
+
+fn draw_chart(source: &RecipeSource) -> anyhow::Result<PanelContent> {
+    let settings: ChartSourceSettings = serde_json::from_value(source.settings.clone())
+        .context("Failed reading the chart settings")?;
+    let spec = chart_spec(settings.data, 2.0);
+    spec.validate()?;
+    Ok(PanelContent::Chart(Box::new(spec)))
+}
+
+fn draw_tree(
+    source: &RecipeSource,
+    path: &Path,
+    b: &PanelBox,
+    theme: segul_core::color::Theme,
+) -> anyhow::Result<PanelContent> {
+    let settings: TreeSourceSettings = serde_json::from_value(source.settings.clone())
+        .context("Failed reading the tree settings")?;
+    let scene = tree_scene(source, path, &settings)?;
+    let style = tree_style_for(settings.figure, theme, Some(b.width_pt))?;
+    TreeFigure::new(&scene, &style).to_panel_content()
+}
+
+// Tree scenes by source, so the preview reads a tree file once.
+fn tree_scene(
+    source: &RecipeSource,
+    path: &Path,
+    settings: &TreeSourceSettings,
+) -> anyhow::Result<Arc<TreeScene>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Arc<TreeScene>>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut view_settings = source.settings.clone();
+    // Figure styling does not change the scene.
+    if let Some(map) = view_settings.as_object_mut() {
+        map.remove("figure");
+    }
+    let key = format!(
+        "{}\n{}\n{}",
+        path.display(),
+        source.sha256.as_deref().unwrap_or_default(),
+        view_settings
+    );
+    if let Some(scene) = cache.lock().ok().and_then(|c| c.get(&key).cloned()) {
+        return Ok(scene);
+    }
+    if !path.is_file() {
+        bail!("Failed finding {}", path.display());
+    }
+    let handle = TreeHandle::from_figure_settings(path, settings)?;
+    let scene = Arc::new(handle.scene(settings.rows.clone()));
+    if let Ok(mut cache) = cache.lock() {
+        if cache.len() >= SCENE_CACHE_SIZE {
+            cache.clear();
+        }
+        cache.insert(key, Arc::clone(&scene));
+    }
+    Ok(scene)
+}
+
+fn to_bridge_box(b: &PanelBox) -> FigurePanelBox {
+    let to_u32 = |v: usize| u32::try_from(v).unwrap_or(u32::MAX);
+    FigurePanelBox {
+        index: to_u32(b.index),
+        number: to_u32(b.number),
+        column: to_u32(b.column),
+        row: to_u32(b.row),
+        col_span: to_u32(b.col_span),
+        row_span: to_u32(b.row_span),
+        x_pt: b.x_pt,
+        y_pt: b.y_pt,
+        width_pt: b.width_pt,
+        height_pt: b.cell_height_pt,
+    }
+}
+
+fn plot_format(format: FigureFormat) -> PlotFormat {
+    match format {
+        FigureFormat::Pdf => PlotFormat::Pdf,
+        FigureFormat::Svg => PlotFormat::Svg,
+        FigureFormat::Png => PlotFormat::Png,
+        FigureFormat::Typst => PlotFormat::Typst,
+    }
+}
+
+fn recipe_format(format: FigureFormat) -> RecipeFormat {
+    match format {
+        FigureFormat::Pdf => RecipeFormat::Pdf,
+        FigureFormat::Svg => RecipeFormat::Svg,
+        FigureFormat::Png => RecipeFormat::Png,
+        FigureFormat::Typst => RecipeFormat::Typst,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::figure::{FigureChartKind, FigureSeries, TreeFigureAxis, TreeFigureSettings};
+    use crate::api::tree_view::{TreeFigureRows, TreeLayoutScale};
+    use segul_core::plot::typst::compose::PanelSlot;
+    use segul_core::plot::typst::recipe::{RecipePage, RecipePanel};
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("segui-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn chart() -> FigureChart {
+        FigureChart {
+            kind: FigureChartKind::Bar,
+            title: "Sites".to_string(),
+            x_label: "Type".to_string(),
+            y_label: "Count".to_string(),
+            categories: vec!["A".to_string(), "B".to_string()],
+            series: vec![FigureSeries {
+                name: "Sites".to_string(),
+                x: Vec::new(),
+                y: vec![1.0, 2.0],
+                lower: None,
+                upper: None,
+                color: 0xFF1B9E77,
+                dashed: false,
+            }],
+            y_min: None,
+            y_max: None,
+            zones: Vec::new(),
+        }
+    }
+
+    fn tree_settings() -> TreeFigureSettings {
+        TreeFigureSettings {
+            title: None,
+            row_height: 20.0,
+            branch_width: 1.5,
+            tip_font_size: 12.0,
+            show_tip_names: true,
+            bold_tips: false,
+            align_tips: false,
+            show_node_labels: true,
+            axis: TreeFigureAxis::ScaleBar,
+            grid: false,
+            scale_bar_length: None,
+            axis_unit: String::new(),
+            axis_label: None,
+            axis_decimals: None,
+            colormap: None,
+            bar_color: None,
+            bar_opacity: 0.3,
+            bar_thickness: 0.4,
+        }
+    }
+
+    fn recipe(dir: &Path) -> String {
+        let tree_path = dir.join("tree.nwk");
+        std::fs::write(&tree_path, "((A:1,B:2)95:1,(C:1,D:3)60:1);").unwrap();
+        let mut handle = TreeHandle::open(tree_path.to_string_lossy().into_owned(), 0).unwrap();
+        handle.ladderize(crate::api::tree_view::TreeLadder::LargerFirst);
+        let rows = TreeFigureRows {
+            scale: TreeLayoutScale::Lengths,
+            layers: Vec::new(),
+            color: None,
+            bar_layer: None,
+            decimals: None,
+        };
+        let tree = handle.figure_source(rows, tree_settings()).unwrap();
+        let chart = chart_figure_source(None, "read-summary".into(), "sites".into(), None, chart())
+            .unwrap();
+        let mut recipe = FigureRecipe::default();
+        recipe
+            .sources
+            .insert("tree-1".into(), serde_json::from_str(&tree).unwrap());
+        recipe
+            .sources
+            .insert("chart-1".into(), serde_json::from_str(&chart).unwrap());
+        let mut tree_panel = RecipePanel::new("tree-1");
+        tree_panel.slot = PanelSlot {
+            col_span: 1,
+            row_span: 2,
+            caption: Some("Tree".into()),
+        };
+        recipe.pages.push(RecipePage::new(
+            2,
+            2,
+            vec![tree_panel, RecipePanel::new("chart-1")],
+        ));
+        recipe
+            .pages
+            .push(RecipePage::new(1, 1, vec![RecipePanel::new("chart-1")]));
+        recipe.to_json().unwrap()
+    }
+
+    #[test]
+    fn test_boxes() {
+        let dir = temp_dir("boxes");
+        let pages = figure_recipe_boxes(recipe(&dir)).unwrap();
+        assert_eq!(pages.len(), 2);
+        assert_eq!(pages[0].panels[0].row_span, 2);
+        assert_eq!(pages[1].panels[0].number, 2);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_sources_and_export() {
+        let dir = temp_dir("compose");
+        let recipe = recipe(&dir);
+        let checks = check_figure_sources(recipe.clone(), None).unwrap();
+        let tree = checks.iter().find(|c| c.id == "tree-1").unwrap();
+        assert_eq!(tree.status, FigureSourceStatus::Ok);
+        let out = dir.join("figure.typ").to_string_lossy().into_owned();
+        let options = FigureExportOptions {
+            format: FigureFormat::Typst,
+            is_archival: false,
+            png_scale: 2.0,
+        };
+        let written = export_figure(recipe, None, out, options).unwrap();
+        assert_eq!(written.len(), 2);
+        let typ = std::fs::read_to_string(&written[0]).unwrap();
+        assert!(typ.contains("#pagebreak()"));
+        assert!(typ.contains("\"Tree\""));
+        // The recipe beside the figure reads back with the tree beside it.
+        let back = read_figure_recipe(written[1].clone()).unwrap();
+        let back = FigureRecipe::from_json(&back).unwrap();
+        assert_eq!(back.sources["tree-1"].path, dir.join("tree.nwk"));
+        if !fonts().is_empty() {
+            let back = serde_json::to_string(&back).unwrap();
+            let pages = render_figure_preview(back, None, 0.5).unwrap();
+            assert_eq!(pages.len(), 2);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

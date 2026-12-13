@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
@@ -1269,6 +1270,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       isDark: theme.brightness == Brightness.dark,
       showAxisLabel: true,
       note: isRectangular ? null : 'Figures draw the tree rectangular.',
+      onAddToFigure: _addToFigure,
     );
     if (request == null || !mounted) return;
     final TreeViewStyle style = ref.read(treeViewStyleProvider);
@@ -1286,6 +1288,33 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       options: request.options,
     );
     showFigureExportResult(messenger, request.path, error);
+  }
+
+  // Adds the tree as shown to the figure tray.
+  Future<void> _addToFigure(String title, String? axisLabel) async {
+    final ThemeData theme = Theme.of(context);
+    final TreeViewStyle style = ref.read(treeViewStyleProvider);
+    final ScaffoldMessengerState? messenger =
+        ScaffoldMessenger.maybeOf(context);
+    final NavigatorState navigator = Navigator.of(context);
+    final ({String? source, String? error}) result =
+        await _controller.figureSource(
+      settings: treeFigureSettings(
+        style,
+        colormap: ref.read(heatmapColormapProvider),
+        barColor: _barColor(theme.colorScheme, style.barColor).toARGB32(),
+        title: title,
+        axisLabel: axisLabel,
+      ),
+    );
+    if (!mounted) return;
+    addToFigureTray(
+      ref,
+      messenger: messenger,
+      navigator: navigator,
+      json: result.source,
+      error: result.error,
+    );
   }
 
   // Node bar color as the canvas draws it; bars that follow branch colors

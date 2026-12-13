@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/src/rust/api/figure.dart';
+import 'package:segui/src/rust/api/figure_compose.dart' as composer;
 
 /// Names of the formats figures are exported in.
 const Map<FigureFormat, String> figureFormatNames = {
@@ -190,4 +191,43 @@ TreeFigureSettings treeFigureSettings(
 String? _textOrNull(String? text) {
   final String? trimmed = text?.trim();
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
+}
+
+/// A report chart as a figure source in JSON, or the error message.
+/// [report] is the report kind, such as `read-summary`.
+Future<({String? source, String? error})> chartFigureSourceFor({
+  String? reportPath,
+  required String report,
+  required FigureChart chart,
+}) async {
+  try {
+    final String json = await composer.chartFigureSource(
+      reportPath: reportPath,
+      report: report,
+      chart: chartFigureName(null, chart.title),
+      data: chart,
+    );
+    return (source: json, error: null);
+  } on AnyhowException catch (e) {
+    return (source: null, error: e.message);
+  }
+}
+
+/// Exports the composed figure [recipe] to [path] with its recipe beside
+/// it. Returns the files written, or the error message.
+Future<({List<String> paths, String? error})> exportComposedFigure(
+  String recipe,
+  String path,
+  composer.FigureExportOptions options,
+) async {
+  try {
+    final List<String> paths = await composer.exportFigure(
+      recipe: recipe,
+      path: path,
+      options: options,
+    );
+    return (paths: paths, error: null);
+  } on AnyhowException catch (e) {
+    return (paths: const <String>[], error: e.message);
+  }
 }

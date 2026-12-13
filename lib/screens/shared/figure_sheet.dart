@@ -21,6 +21,9 @@ typedef FigureRequest = ({
   String? axisLabel,
 });
 
+/// Adds a figure to the tray with its title and axis title.
+typedef FigureAddCallback = void Function(String title, String? axisLabel);
+
 /// Shows the [FigureSheet]. Returns the export request, or null when closed
 /// without exporting.
 Future<FigureRequest?> showFigureSheet(
@@ -31,6 +34,7 @@ Future<FigureRequest?> showFigureSheet(
   String initialTitle = '',
   bool showAxisLabel = false,
   String? note,
+  FigureAddCallback? onAddToFigure,
 }) {
   return showResponsiveSheet<FigureRequest>(
     context: context,
@@ -41,6 +45,7 @@ Future<FigureRequest?> showFigureSheet(
       initialTitle: initialTitle,
       showAxisLabel: showAxisLabel,
       note: note,
+      onAddToFigure: onAddToFigure,
     ),
   );
 }
@@ -80,6 +85,7 @@ class FigureSheet extends StatefulWidget {
     this.showAxisLabel = false,
     this.note,
     this.pickLocation = pickFigureSaveLocation,
+    this.onAddToFigure,
   });
 
   /// File name to suggest, without an extension.
@@ -105,6 +111,10 @@ class FigureSheet extends StatefulWidget {
     required FigureFormat format,
     String? directory,
   }) pickLocation;
+
+  /// Adds the figure to the tray for composed figures; none hides the
+  /// button.
+  final FigureAddCallback? onAddToFigure;
 
   @override
   State<FigureSheet> createState() => _FigureSheetState();
@@ -137,6 +147,13 @@ class _FigureSheetState extends State<FigureSheet> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
+        if (widget.onAddToFigure != null)
+          OutlinedButton.icon(
+            key: const ValueKey('figure-add'),
+            icon: const Icon(Icons.dashboard_customize_outlined),
+            label: const Text('Add to figure'),
+            onPressed: _addToFigure,
+          ),
         FilledButton.icon(
           icon: const Icon(Icons.ios_share_outlined),
           // Phones save beside the source without asking where.
@@ -247,6 +264,12 @@ class _FigureSheetState extends State<FigureSheet> {
         ],
       ),
     );
+  }
+
+  void _addToFigure() {
+    final FigureAddCallback? add = widget.onAddToFigure;
+    Navigator.of(context).pop();
+    add?.call(_title.text, widget.showAxisLabel ? _axisLabel.text : null);
   }
 
   Future<void> _export() async {

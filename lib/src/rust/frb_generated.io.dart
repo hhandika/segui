@@ -14,6 +14,7 @@ import 'api/csv.dart';
 import 'api/distance_report.dart';
 import 'api/download.dart';
 import 'api/figure.dart';
+import 'api/figure_compose.dart';
 import 'api/file_sort.dart';
 import 'api/maf.dart';
 import 'api/progress.dart';
@@ -316,6 +317,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FigureChart dco_decode_box_autoadd_figure_chart(dynamic raw);
 
   @protected
+  FigureExportOptions dco_decode_box_autoadd_figure_export_options(dynamic raw);
+
+  @protected
   FigureOptions dco_decode_box_autoadd_figure_options(dynamic raw);
 
   @protected
@@ -555,13 +559,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FigureChartKind dco_decode_figure_chart_kind(dynamic raw);
 
   @protected
+  FigureExportOptions dco_decode_figure_export_options(dynamic raw);
+
+  @protected
   FigureFormat dco_decode_figure_format(dynamic raw);
 
   @protected
   FigureOptions dco_decode_figure_options(dynamic raw);
 
   @protected
+  FigurePageBoxes dco_decode_figure_page_boxes(dynamic raw);
+
+  @protected
+  FigurePanelBox dco_decode_figure_panel_box(dynamic raw);
+
+  @protected
   FigureSeries dco_decode_figure_series(dynamic raw);
+
+  @protected
+  FigureSourceCheck dco_decode_figure_source_check(dynamic raw);
+
+  @protected
+  FigureSourceStatus dco_decode_figure_source_status(dynamic raw);
 
   @protected
   FigureTheme dco_decode_figure_theme(dynamic raw);
@@ -666,7 +685,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DistanceGroupCount> dco_decode_list_distance_group_count(dynamic raw);
 
   @protected
+  List<FigurePageBoxes> dco_decode_list_figure_page_boxes(dynamic raw);
+
+  @protected
+  List<FigurePanelBox> dco_decode_list_figure_panel_box(dynamic raw);
+
+  @protected
   List<FigureSeries> dco_decode_list_figure_series(dynamic raw);
+
+  @protected
+  List<FigureSourceCheck> dco_decode_list_figure_source_check(dynamic raw);
 
   @protected
   List<FigureZone> dco_decode_list_figure_zone(dynamic raw);
@@ -689,6 +717,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Float64List> dco_decode_list_list_prim_f_64_strict(dynamic raw);
+
+  @protected
+  List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw);
 
   @protected
   List<PlatformInt64?> dco_decode_list_opt_box_autoadd_i_64(dynamic raw);
@@ -1532,6 +1563,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FigureChart sse_decode_box_autoadd_figure_chart(SseDeserializer deserializer);
 
   @protected
+  FigureExportOptions sse_decode_box_autoadd_figure_export_options(
+      SseDeserializer deserializer);
+
+  @protected
   FigureOptions sse_decode_box_autoadd_figure_options(
       SseDeserializer deserializer);
 
@@ -1815,13 +1850,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FigureChartKind sse_decode_figure_chart_kind(SseDeserializer deserializer);
 
   @protected
+  FigureExportOptions sse_decode_figure_export_options(
+      SseDeserializer deserializer);
+
+  @protected
   FigureFormat sse_decode_figure_format(SseDeserializer deserializer);
 
   @protected
   FigureOptions sse_decode_figure_options(SseDeserializer deserializer);
 
   @protected
+  FigurePageBoxes sse_decode_figure_page_boxes(SseDeserializer deserializer);
+
+  @protected
+  FigurePanelBox sse_decode_figure_panel_box(SseDeserializer deserializer);
+
+  @protected
   FigureSeries sse_decode_figure_series(SseDeserializer deserializer);
+
+  @protected
+  FigureSourceCheck sse_decode_figure_source_check(
+      SseDeserializer deserializer);
+
+  @protected
+  FigureSourceStatus sse_decode_figure_source_status(
+      SseDeserializer deserializer);
 
   @protected
   FigureTheme sse_decode_figure_theme(SseDeserializer deserializer);
@@ -1945,7 +1998,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<FigurePageBoxes> sse_decode_list_figure_page_boxes(
+      SseDeserializer deserializer);
+
+  @protected
+  List<FigurePanelBox> sse_decode_list_figure_panel_box(
+      SseDeserializer deserializer);
+
+  @protected
   List<FigureSeries> sse_decode_list_figure_series(
+      SseDeserializer deserializer);
+
+  @protected
+  List<FigureSourceCheck> sse_decode_list_figure_source_check(
       SseDeserializer deserializer);
 
   @protected
@@ -1972,6 +2037,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<Float64List> sse_decode_list_list_prim_f_64_strict(
+      SseDeserializer deserializer);
+
+  @protected
+  List<Uint8List> sse_decode_list_list_prim_u_8_strict(
       SseDeserializer deserializer);
 
   @protected
@@ -2897,6 +2966,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       FigureChart self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_figure_export_options(
+      FigureExportOptions self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_figure_options(
       FigureOptions self, SseSerializer serializer);
 
@@ -3188,13 +3261,33 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       FigureChartKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_figure_export_options(
+      FigureExportOptions self, SseSerializer serializer);
+
+  @protected
   void sse_encode_figure_format(FigureFormat self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_options(FigureOptions self, SseSerializer serializer);
 
   @protected
+  void sse_encode_figure_page_boxes(
+      FigurePageBoxes self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_figure_panel_box(
+      FigurePanelBox self, SseSerializer serializer);
+
+  @protected
   void sse_encode_figure_series(FigureSeries self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_figure_source_check(
+      FigureSourceCheck self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_figure_source_status(
+      FigureSourceStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_theme(FigureTheme self, SseSerializer serializer);
@@ -3324,8 +3417,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<DistanceGroupCount> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_figure_page_boxes(
+      List<FigurePageBoxes> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_figure_panel_box(
+      List<FigurePanelBox> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_figure_series(
       List<FigureSeries> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_figure_source_check(
+      List<FigureSourceCheck> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_figure_zone(
@@ -3354,6 +3459,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_list_prim_f_64_strict(
       List<Float64List> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_list_prim_u_8_strict(
+      List<Uint8List> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_opt_box_autoadd_i_64(

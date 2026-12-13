@@ -14,6 +14,7 @@ use segul_core::core::tree::figure::{TreeAxisKind, TreeFigure, TreeFigureStyle, 
 use segul_core::plot::fonts::PlotFonts;
 use segul_core::plot::spec::{ChartKind, PlotFormat, PlotSpec, Series, YZone};
 use segul_core::plot::typst::{TypstExporter, TypstOptions, TypstPdfStandard};
+use serde::{Deserialize, Serialize};
 
 /// Points per millimeter.
 const PT_PER_MM: f64 = 72.0 / 25.4;
@@ -44,7 +45,7 @@ impl FigureFormat {
 }
 
 /// Figure colors: dark text on white, or light text on black.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FigureTheme {
     Light,
     Dark,
@@ -63,7 +64,7 @@ pub struct FigureOptions {
 }
 
 /// Axis below a tree figure.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TreeFigureAxis {
     None,
     ScaleBar,
@@ -71,6 +72,7 @@ pub enum TreeFigureAxis {
 }
 
 /// How a tree figure looks. Sizes are logical pixels, as in the viewer.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TreeFigureSettings {
     pub title: Option<String>,
     pub row_height: f64,
@@ -97,7 +99,7 @@ pub struct TreeFigureSettings {
 }
 
 /// Kinds of charts exported from the report viewers.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum FigureChartKind {
     /// Bars grouped by category.
     Bar,
@@ -106,6 +108,7 @@ pub enum FigureChartKind {
 }
 
 /// One series of a chart.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FigureSeries {
     pub name: String,
     /// Numeric x values of a line; empty for bars.
@@ -122,6 +125,7 @@ pub struct FigureSeries {
 
 /// Band behind a chart between two y values. The color's alpha sets its
 /// opacity.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FigureZone {
     pub from: f64,
     pub to: f64,
@@ -130,6 +134,7 @@ pub struct FigureZone {
 }
 
 /// A chart as the report viewer shows it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FigureChart {
     pub kind: FigureChartKind,
     pub title: String,
@@ -167,7 +172,7 @@ pub fn export_chart(
     exporter.render(path, &options.format.plot_format(), fonts())
 }
 
-fn chart_spec(chart: FigureChart, png_scale: f64) -> PlotSpec {
+pub(crate) fn chart_spec(chart: FigureChart, png_scale: f64) -> PlotSpec {
     let kind = match chart.kind {
         FigureChartKind::Bar => ChartKind::Bar,
         FigureChartKind::Line => ChartKind::Line,
@@ -228,6 +233,20 @@ fn tree_style(
     settings: TreeFigureSettings,
     options: &FigureOptions,
 ) -> anyhow::Result<TreeFigureStyle> {
+    tree_style_for(
+        settings,
+        theme(options.theme),
+        options.width_mm.map(|mm| mm * PT_PER_MM),
+    )
+}
+
+/// Tree figure style for `settings` in `theme`, `width_pt` wide or sized to
+/// the content.
+pub(crate) fn tree_style_for(
+    settings: TreeFigureSettings,
+    theme: Theme,
+    width_pt: Option<f64>,
+) -> anyhow::Result<TreeFigureStyle> {
     let colormap = match settings.colormap.as_deref() {
         Some(name) => name
             .parse::<Colormap>()
@@ -237,10 +256,10 @@ fn tree_style(
     };
     let tip_size = settings.tip_font_size * PX_TO_PT;
     Ok(TreeFigureStyle {
-        theme: theme(options.theme),
+        theme,
         font_family: None,
         title: settings.title.filter(|t| !t.trim().is_empty()),
-        width_pt: options.width_mm.map(|mm| mm * PT_PER_MM),
+        width_pt,
         row_pt: (settings.row_height * PX_TO_PT).max(tip_size),
         branch_width_pt: settings.branch_width * PX_TO_PT,
         colormap,
@@ -268,7 +287,7 @@ fn tree_style(
     })
 }
 
-fn theme(theme: FigureTheme) -> Theme {
+pub(crate) fn theme(theme: FigureTheme) -> Theme {
     match theme {
         FigureTheme::Light => Theme::Light,
         FigureTheme::Dark => Theme::Dark,
@@ -300,7 +319,7 @@ const PHONE_FONT_FAMILIES: &[&[&[&str]]] = &[
 ];
 
 // Reading every system font is slow, so it happens once.
-fn fonts() -> &'static PlotFonts {
+pub(crate) fn fonts() -> &'static PlotFonts {
     static FONTS: OnceLock<PlotFonts> = OnceLock::new();
     FONTS.get_or_init(|| {
         let mut fonts = PlotFonts::system();

@@ -82,6 +82,7 @@ class TreeReportBody extends ConsumerWidget {
     return ref.watch(treeReportProvider(path)).when(
           data: (report) => ChartExportScope(
             source: path,
+            report: 'tree-report',
             child: TreeReportContent(
               report: report,
               runReport: runReport,
