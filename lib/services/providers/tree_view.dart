@@ -133,6 +133,9 @@ enum TreeLegendItem { symbols, colors, bars, collapse, compare }
 /// Legend rows stacked, or side by side on one line.
 enum TreeLegendLayout { stacked, row }
 
+/// Where legend rows put their names: before or after their keys.
+enum TreeLegendNames { first, last }
+
 /// Title above the legend: none, the file name, or the user's own text.
 enum TreeLegendTitle { none, fileName, custom }
 
@@ -223,6 +226,7 @@ class TreeViewStyle {
     this.legendSize = TreeLegendSize.small,
     this.legendItems = const {...TreeLegendItem.values},
     this.legendLayout = TreeLegendLayout.stacked,
+    this.legendNames = TreeLegendNames.first,
     this.legendTitle = TreeLegendTitle.none,
     this.legendTitleText = '',
     this.supportSource,
@@ -348,6 +352,7 @@ class TreeViewStyle {
   /// Rows the legend shows when the tree has them.
   final Set<TreeLegendItem> legendItems;
   final TreeLegendLayout legendLayout;
+  final TreeLegendNames legendNames;
   final TreeLegendTitle legendTitle;
 
   /// Title for [TreeLegendTitle.custom].
@@ -430,6 +435,7 @@ class TreeViewStyle {
     TreeLegendSize? legendSize,
     Set<TreeLegendItem>? legendItems,
     TreeLegendLayout? legendLayout,
+    TreeLegendNames? legendNames,
     TreeLegendTitle? legendTitle,
     String? legendTitleText,
     String? Function()? supportSource,
@@ -496,6 +502,7 @@ class TreeViewStyle {
       legendSize: legendSize ?? this.legendSize,
       legendItems: legendItems ?? this.legendItems,
       legendLayout: legendLayout ?? this.legendLayout,
+      legendNames: legendNames ?? this.legendNames,
       legendTitle: legendTitle ?? this.legendTitle,
       legendTitleText: legendTitleText ?? this.legendTitleText,
       supportSource:

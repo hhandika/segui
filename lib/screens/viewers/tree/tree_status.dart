@@ -134,10 +134,13 @@ class TreeStatusBar extends StatelessWidget {
         Expanded(
           child: Text(
             // Without a selection, the hint shows how to select.
-            treeNodeStatus(
-              hasSelection ? controller.cursorInfo : null,
-              isTouch: isTouch,
-            ),
+            controller.selectionCount > 1
+                ? '${controller.selectionCount} selected · '
+                    '${treeNodeStatus(controller.cursorInfo, isTouch: isTouch)}'
+                : treeNodeStatus(
+                    hasSelection ? controller.cursorInfo : null,
+                    isTouch: isTouch,
+                  ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             // The selected node reads first; the hint stays muted.

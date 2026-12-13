@@ -806,6 +806,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeClade> dco_decode_list_tree_clade(dynamic raw);
 
   @protected
+  List<TreeCladeMark> dco_decode_list_tree_clade_mark(dynamic raw);
+
+  @protected
   List<TreeConflictArc> dco_decode_list_tree_conflict_arc(dynamic raw);
 
   @protected
@@ -1120,6 +1123,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeClade dco_decode_tree_clade(dynamic raw);
 
   @protected
+  TreeCladeMark dco_decode_tree_clade_mark(dynamic raw);
+
+  @protected
   TreeCladeStatus dco_decode_tree_clade_status(dynamic raw);
 
   @protected
@@ -1178,6 +1184,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeFigureRows dco_decode_tree_figure_rows(dynamic raw);
 
   @protected
+  TreeFigureScaleBarAlign dco_decode_tree_figure_scale_bar_align(dynamic raw);
+
+  @protected
   TreeFigureSettings dco_decode_tree_figure_settings(dynamic raw);
 
   @protected
@@ -1203,6 +1212,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeLoadStatus dco_decode_tree_load_status(dynamic raw);
+
+  @protected
+  TreeMarkStyle dco_decode_tree_mark_style(dynamic raw);
 
   @protected
   TreeNodeInfo dco_decode_tree_node_info(dynamic raw);
@@ -2169,6 +2181,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeClade> sse_decode_list_tree_clade(SseDeserializer deserializer);
 
   @protected
+  List<TreeCladeMark> sse_decode_list_tree_clade_mark(
+      SseDeserializer deserializer);
+
+  @protected
   List<TreeConflictArc> sse_decode_list_tree_conflict_arc(
       SseDeserializer deserializer);
 
@@ -2528,6 +2544,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeClade sse_decode_tree_clade(SseDeserializer deserializer);
 
   @protected
+  TreeCladeMark sse_decode_tree_clade_mark(SseDeserializer deserializer);
+
+  @protected
   TreeCladeStatus sse_decode_tree_clade_status(SseDeserializer deserializer);
 
   @protected
@@ -2594,6 +2613,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeFigureRows sse_decode_tree_figure_rows(SseDeserializer deserializer);
 
   @protected
+  TreeFigureScaleBarAlign sse_decode_tree_figure_scale_bar_align(
+      SseDeserializer deserializer);
+
+  @protected
   TreeFigureSettings sse_decode_tree_figure_settings(
       SseDeserializer deserializer);
 
@@ -2622,6 +2645,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeLoadStatus sse_decode_tree_load_status(SseDeserializer deserializer);
+
+  @protected
+  TreeMarkStyle sse_decode_tree_mark_style(SseDeserializer deserializer);
 
   @protected
   TreeNodeInfo sse_decode_tree_node_info(SseDeserializer deserializer);
@@ -3628,6 +3654,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeClade> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_clade_mark(
+      List<TreeCladeMark> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_conflict_arc(
       List<TreeConflictArc> self, SseSerializer serializer);
 
@@ -4010,6 +4040,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_tree_clade(TreeClade self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_clade_mark(TreeCladeMark self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_clade_status(
       TreeCladeStatus self, SseSerializer serializer);
 
@@ -4084,6 +4117,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeFigureRows self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_figure_scale_bar_align(
+      TreeFigureScaleBarAlign self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_figure_settings(
       TreeFigureSettings self, SseSerializer serializer);
 
@@ -4116,6 +4153,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_load_status(
       TreeLoadStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_mark_style(TreeMarkStyle self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_node_info(TreeNodeInfo self, SseSerializer serializer);

@@ -14,7 +14,7 @@ use flutter_rust_bridge::frb;
 use segul_core::color::{Colormap, Rgb, Theme};
 use segul_core::core::tree::figure::{
     TreeAxisKind, TreeFigure, TreeFigureStyle, TreeLegend, TreeLegendBackground, TreeLegendCorner,
-    TreeLegendEntry, TreeScene,
+    TreeLegendEntry, TreeLegendNames, TreeScaleBarAlign, TreeScene,
 };
 use segul_core::plot::fonts::PlotFonts;
 use segul_core::plot::spec::{ChartKind, PlotFormat, PlotSpec, Series, YZone};
@@ -76,6 +76,16 @@ pub enum TreeFigureAxis {
     Ruler,
 }
 
+/// Where the scale bar sits across a tree figure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum TreeFigureScaleBarAlign {
+    /// Figures recorded before the setting drew it here.
+    #[default]
+    Left,
+    Center,
+    Right,
+}
+
 /// How a tree figure looks. Sizes are logical pixels, as in the viewer.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TreeFigureSettings {
@@ -91,6 +101,8 @@ pub struct TreeFigureSettings {
     pub grid: bool,
     /// Scale bar length in tree units; none picks a round one.
     pub scale_bar_length: Option<f64>,
+    #[serde(default)]
+    pub scale_bar_align: TreeFigureScaleBarAlign,
     pub axis_unit: String,
     pub axis_label: Option<String>,
     pub axis_decimals: Option<u32>,
@@ -141,7 +153,7 @@ pub enum TreeFigureLegendEntry {
     },
     /// Node bars.
     Bars { label: String },
-    /// A name and its value, such as `Collapsed <` and `50`.
+    /// A name and its value, such as `Collapsed` and `< 50`.
     Note { label: String, value: String },
 }
 
@@ -154,6 +166,9 @@ pub struct TreeFigureLegend {
     pub background: TreeFigureLegendBackground,
     /// Rows side by side on one line instead of stacked.
     pub is_row: bool,
+    /// Names after their keys instead of before.
+    #[serde(default)]
+    pub names_last: bool,
     /// Text size in logical pixels.
     pub font_size: f64,
 }
@@ -427,6 +442,11 @@ pub(crate) fn tree_style_for(
         },
         grid: settings.grid,
         scale_bar_length: settings.scale_bar_length,
+        scale_bar_align: match settings.scale_bar_align {
+            TreeFigureScaleBarAlign::Left => TreeScaleBarAlign::Left,
+            TreeFigureScaleBarAlign::Center => TreeScaleBarAlign::Center,
+            TreeFigureScaleBarAlign::Right => TreeScaleBarAlign::Right,
+        },
         axis_unit: settings.axis_unit,
         axis_label: settings.axis_label.filter(|l| !l.trim().is_empty()),
         axis_decimals: settings.axis_decimals.map(|d| d as usize),
@@ -471,6 +491,11 @@ fn tree_legend(legend: TreeFigureLegend) -> TreeLegend {
             TreeFigureLegendBackground::None => TreeLegendBackground::None,
         },
         is_row: legend.is_row,
+        names: if legend.names_last {
+            TreeLegendNames::Last
+        } else {
+            TreeLegendNames::First
+        },
         size_pt: legend.font_size * PX_TO_PT,
     }
 }
@@ -583,6 +608,7 @@ mod tests {
             axis: TreeFigureAxis::ScaleBar,
             grid: false,
             scale_bar_length: None,
+            scale_bar_align: TreeFigureScaleBarAlign::default(),
             axis_unit: String::new(),
             axis_label: None,
             axis_decimals: None,
@@ -694,13 +720,14 @@ mod tests {
                     label: "height_95%_HPD".to_string(),
                 },
                 TreeFigureLegendEntry::Note {
-                    label: "Collapsed <".to_string(),
-                    value: "50".to_string(),
+                    label: "Collapsed".to_string(),
+                    value: "< 50".to_string(),
                 },
             ],
             corner: TreeFigureLegendCorner::TopRight,
             background: TreeFigureLegendBackground::Outline,
             is_row: true,
+            names_last: false,
             font_size: 12.0,
         }
     }
@@ -735,7 +762,7 @@ mod tests {
             "\"UFboot\"",
             "\"rate\"",
             "\"height_95%_HPD\"",
-            "\"Collapsed <\"",
+            "\"Collapsed\"",
             "#place(top + right",
             "stack(dir: ltr",
         ] {

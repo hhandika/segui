@@ -234,8 +234,8 @@ TreeFigureLegend? treeFigureLegend(
       ),
     if (collapseCutoff != null && items.contains(TreeLegendItem.collapse))
       TreeFigureLegendEntry.note(
-        label: 'Collapsed <',
-        value: treeLegendValue(collapseCutoff),
+        label: 'Collapsed',
+        value: '< ${treeLegendValue(collapseCutoff)}',
       ),
     if (colors != null && items.contains(TreeLegendItem.colors))
       TreeFigureLegendEntry.colors(
@@ -266,6 +266,7 @@ TreeFigureLegend? treeFigureLegend(
       TreeLegendBackground.none => TreeFigureLegendBackground.none,
     },
     isRow: style.legendLayout == TreeLegendLayout.row,
+    namesLast: style.legendNames == TreeLegendNames.last,
     fontSize: treeFigureLegendFontSize * treeLegendScale(style.legendSize),
   );
 }
@@ -323,6 +324,11 @@ TreeFigureSettings treeFigureSettings(
             : TreeFigureAxis.none,
     grid: style.showGrid,
     scaleBarLength: style.scaleBarLength,
+    scaleBarAlign: switch (style.scaleBarAlign) {
+      TreeScaleBarAlign.left => TreeFigureScaleBarAlign.left,
+      TreeScaleBarAlign.center => TreeFigureScaleBarAlign.center,
+      TreeScaleBarAlign.right => TreeFigureScaleBarAlign.right,
+    },
     axisUnit: style.axisUnit,
     axisLabel: _textOrNull(axisLabel),
     axisDecimals: style.axisDecimals,

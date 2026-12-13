@@ -119,6 +119,19 @@ void main() {
     expect(find.byKey(const ValueKey('tree-legend-symbols')), findsNothing);
   });
 
+  testWidgets('Stacked names line up first, or last', (tester) async {
+    double left(String text) => tester.getTopLeft(find.text(text)).dx;
+    await pumpLegend(tester, const TreeViewStyle());
+    expect(find.byKey(const ValueKey('tree-legend-table')), findsOneWidget);
+    // Names first: the support name before its symbols.
+    expect(left('Bootstrap'), lessThan(left('≥70')));
+    await pumpLegend(
+      tester,
+      const TreeViewStyle(legendNames: TreeLegendNames.last),
+    );
+    expect(left('Bootstrap'), greaterThan(left('≥70')));
+  });
+
   testWidgets('Row layout puts items on one line', (tester) async {
     await pumpLegend(
       tester,

@@ -20,7 +20,8 @@ typedef TreeShadeBuilder = List<(double, double, Color)> Function(
 /// Pixel layout of the tree for a viewport [viewportWidth] wide.
 ///
 /// The name column fits the longest tip name ([nameWidth]), up to a share
-/// of the view; branches fill the rest, spread by the zoom.
+/// of the view; clade bars ([markColumns]) come after it, and branches
+/// fill the rest, spread by the zoom.
 class TreeGeometry {
   TreeGeometry({
     required TreeViewController controller,
@@ -29,6 +30,7 @@ class TreeGeometry {
     double rowHeight = SeguiTreeLayout.row,
     double bottomSpace = 0,
     double topSpace = 0,
+    List<double> markColumns = const [],
   }) : this._(
           controller,
           viewportWidth,
@@ -36,6 +38,7 @@ class TreeGeometry {
           rowHeight,
           bottomSpace,
           topSpace,
+          markColumns,
         );
 
   TreeGeometry._(
@@ -45,9 +48,14 @@ class TreeGeometry {
     this.rowHeight,
     this.bottomSpace,
     this.topSpace,
-  )   : treeWidth = math.max(
+    this.markColumns,
+  )   : marksWidth = markColumns.fold(0.0, (sum, w) => sum + w),
+        treeWidth = math.max(
               0.0,
-              viewportWidth - namesWidth - SeguiTreeLayout.inset * 2,
+              viewportWidth -
+                  namesWidth -
+                  markColumns.fold(0.0, (sum, w) => sum + w) -
+                  SeguiTreeLayout.inset * 2,
             ) *
             controller.stretch,
         rowCount = controller.rowCount {
@@ -64,6 +72,11 @@ class TreeGeometry {
 
   /// Width of the name column.
   final double namesWidth;
+
+  /// Width of each clade bar column after the names, with its gap and
+  /// widest label, and of all of them.
+  final List<double> markColumns;
+  final double marksWidth;
   final int rowCount;
 
   /// Height of one tip row.
@@ -75,7 +88,8 @@ class TreeGeometry {
   final double topSpace;
   late final TreeScaleMap scale;
 
-  double get width => treeWidth + SeguiTreeLayout.inset * 2 + namesWidth;
+  double get width =>
+      treeWidth + SeguiTreeLayout.inset * 2 + namesWidth + marksWidth;
   double get height => topSpace + rowCount * rowHeight + bottomSpace;
 
   /// Row at content y [dy], which may be outside the rows.
@@ -129,6 +143,41 @@ double treeNameWidth(
   return width;
 }
 
+/// Width of each clade bar column of [marks], counted outward from the tip
+/// names: the gap before it, the bar, and its widest label.
+List<double> treeMarkColumns(
+  BuildContext context,
+  List<TreeCladeMark> marks, [
+  TreeViewStyle viewStyle = const TreeViewStyle(),
+]) {
+  final List<double> columns = [];
+  final TextStyle labelStyle =
+      TreeCanvasStyle.of(Theme.of(context)).withTips(viewStyle).labelStyle;
+  final TextScaler scaler = MediaQuery.textScalerOf(context);
+  for (final TreeCladeMark mark in marks) {
+    if (mark.style != TreeMarkStyle.label) continue;
+    while (columns.length <= mark.column) {
+      columns.add(SeguiTreeLayout.cladeBarGap + SeguiTreeLayout.cladeBar);
+    }
+    double label = 0;
+    if (mark.label.isNotEmpty) {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: mark.label, style: labelStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      label = SeguiSpacing.xs + painter.width;
+      painter.dispose();
+    }
+    columns[mark.column] = math.max(
+      columns[mark.column],
+      SeguiTreeLayout.cladeBarGap + SeguiTreeLayout.cladeBar + label,
+    );
+  }
+  return columns;
+}
+
 /// Branches, layer values, and tip names of the rows in view. Scrolls both
 /// ways; only the visible rows are drawn. Ctrl or Cmd with the wheel, and
 /// pinching, zoom around the pointer.
@@ -139,6 +188,7 @@ class TreeCanvas extends StatefulWidget {
     required this.vertical,
     required this.horizontal,
     required this.nameWidth,
+    this.markColumns = const [],
     this.matches = const {},
     this.viewStyle = const TreeViewStyle(),
     this.onRowHeight,
@@ -167,6 +217,9 @@ class TreeCanvas extends StatefulWidget {
 
   /// Room for the longest tip name, from [treeNameWidth].
   final double nameWidth;
+
+  /// Clade bar columns after the names, as [treeMarkColumns] gives them.
+  final List<double> markColumns;
 
   /// Row height, branch width, node bars, and axis style.
   final TreeViewStyle viewStyle;
@@ -312,6 +365,7 @@ class _TreeCanvasState extends State<TreeCanvas> {
           controller: controller,
           viewportWidth: constraints.maxWidth,
           nameWidth: widget.nameWidth,
+          markColumns: widget.markColumns,
           rowHeight: widget.viewStyle.rowHeight,
           bottomSpace: widget.viewStyle.scaleBarTop ? 0 : barSpace,
           topSpace: widget.viewStyle.scaleBarTop ? barSpace : 0,
@@ -418,15 +472,21 @@ class _TreeCanvasState extends State<TreeCanvas> {
       position,
       shape: widget.viewStyle.shape,
     );
+    final HardwareKeyboard keys = HardwareKeyboard.instance;
+    // Ctrl or Cmd, or Select multiple, add nodes to the selection.
+    final bool isAdding =
+        controller.isMultiSelect || keys.isControlPressed || keys.isMetaPressed;
     if (node == null) {
-      controller.clearSelection();
+      if (!isAdding) controller.clearSelection();
       // Double-tapping empty space fits the tree; taps on nodes keep
       // selecting and folding.
       if (_doubleTap.tap(position)) controller.fit();
       return;
     }
     _doubleTap.reset();
-    if (node == controller.cursor && controller.isSelected) {
+    if (isAdding) {
+      controller.toggleSelected(node);
+    } else if (node == controller.cursor && controller.isSelected) {
       final TreeNodeInfo? info = controller.cursorInfo;
       if (info == null) return;
       info.isLeaf ? widget.onTipEdit?.call() : controller.toggleFold(node);
@@ -830,21 +890,57 @@ class TreePainter extends CustomPainter {
       }
     }
 
-    // Centered on the cursor node, which may sit between rows.
+    // Centered on each selected node, which may sit between rows.
     // Selection highlights only while a node is selected and shown.
     final bool showCursor = controller.isSelected && viewStyle.showSelection;
-    final double? cursorY = showCursor ? controller.cursorInfo?.y : null;
-    if (cursorY != null && cursorY >= first - 1 && cursorY <= last + 1) {
+    final Set<int> selected =
+        showCursor ? controller.selectedNodes.toSet() : const {};
+    for (final int node in selected) {
+      final double? y = node == controller.cursor
+          ? controller.cursorInfo?.y
+          : controller.source.nodeInfo(node)?.y;
+      if (y == null || y < first - 1 || y > last + 1) continue;
       canvas.drawRect(
         Rect.fromLTWH(
           0,
-          geometry.yCenter(cursorY) - rowHeight / 2,
+          geometry.yCenter(y) - rowHeight / 2,
           size.width,
           rowHeight,
         ),
         Paint()..color = style.cursorRow,
       );
     }
+
+    // Labels stop short of the right edge, cut with an ellipsis, and short
+    // of clade bars and conflict lines.
+    final double arcRoom = arcs.isEmpty ? 0 : SeguiTreeLayout.arcRoom;
+    final double barsLeft = size.width - arcRoom - geometry.marksWidth;
+    final double right = barsLeft - SeguiSpacing.xs;
+    final List<TreeCladeMark> cladeMarks =
+        controller.hasCladeMarks ? controller.cladeMarks : const [];
+    // Shaded boxes behind highlighted clades, from the node to the names.
+    for (final TreeCladeMark mark in cladeMarks) {
+      if (mark.style != TreeMarkStyle.box) continue;
+      if (mark.bottomY < first - 1 || mark.topY > last + 1) continue;
+      canvas.drawRRect(
+        RRect.fromLTRBR(
+          scale.toPixel(mark.x) - rowHeight * 0.35,
+          geometry.yCenter(mark.topY) - rowHeight / 2,
+          right,
+          geometry.yCenter(mark.bottomY) + rowHeight / 2,
+          const Radius.circular(SeguiRadius.xs),
+        ),
+        Paint()
+          ..color = Color(mark.color)
+              .withValues(alpha: SeguiTreeLayout.cladeBoxOpacity),
+      );
+    }
+    // Branch colors of highlighted clades, later marks over earlier ones.
+    final Map<int, Color> highlights = {
+      for (final TreeCladeMark mark in cladeMarks)
+        if (mark.style == TreeMarkStyle.branches)
+          for (final int node in mark.nodes) node: Color(mark.color),
+    };
 
     final List<TreeRowPage> pages = [
       for (int page = first ~/ TreeRowCache.pageRows;
@@ -857,16 +953,20 @@ class TreePainter extends CustomPainter {
         for (final TreeNodeMark mark in page.marks) mark.node: mark,
     };
     Paint paintFor(int node) {
-      final bool isCursor = showCursor && node == controller.cursor;
+      final bool isSelected = selected.contains(node);
+      final Color? highlight = highlights[node];
       final double? t = marks[node]?.color;
       return Paint()
-        ..color = isCursor
+        ..color = isSelected
             ? style.cursor
-            : (branchColors[node] ??
+            : (highlight ??
+                branchColors[node] ??
                 (t == null ? style.branch : style.branchColor(t)))
-        ..strokeWidth = isCursor
+        ..strokeWidth = isSelected
             ? viewStyle.branchWidth + SeguiTreeLayout.branchSelectedExtra
-            : viewStyle.branchWidth
+            : highlight != null
+                ? viewStyle.branchWidth + SeguiTreeLayout.branchMarkedExtra
+                : viewStyle.branchWidth
         ..strokeCap = StrokeCap.square;
     }
 
@@ -972,10 +1072,6 @@ class TreePainter extends CustomPainter {
         );
       }
     }
-    // Labels stop short of the right edge, cut with an ellipsis, and short
-    // of conflict lines.
-    final double arcRoom = arcs.isEmpty ? 0 : SeguiTreeLayout.arcRoom;
-    final double right = size.width - SeguiSpacing.xs - arcRoom;
     // Aligned names start after the farthest tip, with dotted leaders.
     final double? alignedX = viewStyle.alignTips
         ? scale.toPixel(controller.tipX) + SeguiSpacing.xs
@@ -988,7 +1084,7 @@ class TreePainter extends CustomPainter {
         if (item.row < first || item.row > last) continue;
         final double y = geometry.rowCenter(item.row);
         double x = scale.toPixel(item.x) + SeguiSpacing.xs;
-        final bool isCursor = showCursor && item.node == controller.cursor;
+        final bool isCursor = selected.contains(item.node);
         TextStyle labelStyle = style.labelStyle;
         if (isCursor) {
           labelStyle = labelStyle.copyWith(
@@ -1061,10 +1157,50 @@ class TreePainter extends CustomPainter {
         }
       }
     }
+    _paintCladeBars(canvas, cladeMarks, barsLeft, first, last);
     if (hasAxis && viewStyle.showScaleBar) {
       _paintScaleBar(canvas, top);
     }
     if (arcs.isNotEmpty) _paintArcs(canvas, size, arcRoom);
+  }
+
+  // Bars beside the names of labeled clades, in columns from [left]
+  // outward, with their labels after them.
+  void _paintCladeBars(
+    Canvas canvas,
+    List<TreeCladeMark> cladeMarks,
+    double left,
+    int first,
+    int last,
+  ) {
+    final List<double> columns = geometry.markColumns;
+    final double rowHeight = geometry.rowHeight;
+    final double inset = rowHeight * SeguiTreeLayout.cladeBarInset;
+    for (final TreeCladeMark mark in cladeMarks) {
+      if (mark.style != TreeMarkStyle.label) continue;
+      if (mark.column >= columns.length) continue;
+      if (mark.bottomY < first - 1 || mark.topY > last + 1) continue;
+      double x = left + SeguiTreeLayout.cladeBarGap;
+      for (int i = 0; i < mark.column; i++) {
+        x += columns[i];
+      }
+      final double y1 = geometry.yCenter(mark.topY) - rowHeight / 2 + inset;
+      final double y2 = geometry.yCenter(mark.bottomY) + rowHeight / 2 - inset;
+      canvas.drawRect(
+        Rect.fromLTRB(x, y1, x + SeguiTreeLayout.cladeBar, y2),
+        Paint()..color = Color(mark.color),
+      );
+      if (mark.label.isEmpty) continue;
+      final TextPainter label = _text(mark.label, style.labelStyle);
+      _paintText(
+        canvas,
+        label,
+        Offset(
+          x + SeguiTreeLayout.cladeBar + SeguiSpacing.xs,
+          (y1 + y2) / 2 - label.height / 2,
+        ),
+      );
+    }
   }
 
   // Lines from each moved clade to where the other tree puts it, in lanes
@@ -1251,6 +1387,7 @@ class TreeRuler extends StatelessWidget {
     required this.controller,
     required this.horizontal,
     required this.nameWidth,
+    this.markColumns = const [],
     this.edge = TreeRulerEdge.top,
     this.decimals,
     this.unit = '',
@@ -1259,6 +1396,9 @@ class TreeRuler extends StatelessWidget {
   final TreeViewController controller;
   final ScrollController horizontal;
   final double nameWidth;
+
+  /// Clade bar columns after the names, as [treeMarkColumns] gives them.
+  final List<double> markColumns;
   final TreeRulerEdge edge;
 
   /// Decimals of tick labels; null picks them from the step.
@@ -1295,6 +1435,7 @@ class TreeRuler extends StatelessWidget {
               controller: controller,
               viewportWidth: constraints.maxWidth,
               nameWidth: nameWidth,
+              markColumns: markColumns,
             ),
             horizontal: horizontal,
             edge: edge,

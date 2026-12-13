@@ -429,7 +429,9 @@ fn recipe_format(format: FigureFormat) -> RecipeFormat {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::figure::{FigureChartKind, FigureSeries, TreeFigureAxis, TreeFigureSettings};
+    use crate::api::figure::{
+        FigureChartKind, FigureSeries, TreeFigureAxis, TreeFigureScaleBarAlign, TreeFigureSettings,
+    };
     use crate::api::tree_view::{TreeFigureRows, TreeLayoutScale};
     use segul_core::plot::typst::compose::PanelSlot;
     use segul_core::plot::typst::recipe::{RecipePage, RecipePanel};
@@ -475,6 +477,7 @@ mod tests {
             axis: TreeFigureAxis::ScaleBar,
             grid: false,
             scale_bar_length: None,
+            scale_bar_align: TreeFigureScaleBarAlign::default(),
             axis_unit: String::new(),
             axis_label: None,
             axis_decimals: None,

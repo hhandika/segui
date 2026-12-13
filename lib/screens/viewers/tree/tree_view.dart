@@ -20,6 +20,7 @@ import 'package:segui/screens/viewers/tree/tree_tip_name_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
 import 'package:segui/screens/viewers/tree/tree_density_view.dart';
 import 'package:segui/screens/viewers/tree/tree_loading.dart';
+import 'package:segui/screens/viewers/tree/tree_mark_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
 import 'package:segui/screens/viewers/tree/tree_support.dart';
@@ -334,6 +335,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     final TreeViewStyle viewStyle = ref.watch(treeViewStyleProvider);
     final double nameWidth =
         treeNameWidth(context, controller.summary, viewStyle);
+    final List<double> markColumns =
+        treeMarkColumns(context, controller.cladeMarks, viewStyle);
     ref.listen<TreeViewStyle>(treeViewStyleProvider, (previous, next) {
       if (previous?.labelDecimals != next.labelDecimals) {
         _controller.setLabelDecimals(next.labelDecimals);
@@ -372,6 +375,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       horizontal: _horizontal,
       canvasKey: _canvasKey,
       nameWidth: nameWidth,
+      markColumns: markColumns,
       rowHeight: viewStyle.rowHeight,
       height: isCompact
           ? SeguiTreeLayout.overviewCompact
@@ -474,6 +478,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                                         controller: controller,
                                                         horizontal: _horizontal,
                                                         nameWidth: nameWidth,
+                                                        markColumns:
+                                                            markColumns,
                                                         decimals: viewStyle
                                                             .axisDecimals,
                                                       ),
@@ -491,6 +497,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                                         vertical: _vertical,
                                                         horizontal: _horizontal,
                                                         nameWidth: nameWidth,
+                                                        markColumns:
+                                                            markColumns,
                                                         matches: _matches,
                                                         viewStyle: viewStyle,
                                                         shades:
@@ -521,6 +529,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                                         controller: controller,
                                                         horizontal: _horizontal,
                                                         nameWidth: nameWidth,
+                                                        markColumns:
+                                                            markColumns,
                                                         edge: TreeRulerEdge
                                                             .bottom,
                                                         decimals: viewStyle
@@ -532,6 +542,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                                       controller: controller,
                                                       horizontal: _horizontal,
                                                       nameWidth: nameWidth,
+                                                      markColumns: markColumns,
                                                     ),
                                                   ],
                                                 ),
@@ -837,6 +848,10 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           onEditName: () {
             Navigator.of(sheetContext).pop();
             _editTipName();
+          },
+          onMark: (isLabel) {
+            Navigator.of(sheetContext).pop();
+            showTreeMarkSheet(context, _controller, isLabel: isLabel);
           },
         ),
       ),

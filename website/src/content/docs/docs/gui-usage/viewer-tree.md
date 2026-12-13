@@ -11,7 +11,18 @@ Tree files open here: Newick (`.nwk`, `.tre`, `.tree`, `.treefile`, IQ-TREE `.co
 - **Select**: click a node or its branch. Click the line joining sister clades to select their parent. `Esc` or empty space clears it.
 - **Fold**: click a selected clade again to fold it into one row; again to unfold. `Unfold all` is under `Layout`.
 - **Find tip**: type in the search field. Matches are highlighted; `Enter` or the arrows move between them, unfolding clades as needed.
-- **Selection group**: the toolbar's last group has root, copy, and edit-name buttons. They stay off until something is selected.
+- **Select several**: `Ctrl`/`Cmd`-click adds or removes nodes. `Select multiple` in the `Selection` group (or the `Selection` sheet on phones) does the same with plain clicks and taps.
+- **Selection group**: the toolbar's last group has root, highlight, copy, and edit-name buttons. They stay off until something is selected.
+
+## Highlight and label clades
+
+Select one or more clades, then open `Highlight and label` in the `Selection` group (`Selection` sheet on phones).
+
+- **Highlight**: color the clade's `Branches`, or shade a `Box` behind it and its tip names.
+- **Add clade label**: a colored bar beside the tip names, with your text. Nested clades get bars side by side.
+- **Remove marks** clears the selected clades; `Clear all marks` clears every one.
+
+Marks stay on their clades when you reroot, rotate, or ladderize, and show in exported and composed figures.
 
 | Key | Action |
 | --- | --- |
@@ -69,7 +80,7 @@ The `Style` group has four panels (one sheet on phones). The style stays when yo
 
 - **Italics**: genus and species, subspecies, first words, or a `Custom` regex.
 - **Rename tips**: find and replace, with regex and `$1` captures. Changes only what is shown.
-- **Legend**: keys the symbols, colors, bars, and comparisons in use. Set its corner, background, size, layout, and title.
+- **Legend**: keys the symbols, colors, bars, and comparisons in use. Set its corner, background, size, layout, names first or last, and title. Stacked rows line up names and keys in columns.
 - **Geologic timescale**: dated trees on `Heights` show the ICS chart as bands. Pick divisions, colors, age unit, and youngest-tip age. **Settings › Timescale** updates the chart.
 - **Clean figures**: turn off `Show selection` under `Branches`.
 

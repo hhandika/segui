@@ -241,6 +241,92 @@ void main() {
     });
   });
 
+  group('Multiple selection and clade marks', () {
+    test('Adding and taking out nodes keeps the cursor on the last', () {
+      final TreeViewController c = TreeViewController(_simple());
+      expect(c.selectedNodes, isEmpty);
+      c.toggleSelected(2);
+      expect(c.selectedNodes, [2]);
+      c.toggleSelected(5);
+      c.toggleSelected(6);
+      expect(c.selectedNodes, [2, 5, 6]);
+      expect(c.cursor, 6);
+      expect(c.isNodeSelected(5), isTrue);
+      // Taking out the cursor moves it back to the last node picked.
+      c.toggleSelected(6);
+      expect(c.selectedNodes, [2, 5]);
+      expect(c.cursor, 5);
+      c.toggleSelected(2);
+      expect(c.selectionCount, 1);
+      // A plain select keeps one node.
+      c.toggleSelected(3);
+      c.select(7);
+      expect(c.selectedNodes, [7]);
+      c.toggleSelected(7);
+      expect(c.isSelected, isFalse);
+      expect(c.selectedNodes, isEmpty);
+    });
+
+    test('Clearing drops every selected node', () {
+      final TreeViewController c = TreeViewController(_simple())
+        ..select(2)
+        ..toggleSelected(5);
+      c.clearSelection();
+      expect(c.selectedNodes, isEmpty);
+      c.toggleSelected(3);
+      expect(c.selectedNodes, [3]);
+    });
+
+    test('Marks highlight and label the selected clades', () {
+      final TreeViewController c = TreeViewController(_simple());
+      int changes = 0;
+      c.addListener(() => changes++);
+      expect(c.highlightSelection(TreeMarkStyle.box, 0xFFD95F02),
+          'Select a branch first');
+      c
+        ..select(1)
+        ..toggleSelected(4);
+      final int version = c.layoutVersion;
+      expect(c.highlightSelection(TreeMarkStyle.branches, 0xFF1B9E77), isNull);
+      expect(c.layoutVersion, greaterThan(version));
+      final List<TreeCladeMark> marks = c.cladeMarks;
+      expect(marks.map((m) => m.node), [1, 4]);
+      // The highlight colors the clade and its stem.
+      expect(marks.first.nodes, containsAll([1, 2, 3]));
+      expect((marks.first.topY, marks.first.bottomY), (0.0, 1.0));
+      expect(c.selectionHasMarks, isTrue);
+
+      // A box replaces the branch highlight; a label sits beside it.
+      c.select(1);
+      c.highlightSelection(TreeMarkStyle.box, 0xFFD95F02);
+      c.labelSelection('  Clade A ', 0xFF7570B3);
+      final List<TreeCladeMark> one =
+          c.cladeMarks.where((m) => m.node == 1).toList();
+      expect(one.map((m) => m.style), [TreeMarkStyle.box, TreeMarkStyle.label]);
+      expect(one.last.label, 'Clade A');
+      expect(one.last.color, 0xFF7570B3);
+
+      expect(c.removeSelectionMarks(), 2);
+      expect(c.cladeMarks.map((m) => m.node), [4]);
+      c.clearCladeMarks();
+      expect(c.hasCladeMarks, isFalse);
+      expect(changes, greaterThan(0));
+    });
+
+    test('Nested clade labels stack outward', () {
+      final TreeViewController c = TreeViewController(_simple())..select(1);
+      c.labelSelection('Inner', 0xFF000000);
+      c.select(0);
+      c.labelSelection('All', 0xFF000000);
+      c.select(4);
+      c.labelSelection('Other', 0xFF000000);
+      final Map<String, int> columns = {
+        for (final TreeCladeMark m in c.cladeMarks) m.label: m.column,
+      };
+      expect(columns, {'Inner': 0, 'All': 1, 'Other': 0});
+    });
+  });
+
   group('TreeViewController', () {
     test('Moves between rows, parents, and children', () {
       final TreeViewController c = TreeViewController(_simple());
@@ -2417,6 +2503,50 @@ void main() {
       await tester.tapAt(origin + const Offset(1100, 3 * 20 + 10));
       await tester.pump();
       expect(find.text('Taxon_D · Lengths 0.2'), findsOneWidget);
+    });
+
+    testWidgets('Ctrl-click and Select multiple add to the selection',
+        (tester) async {
+      await pumpExplorer(tester);
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      final Offset origin = tester.getTopLeft(find.byType(TreeCanvas));
+      // Names of Taxon_A and Taxon_D.
+      await tester.tapAt(origin + const Offset(1100, 10));
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.tapAt(origin + const Offset(1100, 3 * 20 + 10));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+      expect(c.selectionCount, 2);
+      expect(find.textContaining('2 selected'), findsWidgets);
+      // A plain click selects one node again.
+      await tester.tapAt(origin + const Offset(1100, 10));
+      await tester.pump();
+      expect(c.selectionCount, 1);
+
+      await tester.tap(find.byKey(const ValueKey('tree-multi-select')));
+      await tester.pump();
+      expect(c.isMultiSelect, isTrue);
+      await tester.tapAt(origin + const Offset(1100, 20 + 10));
+      await tester.pump();
+      expect(c.selectionCount, 2);
+
+      // The mark menu highlights the selection.
+      await tester.tap(find.byKey(const ValueKey('tree-mark-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Highlight…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Box'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Highlight'));
+      await tester.pumpAndSettle();
+      expect(c.selectionCount, 2);
+      expect(
+        c.cladeMarks.map((m) => m.style).toSet(),
+        {TreeMarkStyle.box},
+      );
+      expect(c.cladeMarks, hasLength(2));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Copy and rooting need a selection', (tester) async {

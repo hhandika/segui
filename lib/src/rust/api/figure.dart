@@ -10,7 +10,7 @@ part 'figure.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `add_phone_fonts`, `alpha`, `chart_spec`, `check`, `export_tree_scene`, `exports`, `fonts`, `new`, `pdf_standard`, `phone_font_root`, `plot_format`, `theme`, `tree_legend`, `tree_scene_size`, `tree_style_for`, `tree_style`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ExportCancel`, `ReleaseMemory`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Writes `chart` as a figure to `path`.
 Future<void> exportChart(
@@ -276,6 +276,9 @@ class TreeFigureLegend {
   /// Rows side by side on one line instead of stacked.
   final bool isRow;
 
+  /// Names after their keys instead of before.
+  final bool namesLast;
+
   /// Text size in logical pixels.
   final double fontSize;
 
@@ -285,6 +288,7 @@ class TreeFigureLegend {
     required this.corner,
     required this.background,
     required this.isRow,
+    required this.namesLast,
     required this.fontSize,
   });
 
@@ -295,6 +299,7 @@ class TreeFigureLegend {
       corner.hashCode ^
       background.hashCode ^
       isRow.hashCode ^
+      namesLast.hashCode ^
       fontSize.hashCode;
 
   @override
@@ -307,6 +312,7 @@ class TreeFigureLegend {
           corner == other.corner &&
           background == other.background &&
           isRow == other.isRow &&
+          namesLast == other.namesLast &&
           fontSize == other.fontSize;
 }
 
@@ -351,11 +357,23 @@ sealed class TreeFigureLegendEntry with _$TreeFigureLegendEntry {
     required String label,
   }) = TreeFigureLegendEntry_Bars;
 
-  /// A name and its value, such as `Collapsed <` and `50`.
+  /// A name and its value, such as `Collapsed` and `< 50`.
   const factory TreeFigureLegendEntry.note({
     required String label,
     required String value,
   }) = TreeFigureLegendEntry_Note;
+}
+
+/// Where the scale bar sits across a tree figure.
+enum TreeFigureScaleBarAlign {
+  /// Figures recorded before the setting drew it here.
+  left,
+  center,
+  right,
+  ;
+
+  static Future<TreeFigureScaleBarAlign> default_() =>
+      RustLib.instance.api.crateApiFigureTreeFigureScaleBarAlignDefault();
 }
 
 /// How a tree figure looks. Sizes are logical pixels, as in the viewer.
@@ -373,6 +391,7 @@ class TreeFigureSettings {
 
   /// Scale bar length in tree units; none picks a round one.
   final double? scaleBarLength;
+  final TreeFigureScaleBarAlign scaleBarAlign;
   final String axisUnit;
   final String? axisLabel;
   final int? axisDecimals;
@@ -402,6 +421,7 @@ class TreeFigureSettings {
     required this.axis,
     required this.grid,
     this.scaleBarLength,
+    required this.scaleBarAlign,
     required this.axisUnit,
     this.axisLabel,
     this.axisDecimals,
@@ -425,6 +445,7 @@ class TreeFigureSettings {
       axis.hashCode ^
       grid.hashCode ^
       scaleBarLength.hashCode ^
+      scaleBarAlign.hashCode ^
       axisUnit.hashCode ^
       axisLabel.hashCode ^
       axisDecimals.hashCode ^
@@ -450,6 +471,7 @@ class TreeFigureSettings {
           axis == other.axis &&
           grid == other.grid &&
           scaleBarLength == other.scaleBarLength &&
+          scaleBarAlign == other.scaleBarAlign &&
           axisUnit == other.axisUnit &&
           axisLabel == other.axisLabel &&
           axisDecimals == other.axisDecimals &&

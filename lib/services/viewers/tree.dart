@@ -229,6 +229,28 @@ abstract class TreeSource {
     double openAngle,
   );
 
+  /// Marks the clades of [nodes] in [color] (`0xAARRGGBB`). A branch or box
+  /// highlight replaces an earlier highlight of a clade, and a label with
+  /// [label] its earlier label. Returns how many clades were marked.
+  int addCladeMarks(
+    List<int> nodes,
+    TreeMarkStyle style, {
+    required int color,
+    String label = '',
+  });
+
+  /// Removes every mark on the clades of [nodes]. Returns how many.
+  int removeCladeMarks(List<int> nodes);
+
+  void clearCladeMarks();
+
+  /// Number of marked clades, shown or not.
+  int get cladeMarkCount;
+
+  /// Marked clades placed on the rows as shown on [scale], leaving out
+  /// clades hidden in folded clades.
+  List<TreeCladeMark> cladeMarks(TreeLayoutScale scale);
+
   void dispose();
 }
 
@@ -381,6 +403,34 @@ class RustTreeSource implements TreeSource {
 
   @override
   int rootOn(int node) => _refresh(_handle.rootOn(node: node));
+
+  @override
+  int addCladeMarks(
+    List<int> nodes,
+    TreeMarkStyle style, {
+    required int color,
+    String label = '',
+  }) =>
+      _handle.addCladeMarks(
+        nodes: Uint32List.fromList(nodes),
+        style: style,
+        color: color,
+        label: label,
+      );
+
+  @override
+  int removeCladeMarks(List<int> nodes) =>
+      _handle.removeCladeMarks(nodes: Uint32List.fromList(nodes));
+
+  @override
+  void clearCladeMarks() => _handle.clearCladeMarks();
+
+  @override
+  int get cladeMarkCount => _handle.cladeMarkCount();
+
+  @override
+  List<TreeCladeMark> cladeMarks(TreeLayoutScale scale) =>
+      _handle.cladeMarks(scale: scale);
 
   @override
   int rootAtMidpoint() => _refresh(_handle.rootAtMidpoint());
@@ -1158,6 +1208,97 @@ class MemoryTreeSource implements TreeSource {
     return points;
   }
 
+  // Marks in the order added, by node; nodes keep their numbers here.
+  final List<({int node, TreeMarkStyle style, int color, String label})>
+      _marks = [];
+
+  @override
+  int addCladeMarks(
+    List<int> nodes,
+    TreeMarkStyle style, {
+    required int color,
+    String label = '',
+  }) {
+    final bool isLabel = style == TreeMarkStyle.label;
+    for (final int node in nodes) {
+      _marks.removeWhere(
+        (m) => m.node == node && (m.style == TreeMarkStyle.label) == isLabel,
+      );
+      _marks.add((
+        node: node,
+        style: style,
+        color: color,
+        label: isLabel ? label.trim() : '',
+      ));
+    }
+    return nodes.length;
+  }
+
+  @override
+  int removeCladeMarks(List<int> nodes) {
+    final int before = _marks.length;
+    _marks.removeWhere((m) => nodes.contains(m.node));
+    return before - _marks.length;
+  }
+
+  @override
+  void clearCladeMarks() => _marks.clear();
+
+  @override
+  int get cladeMarkCount => _marks.length;
+
+  @override
+  List<TreeCladeMark> cladeMarks(TreeLayoutScale scale) {
+    final List<TreeCladeMark> placed = [];
+    // Bars stack outward where clades overlap; smaller clades sit nearest.
+    final List<List<(double, double)>> columns = [];
+    for (final mark in _marks) {
+      if (!_nodeYs.containsKey(mark.node)) continue;
+      final List<int> clade = [];
+      double top = double.infinity;
+      double bottom = double.negativeInfinity;
+      void walk(int node) {
+        clade.add(node);
+        if (_isLeaf(node) || _folded.contains(node)) {
+          final double? y = _nodeYs[node];
+          if (y != null) {
+            top = math.min(top, y);
+            bottom = math.max(bottom, y);
+          }
+          return;
+        }
+        _children[node].forEach(walk);
+      }
+
+      walk(mark.node);
+      int column = 0;
+      if (mark.style == TreeMarkStyle.label) {
+        column = columns.indexWhere(
+          (spans) => spans.every((s) => bottom < s.$1 || top > s.$2),
+        );
+        if (column < 0) {
+          columns.add([]);
+          column = columns.length - 1;
+        }
+        columns[column].add((top, bottom));
+      }
+      placed.add(TreeCladeMark(
+        node: mark.node,
+        style: mark.style,
+        label: mark.label,
+        color: mark.color,
+        x: _x(mark.node, scale),
+        topY: top,
+        bottomY: bottom,
+        column: column,
+        nodes: Uint32List.fromList(
+          mark.style == TreeMarkStyle.branches ? clade : const [],
+        ),
+      ));
+    }
+    return placed;
+  }
+
   @override
   void dispose() {}
 }
@@ -1526,6 +1667,121 @@ class TreeViewController extends ChangeNotifier {
   void clearSelection() {
     if (!isSelected) return;
     isSelected = false;
+    _others.clear();
+    notifyListeners();
+  }
+
+  // Nodes selected besides the cursor, in the order picked.
+  final Set<int> _others = {};
+
+  /// Whether taps add nodes to the selection or take them out, as
+  /// Ctrl/Cmd-click does, instead of selecting one node.
+  bool isMultiSelect = false;
+
+  void setMultiSelect(bool value) {
+    if (value == isMultiSelect) return;
+    isMultiSelect = value;
+    notifyListeners();
+  }
+
+  /// Selected nodes, the cursor last; empty without a selection.
+  List<int> get selectedNodes => isSelected ? [..._others, cursor] : const [];
+
+  /// Number of selected nodes.
+  int get selectionCount => isSelected ? _others.length + 1 : 0;
+
+  /// Whether [node] is selected.
+  bool isNodeSelected(int node) =>
+      isSelected && (node == cursor || _others.contains(node));
+
+  /// Adds [node] to the selection, moving the cursor to it, or takes it out
+  /// when selected. Taking out the cursor moves it to the last node picked.
+  void toggleSelected(int node) {
+    if (!isSelected) {
+      select(node, reveal: false);
+      return;
+    }
+    if (node == cursor) {
+      if (_others.isEmpty) {
+        clearSelection();
+        return;
+      }
+      cursor = _others.last;
+      _others.remove(cursor);
+    } else if (!_others.remove(node)) {
+      _others.add(cursor);
+      cursor = node;
+    }
+    notifyListeners();
+  }
+
+  // Clade marks placed for the layout of [_marksVersion].
+  List<TreeCladeMark>? _marks;
+  int _marksVersion = -1;
+
+  /// Highlighted and labeled clades placed on the rows as shown.
+  List<TreeCladeMark> get cladeMarks {
+    if (_marks == null || _marksVersion != layoutVersion) {
+      _marks = source.cladeMarks(scale);
+      _marksVersion = layoutVersion;
+    }
+    return _marks!;
+  }
+
+  /// Whether any clade is marked, shown or not.
+  bool get hasCladeMarks => source.cladeMarkCount > 0;
+
+  /// Whether a selected clade has a mark.
+  bool get selectionHasMarks {
+    final Set<int> selected = selectedNodes.toSet();
+    return cladeMarks.any((m) => selected.contains(m.node));
+  }
+
+  /// Highlights the selected clades with [style], branches or a box, in
+  /// [color] (`0xAARRGGBB`). Returns an error message, or null when it
+  /// worked.
+  String? highlightSelection(TreeMarkStyle style, int color) {
+    assert(style != TreeMarkStyle.label, 'Use labelSelection for labels');
+    return _markSelection(style, color, '');
+  }
+
+  /// Puts a bar with [label] in [color] beside the tip names of each
+  /// selected clade. Returns an error message, or null when it worked.
+  String? labelSelection(String label, int color) =>
+      _markSelection(TreeMarkStyle.label, color, label);
+
+  String? _markSelection(TreeMarkStyle style, int color, String label) {
+    if (!isSelected) return 'Select a branch first';
+    source.addCladeMarks(
+      selectedNodes,
+      style,
+      color: color,
+      label: label,
+    );
+    _marksChanged();
+    return null;
+  }
+
+  /// Removes the highlights and labels of the selected clades. Returns how
+  /// many marks were removed.
+  int removeSelectionMarks() {
+    if (!isSelected) return 0;
+    final int count = source.removeCladeMarks(selectedNodes);
+    if (count > 0) _marksChanged();
+    return count;
+  }
+
+  /// Removes every highlight and label.
+  void clearCladeMarks() {
+    if (source.cladeMarkCount == 0) return;
+    source.clearCladeMarks();
+    _marksChanged();
+  }
+
+  void _marksChanged() {
+    _marks = null;
+    // Clade bars change the room tip names leave, as the layout does.
+    layoutVersion++;
     notifyListeners();
   }
 
@@ -1537,10 +1793,12 @@ class TreeViewController extends ChangeNotifier {
     return true;
   }
 
-  /// Moves the cursor to [node], scrolling it into view when [reveal].
+  /// Moves the cursor to [node], selecting it alone, and scrolls it into
+  /// view when [reveal].
   void select(int node, {bool reveal = true}) {
     cursor = node;
     isSelected = true;
+    _others.clear();
     if (reveal) revealVersion++;
     notifyListeners();
   }
@@ -1682,6 +1940,7 @@ class TreeViewController extends ChangeNotifier {
     cursor = node;
     // Node numbers change, and rotations are dropped.
     rootVersion++;
+    _others.clear();
     revealVersion++;
     isRotated = false;
     return null;
@@ -1740,6 +1999,7 @@ class TreeViewController extends ChangeNotifier {
     colorBy = null;
     // Node numbers can change, and rotations are dropped.
     rootVersion++;
+    _others.clear();
     revealVersion++;
     isRotated = false;
     _relayout();
@@ -1866,6 +2126,7 @@ class TreeViewController extends ChangeNotifier {
     isSelected = true;
     hasUnsavedChanges = true;
     rootVersion++;
+    _others.clear();
     revealVersion++;
     // A rerooted tree has no node heights.
     if (!canUseScale(summary, scale)) scale = defaultTreeScale(summary);

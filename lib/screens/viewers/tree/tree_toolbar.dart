@@ -12,6 +12,7 @@ import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/screens/viewers/tree/tree_mark_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_overview.dart';
 import 'package:segui/screens/viewers/tree/tree_sheets.dart';
 import 'package:segui/screens/viewers/tree/tree_status.dart';
@@ -344,10 +345,13 @@ class TreeSelectionControls extends StatelessWidget {
     final TreeNodeInfo? info =
         controller.isSelected ? controller.cursorInfo : null;
     final bool isTip = controller.selectedTipFileName != null;
+    final int count = controller.selectionCount;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        TreeMultiSelectButton(controller: controller),
         _RootMenu(controller: controller, onRoot: onRoot, onRotate: onRotate),
+        TreeMarkMenu(controller: controller),
         IconButton(
           tooltip: info == null
               ? 'Copy subtree · select a branch first'
@@ -368,7 +372,11 @@ class TreeSelectionControls extends StatelessWidget {
             maxWidth: SeguiTreeLayout.selectionLabel,
           ),
           child: Text(
-            info == null ? 'Nothing selected' : treeSelectionLabel(info),
+            info == null
+                ? 'Nothing selected'
+                : count > 1
+                    ? '$count selected'
+                    : treeSelectionLabel(info),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelMedium!.copyWith(
@@ -386,6 +394,84 @@ class TreeSelectionControls extends StatelessWidget {
           onPressed: info == null ? null : controller.clearSelection,
         ),
       ],
+    );
+  }
+}
+
+/// Turns Select multiple on or off: taps then add nodes to the selection,
+/// as Ctrl or Cmd with a click does.
+class TreeMultiSelectButton extends StatelessWidget {
+  const TreeMultiSelectButton({super.key, required this.controller});
+
+  final TreeViewController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: const ValueKey('tree-multi-select'),
+      tooltip: controller.isMultiSelect
+          ? 'Select one at a time'
+          : 'Select multiple (Ctrl/Cmd-click)',
+      isSelected: controller.isMultiSelect,
+      visualDensity: controlDensity(context),
+      // The selected state shows as the filled button background.
+      icon: const Icon(Icons.library_add_check_rounded),
+      onPressed: () => controller.setMultiSelect(!controller.isMultiSelect),
+    );
+  }
+}
+
+/// Menu that highlights or labels the selected clades, or removes marks.
+/// Items that cannot run say why.
+class TreeMarkMenu extends StatelessWidget {
+  const TreeMarkMenu({super.key, required this.controller});
+
+  final TreeViewController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? reason =
+        controller.isSelected ? null : 'Select a branch first';
+    return MenuAnchor(
+      // Taps in the menu count as the tree's, so they keep the selection.
+      menuChildren: [
+        for (final Widget item in [
+          _TreeMenuItem(
+            icon: Icons.highlight_rounded,
+            label: 'Highlight…',
+            reason: reason,
+            onPressed: () => showTreeMarkSheet(context, controller),
+          ),
+          _TreeMenuItem(
+            icon: Icons.label_outline_rounded,
+            label: 'Add clade label…',
+            reason: reason,
+            onPressed: () =>
+                showTreeMarkSheet(context, controller, isLabel: true),
+          ),
+          _TreeMenuItem(
+            icon: Icons.format_color_reset_outlined,
+            label: 'Remove marks',
+            reason: reason ??
+                (controller.selectionHasMarks ? null : 'No marks selected'),
+            onPressed: controller.removeSelectionMarks,
+          ),
+          _TreeMenuItem(
+            icon: Icons.clear_all_rounded,
+            label: 'Clear all marks',
+            reason: controller.hasCladeMarks ? null : 'No marks',
+            onPressed: controller.clearCladeMarks,
+          ),
+        ])
+          TapRegion(groupId: treeTapGroup, child: item),
+      ],
+      builder: (context, menu, _) => IconButton(
+        key: const ValueKey('tree-mark-menu'),
+        tooltip: 'Highlight and label',
+        visualDensity: controlDensity(context),
+        icon: const Icon(Icons.format_paint_outlined),
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
     );
   }
 }
@@ -421,25 +507,25 @@ class _RootMenu extends StatelessWidget {
       // Taps in the menu count as the tree's, so they keep the selection.
       menuChildren: [
         for (final Widget item in [
-          _RootMenuItem(
+          _TreeMenuItem(
             icon: Icons.call_split_rounded,
             label: 'Root on selected branch',
             reason: rootReason,
             onPressed: () => onRoot(TreeRootAction.branch),
           ),
-          _RootMenuItem(
+          _TreeMenuItem(
             icon: Icons.vertical_align_center_rounded,
             label: 'Midpoint root',
             reason: summary.hasLengths ? null : 'No branch lengths',
             onPressed: () => onRoot(TreeRootAction.midpoint),
           ),
-          _RootMenuItem(
+          _TreeMenuItem(
             icon: Icons.restore_rounded,
             label: 'Restore original root',
             reason: summary.isRerooted ? null : 'Not rerooted',
             onPressed: () => onRoot(TreeRootAction.original),
           ),
-          _RootMenuItem(
+          _TreeMenuItem(
             icon: Icons.swap_vert_rounded,
             label: 'Rotate selected branch',
             reason: rotateReason,
@@ -458,9 +544,9 @@ class _RootMenu extends StatelessWidget {
   }
 }
 
-/// A root menu item, turned off with its [reason] shown after the label.
-class _RootMenuItem extends StatelessWidget {
-  const _RootMenuItem({
+/// A tree menu item, turned off with its [reason] shown after the label.
+class _TreeMenuItem extends StatelessWidget {
+  const _TreeMenuItem({
     required this.icon,
     required this.label,
     required this.reason,

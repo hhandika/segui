@@ -66,6 +66,9 @@ abstract final class SeguiControlSize {
   static const double badge = 28;
   static const double iconLarge = 32;
   static const double avatar = 36;
+
+  /// Round color choices, such as clade mark colors.
+  static const double swatch = 36;
   static const double control = 40;
 
   /// Height of the divider between viewer toolbar groups, the same in
@@ -309,6 +312,18 @@ abstract final class SeguiTreeLayout {
 
   /// Width of node support symbols on the tree and in the legend.
   static const double nodeSymbol = 8;
+
+  /// Width of clade label bars, the space before each bar column, and the
+  /// share of a row a bar stops short of at each end.
+  static const double cladeBar = 3;
+  static const double cladeBarGap = SeguiSpacing.sm;
+  static const double cladeBarInset = 0.1;
+
+  /// Width highlighted clade branches add to the styled branch width.
+  static const double branchMarkedExtra = 1.5;
+
+  /// Opacity of the shaded box behind a highlighted clade.
+  static const double cladeBoxOpacity = 0.18;
 
   /// Widest the tree legend grows.
   static const double legendMax = 280;

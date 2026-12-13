@@ -299,8 +299,9 @@ class TreeLayoutList extends ConsumerWidget {
   }
 }
 
-/// Rooting, rotating, and copying the selection as rows, for the settings
-/// sheet. Rows that cannot run say why.
+/// Selecting several nodes, rooting, rotating, marking, and copying the
+/// selection as rows, for the selection sheet. Rows that cannot run say
+/// why.
 class TreeSelectionList extends StatelessWidget {
   const TreeSelectionList({
     super.key,
@@ -309,6 +310,7 @@ class TreeSelectionList extends StatelessWidget {
     required this.onRotate,
     required this.onCopy,
     required this.onEditName,
+    required this.onMark,
   });
 
   final TreeViewController controller;
@@ -316,6 +318,9 @@ class TreeSelectionList extends StatelessWidget {
   final VoidCallback onRotate;
   final VoidCallback onCopy;
   final VoidCallback onEditName;
+
+  /// Highlights the selected clades, or labels them when the value is true.
+  final ValueChanged<bool> onMark;
 
   @override
   Widget build(BuildContext context) {
@@ -326,10 +331,60 @@ class TreeSelectionList extends StatelessWidget {
         final TreeNodeInfo? info = controller.cursorInfo;
         final TreeSummary summary = controller.summary;
         final bool isSelected = info != null && controller.isSelected;
+        final String? markReason = isSelected ? null : 'Select a branch first';
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            SwitchListTile(
+              key: const ValueKey('tree-multi-select-switch'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              secondary: const Icon(Icons.library_add_check_rounded),
+              title: const Text('Select multiple'),
+              subtitle: controller.selectionCount > 1
+                  ? Text('${controller.selectionCount} selected')
+                  : null,
+              value: controller.isMultiSelect,
+              onChanged: controller.setMultiSelect,
+            ),
+            // Marks share one row, so the sheet stays short.
+            Wrap(
+              key: const ValueKey('tree-mark-actions'),
+              spacing: SeguiSpacing.sm,
+              runSpacing: SeguiSpacing.xs,
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.highlight_rounded),
+                  label: const Text('Highlight'),
+                  tooltip: markReason,
+                  onPressed: markReason == null ? () => onMark(false) : null,
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.label_outline_rounded),
+                  label: const Text('Label'),
+                  tooltip: markReason,
+                  onPressed: markReason == null ? () => onMark(true) : null,
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.format_color_reset_outlined),
+                  label: const Text('Remove'),
+                  tooltip: 'Remove marks of the selection',
+                  onPressed: markReason == null && controller.selectionHasMarks
+                      ? controller.removeSelectionMarks
+                      : null,
+                ),
+                ActionChip(
+                  avatar: const Icon(Icons.clear_all_rounded),
+                  label: const Text('Clear all'),
+                  tooltip: 'Clear all marks',
+                  onPressed: controller.hasCladeMarks
+                      ? controller.clearCladeMarks
+                      : null,
+                ),
+              ],
+            ),
             TreeActionTile(
               icon: Icons.call_split_rounded,
               label: 'Root on selected branch',

@@ -181,7 +181,7 @@ void main() {
           weak: '70–95',
           label: 'UFboot',
         ),
-        TreeFigureLegendEntry.note(label: 'Collapsed <', value: '50'),
+        TreeFigureLegendEntry.note(label: 'Collapsed', value: '< 50'),
         TreeFigureLegendEntry.colors(label: 'rate', min: '0.1', max: '2.5'),
         TreeFigureLegendEntry.bars(label: 'height_95%_HPD'),
       ]);
@@ -189,7 +189,29 @@ void main() {
       expect(legend.corner, TreeFigureLegendCorner.topRight);
       expect(legend.background, TreeFigureLegendBackground.outline);
       expect(legend.isRow, isTrue);
+      expect(legend.namesLast, isFalse);
       expect(legend.fontSize, treeFigureLegendFontSize * 1.5);
+      expect(
+        legendFor(style.copyWith(legendNames: TreeLegendNames.last))!.namesLast,
+        isTrue,
+      );
+    });
+
+    test('Places the scale bar where the viewer does', () {
+      for (final (TreeScaleBarAlign align, TreeFigureScaleBarAlign figure)
+          in const [
+        (TreeScaleBarAlign.left, TreeFigureScaleBarAlign.left),
+        (TreeScaleBarAlign.center, TreeFigureScaleBarAlign.center),
+        (TreeScaleBarAlign.right, TreeFigureScaleBarAlign.right),
+      ]) {
+        expect(
+          treeFigureSettings(
+            TreeViewStyle(scaleBarAlign: align),
+            colormap: 'viridis',
+          ).scaleBarAlign,
+          figure,
+        );
+      }
     });
 
     test('Keeps only the chosen rows, with a custom title', () {
