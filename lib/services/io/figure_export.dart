@@ -10,6 +10,7 @@ import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/figure_compose.dart' as composer;
+import 'package:segui/src/rust/api/tree_view.dart';
 
 /// Names of the formats figures are exported in.
 const Map<FigureFormat, String> figureFormatNames = {
@@ -203,15 +204,81 @@ Future<String?> pickFigureSaveLocation({
 /// Font size of tip names when the viewer uses the theme size.
 const double treeFigureTipFontSize = 12;
 
+/// Text size of the small tree legend in figures, in logical pixels.
+const double treeFigureLegendFontSize = 10;
+
+/// The legend of a tree figure, with the rows the viewer's legend shows
+/// with [style], or null when the legend is off or has no rows. Rows come
+/// from [support] symbols, branch [colors] by layer name, the [barLayer]
+/// name, and the [collapseCutoff]; [fileName] is the file name title.
+TreeFigureLegend? treeFigureLegend(
+  TreeViewStyle style, {
+  TreeSupportInfo? support,
+  ({String layer, double min, double max})? colors,
+  String? barLayer,
+  double? collapseCutoff,
+  String? fileName,
+}) {
+  if (!style.showLegend) return null;
+  final Set<TreeLegendItem> items = style.legendItems;
+  final List<TreeFigureLegendEntry> entries = [
+    if (support != null &&
+        support.hasSupport &&
+        items.contains(TreeLegendItem.symbols))
+      TreeFigureLegendEntry.symbols(
+        strong: support.strongText,
+        weak: support.weakText,
+        // Labels with several values name the one used, such as UFboot.
+        label: support.parts.length > 1 ? support.partName : support.label,
+      ),
+    if (collapseCutoff != null && items.contains(TreeLegendItem.collapse))
+      TreeFigureLegendEntry.note(
+        label: 'Collapsed <',
+        value: treeLegendValue(collapseCutoff),
+      ),
+    if (colors != null && items.contains(TreeLegendItem.colors))
+      TreeFigureLegendEntry.colors(
+        label: colors.layer,
+        min: treeLegendValue(colors.min),
+        max: treeLegendValue(colors.max),
+      ),
+    if (barLayer != null && items.contains(TreeLegendItem.bars))
+      TreeFigureLegendEntry.bars(label: barLayer),
+  ];
+  if (entries.isEmpty) return null;
+  return TreeFigureLegend(
+    title: _textOrNull(switch (style.legendTitle) {
+      TreeLegendTitle.none => null,
+      TreeLegendTitle.fileName => fileName,
+      TreeLegendTitle.custom => style.legendTitleText,
+    }),
+    entries: entries,
+    corner: switch (style.legendCorner) {
+      TreeLegendCorner.bottomLeft => TreeFigureLegendCorner.bottomLeft,
+      TreeLegendCorner.bottomRight => TreeFigureLegendCorner.bottomRight,
+      TreeLegendCorner.topLeft => TreeFigureLegendCorner.topLeft,
+      TreeLegendCorner.topRight => TreeFigureLegendCorner.topRight,
+    },
+    background: switch (style.legendBackground) {
+      TreeLegendBackground.card => TreeFigureLegendBackground.card,
+      TreeLegendBackground.outline => TreeFigureLegendBackground.outline,
+      TreeLegendBackground.none => TreeFigureLegendBackground.none,
+    },
+    isRow: style.legendLayout == TreeLegendLayout.row,
+    fontSize: treeFigureLegendFontSize * treeLegendScale(style.legendSize),
+  );
+}
+
 /// Tree figure settings that draw the tree as the viewer shows it with
 /// [style]. Branch colors use [colormap]; node bars use [barColor] as
-/// `0xAARRGGBB`.
+/// `0xAARRGGBB`. [legend] is drawn only when [style] shows the legend.
 TreeFigureSettings treeFigureSettings(
   TreeViewStyle style, {
   required String colormap,
   int? barColor,
   String? title,
   String? axisLabel,
+  TreeFigureLegend? legend,
 }) {
   final bool hasRuler = style.showTopRuler || style.showBottomRuler;
   return TreeFigureSettings(
@@ -237,6 +304,7 @@ TreeFigureSettings treeFigureSettings(
     barColor: barColor,
     barOpacity: style.barOpacity,
     barThickness: style.barThickness,
+    legend: style.showLegend ? legend : null,
   );
 }
 

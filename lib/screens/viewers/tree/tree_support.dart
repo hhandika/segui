@@ -959,13 +959,6 @@ class TreeLegend extends StatelessWidget {
   }
 }
 
-/// Size of legend symbols and bars relative to the small legend.
-double treeLegendScale(TreeLegendSize size) => switch (size) {
-      TreeLegendSize.small => 1,
-      TreeLegendSize.medium => 1.25,
-      TreeLegendSize.large => 1.5,
-    };
-
 /// What the legend sits on: a filled card, an outline, or nothing.
 BoxDecoration treeLegendDecoration(
   TreeLegendBackground background,
@@ -1058,15 +1051,6 @@ class TreeLegendLine extends StatelessWidget {
       child: Divider(height: thickness, thickness: thickness, color: color),
     );
   }
-}
-
-/// Whole numbers without decimals, others with up to four.
-String treeLegendValue(double value) {
-  if (value == value.roundToDouble()) return value.toStringAsFixed(0);
-  return value
-      .toStringAsFixed(4)
-      .replaceFirst(RegExp(r'0+$'), '')
-      .replaceFirst(RegExp(r'\.$'), '');
 }
 
 /// Where the legend sits in the tree panel.

@@ -35,20 +35,26 @@ Any tree opens in the viewer, but figures have limits so an export cannot run ou
 
 1. In `Export figure`, select `Add to figure`. The tree or chart goes to the figure tray.
 2. Select `Figures` below `Run` in the navigation rail, in `More` on phones, or in a viewer's top-right actions. It shows once the tray has an item, with the item count.
-3. Drag items from `Tray` onto the page, or tap them. On phones, `Tray` opens the tray and saved figures, and `Settings` the panel, page, and figure settings.
-4. Arrange panels and set the layout. The preview is the exported page.
+3. Drag items from the tray onto the page, or tap them. The tray button in the top panel shows or hides the tray and saved figures; on phones it opens them in a sheet.
+4. Arrange panels, set the page size and grid in the top panel, and adjust the rest in `Settings`. The preview is the exported page.
 5. Select `Export`.
 
 The tray is kept between launches. Save the figure to keep it too; saved figures are listed below the tray, where you can open, rename, duplicate, or delete them.
 
 ## Pages and panels
 
-Each page is a grid. Panels fill it left to right, top to bottom; rows grow as needed.
+The top panel holds the figure's name and summary, `Undo`, `Save`, the ⋮ menu (`New figure`, `Open file…`, `Save as file…`), the tray and settings buttons, and `Export`. Below a divider:
 
-- **Panel**: `Columns spanned`, `Rows spanned`, and `Caption`. Drag a panel to reorder it, or move it to another page.
-- **Page**: `Columns`, `Rows`, `Remove page`. The `Page` button adds one.
-- **Layout**: `Title`, `Paper` (A4, US Letter, `Custom`), portrait or landscape, `Margin (mm)`, `Gap (mm)`, `Panel labels` ((a), a, A, or none), and light or dark colors.
-- **Undo**: the undo button reverts the last change.
+- **Pages**: page tabs, add a page, or remove the current one. Drag a panel onto a tab to move it there.
+- **Page size**: A4, US Letter, or `Custom`, and portrait or landscape. A custom page takes a width and height in millimeters, which turn with the page.
+- **Grid**: `Columns` and `Rows` of the current page. Panels fill it left to right, top to bottom; rows grow as needed.
+
+`Settings` shows beside the page on wide windows, and as a sheet on phones:
+
+- **Panel**: `Columns spanned`, `Rows spanned`, `Caption`, the panel's page, and `Remove panel`. Drag a panel to reorder it.
+- **Spacing**: `Margin (mm)` and `Gap (mm)`.
+- **Labels**: `Title` and `Panel labels` ((a), a, A, or none).
+- **Colors**: light or dark.
 
 Panel labels count across pages.
 

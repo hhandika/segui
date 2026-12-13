@@ -5,10 +5,12 @@
 
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+part 'figure.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `add_phone_fonts`, `alpha`, `chart_spec`, `check`, `export_tree_scene`, `exports`, `fonts`, `new`, `pdf_standard`, `phone_font_root`, `plot_format`, `theme`, `tree_scene_size`, `tree_style_for`, `tree_style`
+// These functions are ignored because they are not marked as `pub`: `add_phone_fonts`, `alpha`, `chart_spec`, `check`, `export_tree_scene`, `exports`, `fonts`, `new`, `pdf_standard`, `phone_font_root`, `plot_format`, `theme`, `tree_legend`, `tree_scene_size`, `tree_style_for`, `tree_style`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ExportCancel`, `ReleaseMemory`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Writes `chart` as a figure to `path`.
 Future<void> exportChart(
@@ -264,6 +266,98 @@ enum TreeFigureAxis {
   ;
 }
 
+/// Legend of a tree figure, as the viewer shows it.
+class TreeFigureLegend {
+  final String? title;
+  final List<TreeFigureLegendEntry> entries;
+  final TreeFigureLegendCorner corner;
+  final TreeFigureLegendBackground background;
+
+  /// Rows side by side on one line instead of stacked.
+  final bool isRow;
+
+  /// Text size in logical pixels.
+  final double fontSize;
+
+  const TreeFigureLegend({
+    this.title,
+    required this.entries,
+    required this.corner,
+    required this.background,
+    required this.isRow,
+    required this.fontSize,
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      entries.hashCode ^
+      corner.hashCode ^
+      background.hashCode ^
+      isRow.hashCode ^
+      fontSize.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeFigureLegend &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          entries == other.entries &&
+          corner == other.corner &&
+          background == other.background &&
+          isRow == other.isRow &&
+          fontSize == other.fontSize;
+}
+
+/// What the legend sits on: a filled card, an outline, or nothing.
+enum TreeFigureLegendBackground {
+  card,
+  outline,
+  none,
+  ;
+}
+
+/// Corner of the tree drawing that holds the legend.
+enum TreeFigureLegendCorner {
+  bottomLeft,
+  bottomRight,
+  topLeft,
+  topRight,
+  ;
+}
+
+@freezed
+sealed class TreeFigureLegendEntry with _$TreeFigureLegendEntry {
+  const TreeFigureLegendEntry._();
+
+  /// Support symbols: filled for `strong`, open for `weak`, then the name
+  /// of the support value.
+  const factory TreeFigureLegendEntry.symbols({
+    required String strong,
+    required String weak,
+    required String label,
+  }) = TreeFigureLegendEntry_Symbols;
+
+  /// Branch colors from `min` to `max`.
+  const factory TreeFigureLegendEntry.colors({
+    required String label,
+    required String min,
+    required String max,
+  }) = TreeFigureLegendEntry_Colors;
+
+  /// Node bars.
+  const factory TreeFigureLegendEntry.bars({
+    required String label,
+  }) = TreeFigureLegendEntry_Bars;
+
+  /// A name and its value, such as `Collapsed <` and `50`.
+  const factory TreeFigureLegendEntry.note({
+    required String label,
+    required String value,
+  }) = TreeFigureLegendEntry_Note;
+}
+
 /// How a tree figure looks. Sizes are logical pixels, as in the viewer.
 class TreeFigureSettings {
   final String? title;
@@ -293,6 +387,9 @@ class TreeFigureSettings {
   /// Node bar height as a share of the row.
   final double barThickness;
 
+  /// Key to symbols, colors, and bars; none draws no legend.
+  final TreeFigureLegend? legend;
+
   const TreeFigureSettings({
     this.title,
     required this.rowHeight,
@@ -312,6 +409,7 @@ class TreeFigureSettings {
     this.barColor,
     required this.barOpacity,
     required this.barThickness,
+    this.legend,
   });
 
   @override
@@ -333,7 +431,8 @@ class TreeFigureSettings {
       colormap.hashCode ^
       barColor.hashCode ^
       barOpacity.hashCode ^
-      barThickness.hashCode;
+      barThickness.hashCode ^
+      legend.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -357,5 +456,6 @@ class TreeFigureSettings {
           colormap == other.colormap &&
           barColor == other.barColor &&
           barOpacity == other.barOpacity &&
-          barThickness == other.barThickness;
+          barThickness == other.barThickness &&
+          legend == other.legend;
 }

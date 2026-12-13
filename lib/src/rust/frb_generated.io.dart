@@ -420,6 +420,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  TreeFigureLegend dco_decode_box_autoadd_tree_figure_legend(dynamic raw);
+
+  @protected
   TreeFigureRows dco_decode_box_autoadd_tree_figure_rows(dynamic raw);
 
   @protected
@@ -813,6 +816,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  List<TreeFigureLegendEntry> dco_decode_list_tree_figure_legend_entry(
+      dynamic raw);
+
+  @protected
   List<TreeLayerValue> dco_decode_list_tree_layer_value(dynamic raw);
 
   @protected
@@ -903,6 +910,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   TreeDistanceReportData? dco_decode_opt_box_autoadd_tree_distance_report_data(
       dynamic raw);
+
+  @protected
+  TreeFigureLegend? dco_decode_opt_box_autoadd_tree_figure_legend(dynamic raw);
 
   @protected
   TreeInferReportData? dco_decode_opt_box_autoadd_tree_infer_report_data(
@@ -1150,6 +1160,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeFigureAxis dco_decode_tree_figure_axis(dynamic raw);
+
+  @protected
+  TreeFigureLegend dco_decode_tree_figure_legend(dynamic raw);
+
+  @protected
+  TreeFigureLegendBackground dco_decode_tree_figure_legend_background(
+      dynamic raw);
+
+  @protected
+  TreeFigureLegendCorner dco_decode_tree_figure_legend_corner(dynamic raw);
+
+  @protected
+  TreeFigureLegendEntry dco_decode_tree_figure_legend_entry(dynamic raw);
 
   @protected
   TreeFigureRows dco_decode_tree_figure_rows(dynamic raw);
@@ -1690,6 +1713,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeFigureLegend sse_decode_box_autoadd_tree_figure_legend(
+      SseDeserializer deserializer);
+
+  @protected
   TreeFigureRows sse_decode_box_autoadd_tree_figure_rows(
       SseDeserializer deserializer);
 
@@ -2154,6 +2181,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<TreeFigureLegendEntry> sse_decode_list_tree_figure_legend_entry(
+      SseDeserializer deserializer);
+
+  @protected
   List<TreeLayerValue> sse_decode_list_tree_layer_value(
       SseDeserializer deserializer);
 
@@ -2261,6 +2292,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeDistanceReportData? sse_decode_opt_box_autoadd_tree_distance_report_data(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeFigureLegend? sse_decode_opt_box_autoadd_tree_figure_legend(
       SseDeserializer deserializer);
 
   @protected
@@ -2539,6 +2574,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeFigureAxis sse_decode_tree_figure_axis(SseDeserializer deserializer);
+
+  @protected
+  TreeFigureLegend sse_decode_tree_figure_legend(SseDeserializer deserializer);
+
+  @protected
+  TreeFigureLegendBackground sse_decode_tree_figure_legend_background(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeFigureLegendCorner sse_decode_tree_figure_legend_corner(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeFigureLegendEntry sse_decode_tree_figure_legend_entry(
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureRows sse_decode_tree_figure_rows(SseDeserializer deserializer);
@@ -3096,6 +3146,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeDistanceServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_tree_figure_legend(
+      TreeFigureLegend self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_tree_figure_rows(
       TreeFigureRows self, SseSerializer serializer);
 
@@ -3586,6 +3640,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeDistanceMetricData> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_figure_legend_entry(
+      List<TreeFigureLegendEntry> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_layer_value(
       List<TreeLayerValue> self, SseSerializer serializer);
 
@@ -3698,6 +3756,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_tree_distance_report_data(
       TreeDistanceReportData? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_figure_legend(
+      TreeFigureLegend? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_infer_report_data(
@@ -4000,6 +4062,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_figure_axis(
       TreeFigureAxis self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_figure_legend(
+      TreeFigureLegend self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_figure_legend_background(
+      TreeFigureLegendBackground self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_figure_legend_corner(
+      TreeFigureLegendCorner self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_figure_legend_entry(
+      TreeFigureLegendEntry self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_figure_rows(

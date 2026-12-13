@@ -8578,6 +8578,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeFigureLegend dco_decode_box_autoadd_tree_figure_legend(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_tree_figure_legend(raw);
+  }
+
+  @protected
   TreeFigureRows dco_decode_box_autoadd_tree_figure_rows(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_tree_figure_rows(raw);
@@ -9812,6 +9818,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TreeFigureLegendEntry> dco_decode_list_tree_figure_legend_entry(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_tree_figure_legend_entry)
+        .toList();
+  }
+
+  @protected
   List<TreeLayerValue> dco_decode_list_tree_layer_value(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_tree_layer_value).toList();
@@ -10026,6 +10041,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return raw == null
         ? null
         : dco_decode_box_autoadd_tree_distance_report_data(raw);
+  }
+
+  @protected
+  TreeFigureLegend? dco_decode_opt_box_autoadd_tree_figure_legend(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_tree_figure_legend(raw);
   }
 
   @protected
@@ -11286,6 +11307,65 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeFigureLegend dco_decode_tree_figure_legend(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return TreeFigureLegend(
+      title: dco_decode_opt_String(arr[0]),
+      entries: dco_decode_list_tree_figure_legend_entry(arr[1]),
+      corner: dco_decode_tree_figure_legend_corner(arr[2]),
+      background: dco_decode_tree_figure_legend_background(arr[3]),
+      isRow: dco_decode_bool(arr[4]),
+      fontSize: dco_decode_f_64(arr[5]),
+    );
+  }
+
+  @protected
+  TreeFigureLegendBackground dco_decode_tree_figure_legend_background(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TreeFigureLegendBackground.values[raw as int];
+  }
+
+  @protected
+  TreeFigureLegendCorner dco_decode_tree_figure_legend_corner(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TreeFigureLegendCorner.values[raw as int];
+  }
+
+  @protected
+  TreeFigureLegendEntry dco_decode_tree_figure_legend_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return TreeFigureLegendEntry_Symbols(
+          strong: dco_decode_String(raw[1]),
+          weak: dco_decode_String(raw[2]),
+          label: dco_decode_String(raw[3]),
+        );
+      case 1:
+        return TreeFigureLegendEntry_Colors(
+          label: dco_decode_String(raw[1]),
+          min: dco_decode_String(raw[2]),
+          max: dco_decode_String(raw[3]),
+        );
+      case 2:
+        return TreeFigureLegendEntry_Bars(
+          label: dco_decode_String(raw[1]),
+        );
+      case 3:
+        return TreeFigureLegendEntry_Note(
+          label: dco_decode_String(raw[1]),
+          value: dco_decode_String(raw[2]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
   TreeFigureRows dco_decode_tree_figure_rows(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -11304,8 +11384,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeFigureSettings dco_decode_tree_figure_settings(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return TreeFigureSettings(
       title: dco_decode_opt_String(arr[0]),
       rowHeight: dco_decode_f_64(arr[1]),
@@ -11325,6 +11405,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       barColor: dco_decode_opt_box_autoadd_u_32(arr[15]),
       barOpacity: dco_decode_f_64(arr[16]),
       barThickness: dco_decode_f_64(arr[17]),
+      legend: dco_decode_opt_box_autoadd_tree_figure_legend(arr[18]),
     );
   }
 
@@ -12895,6 +12976,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_tree_distance_services(deserializer));
+  }
+
+  @protected
+  TreeFigureLegend sse_decode_box_autoadd_tree_figure_legend(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_tree_figure_legend(deserializer));
   }
 
   @protected
@@ -14469,6 +14557,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<TreeFigureLegendEntry> sse_decode_list_tree_figure_legend_entry(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TreeFigureLegendEntry>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_tree_figure_legend_entry(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<TreeLayerValue> sse_decode_list_tree_layer_value(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -14847,6 +14948,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_tree_distance_report_data(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  TreeFigureLegend? sse_decode_opt_box_autoadd_tree_figure_legend(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_tree_figure_legend(deserializer));
     } else {
       return null;
     }
@@ -16411,6 +16524,71 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeFigureLegend sse_decode_tree_figure_legend(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_title = sse_decode_opt_String(deserializer);
+    var var_entries = sse_decode_list_tree_figure_legend_entry(deserializer);
+    var var_corner = sse_decode_tree_figure_legend_corner(deserializer);
+    var var_background = sse_decode_tree_figure_legend_background(deserializer);
+    var var_isRow = sse_decode_bool(deserializer);
+    var var_fontSize = sse_decode_f_64(deserializer);
+    return TreeFigureLegend(
+        title: var_title,
+        entries: var_entries,
+        corner: var_corner,
+        background: var_background,
+        isRow: var_isRow,
+        fontSize: var_fontSize);
+  }
+
+  @protected
+  TreeFigureLegendBackground sse_decode_tree_figure_legend_background(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TreeFigureLegendBackground.values[inner];
+  }
+
+  @protected
+  TreeFigureLegendCorner sse_decode_tree_figure_legend_corner(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TreeFigureLegendCorner.values[inner];
+  }
+
+  @protected
+  TreeFigureLegendEntry sse_decode_tree_figure_legend_entry(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_strong = sse_decode_String(deserializer);
+        var var_weak = sse_decode_String(deserializer);
+        var var_label = sse_decode_String(deserializer);
+        return TreeFigureLegendEntry_Symbols(
+            strong: var_strong, weak: var_weak, label: var_label);
+      case 1:
+        var var_label = sse_decode_String(deserializer);
+        var var_min = sse_decode_String(deserializer);
+        var var_max = sse_decode_String(deserializer);
+        return TreeFigureLegendEntry_Colors(
+            label: var_label, min: var_min, max: var_max);
+      case 2:
+        var var_label = sse_decode_String(deserializer);
+        return TreeFigureLegendEntry_Bars(label: var_label);
+      case 3:
+        var var_label = sse_decode_String(deserializer);
+        var var_value = sse_decode_String(deserializer);
+        return TreeFigureLegendEntry_Note(label: var_label, value: var_value);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
   TreeFigureRows sse_decode_tree_figure_rows(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_scale = sse_decode_tree_layout_scale(deserializer);
@@ -16448,6 +16626,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_barColor = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_barOpacity = sse_decode_f_64(deserializer);
     var var_barThickness = sse_decode_f_64(deserializer);
+    var var_legend =
+        sse_decode_opt_box_autoadd_tree_figure_legend(deserializer);
     return TreeFigureSettings(
         title: var_title,
         rowHeight: var_rowHeight,
@@ -16466,7 +16646,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         colormap: var_colormap,
         barColor: var_barColor,
         barOpacity: var_barOpacity,
-        barThickness: var_barThickness);
+        barThickness: var_barThickness,
+        legend: var_legend);
   }
 
   @protected
@@ -18093,6 +18274,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_tree_figure_legend(
+      TreeFigureLegend self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_tree_figure_legend(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_tree_figure_rows(
       TreeFigureRows self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -19323,6 +19511,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_tree_figure_legend_entry(
+      List<TreeFigureLegendEntry> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_tree_figure_legend_entry(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_tree_layer_value(
       List<TreeLayerValue> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -19628,6 +19826,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_tree_distance_report_data(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_figure_legend(
+      TreeFigureLegend? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_tree_figure_legend(self, serializer);
     }
   }
 
@@ -20690,6 +20899,65 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_tree_figure_legend(
+      TreeFigureLegend self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.title, serializer);
+    sse_encode_list_tree_figure_legend_entry(self.entries, serializer);
+    sse_encode_tree_figure_legend_corner(self.corner, serializer);
+    sse_encode_tree_figure_legend_background(self.background, serializer);
+    sse_encode_bool(self.isRow, serializer);
+    sse_encode_f_64(self.fontSize, serializer);
+  }
+
+  @protected
+  void sse_encode_tree_figure_legend_background(
+      TreeFigureLegendBackground self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_tree_figure_legend_corner(
+      TreeFigureLegendCorner self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_tree_figure_legend_entry(
+      TreeFigureLegendEntry self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case TreeFigureLegendEntry_Symbols(
+          strong: final strong,
+          weak: final weak,
+          label: final label
+        ):
+        sse_encode_i_32(0, serializer);
+        sse_encode_String(strong, serializer);
+        sse_encode_String(weak, serializer);
+        sse_encode_String(label, serializer);
+      case TreeFigureLegendEntry_Colors(
+          label: final label,
+          min: final min,
+          max: final max
+        ):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(label, serializer);
+        sse_encode_String(min, serializer);
+        sse_encode_String(max, serializer);
+      case TreeFigureLegendEntry_Bars(label: final label):
+        sse_encode_i_32(2, serializer);
+        sse_encode_String(label, serializer);
+      case TreeFigureLegendEntry_Note(label: final label, value: final value):
+        sse_encode_i_32(3, serializer);
+        sse_encode_String(label, serializer);
+        sse_encode_String(value, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_tree_figure_rows(
       TreeFigureRows self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -20722,6 +20990,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_u_32(self.barColor, serializer);
     sse_encode_f_64(self.barOpacity, serializer);
     sse_encode_f_64(self.barThickness, serializer);
+    sse_encode_opt_box_autoadd_tree_figure_legend(self.legend, serializer);
   }
 
   @protected

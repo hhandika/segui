@@ -136,6 +136,22 @@ enum TreeLegendLayout { stacked, row }
 /// Title above the legend: none, the file name, or the user's own text.
 enum TreeLegendTitle { none, fileName, custom }
 
+/// Size of legend symbols and bars relative to the small legend.
+double treeLegendScale(TreeLegendSize size) => switch (size) {
+      TreeLegendSize.small => 1,
+      TreeLegendSize.medium => 1.25,
+      TreeLegendSize.large => 1.5,
+    };
+
+/// Whole numbers without decimals, others with up to four.
+String treeLegendValue(double value) {
+  if (value == value.roundToDouble()) return value.toStringAsFixed(0);
+  return value
+      .toStringAsFixed(4)
+      .replaceFirst(RegExp(r'0+$'), '')
+      .replaceFirst(RegExp(r'\.$'), '');
+}
+
 /// Row heights, in pixels, the tree viewer allows.
 const double treeRowHeightMin = 12;
 

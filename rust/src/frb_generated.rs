@@ -12647,6 +12647,20 @@ impl SseDecode for Vec<crate::api::tree_report::TreeDistanceMetricData> {
     }
 }
 
+impl SseDecode for Vec<crate::api::figure::TreeFigureLegendEntry> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::figure::TreeFigureLegendEntry>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::tree_view::TreeLayerValue> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -13051,6 +13065,19 @@ impl SseDecode for Option<crate::api::tree_report::TreeDistanceReportData> {
             return Some(
                 <crate::api::tree_report::TreeDistanceReportData>::sse_decode(deserializer),
             );
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::figure::TreeFigureLegend> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::figure::TreeFigureLegend>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
@@ -14817,6 +14844,99 @@ impl SseDecode for crate::api::figure::TreeFigureAxis {
     }
 }
 
+impl SseDecode for crate::api::figure::TreeFigureLegend {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <Option<String>>::sse_decode(deserializer);
+        let mut var_entries =
+            <Vec<crate::api::figure::TreeFigureLegendEntry>>::sse_decode(deserializer);
+        let mut var_corner = <crate::api::figure::TreeFigureLegendCorner>::sse_decode(deserializer);
+        let mut var_background =
+            <crate::api::figure::TreeFigureLegendBackground>::sse_decode(deserializer);
+        let mut var_isRow = <bool>::sse_decode(deserializer);
+        let mut var_fontSize = <f64>::sse_decode(deserializer);
+        return crate::api::figure::TreeFigureLegend {
+            title: var_title,
+            entries: var_entries,
+            corner: var_corner,
+            background: var_background,
+            is_row: var_isRow,
+            font_size: var_fontSize,
+        };
+    }
+}
+
+impl SseDecode for crate::api::figure::TreeFigureLegendBackground {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::figure::TreeFigureLegendBackground::Card,
+            1 => crate::api::figure::TreeFigureLegendBackground::Outline,
+            2 => crate::api::figure::TreeFigureLegendBackground::None,
+            _ => unreachable!("Invalid variant for TreeFigureLegendBackground: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::figure::TreeFigureLegendCorner {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::figure::TreeFigureLegendCorner::BottomLeft,
+            1 => crate::api::figure::TreeFigureLegendCorner::BottomRight,
+            2 => crate::api::figure::TreeFigureLegendCorner::TopLeft,
+            3 => crate::api::figure::TreeFigureLegendCorner::TopRight,
+            _ => unreachable!("Invalid variant for TreeFigureLegendCorner: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::figure::TreeFigureLegendEntry {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut tag_ = <i32>::sse_decode(deserializer);
+        match tag_ {
+            0 => {
+                let mut var_strong = <String>::sse_decode(deserializer);
+                let mut var_weak = <String>::sse_decode(deserializer);
+                let mut var_label = <String>::sse_decode(deserializer);
+                return crate::api::figure::TreeFigureLegendEntry::Symbols {
+                    strong: var_strong,
+                    weak: var_weak,
+                    label: var_label,
+                };
+            }
+            1 => {
+                let mut var_label = <String>::sse_decode(deserializer);
+                let mut var_min = <String>::sse_decode(deserializer);
+                let mut var_max = <String>::sse_decode(deserializer);
+                return crate::api::figure::TreeFigureLegendEntry::Colors {
+                    label: var_label,
+                    min: var_min,
+                    max: var_max,
+                };
+            }
+            2 => {
+                let mut var_label = <String>::sse_decode(deserializer);
+                return crate::api::figure::TreeFigureLegendEntry::Bars { label: var_label };
+            }
+            3 => {
+                let mut var_label = <String>::sse_decode(deserializer);
+                let mut var_value = <String>::sse_decode(deserializer);
+                return crate::api::figure::TreeFigureLegendEntry::Note {
+                    label: var_label,
+                    value: var_value,
+                };
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseDecode for crate::api::tree_view::TreeFigureRows {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -14856,6 +14976,8 @@ impl SseDecode for crate::api::figure::TreeFigureSettings {
         let mut var_barColor = <Option<u32>>::sse_decode(deserializer);
         let mut var_barOpacity = <f64>::sse_decode(deserializer);
         let mut var_barThickness = <f64>::sse_decode(deserializer);
+        let mut var_legend =
+            <Option<crate::api::figure::TreeFigureLegend>>::sse_decode(deserializer);
         return crate::api::figure::TreeFigureSettings {
             title: var_title,
             row_height: var_rowHeight,
@@ -14875,6 +14997,7 @@ impl SseDecode for crate::api::figure::TreeFigureSettings {
             bar_color: var_barColor,
             bar_opacity: var_barOpacity,
             bar_thickness: var_barThickness,
+            legend: var_legend,
         };
     }
 }
@@ -20755,6 +20878,124 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::figure::TreeFigureAxis>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::figure::TreeFigureLegend {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.title.into_into_dart().into_dart(),
+            self.entries.into_into_dart().into_dart(),
+            self.corner.into_into_dart().into_dart(),
+            self.background.into_into_dart().into_dart(),
+            self.is_row.into_into_dart().into_dart(),
+            self.font_size.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::figure::TreeFigureLegend
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::figure::TreeFigureLegend>
+    for crate::api::figure::TreeFigureLegend
+{
+    fn into_into_dart(self) -> crate::api::figure::TreeFigureLegend {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::figure::TreeFigureLegendBackground {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Card => 0.into_dart(),
+            Self::Outline => 1.into_dart(),
+            Self::None => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::figure::TreeFigureLegendBackground
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::figure::TreeFigureLegendBackground>
+    for crate::api::figure::TreeFigureLegendBackground
+{
+    fn into_into_dart(self) -> crate::api::figure::TreeFigureLegendBackground {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::figure::TreeFigureLegendCorner {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::BottomLeft => 0.into_dart(),
+            Self::BottomRight => 1.into_dart(),
+            Self::TopLeft => 2.into_dart(),
+            Self::TopRight => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::figure::TreeFigureLegendCorner
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::figure::TreeFigureLegendCorner>
+    for crate::api::figure::TreeFigureLegendCorner
+{
+    fn into_into_dart(self) -> crate::api::figure::TreeFigureLegendCorner {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::figure::TreeFigureLegendEntry {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            crate::api::figure::TreeFigureLegendEntry::Symbols {
+                strong,
+                weak,
+                label,
+            } => [
+                0.into_dart(),
+                strong.into_into_dart().into_dart(),
+                weak.into_into_dart().into_dart(),
+                label.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::figure::TreeFigureLegendEntry::Colors { label, min, max } => [
+                1.into_dart(),
+                label.into_into_dart().into_dart(),
+                min.into_into_dart().into_dart(),
+                max.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            crate::api::figure::TreeFigureLegendEntry::Bars { label } => {
+                [2.into_dart(), label.into_into_dart().into_dart()].into_dart()
+            }
+            crate::api::figure::TreeFigureLegendEntry::Note { label, value } => [
+                3.into_dart(),
+                label.into_into_dart().into_dart(),
+                value.into_into_dart().into_dart(),
+            ]
+            .into_dart(),
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::figure::TreeFigureLegendEntry
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::figure::TreeFigureLegendEntry>
+    for crate::api::figure::TreeFigureLegendEntry
+{
+    fn into_into_dart(self) -> crate::api::figure::TreeFigureLegendEntry {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeFigureRows {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -20800,6 +21041,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::figure::TreeFigureSettings {
             self.bar_color.into_into_dart().into_dart(),
             self.bar_opacity.into_into_dart().into_dart(),
             self.bar_thickness.into_into_dart().into_dart(),
+            self.legend.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -23597,6 +23839,16 @@ impl SseEncode for Vec<crate::api::tree_report::TreeDistanceMetricData> {
     }
 }
 
+impl SseEncode for Vec<crate::api::figure::TreeFigureLegendEntry> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::figure::TreeFigureLegendEntry>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::tree_view::TreeLayerValue> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -23892,6 +24144,16 @@ impl SseEncode for Option<crate::api::tree_report::TreeDistanceReportData> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::tree_report::TreeDistanceReportData>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::figure::TreeFigureLegend> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::figure::TreeFigureLegend>::sse_encode(value, serializer);
         }
     }
 }
@@ -25077,6 +25339,89 @@ impl SseEncode for crate::api::figure::TreeFigureAxis {
     }
 }
 
+impl SseEncode for crate::api::figure::TreeFigureLegend {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.title, serializer);
+        <Vec<crate::api::figure::TreeFigureLegendEntry>>::sse_encode(self.entries, serializer);
+        <crate::api::figure::TreeFigureLegendCorner>::sse_encode(self.corner, serializer);
+        <crate::api::figure::TreeFigureLegendBackground>::sse_encode(self.background, serializer);
+        <bool>::sse_encode(self.is_row, serializer);
+        <f64>::sse_encode(self.font_size, serializer);
+    }
+}
+
+impl SseEncode for crate::api::figure::TreeFigureLegendBackground {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::figure::TreeFigureLegendBackground::Card => 0,
+                crate::api::figure::TreeFigureLegendBackground::Outline => 1,
+                crate::api::figure::TreeFigureLegendBackground::None => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::figure::TreeFigureLegendCorner {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::figure::TreeFigureLegendCorner::BottomLeft => 0,
+                crate::api::figure::TreeFigureLegendCorner::BottomRight => 1,
+                crate::api::figure::TreeFigureLegendCorner::TopLeft => 2,
+                crate::api::figure::TreeFigureLegendCorner::TopRight => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::figure::TreeFigureLegendEntry {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        match self {
+            crate::api::figure::TreeFigureLegendEntry::Symbols {
+                strong,
+                weak,
+                label,
+            } => {
+                <i32>::sse_encode(0, serializer);
+                <String>::sse_encode(strong, serializer);
+                <String>::sse_encode(weak, serializer);
+                <String>::sse_encode(label, serializer);
+            }
+            crate::api::figure::TreeFigureLegendEntry::Colors { label, min, max } => {
+                <i32>::sse_encode(1, serializer);
+                <String>::sse_encode(label, serializer);
+                <String>::sse_encode(min, serializer);
+                <String>::sse_encode(max, serializer);
+            }
+            crate::api::figure::TreeFigureLegendEntry::Bars { label } => {
+                <i32>::sse_encode(2, serializer);
+                <String>::sse_encode(label, serializer);
+            }
+            crate::api::figure::TreeFigureLegendEntry::Note { label, value } => {
+                <i32>::sse_encode(3, serializer);
+                <String>::sse_encode(label, serializer);
+                <String>::sse_encode(value, serializer);
+            }
+            _ => {
+                unimplemented!("");
+            }
+        }
+    }
+}
+
 impl SseEncode for crate::api::tree_view::TreeFigureRows {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -25109,6 +25454,7 @@ impl SseEncode for crate::api::figure::TreeFigureSettings {
         <Option<u32>>::sse_encode(self.bar_color, serializer);
         <f64>::sse_encode(self.bar_opacity, serializer);
         <f64>::sse_encode(self.bar_thickness, serializer);
+        <Option<crate::api::figure::TreeFigureLegend>>::sse_encode(self.legend, serializer);
     }
 }
 
