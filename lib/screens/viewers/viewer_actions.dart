@@ -22,7 +22,7 @@ import 'package:segui/styles/design_tokens.dart';
 /// What a viewer action does.
 enum ViewerAction {
   sendToTool('Send to tool', Icons.input_outlined),
-  figures('Figures', Icons.dashboard_customize_outlined),
+  figures('Composer', Icons.dashboard_customize_outlined),
   colors('Colors', Icons.palette_outlined),
   share('Share', Icons.ios_share_outlined),
   guide('Guide', Icons.menu_book_outlined),
@@ -58,7 +58,6 @@ class ViewerActions extends ConsumerWidget {
     final int trayCount = ref.watch(figureTrayProvider).length;
     final List<List<ViewerAction>> groups = viewerActionGroups(
       canSendToTool: canSendToTool,
-      hasFigures: trayCount > 0,
       canShare: canShareFiles,
     );
     // Small screens list the actions in a bottom sheet and medium ones in
@@ -96,7 +95,9 @@ class ViewerActions extends ConsumerWidget {
                       child: ViewerActionTile(
                         action: action,
                         badgeCount:
-                            action == ViewerAction.figures ? trayCount : null,
+                            action == ViewerAction.figures && trayCount > 0
+                                ? trayCount
+                                : null,
                       ),
                     ),
                 ],
@@ -114,7 +115,9 @@ class ViewerActions extends ConsumerWidget {
           for (final ViewerAction action in group)
             ViewerActionButton(
               action: action,
-              badgeCount: action == ViewerAction.figures ? trayCount : null,
+              badgeCount: action == ViewerAction.figures && trayCount > 0
+                  ? trayCount
+                  : null,
               onPressed: () => _run(context, ref, action),
             ),
         ],
@@ -186,13 +189,12 @@ class ViewerActions extends ConsumerWidget {
 /// and help, then file info. Empty groups are left out.
 List<List<ViewerAction>> viewerActionGroups({
   required bool canSendToTool,
-  required bool hasFigures,
   bool canShare = true,
 }) {
   final List<List<ViewerAction>> groups = [
     [
       if (canSendToTool) ViewerAction.sendToTool,
-      if (hasFigures) ViewerAction.figures,
+      ViewerAction.figures,
     ],
     [
       ViewerAction.colors,
@@ -269,8 +271,9 @@ class ViewerActionSheet extends StatelessWidget {
                   ),
                   child: ViewerActionTile(
                     action: action,
-                    badgeCount:
-                        action == ViewerAction.figures ? trayCount : null,
+                    badgeCount: action == ViewerAction.figures && trayCount > 0
+                        ? trayCount
+                        : null,
                   ),
                 ),
               ),

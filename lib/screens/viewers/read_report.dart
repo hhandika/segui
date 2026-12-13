@@ -181,7 +181,7 @@ class _ReadReportContentState extends ConsumerState<ReadReportContent> {
                     ],
                   ),
                 ),
-                const SizedBox(width: SeguiSpacing.md),
+                const SizedBox(width: SeguiPanelGap.regular),
               ],
               Expanded(
                 child: DefaultTabController(
@@ -204,7 +204,7 @@ class _ReadReportContentState extends ConsumerState<ReadReportContent> {
                                   .read(readSampleListProvider.notifier)
                                   .toggleList,
                         ),
-                        const SizedBox(height: SeguiSpacing.md),
+                        const SizedBox(height: SeguiPanelGap.regular),
                       ],
                       Expanded(
                         child: OutlinedPanel(child: ReportTabView(tabs: tabs)),
@@ -565,9 +565,8 @@ class ReadReportHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.topLeft,
-      child: Container(
+      child: OutlinedPanel(
         height: SeguiControlSize.touchTarget,
-        decoration: getContainerDecoration(context),
         // With the compact buttons' own padding, content sits
         // SeguiSpacing.lg from the border.
         padding: const EdgeInsets.symmetric(horizontal: SeguiSpacing.xs),

@@ -49,9 +49,9 @@ class TabulatedFileView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(bottom: SeguiSpacing.md),
-                    child: Container(
-                      decoration: getContainerDecoration(context),
+                    padding:
+                        const EdgeInsets.only(bottom: SeguiPanelGap.regular),
+                    child: OutlinedPanel(
                       child: Padding(
                         padding: const EdgeInsets.all(SeguiSpacing.xl),
                         child: Row(
@@ -66,9 +66,8 @@ class TabulatedFileView extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: Container(
+                    child: OutlinedPanel(
                       padding: const EdgeInsets.all(SeguiSpacing.md),
-                      decoration: getContainerDecoration(context),
                       child: TabulatedFileViewBody(
                         file: file,
                         loadTable: loadTable,

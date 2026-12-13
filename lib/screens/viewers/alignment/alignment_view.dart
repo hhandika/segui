@@ -131,7 +131,7 @@ class _AlignmentFileViewState extends ConsumerState<AlignmentFileView> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: SeguiSpacing.md),
+                    const SizedBox(width: SeguiPanelGap.regular),
                   ],
                   Expanded(
                     child: AlignmentViewBody(
@@ -285,11 +285,9 @@ class _LeadingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: getContainerDecoration(context),
+    return OutlinedPanel(
       padding: const EdgeInsets.all(SeguiSpacing.lg),
-      alignment: Alignment.centerLeft,
-      child: child,
+      child: Align(alignment: Alignment.centerLeft, child: child),
     );
   }
 }
@@ -409,9 +407,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       currentWindow: settings.window,
       onSelected: _goToWindow,
     );
-    final Widget gridPanel = Container(
-      decoration: getContainerDecoration(context),
-      clipBehavior: Clip.antiAlias,
+    final Widget gridPanel = OutlinedPanel(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -522,8 +518,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            decoration: getContainerDecoration(context),
+          OutlinedPanel(
             padding: const EdgeInsets.fromLTRB(
               SeguiSpacing.md,
               SeguiSpacing.xxs,
@@ -558,7 +553,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
               ],
             ),
           ),
-          const SizedBox(height: SeguiSpacing.sm),
+          const SizedBox(height: SeguiPanelGap.compact),
           Expanded(child: gridPanel),
           Padding(
             padding: const EdgeInsets.only(left: SeguiSpacing.md),
@@ -595,8 +590,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
           ScrollConfiguration.of(context).copyWith(scrollbars: false),
       slivers: [
         SliverToBoxAdapter(
-          child: Container(
-            decoration: getContainerDecoration(context),
+          child: OutlinedPanel(
             padding: const EdgeInsets.all(SeguiSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -665,7 +659,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: SeguiSpacing.md),
+                  const SizedBox(height: SeguiPanelGap.regular),
                   Expanded(child: gridPanel),
                   // The text sits at the bottom, level with the file list's
                   // bottom edge, inset like the panels' content.

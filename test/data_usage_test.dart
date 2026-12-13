@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/settings/data_usage.dart';
 import 'package:segui/screens/settings/data_usage_tree.dart';
 import 'package:segui/screens/shared/io/io.dart';
@@ -476,8 +477,7 @@ void main() {
       Finder cardAround(Finder child) => find
           .ancestor(
             of: child,
-            matching: find.byWidgetPredicate((widget) =>
-                widget is Container && widget.decoration is BoxDecoration),
+            matching: find.byType(OutlinedPanel),
           )
           .first;
       final double fileCard =

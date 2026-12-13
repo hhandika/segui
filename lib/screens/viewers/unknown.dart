@@ -31,8 +31,7 @@ class UnknownFileView extends StatelessWidget {
         child: Center(
           child: Padding(
               padding: const EdgeInsets.all(SeguiSpacing.xl),
-              child: Container(
-                decoration: getContainerDecoration(context),
+              child: OutlinedPanel(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [

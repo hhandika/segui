@@ -1267,7 +1267,7 @@ void main() {
       expect(find.text('Rename tips'), findsOneWidget);
       await tester.tap(find.text('Bold'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilterChip, 'Align'));
+      await tester.tap(find.byKey(const ValueKey('tree-align-tips')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('_ as space'));
       await tester.pumpAndSettle();

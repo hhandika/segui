@@ -83,15 +83,13 @@ class TreesShortcutTile extends ConsumerWidget {
   }
 }
 
-/// The viewer tile, full width, or beside the Figures tile when the figure
-/// tray has items.
+/// The viewer tile beside the Composer tile.
 class ViewerShortcutRow extends ConsumerWidget {
   const ViewerShortcutRow({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final int trayCount = ref.watch(figureTrayProvider).length;
-    if (trayCount == 0) return const ViewerShortcutTile();
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -105,8 +103,8 @@ class ViewerShortcutRow extends ConsumerWidget {
           key: const ValueKey('more-figures-tile'),
           shortcut: MoreShortcut(
             icon: Icons.dashboard_customize_outlined,
-            title: 'Figures',
-            subtitle: '$trayCount in tray',
+            title: 'Composer',
+            subtitle: trayCount == 0 ? 'Compose figures' : '$trayCount in tray',
             onTap: () => openFigureComposer(Navigator.of(context)),
           ),
         ),

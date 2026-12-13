@@ -346,6 +346,11 @@ class _TreeDensityCanvasState extends State<TreeDensityCanvas> {
               widget.nameStyle.copyWith(color: theme.colorScheme.onSurface),
           nameWidth: widget.nameWidth,
           textScaler: MediaQuery.textScalerOf(context),
+          // Tips that end apart lead to their names.
+          leaderColor:
+              widget.viewStyle.alignTips && !widget.data.summary.isTipAligned
+                  ? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5)
+                  : null,
         ),
       ),
     );
@@ -455,6 +460,7 @@ class TreeDensityPainter extends CustomPainter {
     required this.nameStyle,
     required this.nameWidth,
     required this.textScaler,
+    this.leaderColor,
   });
 
   final TreeDensityLines lines;
@@ -474,6 +480,10 @@ class TreeDensityPainter extends CustomPainter {
   final TextStyle nameStyle;
   final double nameWidth;
   final TextScaler textScaler;
+
+  /// Color of dotted leaders from each tip to its name, or null to leave
+  /// them out.
+  final Color? leaderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -524,7 +534,22 @@ class TreeDensityPainter extends CustomPainter {
     // Names too small to read are left out.
     if (rowHeight < SeguiTreeLayout.densityNameMin) return;
     final double left = size.width - nameWidth + SeguiSpacing.xs;
+    final Float32List? tipX = lines.tipX;
+    final Color? leaderColor = this.leaderColor;
+    final Paint? leader = leaderColor == null || tipX == null
+        ? null
+        : (Paint()
+          ..color = leaderColor
+          ..strokeWidth = SeguiStroke.thin);
     for (int row = 0; row < tips.length; row++) {
+      final double y = (row + 0.5) * rowHeight;
+      if (leader != null && row < tipX!.length) {
+        final double from = tipX[row] + SeguiSpacing.xs;
+        final double to = left - SeguiSpacing.xs;
+        if (to - from > SeguiSpacing.xs) {
+          paintDottedLine(canvas, Offset(from, y), Offset(to, y), leader);
+        }
+      }
       final TextPainter painter = TextPainter(
         text: TextSpan(text: tips[row], style: nameStyle),
         textDirection: TextDirection.ltr,
@@ -534,7 +559,7 @@ class TreeDensityPainter extends CustomPainter {
       )..layout(maxWidth: math.max(0, nameWidth - SeguiSpacing.xs));
       painter.paint(
         canvas,
-        Offset(left, (row + 0.5) * rowHeight - painter.height / 2),
+        Offset(left, y - painter.height / 2),
       );
       painter.dispose();
     }
@@ -548,6 +573,7 @@ class TreeDensityPainter extends CustomPainter {
       old.strokeWidth != strokeWidth ||
       old.highlight != highlight ||
       old.summaryColor != summaryColor ||
+      old.leaderColor != leaderColor ||
       old.nameWidth != nameWidth ||
       old.nameStyle != nameStyle ||
       old.colors.indexed.any((c) => colors[c.$1] != c.$2) ||
@@ -746,6 +772,16 @@ class TreeDensityControls extends ConsumerWidget {
                   onSelected: (value) => styles.update(
                     style.copyWith(densitySummary: value),
                   ),
+                ),
+                FilterChip(
+                  key: const ValueKey('tree-density-align-tips'),
+                  label: const Text('Align tips'),
+                  tooltip: 'Dotted lines to names',
+                  selected: style.alignTips,
+                  onSelected: style.showTipNames
+                      ? (value) =>
+                          styles.update(style.copyWith(alignTips: value))
+                      : null,
                 ),
               ],
             ),

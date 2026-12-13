@@ -320,14 +320,44 @@ class TreeShapeFit {
     required this.zoom,
     required this.pan,
     this.reserve = EdgeInsets.zero,
+    bool alignsTips = false,
   }) {
     double minX = double.infinity, maxX = -double.infinity;
     double minY = double.infinity, maxY = -double.infinity;
+    void include(double x, double y) {
+      minX = math.min(minX, x);
+      maxX = math.max(maxX, x);
+      minY = math.min(minY, y);
+      maxY = math.max(maxY, y);
+    }
+
     for (final TreeShapePoint p in points) {
-      minX = math.min(minX, p.x);
-      maxX = math.max(maxX, p.x);
-      minY = math.min(minY, p.y);
-      maxY = math.max(maxY, p.y);
+      include(p.x, p.y);
+    }
+    // Aligned names start on the circle through the farthest tip, so every
+    // tip's place on that circle must fit too.
+    if (alignsTips) {
+      TreeShapePoint? root;
+      double outer = 0;
+      for (final TreeShapePoint p in points) {
+        if (p.parent == null) root = p;
+      }
+      if (root != null) {
+        for (final TreeShapePoint p in points) {
+          if (p.isLeaf) {
+            outer =
+                math.max(outer, Offset(p.x - root.x, p.y - root.y).distance);
+          }
+        }
+        for (final TreeShapePoint p in points) {
+          if (!p.isLeaf) continue;
+          final Offset direction = Offset(p.x - root.x, p.y - root.y);
+          final double length = direction.distance;
+          if (length == 0) continue;
+          final Offset at = direction / length * outer;
+          include(root.x + at.dx, root.y + at.dy);
+        }
+      }
     }
     if (points.isEmpty) {
       minX = maxX = minY = maxY = 0;
@@ -377,6 +407,8 @@ class TreeShapeFit {
           : viewStyle!.scaleBarTop
               ? EdgeInsets.only(top: space)
               : EdgeInsets.only(bottom: space),
+      alignsTips:
+          viewStyle?.alignTips == true && shape == TreeViewShape.circular,
     );
   }
 
@@ -638,6 +670,26 @@ class TreeShapePainter extends CustomPainter {
   // upright.
   void _paintNames(Canvas canvas, List<TreeShapePoint> points) {
     final int cursor = _cursor;
+    // Aligned names sit at the outer radius, with dotted leaders. Unrooted
+    // trees have no outer edge to line up on.
+    final bool isAligned =
+        viewStyle.alignTips && viewStyle.shape == TreeViewShape.circular;
+    // The outer radius on screen: how far the farthest tip is from the root.
+    Offset center = Offset.zero;
+    double outer = 0;
+    if (isAligned) {
+      for (final TreeShapePoint p in points) {
+        if (p.parent == null) center = fit.toScreen(p);
+      }
+      for (final TreeShapePoint p in points) {
+        if (p.isLeaf) {
+          outer = math.max(outer, (fit.toScreen(p) - center).distance);
+        }
+      }
+    }
+    final Paint leader = Paint()
+      ..color = style.branch.withValues(alpha: 0.5)
+      ..strokeWidth = SeguiStroke.thin;
     for (final TreeShapePoint p in points) {
       if (!p.isLeaf) continue;
       final String name = controller.source.nodeInfo(p.node)?.label ?? '';
@@ -654,8 +706,23 @@ class TreeShapePainter extends CustomPainter {
         textScaler: textScaler,
         maxLines: 1,
       )..layout();
-      final Offset at = fit.toScreen(p);
       final double angle = p.angle;
+      final Offset tip = fit.toScreen(p);
+      final double reach =
+          isAligned ? math.max(0, outer - (tip - center).distance) : 0;
+      final Offset outward = tip - center;
+      final Offset direction = outward.distance == 0
+          ? Offset(math.cos(angle), math.sin(angle))
+          : outward / outward.distance;
+      final Offset at = tip + direction * reach;
+      if (reach > SeguiSpacing.xs) {
+        paintDottedLine(
+          canvas,
+          tip + direction * SeguiSpacing.xs,
+          at,
+          leader,
+        );
+      }
       final bool isFlipped = math.cos(angle) < -1e-9;
       canvas
         ..save()

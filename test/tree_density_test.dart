@@ -67,6 +67,13 @@ class FakeDensitySource implements TreeDensitySource {
   }
 }
 
+// A summary tree whose tips end apart: C stops short of A and B.
+class _UnevenDensitySource extends FakeDensitySource {
+  @override
+  Float32List get summaryPoints =>
+      Float32List.fromList([0, 1.25, 1, 0.5, 2, 0, 2, 1, 1.5, 2]);
+}
+
 void main() {
   final String path = p.join('data', 'posterior.trees');
 
@@ -195,6 +202,19 @@ void main() {
     // The first edge runs from the root, x 0 at row 1.25, to the inner
     // node, x 100 at row 0.5, with rows 10 tall.
     expect(slanted.groups[0].sublist(0, 4), [0, 17.5, 100, 10]);
+  });
+
+  test('Tip positions come from the summary tree, one per row', () {
+    final TreeDensitySource source = _UnevenDensitySource();
+    expect(treeDensityTipX(source), [2, 2, 1.5]);
+    final TreeDensityLines lines = treeDensityLines(
+      source,
+      width: 200,
+      height: 30,
+      slanted: false,
+    );
+    // Scaled to pixels across, 100 per tree unit.
+    expect(lines.tipX, [200, 200, 150]);
   });
 
   test('Heat pixels follow the colormap', () {

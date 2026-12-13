@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/styles/segui_icons.dart';
-import 'package:segui/services/providers/figure_tray.dart';
 import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/settings/settings.dart';
@@ -89,7 +88,6 @@ class ExpandedScreenDrawer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool hasTray = ref.watch(figureTrayProvider).isNotEmpty;
     return NavigationDrawer(
       tilePadding: const EdgeInsets.symmetric(
         horizontal: SeguiSpacing.xs,
@@ -113,8 +111,7 @@ class ExpandedScreenDrawer extends ConsumerWidget {
         const DrawerSectionHeader('Workspace'),
         const ViewerMenuTile(),
         const RunMenuTile(),
-        // Figures opens once the tray has something to compose.
-        if (hasTray) const FigureComposerMenuTile(),
+        const FigureComposerMenuTile(),
       ],
       onDestinationSelected: (int index) {
         ref.read(tabSelectionProvider.notifier).setTab(index);
@@ -128,9 +125,8 @@ class MediumScreenRail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Tools, Viewer, Run, and Figures scroll in short windows; Settings and
+    // Tools, Viewer, Run, and Composer scroll in short windows; Settings and
     // About stay pinned below them.
-    final bool hasTray = ref.watch(figureTrayProvider).isNotEmpty;
     return Container(
       color: getSEGULBackgroundColor(context),
       child: Column(
@@ -159,8 +155,7 @@ class MediumScreenRail extends ConsumerWidget {
                   const RailDivider(),
                   const ViewerButton(),
                   const RunButton(),
-                  // Figures opens once the tray has something to compose.
-                  if (hasTray) const FigureComposerButton(),
+                  const FigureComposerButton(),
                 ],
               ),
             ),
@@ -280,7 +275,7 @@ class FigureComposerMenuTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SecondaryMenuTile(
-      text: 'Figures',
+      text: 'Composer',
       icon: Icons.dashboard_customize_outlined,
       onTap: () => openFigureComposer(Navigator.of(context)),
     );
@@ -295,7 +290,7 @@ class FigureComposerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return RailLinkButton(
       key: const ValueKey('figure-composer-button'),
-      label: 'Figures',
+      label: 'Composer',
       icon: Icons.dashboard_customize_outlined,
       onPressed: () => openFigureComposer(Navigator.of(context)),
     );

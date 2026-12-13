@@ -282,10 +282,37 @@ class TreeDensityController extends ChangeNotifier {
 /// Line segments of a density tree in pixels, one list per topology group
 /// and one for the summary tree, each as x1, y1, x2, y2 runs.
 class TreeDensityLines {
-  const TreeDensityLines({required this.groups, required this.summary});
+  const TreeDensityLines({
+    required this.groups,
+    required this.summary,
+    this.tipX,
+  });
 
   final List<Float32List> groups;
   final Float32List summary;
+
+  /// Across position of each row's tip in the summary tree, in pixels, or
+  /// null when unknown.
+  final Float32List? tipX;
+}
+
+/// Across position of each row's tip in the summary tree of [source], in
+/// tree units, one per row from the top.
+Float32List treeDensityTipX(TreeDensitySource source) {
+  final int rows = source.summary.tips.length;
+  final Float32List tips = Float32List(rows);
+  final Float32List points = source.summaryPoints;
+  final Int32List parents = source.summaryParents;
+  final List<bool> isParent = List.filled(parents.length, false);
+  for (final int parent in parents) {
+    if (parent >= 0 && parent < isParent.length) isParent[parent] = true;
+  }
+  for (int i = 0; i < parents.length; i++) {
+    if (isParent[i]) continue;
+    final int row = points[i * 2 + 1].round();
+    if (row >= 0 && row < rows) tips[row] = points[i * 2];
+  }
+  return tips;
 }
 
 /// Places [source] in a [width] by [height] area, with rows spread down and
@@ -341,7 +368,11 @@ TreeDensityLines treeDensityLines(
     rowHeight,
     slanted,
   );
-  return TreeDensityLines(groups: groups, summary: summaryLines);
+  final Float32List tipX = treeDensityTipX(source);
+  for (int i = 0; i < tipX.length; i++) {
+    tipX[i] *= xScale;
+  }
+  return TreeDensityLines(groups: groups, summary: summaryLines, tipX: tipX);
 }
 
 // Writes the edges of nodes [start] to [end] into [out] from [at]; returns

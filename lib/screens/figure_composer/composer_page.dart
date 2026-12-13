@@ -94,11 +94,13 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
                         : () => setState(() => _showSettings = !showSettings),
                   ),
                 ),
-              SizedBox(height: isPhone ? SeguiSpacing.sm : SeguiSpacing.md),
+              SizedBox(
+                height: isPhone ? SeguiPanelGap.compact : SeguiPanelGap.regular,
+              ),
               Expanded(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: SeguiSpacing.md,
+                  spacing: SeguiPanelGap.regular,
                   children: [
                     if (showTray) const FigureTrayPanel(),
                     const Expanded(
@@ -232,9 +234,8 @@ class FigureComposerTopPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isPhone = isPhoneScreen(context);
-    return Container(
+    return OutlinedPanel(
       key: const ValueKey('figure-top-panel'),
-      decoration: getContainerDecoration(context),
       padding: isPhone
           ? const EdgeInsets.fromLTRB(
               SeguiSpacing.md,
@@ -415,9 +416,8 @@ class FigureComposerPhoneHeader extends ConsumerWidget {
     final FigureComposerState state = ref.watch(figureComposerProvider);
     final bool isEmpty = state.recipe.isEmpty;
     final int pages = state.recipe.pages.length;
-    return Container(
+    return OutlinedPanel(
       key: const ValueKey('figure-top-panel'),
-      decoration: getContainerDecoration(context),
       padding: const EdgeInsets.fromLTRB(
         SeguiSpacing.xs,
         SeguiSpacing.xxs,

@@ -58,9 +58,8 @@ class _PlainTextViewBodyState extends State<PlainTextViewBody> {
     final File file = widget.file;
     return Padding(
       padding: const EdgeInsets.all(SeguiSpacing.xl),
-      child: Container(
+      child: OutlinedPanel(
         width: double.infinity,
-        decoration: getContainerDecoration(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.start,

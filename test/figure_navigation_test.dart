@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/figure_composer/composer_page.dart';
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
 import 'package:segui/screens/figure_composer/figure_tray.dart';
@@ -62,9 +63,9 @@ void main() {
   void addToTray() => container.read(figureTrayProvider.notifier).add(_tree);
 
   group('Figures entry', () {
-    testWidgets('Rail hides Figures while the tray is empty', (tester) async {
+    testWidgets('Rail shows Composer while the tray is empty', (tester) async {
       await pump(tester, const LargeScreenView());
-      expect(find.byType(FigureComposerButton), findsNothing);
+      expect(find.byType(FigureComposerButton), findsOneWidget);
     });
 
     testWidgets('Rail shows Figures below Run without a count', (tester) async {
@@ -97,11 +98,13 @@ void main() {
     testWidgets('More shows Figures beside Viewer', (tester) async {
       const Size phone = Size(390, 844);
       await pump(tester, const Scaffold(body: MorePage()), size: phone);
-      expect(find.text('Figures'), findsNothing);
+      expect(find.text('Composer'), findsOneWidget);
+      expect(find.text('Compose figures'), findsOneWidget);
       addToTray();
       await tester.pumpAndSettle();
       final Finder figures = find.byKey(const ValueKey('more-figures-tile'));
       expect(figures, findsOneWidget);
+      expect(find.text('Composer'), findsOneWidget);
       expect(find.text('1 in tray'), findsOneWidget);
       final Rect viewer = tester.getRect(find.byType(ViewerShortcutTile));
       final Rect tile = tester.getRect(figures);
@@ -159,6 +162,17 @@ void main() {
           findsNWidgets(2));
       expect(find.text('Page 1'), findsOneWidget);
       expect(find.textContaining('A4 portrait'), findsOneWidget);
+    });
+
+    testWidgets('top panel clips to a rounded outline', (tester) async {
+      await pump(tester, topPanel(), size: const Size(1200, 600));
+      final Finder panel = find.byKey(const ValueKey('figure-top-panel'));
+      expect(tester.widget(panel), isA<OutlinedPanel>());
+      final Material material = tester.widget(
+        find.descendant(of: panel, matching: find.byType(Material)).first,
+      );
+      expect(material.shape, isA<RoundedRectangleBorder>());
+      expect(material.clipBehavior, Clip.antiAlias);
     });
 
     testWidgets('custom size fields follow orientation', (tester) async {
@@ -249,24 +263,21 @@ void main() {
   });
 
   group('Viewer actions', () {
-    test('groups leave out empty groups', () {
+    test('groups always include Composer', () {
       expect(
-        viewerActionGroups(canSendToTool: false, hasFigures: false),
+        viewerActionGroups(canSendToTool: false),
         [
+          [ViewerAction.figures],
           [ViewerAction.colors, ViewerAction.share, ViewerAction.guide],
           [ViewerAction.info],
         ],
       );
       expect(
-        viewerActionGroups(
-          canSendToTool: false,
-          hasFigures: false,
-          canShare: false,
-        ).first,
+        viewerActionGroups(canSendToTool: false, canShare: false)[1],
         [ViewerAction.colors, ViewerAction.guide],
       );
       expect(
-        viewerActionGroups(canSendToTool: true, hasFigures: true).first,
+        viewerActionGroups(canSendToTool: true).first,
         [ViewerAction.sendToTool, ViewerAction.figures],
       );
     });
@@ -278,24 +289,23 @@ void main() {
           appBar: AppBar(actions: [ViewerActions(file: File('a.fas'))]),
         ),
       );
-      expect(
-        find.byKey(const ValueKey('viewer-action-figures')),
-        findsNothing,
-      );
+      final Finder composer =
+          find.byKey(const ValueKey('viewer-action-figures'));
+      // Composer shows with an empty tray, without a count.
+      expect(composer, findsOneWidget);
       expect(
         find.byKey(const ValueKey('viewer-action-colors')),
         findsOneWidget,
       );
-      expect(
-          find.byKey(const ValueKey('viewer-action-divider')), findsOneWidget);
-      addToTray();
-      await tester.pumpAndSettle();
-      expect(
-        find.byKey(const ValueKey('viewer-action-figures')),
-        findsOneWidget,
-      );
       expect(find.byKey(const ValueKey('viewer-action-divider')),
           findsNWidgets(2));
+      Badge badge() => tester.widget(
+            find.descendant(of: composer, matching: find.byType(Badge)),
+          );
+      expect(badge().isLabelVisible, isFalse);
+      addToTray();
+      await tester.pumpAndSettle();
+      expect(badge().isLabelVisible, isTrue);
     });
 
     Future<void> pumpActions(WidgetTester tester, Size size) => pump(

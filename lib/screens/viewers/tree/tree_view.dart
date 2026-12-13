@@ -604,8 +604,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            decoration: getContainerDecoration(context),
+          OutlinedPanel(
             // Icon buttons sit at both edges, so the padding stays slim.
             padding: const EdgeInsets.all(SeguiSpacing.xxs),
             child: Column(
@@ -660,7 +659,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
               ],
             ),
           ),
-          const SizedBox(height: SeguiSpacing.sm),
+          const SizedBox(height: SeguiPanelGap.compact),
           Expanded(child: canvasPanel),
           Padding(
             padding: const EdgeInsets.only(left: SeguiSpacing.md),
@@ -678,8 +677,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           ScrollConfiguration.of(context).copyWith(scrollbars: false),
       slivers: [
         SliverToBoxAdapter(
-          child: Container(
-            decoration: getContainerDecoration(context),
+          child: OutlinedPanel(
             padding: const EdgeInsets.all(SeguiSpacing.lg),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -768,7 +766,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: SeguiSpacing.md),
+                  const SizedBox(height: SeguiPanelGap.regular),
                   Expanded(child: canvasPanel),
                   // Inset like the panels' content.
                   Padding(

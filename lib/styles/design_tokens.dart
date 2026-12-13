@@ -16,6 +16,15 @@ abstract final class SeguiSpacing {
   static const double displayLarge = 64;
 }
 
+/// Space between neighboring panels on a page, such as a header and the
+/// view below it.
+abstract final class SeguiPanelGap {
+  static const double regular = SeguiSpacing.xs;
+
+  /// On phones.
+  static const double compact = SeguiSpacing.xxs;
+}
+
 abstract final class SeguiRadius {
   static const double xs = 4;
   static const double sm = 8;

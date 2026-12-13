@@ -291,16 +291,19 @@ class OutlinedPanel extends StatelessWidget {
     required this.child,
     this.padding,
     this.width,
+    this.height,
   });
 
   final Widget child;
   final EdgeInsetsGeometry? padding;
   final double? width;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: width,
+      height: height,
       child: Material(
         color: Theme.of(context).colorScheme.surface,
         shape: getContainerShape(context),

@@ -1035,7 +1035,12 @@ class TreePainter extends CustomPainter {
           continue;
         }
         if (alignedX != null && x < alignedX) {
-          _dottedLine(canvas, x, alignedX - SeguiSpacing.xs, y, leader);
+          paintDottedLine(
+            canvas,
+            Offset(x, y),
+            Offset(alignedX - SeguiSpacing.xs, y),
+            leader,
+          );
           x = alignedX;
         }
         final double end = _label(
@@ -1200,14 +1205,6 @@ class TreePainter extends CustomPainter {
   }
 
   // Short dashes from [from] to [to] at [y].
-  void _dottedLine(Canvas canvas, double from, double to, double y, Paint p) {
-    const double dash = 2;
-    const double gap = 3;
-    for (double x = from; x < to; x += dash + gap) {
-      canvas.drawLine(Offset(x, y), Offset(math.min(x + dash, to), y), p);
-    }
-  }
-
   TextPainter _text(
     String text,
     TextStyle textStyle, {
@@ -1224,6 +1221,23 @@ class TreePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(TreePainter oldDelegate) => true;
+}
+
+/// Dotted line from [from] to [to], such as a leader to an aligned name.
+void paintDottedLine(Canvas canvas, Offset from, Offset to, Paint paint) {
+  const double dash = 2;
+  const double gap = 3;
+  final Offset delta = to - from;
+  final double length = delta.distance;
+  if (length <= 0) return;
+  final Offset unit = delta / length;
+  for (double d = 0; d < length; d += dash + gap) {
+    canvas.drawLine(
+      from + unit * d,
+      from + unit * math.min(d + dash, length),
+      paint,
+    );
+  }
 }
 
 /// Side of the canvas a [TreeRuler] sits on.

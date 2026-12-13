@@ -49,15 +49,16 @@ void main() {
     expect(find.text('Data usage'), findsOneWidget);
     expect(find.text('Reproducibility'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
-    // Viewer spans the width like Trees, under it.
-    expect(
-      tester.getSize(find.byType(ViewerShortcutTile)).width,
-      tester.getSize(find.byType(TreesShortcutTile)).width,
-    );
+    // Viewer sits under Trees, beside Composer.
     expect(
       tester.getTopLeft(find.text('Viewer')).dy,
       greaterThan(tester.getTopLeft(find.text('Trees')).dy),
     );
+    final Rect viewer = tester.getRect(find.byType(ViewerShortcutTile));
+    final Rect composer =
+        tester.getRect(find.byKey(const ValueKey('more-figures-tile')));
+    expect(composer.top, viewer.top);
+    expect(composer.left, greaterThan(viewer.right));
     // Grid rows: Run beside Colors, then Logs beside Guide.
     final double runRow = tester.getTopLeft(find.text('Run')).dy;
     expect(runRow, greaterThan(tester.getTopLeft(find.text('Viewer')).dy));

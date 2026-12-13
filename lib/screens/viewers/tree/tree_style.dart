@@ -314,6 +314,17 @@ class TreeStylePanel extends ConsumerWidget {
         onChanged: (v) => notifier.update(style.copyWith(showTipNames: v)),
       ),
       SwitchListTile(
+        key: const ValueKey('tree-align-tips'),
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: Text('Align tips', style: text.bodyMedium),
+        subtitle: Text('Dotted lines to names', style: helper),
+        value: style.alignTips,
+        onChanged: style.showTipNames
+            ? (v) => notifier.update(style.copyWith(alignTips: v))
+            : null,
+      ),
+      SwitchListTile(
         contentPadding: EdgeInsets.zero,
         dense: true,
         title: Text('Branch labels', style: text.bodyMedium),
@@ -695,12 +706,6 @@ class TreeTipNameSettings extends StatelessWidget {
               visualDensity: VisualDensity.compact,
               selected: style.boldTips,
               onSelected: (v) => notifier.update(style.copyWith(boldTips: v)),
-            ),
-            FilterChip(
-              label: const Text('Align'),
-              visualDensity: VisualDensity.compact,
-              selected: style.alignTips,
-              onSelected: (v) => notifier.update(style.copyWith(alignTips: v)),
             ),
             FilterChip(
               label: const Text('_ as space'),

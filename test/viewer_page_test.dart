@@ -309,7 +309,9 @@ void main() {
       final Finder run = find.widgetWithText(MoreShortcutTile, 'Run');
       expect(tester.getSize(trees).width,
           greaterThan(tester.getSize(run).width * 1.5));
-      expect(tester.getSize(viewer).width, tester.getSize(trees).width);
+      // Viewer shares its row with Composer.
+      expect(
+          tester.getSize(viewer).width, lessThan(tester.getSize(trees).width));
       expect(tester.getBottomLeft(trees).dy,
           lessThanOrEqualTo(tester.getTopLeft(viewer).dy));
 
