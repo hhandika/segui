@@ -233,7 +233,12 @@ class TreeViewStyle {
     this.showSettings = true,
     this.showTipNames = true,
     this.showBranchLabels = true,
+    this.background,
   });
+
+  /// Background of the tree as `0xAARRGGBB`, also used by exported
+  /// figures; null follows the app theme.
+  final int? background;
 
   /// Height of one tip row.
   final double rowHeight;
@@ -411,6 +416,7 @@ class TreeViewStyle {
     TreeLadder? ladder,
     bool? showSelection,
     int? Function()? labelDecimals,
+    int? Function()? background,
     int? Function()? axisDecimals,
     double? Function()? tipFontSize,
     bool? boldTips,
@@ -475,6 +481,7 @@ class TreeViewStyle {
       showSelection: showSelection ?? this.showSelection,
       labelDecimals:
           labelDecimals == null ? this.labelDecimals : labelDecimals(),
+      background: background == null ? this.background : background(),
       axisDecimals: axisDecimals == null ? this.axisDecimals : axisDecimals(),
       tipFontSize: tipFontSize == null
           ? this.tipFontSize

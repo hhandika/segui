@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
@@ -33,6 +34,7 @@ Future<FigureRequest?> showFigureSheet(
   required String name,
   String? directory,
   required bool isDark,
+  Color? background,
   String initialTitle = '',
   bool showAxisLabel = false,
   String? note,
@@ -45,6 +47,7 @@ Future<FigureRequest?> showFigureSheet(
       name: name,
       directory: directory,
       isDark: isDark,
+      background: background,
       initialTitle: initialTitle,
       showAxisLabel: showAxisLabel,
       note: note,
@@ -117,6 +120,7 @@ class FigureSheet extends StatefulWidget {
     required this.name,
     this.directory,
     this.isDark = false,
+    this.background,
     this.initialTitle = '',
     this.showAxisLabel = false,
     this.note,
@@ -133,6 +137,10 @@ class FigureSheet extends StatefulWidget {
 
   /// Starts with dark colors, as the app shows.
   final bool isDark;
+
+  /// Starts with this background, as the viewer shows; null starts with
+  /// the light or dark one.
+  final Color? background;
 
   final String initialTitle;
 
@@ -166,6 +174,7 @@ class _FigureSheetState extends State<FigureSheet> {
   FigureWidth _width = FigureWidth.fit;
   late FigureTheme _theme =
       widget.isDark ? FigureTheme.dark : FigureTheme.light;
+  late Color? _background = widget.background;
   FigureResolution _resolution = FigureResolution.print;
   bool _isArchival = false;
   late final TextEditingController _title =
@@ -262,15 +271,32 @@ class _FigureSheetState extends State<FigureSheet> {
           ),
           SheetSection(
             label: 'Colors',
-            child: SegmentedButton<FigureTheme>(
-              showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: FigureTheme.light, label: Text('Light')),
-                ButtonSegment(value: FigureTheme.dark, label: Text('Dark')),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // A custom background sets the colors itself.
+                if (_background == null)
+                  SegmentedButton<FigureTheme>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: FigureTheme.light,
+                        label: Text('Light'),
+                      ),
+                      ButtonSegment(
+                        value: FigureTheme.dark,
+                        label: Text('Dark'),
+                      ),
+                    ],
+                    selected: {_theme},
+                    onSelectionChanged: (value) =>
+                        setState(() => _theme = value.first),
+                  ),
+                FigureBackgroundSetting(
+                  background: _background,
+                  onChanged: (color) => setState(() => _background = color),
+                ),
               ],
-              selected: {_theme},
-              onSelectionChanged: (value) =>
-                  setState(() => _theme = value.first),
             ),
           ),
           if (_format == FigureFormat.png)
@@ -379,6 +405,7 @@ class _FigureSheetState extends State<FigureSheet> {
       options: FigureOptions(
         format: _format,
         theme: _theme,
+        background: _background?.toARGB32(),
         widthMm: _width.millimeters?.toDouble(),
         isArchival: _format == FigureFormat.pdf && _isArchival,
         pngScale: _pngChoice().resolution.scale,

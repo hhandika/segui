@@ -12035,12 +12035,14 @@ impl SseDecode for crate::api::figure::FigureOptions {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_format = <crate::api::figure::FigureFormat>::sse_decode(deserializer);
         let mut var_theme = <crate::api::figure::FigureTheme>::sse_decode(deserializer);
+        let mut var_background = <Option<u32>>::sse_decode(deserializer);
         let mut var_widthMm = <Option<f64>>::sse_decode(deserializer);
         let mut var_isArchival = <bool>::sse_decode(deserializer);
         let mut var_pngScale = <f64>::sse_decode(deserializer);
         return crate::api::figure::FigureOptions {
             format: var_format,
             theme: var_theme,
+            background: var_background,
             width_mm: var_widthMm,
             is_archival: var_isArchival,
             png_scale: var_pngScale,
@@ -19057,6 +19059,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::figure::FigureOptions {
         [
             self.format.into_into_dart().into_dart(),
             self.theme.into_into_dart().into_dart(),
+            self.background.into_into_dart().into_dart(),
             self.width_mm.into_into_dart().into_dart(),
             self.is_archival.into_into_dart().into_dart(),
             self.png_scale.into_into_dart().into_dart(),
@@ -23990,6 +23993,7 @@ impl SseEncode for crate::api::figure::FigureOptions {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <crate::api::figure::FigureFormat>::sse_encode(self.format, serializer);
         <crate::api::figure::FigureTheme>::sse_encode(self.theme, serializer);
+        <Option<u32>>::sse_encode(self.background, serializer);
         <Option<f64>>::sse_encode(self.width_mm, serializer);
         <bool>::sse_encode(self.is_archival, serializer);
         <f64>::sse_encode(self.png_scale, serializer);

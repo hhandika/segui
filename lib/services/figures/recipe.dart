@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:ui' show Color;
 
 /// File name ending of figure recipes, without the leading dot.
 const String figureRecipeExtension = 'segul-figure.json';
@@ -65,6 +66,7 @@ class FigureLayout {
     this.labelSizePt = 10,
     this.captionSizePt = 8,
     this.isDark = false,
+    this.background,
     this.extra = const {},
   });
 
@@ -102,6 +104,7 @@ class FigureLayout {
       labelSizePt: _number(json['label_size_pt'], 10),
       captionSizePt: _number(json['caption_size_pt'], 8),
       isDark: json['theme'] == 'dark',
+      background: _rgbOrNull(json['background']),
       extra: {
         for (final MapEntry<String, dynamic> e in json.entries)
           if (!_layoutKeys.contains(e.key)) e.key: e.value,
@@ -122,6 +125,15 @@ class FigureLayout {
   final double captionSizePt;
   final bool isDark;
 
+  /// Page background as `0xAARRGGBB`; null uses the light or dark one.
+  final int? background;
+
+  /// The page color as drawn.
+  Color get pageColor => switch (background) {
+        final int color => Color(color),
+        null => isDark ? const Color(0xFF121212) : const Color(0xFFFFFFFF),
+      };
+
   /// Layout fields this version does not edit, such as a font family.
   final Map<String, dynamic> extra;
 
@@ -136,6 +148,7 @@ class FigureLayout {
     'label_size_pt',
     'caption_size_pt',
     'theme',
+    'background',
   };
 
   /// Page width and height in millimeters, as the page is drawn.
@@ -212,6 +225,7 @@ class FigureLayout {
     double? labelSizePt,
     double? captionSizePt,
     bool? isDark,
+    int? Function()? background,
   }) {
     return FigureLayout(
       pageSize: pageSize ?? this.pageSize,
@@ -226,6 +240,7 @@ class FigureLayout {
       labelSizePt: labelSizePt ?? this.labelSizePt,
       captionSizePt: captionSizePt ?? this.captionSizePt,
       isDark: isDark ?? this.isDark,
+      background: background == null ? this.background : background(),
       extra: extra,
     );
   }
@@ -251,6 +266,14 @@ class FigureLayout {
         'label_size_pt': labelSizePt,
         'caption_size_pt': captionSizePt,
         'theme': isDark ? 'dark' : 'light',
+        'background': switch (background) {
+          final int color => {
+              'r': (color >> 16) & 0xFF,
+              'g': (color >> 8) & 0xFF,
+              'b': color & 0xFF,
+            },
+          null => null,
+        },
       };
 }
 
@@ -458,6 +481,13 @@ String newFigureSourceId(String kind, Iterable<String> taken) {
     index++;
   }
   return '$prefix-$index';
+}
+
+// A SEGUL color, `{"r": 0, "g": 0, "b": 0}`, as `0xAARRGGBB`.
+int? _rgbOrNull(Object? value) {
+  if (value is! Map) return null;
+  int part(String key) => (value[key] as num? ?? 0).toInt().clamp(0, 255);
+  return 0xFF000000 | part('r') << 16 | part('g') << 8 | part('b');
 }
 
 double _number(Object? value, double fallback) =>

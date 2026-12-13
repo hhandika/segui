@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_support.dart';
 import 'package:segui/screens/viewers/tree/tree_timescale.dart';
@@ -389,6 +390,13 @@ class TreeStylePanel extends ConsumerWidget {
         ),
         value: style.showSelection,
         onChanged: (v) => notifier.update(style.copyWith(showSelection: v)),
+      ),
+      FigureBackgroundSetting(
+        keyPrefix: 'tree-background',
+        background: style.background == null ? null : Color(style.background!),
+        onChanged: (color) => notifier.update(
+          style.copyWith(background: () => color?.toARGB32()),
+        ),
       ),
       if (hasBars) ...[
         const ViewerSectionHeading('Node bars'),

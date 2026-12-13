@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
+import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_density_view.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
@@ -3104,6 +3105,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Thickness'), findsWidgets);
       expect(find.text('Width'), findsNothing);
+    });
+
+    testWidgets('Custom background paints the tree area', (tester) async {
+      await pumpExplorer(tester);
+      final ProviderContainer container =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
+      FigureBackgroundTheme area() =>
+          tester.widget(find.byType(FigureBackgroundTheme));
+      expect(area().color, isNull);
+      await tester.tap(find.byTooltip('Branches'));
+      await tester.pumpAndSettle();
+      final Finder toggle =
+          find.byKey(const ValueKey('tree-background-switch'));
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(container.read(treeViewStyleProvider).background, 0xFFFFFFFF);
+      expect(area().color, const Color(0xFFFFFFFF));
+      container.read(treeViewStyleProvider.notifier).update(
+            container
+                .read(treeViewStyleProvider)
+                .copyWith(background: () => 0xFF102040),
+          );
+      await tester.pumpAndSettle();
+      final BuildContext inside = tester.element(find.byType(TreeCanvas));
+      expect(Theme.of(inside).brightness, Brightness.dark);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Support from picks where support is read', (tester) async {

@@ -9464,14 +9464,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FigureOptions dco_decode_figure_options(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return FigureOptions(
       format: dco_decode_figure_format(arr[0]),
       theme: dco_decode_figure_theme(arr[1]),
-      widthMm: dco_decode_opt_box_autoadd_f_64(arr[2]),
-      isArchival: dco_decode_bool(arr[3]),
-      pngScale: dco_decode_f_64(arr[4]),
+      background: dco_decode_opt_box_autoadd_u_32(arr[2]),
+      widthMm: dco_decode_opt_box_autoadd_f_64(arr[3]),
+      isArchival: dco_decode_bool(arr[4]),
+      pngScale: dco_decode_f_64(arr[5]),
     );
   }
 
@@ -14065,12 +14066,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_format = sse_decode_figure_format(deserializer);
     var var_theme = sse_decode_figure_theme(deserializer);
+    var var_background = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_widthMm = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_isArchival = sse_decode_bool(deserializer);
     var var_pngScale = sse_decode_f_64(deserializer);
     return FigureOptions(
         format: var_format,
         theme: var_theme,
+        background: var_background,
         widthMm: var_widthMm,
         isArchival: var_isArchival,
         pngScale: var_pngScale);
@@ -19423,6 +19426,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_figure_format(self.format, serializer);
     sse_encode_figure_theme(self.theme, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.background, serializer);
     sse_encode_opt_box_autoadd_f_64(self.widthMm, serializer);
     sse_encode_bool(self.isArchival, serializer);
     sse_encode_f_64(self.pngScale, serializer);

@@ -315,13 +315,14 @@ fn stamp(recipe: &mut FigureRecipe) {
 
 fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composition> {
     let theme = recipe.layout.theme;
+    let background = recipe.layout.background;
     recipe.to_composition(|_, source, b| {
         let path = match dir {
             Some(dir) if source.path.is_relative() => dir.join(&source.path),
             _ => source.path.clone(),
         };
         match source.kind.as_str() {
-            "tree" => draw_tree(source, &path, b, theme),
+            "tree" => draw_tree(source, &path, b, theme, background),
             "chart" => draw_chart(source),
             other => bail!("Unknown figure source {other}"),
         }
@@ -341,11 +342,14 @@ fn draw_tree(
     path: &Path,
     b: &PanelBox,
     theme: segul_core::color::Theme,
+    background: Option<segul_core::color::Rgb>,
 ) -> anyhow::Result<PanelContent> {
     let settings: TreeSourceSettings = serde_json::from_value(source.settings.clone())
         .context("Failed reading the tree settings")?;
     let scene = tree_scene(source, path, &settings)?;
     let mut style = tree_style_for(settings.figure, theme, Some(b.width_pt))?;
+    // Panels sit on the page, so they take its background.
+    style.background = background;
     // The panel shrinks tall trees to fit; drawing them at that scale skips
     // text and lines too small to see.
     let (width_pt, height_pt) = TreeFigure::new(&scene, &style).size_pt();

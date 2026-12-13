@@ -60,6 +60,9 @@ pub enum FigureTheme {
 pub struct FigureOptions {
     pub format: FigureFormat,
     pub theme: FigureTheme,
+    /// Background as `0xAARRGGBB`; none uses the theme's. Text and lines
+    /// follow it to stay readable.
+    pub background: Option<u32>,
     /// Figure width in millimeters; none sizes it to the content.
     pub width_mm: Option<f64>,
     /// Writes archival PDF/A-2b.
@@ -245,6 +248,7 @@ pub fn export_chart(
     let width_pt = options.width_mm.map(|mm| mm * PT_PER_MM);
     let typst = TypstOptions {
         theme: theme(options.theme),
+        background: options.background.map(Rgb::from_argb),
         width_pt,
         height_pt: width_pt.map(|w| w * CHART_ASPECT),
         pdf_standard: pdf_standard(&options),
@@ -395,11 +399,13 @@ fn tree_style(
     settings: TreeFigureSettings,
     options: &FigureOptions,
 ) -> anyhow::Result<TreeFigureStyle> {
-    tree_style_for(
+    let mut style = tree_style_for(
         settings,
         theme(options.theme),
         options.width_mm.map(|mm| mm * PT_PER_MM),
-    )
+    )?;
+    style.background = options.background.map(Rgb::from_argb);
+    Ok(style)
 }
 
 /// Tree figure style for `settings` in `theme`, `width_pt` wide or sized to
@@ -655,6 +661,7 @@ mod tests {
         FigureOptions {
             format,
             theme: FigureTheme::Light,
+            background: None,
             width_mm: Some(85.0),
             is_archival: false,
             png_scale: 2.0,
@@ -687,6 +694,16 @@ mod tests {
         )
         .unwrap();
         assert!(std::fs::read_to_string(&typ).unwrap().contains("\"Tree\""));
+        // A custom background fills the page.
+        let navy = FigureOptions {
+            background: Some(0xFF10_2040),
+            ..options(FigureFormat::Typst)
+        };
+        export_tree_scene(&scene, settings(), &navy, &typ, &none()).unwrap();
+        assert!(std::fs::read_to_string(&typ)
+            .unwrap()
+            .to_lowercase()
+            .contains("#102040"));
         if !fonts().is_empty() {
             let pdf = dir.join("tree.pdf");
             export_tree_scene(

@@ -138,7 +138,7 @@ class FigurePageSurface extends ConsumerWidget {
           .addSource(details.data.source, id: details.data.id),
       builder: (context, candidates, rejected) => Material(
         elevation: SeguiElevation.medium,
-        color: state.recipe.layout.isDark ? Colors.black : Colors.white,
+        color: state.recipe.layout.pageColor,
         shape: candidates.isEmpty
             ? null
             : RoundedRectangleBorder(
@@ -165,7 +165,12 @@ class FigurePageSurface extends ConsumerWidget {
                   ),
                 ),
               if (panels.isEmpty)
-                FigureEmptyPageHint(isDark: state.recipe.layout.isDark),
+                FigureEmptyPageHint(
+                  isDark: ThemeData.estimateBrightnessForColor(
+                        state.recipe.layout.pageColor,
+                      ) ==
+                      Brightness.dark,
+                ),
               for (final FigurePanelBox box in boxes)
                 if (box.index < panels.length)
                   Positioned(
@@ -308,7 +313,7 @@ class FigurePanelOverlay extends ConsumerWidget {
 class FigureEmptyPageHint extends StatelessWidget {
   const FigureEmptyPageHint({super.key, required this.isDark});
 
-  /// The page is black, as a dark figure.
+  /// The page is dark, so the hint is light.
   final bool isDark;
 
   @override

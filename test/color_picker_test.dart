@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/color_picker.dart';
 import 'package:segui/screens/shared/color_vision.dart';
+import 'package:segui/screens/shared/figure_background.dart';
+import 'package:segui/screens/shared/figure_sheet.dart';
+import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/screens/viewers/tree/tree_mark_sheet.dart';
 import 'package:segui/services/colors.dart';
 import 'package:segui/services/providers/color_vision.dart';
@@ -198,6 +201,73 @@ void main() {
     expect(result?.spec.color, _deepBlue.toARGB32());
     expect(result?.index, isNull);
     expect(result?.spec.alignTo, TreeMarkAlign.clade);
+  });
+
+  testWidgets('Export starts with the viewer background', (tester) async {
+    final ProviderContainer container = await _container();
+    final List<FigureRequest?> results = [];
+    await _pump(
+      tester,
+      container,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () async {
+            results.add(await showDialog<FigureRequest>(
+              context: context,
+              builder: (context) => Dialog(
+                child: FigureSheet(
+                  name: 'tree',
+                  background: _deepBlue,
+                  pickLocation: ({
+                    required String suggestedName,
+                    required FigureFormat format,
+                    String? directory,
+                  }) async =>
+                      'tree.pdf',
+                ),
+              ),
+            ));
+          },
+          child: const Text('Open'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    // A custom background sets the colors, so Light and Dark hide.
+    expect(find.text('Light'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Choose file…'));
+    await tester.pumpAndSettle();
+    expect(results.single?.options.background, _deepBlue.toARGB32());
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('figure-background-switch')));
+    await tester.pumpAndSettle();
+    expect(find.text('Light'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Choose file…'));
+    await tester.pumpAndSettle();
+    expect(results.last?.options.background, isNull);
+  });
+
+  testWidgets('Background theme reads on its color', (tester) async {
+    final ProviderContainer container = await _container();
+    Brightness? brightness;
+    Color? surface;
+    await _pump(
+      tester,
+      container,
+      FigureBackgroundTheme(
+        color: const Color(0xFF102040),
+        child: Builder(builder: (context) {
+          brightness = Theme.of(context).brightness;
+          surface = Theme.of(context).colorScheme.surface;
+          return const SizedBox();
+        }),
+      ),
+    );
+    expect(brightness, Brightness.dark);
+    expect(surface, const Color(0xFF102040));
   });
 
   testWidgets('Colorblind view filters content once picked', (tester) async {

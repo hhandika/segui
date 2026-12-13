@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
@@ -289,15 +290,25 @@ class FigureColorSettings extends ConsumerWidget {
       spacing: SeguiSpacing.md,
       children: [
         const ViewerSectionHeading('Colors'),
-        SegmentedButton<bool>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: false, label: Text('Light')),
-            ButtonSegment(value: true, label: Text('Dark')),
-          ],
-          selected: {layout.isDark},
-          onSelectionChanged: (v) =>
-              composer.setLayout(layout.copyWith(isDark: v.first)),
+        // A custom background sets the colors itself.
+        if (layout.background == null)
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('Light')),
+              ButtonSegment(value: true, label: Text('Dark')),
+            ],
+            selected: {layout.isDark},
+            onSelectionChanged: (v) =>
+                composer.setLayout(layout.copyWith(isDark: v.first)),
+          ),
+        FigureBackgroundSetting(
+          keyPrefix: 'figure-page-background',
+          background:
+              layout.background == null ? null : Color(layout.background!),
+          onChanged: (color) => composer.setLayout(
+            layout.copyWith(background: () => color?.toARGB32()),
+          ),
         ),
       ],
     );

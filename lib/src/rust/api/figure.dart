@@ -105,6 +105,10 @@ class FigureOptions {
   final FigureFormat format;
   final FigureTheme theme;
 
+  /// Background as `0xAARRGGBB`; none uses the theme's. Text and lines
+  /// follow it to stay readable.
+  final int? background;
+
   /// Figure width in millimeters; none sizes it to the content.
   final double? widthMm;
 
@@ -117,6 +121,7 @@ class FigureOptions {
   const FigureOptions({
     required this.format,
     required this.theme,
+    this.background,
     this.widthMm,
     required this.isArchival,
     required this.pngScale,
@@ -126,6 +131,7 @@ class FigureOptions {
   int get hashCode =>
       format.hashCode ^
       theme.hashCode ^
+      background.hashCode ^
       widthMm.hashCode ^
       isArchival.hashCode ^
       pngScale.hashCode;
@@ -137,6 +143,7 @@ class FigureOptions {
           runtimeType == other.runtimeType &&
           format == other.format &&
           theme == other.theme &&
+          background == other.background &&
           widthMm == other.widthMm &&
           isArchival == other.isArchival &&
           pngScale == other.pngScale;

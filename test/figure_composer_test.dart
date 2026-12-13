@@ -73,6 +73,24 @@ void main() {
       expect(FigureRecipe.parse(recipe.encode()).encode(), recipe.encode());
     });
 
+    test('page background reads, writes, and clears', () {
+      const FigureLayout plain = FigureLayout();
+      expect(plain.toJson()['background'], isNull);
+      expect(plain.pageColor, const Color(0xFFFFFFFF));
+      final FigureLayout cream = plain.copyWith(background: () => 0xFFF5EFE0);
+      expect(cream.toJson()['background'], {'r': 0xF5, 'g': 0xEF, 'b': 0xE0});
+      expect(cream.pageColor, const Color(0xFFF5EFE0));
+      final FigureLayout again = FigureLayout.fromJson(cream.toJson());
+      expect(again.background, 0xFFF5EFE0);
+      // The background is not kept twice among unedited fields.
+      expect(again.extra.containsKey('background'), isFalse);
+      expect(again.copyWith(background: () => null).background, isNull);
+      expect(
+        const FigureLayout(isDark: true).pageColor,
+        const Color(0xFF121212),
+      );
+    });
+
     test('custom pages keep their width and height when turned', () {
       const FigureLayout custom = FigureLayout(
         pageSize: FigurePageSize.custom,
