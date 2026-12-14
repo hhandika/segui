@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
+import 'package:segui/screens/viewers/alignment/alignment_edit.dart';
 import 'package:segui/screens/viewers/alignment/alignment_overview.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/services/providers/alignment_view.dart';
@@ -38,6 +40,7 @@ class AlignmentHeaderBar extends ConsumerWidget {
     required this.onGoToSite,
     required this.onGoToPartition,
     this.onLoadPartitions,
+    this.onSave,
     this.leading,
     this.partitionNavigator,
   });
@@ -58,6 +61,9 @@ class AlignmentHeaderBar extends ConsumerWidget {
 
   /// Asks for a partition file, or null when partitions cannot be loaded.
   final VoidCallback? onLoadPartitions;
+
+  /// Opens the save choices; no save button when null.
+  final VoidCallback? onSave;
 
   /// Shown in place of the file name, such as the file switcher.
   final Widget? leading;
@@ -101,7 +107,10 @@ class AlignmentHeaderBar extends ConsumerWidget {
           onSubmitted: onGoToSite,
           onPartition: onGoToPartition,
         ),
-        const SizedBox(width: SeguiSpacing.md),
+        const _HeaderDivider(),
+        const AlignmentModeButton(),
+        if (onSave != null)
+          AlignmentSaveButton(isEdited: data.isEdited, onPressed: onSave!),
         if (onLoadPartitions != null)
           IconButton(
             tooltip:
@@ -131,9 +140,24 @@ class AlignmentHeaderBar extends ConsumerWidget {
   }
 }
 
+/// A thin line between groups of header controls.
+class _HeaderDivider extends StatelessWidget {
+  const _HeaderDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: SeguiStroke.thin,
+      height: SeguiControlSize.toolbarDivider,
+      margin: const EdgeInsets.symmetric(horizontal: SeguiSpacing.md),
+      color: Theme.of(context).colorScheme.outlineVariant,
+    );
+  }
+}
+
 /// Display settings: color, translation, zoom, window, and overview, then,
-/// while translating, the reading frame, genetic code, and stop codon tools
-/// on a row of their own.
+/// on a row of their own, the reading frame, genetic code, and stop codon
+/// tools while translating, and the edit tools while editing.
 class AlignmentToolbar extends ConsumerWidget {
   const AlignmentToolbar({
     super.key,
@@ -141,6 +165,8 @@ class AlignmentToolbar extends ConsumerWidget {
     required this.onPrevious,
     required this.onNext,
     this.onStepStop,
+    this.editActions,
+    this.editNote,
   });
 
   final AlignmentViewData data;
@@ -150,12 +176,21 @@ class AlignmentToolbar extends ConsumerWidget {
   /// Moves to the next stop codon, or the previous one when false.
   final ValueChanged<bool>? onStepStop;
 
+  /// What the edit tools do; they show while editing when given.
+  final AlignmentEditActions? editActions;
+
+  /// What the last edit did.
+  final ValueListenable<String?>? editNote;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool isTranslated = data.isDna &&
         ref.watch(
           alignmentViewSettingsProvider.select((s) => s.translation.isOn),
         );
+    final AlignmentEditActions? editActions = this.editActions;
+    final bool isEditing = editActions != null &&
+        ref.watch(alignmentViewSettingsProvider.select((s) => s.isEditing));
     final List<Widget> groups = [
       const ViewerToolbarGroup(
         isFirst: true,
@@ -181,7 +216,40 @@ class AlignmentToolbar extends ConsumerWidget {
         child: AlignmentOverviewModeControl(),
       ),
     ];
-    if (!isTranslated) {
+    final List<Widget> secondRow = [
+      if (isTranslated) ...[
+        ViewerToolbarGroup(
+          isFirst: true,
+          label: 'Frame',
+          child: AlignmentReadingFrameControl(data: data),
+        ),
+        const ViewerToolbarGroup(
+          label: 'Code',
+          child: AlignmentGeneticCodeControl(),
+        ),
+        ViewerToolbarGroup(
+          label: 'Stops',
+          child: AlignmentStopControls(data: data, onStepStop: onStepStop),
+        ),
+      ],
+      if (isEditing) ...[
+        ViewerToolbarGroup(
+          isFirst: !isTranslated,
+          label: 'Edit',
+          child: AlignmentEditHistoryButtons(data: data, actions: editActions),
+        ),
+        ViewerToolbarGroup(
+          label: 'Taxa',
+          child: AlignmentTaxaEditButtons(actions: editActions),
+        ),
+        ViewerToolbarGroup(
+          label: 'Sites',
+          child: AlignmentSiteEditButtons(actions: editActions),
+        ),
+        ViewerToolbarGroup(child: AlignmentEditNote(note: editNote)),
+      ],
+    ];
+    if (secondRow.isEmpty) {
       return ViewerToolbar(wrapWidth: mediumScreenSize, children: groups);
     }
     return Column(
@@ -189,30 +257,9 @@ class AlignmentToolbar extends ConsumerWidget {
       spacing: SeguiSpacing.md,
       children: [
         ViewerToolbar(wrapWidth: mediumScreenSize, children: groups),
-        ViewerToolbar(
-          wrapWidth: mediumScreenSize,
-          children: _translationGroups(),
-        ),
+        ViewerToolbar(wrapWidth: mediumScreenSize, children: secondRow),
       ],
     );
-  }
-
-  List<Widget> _translationGroups() {
-    return [
-      ViewerToolbarGroup(
-        isFirst: true,
-        label: 'Frame',
-        child: AlignmentReadingFrameControl(data: data),
-      ),
-      const ViewerToolbarGroup(
-        label: 'Code',
-        child: AlignmentGeneticCodeControl(),
-      ),
-      ViewerToolbarGroup(
-        label: 'Stops',
-        child: AlignmentStopControls(data: data, onStepStop: onStepStop),
-      ),
-    ];
   }
 }
 
@@ -1007,6 +1054,10 @@ class AlignmentSettingsSheet extends ConsumerWidget {
               onLoadPartitions!();
             },
           ),
+        const SheetSection(
+          label: 'Mode',
+          child: AlignmentModeToggle(expand: true),
+        ),
         Consumer(
           builder: (context, ref, _) => SheetSection(
             label: 'Legend',

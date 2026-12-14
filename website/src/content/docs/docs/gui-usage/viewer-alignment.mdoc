@@ -64,6 +64,24 @@ Click a name to select it; `Shift` selects a range, `Ctrl` (`Cmd`) adds or remov
 - `Pin to top`, such as to compare with `Diff to first`.
 - `Clear`
 
+## Edit and save
+
+Click the edit button right of `Go to` to edit the alignment; click it again to go back to viewing. The save button beside it saves the alignment. The edit tools sit on the second row of the settings, after any translation tools. Edits stay when you switch back, and leave the file alone until you save. They work on alignments of any size.
+
+- Pick taxa by name and sites on the ruler. `Shift` picks a range, and `Ctrl` (`Cmd`) adds or removes one.
+- `Edit` undoes and redoes. `Taxa` deletes, renames, and moves the picked taxa. `Sites` deletes the picked sites and trims sites that are gaps or missing in every taxon.
+- `Delete` removes the picked sites or taxa, `F2` renames, and `Alt+↑` or `Alt+↓` moves taxa.
+- Undo with `Ctrl+Z` (`Cmd+Z`), and redo with `Ctrl+Shift+Z` or `Ctrl+Y`.
+
+Partitions follow deleted sites. The save button or `Ctrl+S` (`Cmd+S`) offers:
+
+| Option | What it does |
+| --- | --- |
+| `Overwrite` | Replaces the file in its format, with its partitions |
+| `Save to` | A new FASTA, NEXUS, or PHYLIP file, interleaved or not, with partitions in the alignment (NEXUS only), a NEXUS or RAxML file, or left out |
+
+A dot on the save button marks unsaved edits. Leaving the viewer or opening another file with unsaved edits asks to save or discard them.
+
 ## On phones
 
-Only the grid scrolls. The settings button {% ref id="C" /%} opens colors, windows, overview, `Go to site`, and the legend as a sheet. Pinch to zoom, tap a cell for details, and tap names to select, then `N selected` for actions.
+Only the grid scrolls. The settings button {% ref id="C" /%} opens colors, windows, overview, `Go to site`, the View or Edit switch, and the legend as a sheet. In edit mode, tap names and ruler sites to pick them, then `Edit` for the edit tools. Pinch to zoom, tap a cell for details, and tap names to select, then `N selected` for actions.

@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/services/viewers/alignment.dart';
+import 'package:segui/services/viewers/alignment_edit.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -49,6 +50,7 @@ class AlignmentGrid extends StatelessWidget {
     required this.data,
     required this.rowOrder,
     required this.selectedRows,
+    this.selectedSites = const SiteSelection(),
     required this.siteRange,
     required this.cellSize,
     required this.rowHeight,
@@ -76,6 +78,9 @@ class AlignmentGrid extends StatelessWidget {
 
   /// Sequences picked in the name panel, tinted across the grid.
   final Set<int> selectedRows;
+
+  /// Sites picked in edit mode, tinted down the grid.
+  final SiteSelection selectedSites;
   final AlignmentSiteRange siteRange;
   final double cellSize;
   final double rowHeight;
@@ -166,6 +171,7 @@ class AlignmentGrid extends StatelessWidget {
                           data: data,
                           rowOrder: rowOrder,
                           selectedRows: selectedRows,
+                          selectedSites: selectedSites,
                           siteRange: siteRange,
                           cellSize: cellSize,
                           rowHeight: rowHeight,
@@ -350,6 +356,7 @@ class _AlignmentGridViewport extends LeafRenderObjectWidget {
     required this.data,
     required this.rowOrder,
     required this.selectedRows,
+    required this.selectedSites,
     required this.siteRange,
     required this.cellSize,
     required this.rowHeight,
@@ -371,6 +378,7 @@ class _AlignmentGridViewport extends LeafRenderObjectWidget {
   final AlignmentViewData data;
   final List<int> rowOrder;
   final Set<int> selectedRows;
+  final SiteSelection selectedSites;
   final AlignmentSiteRange siteRange;
   final double cellSize;
   final double rowHeight;
@@ -394,6 +402,7 @@ class _AlignmentGridViewport extends LeafRenderObjectWidget {
       data: data,
       rowOrder: rowOrder,
       selectedRows: selectedRows,
+      selectedSites: selectedSites,
       siteRange: siteRange,
       cellSize: cellSize,
       rowHeight: rowHeight,
@@ -422,6 +431,7 @@ class _AlignmentGridViewport extends LeafRenderObjectWidget {
       ..data = data
       ..rowOrder = rowOrder
       ..selectedRows = selectedRows
+      ..selectedSites = selectedSites
       ..siteRange = siteRange
       ..cellSize = cellSize
       ..rowHeight = rowHeight
@@ -446,6 +456,7 @@ class _RenderAlignmentGrid extends RenderBox {
     required AlignmentViewData data,
     required List<int> rowOrder,
     required Set<int> selectedRows,
+    required SiteSelection selectedSites,
     required AlignmentSiteRange siteRange,
     required double cellSize,
     required double rowHeight,
@@ -465,6 +476,7 @@ class _RenderAlignmentGrid extends RenderBox {
         _data = data,
         _rowOrder = rowOrder,
         _selectedRows = selectedRows,
+        _selectedSites = selectedSites,
         _siteRange = siteRange,
         _cellSize = cellSize,
         _rowHeight = rowHeight,
@@ -518,6 +530,13 @@ class _RenderAlignmentGrid extends RenderBox {
   set selectedRows(Set<int> value) {
     if (identical(value, _selectedRows)) return;
     _selectedRows = value;
+    markNeedsPaint();
+  }
+
+  SiteSelection _selectedSites;
+  set selectedSites(SiteSelection value) {
+    if (identical(value, _selectedSites)) return;
+    _selectedSites = value;
     markNeedsPaint();
   }
 
@@ -710,6 +729,7 @@ class _RenderAlignmentGrid extends RenderBox {
       _paintCells(canvas, atlas, cols, visibleRows, dx, dy);
     }
     _paintSelectedRows(canvas, visibleRows, dy);
+    _paintSelectedSites(canvas, dx);
     _paintWindowBoundaries(canvas, cols, dx);
     _paintSelection(canvas, dx, dy);
     canvas.restore();
@@ -963,6 +983,17 @@ class _RenderAlignmentGrid extends RenderBox {
         Rect.fromLTWH(0, r * _rowHeight - dy, size.width, _rowHeight),
         paint,
       );
+    }
+  }
+
+  void _paintSelectedSites(Canvas canvas, double dx) {
+    if (_selectedSites.isEmpty) return;
+    final Paint paint = Paint()..color = _style.rowTint;
+    for (final AlignmentSiteSpan span in _selectedSites.spans) {
+      final double left = (span.start - _siteRange.start) * _cellSize - dx;
+      final double right = (span.end - _siteRange.start) * _cellSize - dx;
+      if (right < 0 || left > size.width) continue;
+      canvas.drawRect(Rect.fromLTRB(left, 0, right, size.height), paint);
     }
   }
 

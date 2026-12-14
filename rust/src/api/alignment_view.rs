@@ -11,7 +11,7 @@ use flutter_rust_bridge::frb;
 use rayon::prelude::*;
 use segul_core::core::align::view::{AlignmentView, CodonFrame, PartitionTrack, WindowStat};
 use segul_core::helper::partition::infer_partition_fmt;
-use segul_core::helper::types::{DataType, GeneticCodes, InputFmt};
+use segul_core::helper::types::{DataType, GeneticCodes, InputFmt, OutputFmt, PartitionFmt};
 use segul_core::parser::partition::PartitionParser;
 
 /// Names and shape of an open alignment.
@@ -98,11 +98,33 @@ pub struct AlignmentStop {
     pub site: u32,
 }
 
+/// Sites `start..end`, zero-based.
+pub struct AlignmentSiteSpan {
+    pub start: u32,
+    pub end: u32,
+}
+
+/// The alignment after an edit, undo, redo, or save.
+pub struct AlignmentEditState {
+    pub summary: AlignmentSummary,
+    /// Partitions moved onto the sites left after edits.
+    pub partitions: Option<AlignmentPartitions>,
+    pub can_undo: bool,
+    pub can_redo: bool,
+    /// Whether the alignment differs from the file.
+    pub is_edited: bool,
+    /// Rows or sites the edit changed; zero when it changed nothing.
+    pub changed: u32,
+}
+
 /// An open sequence file. Residues are read on request.
 #[frb(opaque)]
 pub struct AlignmentHandle {
     view: AlignmentView,
+    // Partitions on the sites shown, after edits.
     track: Option<PartitionTrack>,
+    // Partitions as read for the file, before edits.
+    source_track: Option<PartitionTrack>,
     partition_error: Option<String>,
 }
 
@@ -118,6 +140,7 @@ impl AlignmentHandle {
         };
         Ok(AlignmentHandle {
             view,
+            source_track: track.clone(),
             track,
             partition_error,
         })
@@ -142,10 +165,10 @@ impl AlignmentHandle {
         else {
             return Ok(None);
         };
-        let found = to_partitions(&track);
-        self.track = Some(track);
+        self.source_track = Some(track);
         self.partition_error = None;
-        Ok(Some(found))
+        self.follow_edits();
+        Ok(self.partitions())
     }
 
     /// Gap and variable-site shares of every partition band, in band order,
@@ -334,6 +357,101 @@ impl AlignmentHandle {
     }
 }
 
+/// Editing and saving.
+impl AlignmentHandle {
+    /// The alignment as it stands, with what can be undone and saved.
+    #[frb(sync)]
+    pub fn edit_state(&self) -> AlignmentEditState {
+        self.state(0)
+    }
+
+    /// Deletes `rows`; at least one must stay.
+    pub fn delete_rows(&mut self, rows: Vec<u32>) -> anyhow::Result<AlignmentEditState> {
+        let rows: Vec<usize> = rows.into_iter().map(|r| r as usize).collect();
+        let deleted = self.view.delete_rows(&rows)?;
+        Ok(self.edited(deleted))
+    }
+
+    /// Renames `row`; names must not be blank or already used.
+    pub fn rename_row(&mut self, row: u32, name: String) -> anyhow::Result<AlignmentEditState> {
+        self.view.rename_row(row as usize, &name)?;
+        Ok(self.edited(1))
+    }
+
+    /// Moves `rows` together by `delta` places, keeping their order. They
+    /// land at `first + delta`, kept within the alignment.
+    pub fn move_rows(&mut self, rows: Vec<u32>, delta: i32) -> AlignmentEditState {
+        let mut rows: Vec<usize> = rows.into_iter().map(|r| r as usize).collect();
+        rows.sort_unstable();
+        rows.dedup();
+        let placed = self.view.move_rows(&rows, delta as isize);
+        // Rows already together where they land did not move.
+        let is_same = rows.iter().copied().eq(placed.clone());
+        self.edited(if is_same { 0 } else { placed.len() })
+    }
+
+    /// Deletes `ranges` of sites from every row; at least one must stay.
+    pub fn delete_sites(
+        &mut self,
+        ranges: Vec<AlignmentSiteSpan>,
+    ) -> anyhow::Result<AlignmentEditState> {
+        let ranges: Vec<(usize, usize)> = ranges
+            .iter()
+            .map(|r| (r.start as usize, r.end as usize))
+            .collect();
+        let deleted = self.view.delete_sites(&ranges)?;
+        Ok(self.edited(deleted))
+    }
+
+    /// Deletes sites that are gaps or missing data in every row.
+    pub fn trim_gap_sites(&mut self) -> AlignmentEditState {
+        let trimmed = self.view.trim_gap_sites();
+        self.edited(trimmed)
+    }
+
+    pub fn undo(&mut self) -> AlignmentEditState {
+        let changed = self.view.undo() as usize;
+        self.edited(changed)
+    }
+
+    pub fn redo(&mut self) -> AlignmentEditState {
+        let changed = self.view.redo() as usize;
+        self.edited(changed)
+    }
+
+    /// Saves the edits over the file in its format, with partitions written
+    /// back where they came from, then reopens it. Undo starts again.
+    pub fn save(&mut self) -> anyhow::Result<AlignmentEditState> {
+        let track = self.view.save(self.source_track.as_ref())?;
+        self.source_track = track;
+        self.partition_error = None;
+        Ok(self.edited(0))
+    }
+
+    /// Writes the edited alignment to `path` as `format` (`fasta`,
+    /// `fasta-int`, `nexus`, `nexus-int`, `phylip`, or `phylip-int`),
+    /// replacing any file there. Partitions are written in
+    /// `partition_format` (such as `charset`, which needs NEXUS, `nexus`,
+    /// or `raxml`) when given and the alignment has them.
+    pub fn save_as(
+        &self,
+        path: String,
+        format: String,
+        partition_format: Option<String>,
+    ) -> anyhow::Result<()> {
+        let output_fmt = format
+            .to_lowercase()
+            .parse::<OutputFmt>()
+            .map_err(|_| anyhow::anyhow!("Invalid output format: {format}"))?;
+        let part_fmt = partition_format
+            .map(|f| f.to_lowercase().parse::<PartitionFmt>())
+            .transpose()
+            .map_err(|e| anyhow::anyhow!(e))?;
+        let partitions = self.source_track.as_ref().zip(part_fmt.as_ref());
+        self.view.save_as(Path::new(&path), &output_fmt, partitions)
+    }
+}
+
 impl AlignmentHandle {
     // Codon layout for `settings`, starting frames at partitions when asked.
     fn codon_frame(&self, settings: &AlignmentCodonSettings) -> anyhow::Result<CodonFrame> {
@@ -346,6 +464,30 @@ impl AlignmentHandle {
             _ => Vec::new(),
         };
         Ok(CodonFrame::new(code, settings.frame as usize, &anchors))
+    }
+
+    // Moves the file's partitions onto the sites left after edits.
+    fn follow_edits(&mut self) {
+        self.track = self
+            .source_track
+            .as_ref()
+            .and_then(|track| self.view.edited_partitions(track));
+    }
+
+    fn edited(&mut self, changed: usize) -> AlignmentEditState {
+        self.follow_edits();
+        self.state(changed)
+    }
+
+    fn state(&self, changed: usize) -> AlignmentEditState {
+        AlignmentEditState {
+            summary: self.summary(),
+            partitions: self.partitions(),
+            can_undo: self.view.can_undo(),
+            can_redo: self.view.can_redo(),
+            is_edited: self.view.is_edited(),
+            changed: to_u32(changed),
+        }
     }
 }
 
@@ -676,5 +818,85 @@ mod test {
             1
         );
         assert!(handle.codon_tile(0, 1, 0, 3, codons("7", 0, true)).is_err());
+    }
+
+    #[test]
+    fn test_edit_and_undo() {
+        let content = ">a\nATG---CCC\n>b\nATGC--CCA\n>c\nATGA--CCG\n";
+        let (mut handle, _file) = open("edit.fas", content);
+        let state = handle.trim_gap_sites();
+        assert_eq!(state.changed, 2);
+        assert_eq!(state.summary.length, 7);
+        assert!(state.is_edited && state.can_undo && !state.can_redo);
+        assert_eq!(handle.tile(0, 1, 0, 7), b"ATG-CCC".to_vec());
+
+        let state = handle.delete_rows(vec![1]).expect("Failed deleting a row");
+        assert_eq!(state.summary.names, vec!["a", "c"]);
+        let state = handle.move_rows(vec![1], -1);
+        assert_eq!((state.changed, state.summary.names[0].as_str()), (1, "c"));
+        assert_eq!(handle.move_rows(vec![0], -1).changed, 0);
+        assert!(handle.rename_row(0, String::from("a")).is_err());
+        handle
+            .delete_sites(vec![AlignmentSiteSpan { start: 0, end: 3 }])
+            .expect("Failed deleting sites");
+        assert_eq!(handle.tile(0, 1, 0, 4), b"ACCG".to_vec());
+
+        while handle.edit_state().can_undo {
+            handle.undo();
+        }
+        let state = handle.edit_state();
+        assert!(!state.is_edited && state.can_redo);
+        assert_eq!(state.summary.length, 9);
+    }
+
+    #[test]
+    fn test_partitions_follow_edits() {
+        let content = "#NEXUS\nbegin data;\ndimensions ntax=2 nchar=6;\n\
+            format datatype=dna missing=? gap=-;\nmatrix\na ATG-CA\nb ATG-CC\n;\nend;\n\
+            begin sets;\ncharset g1 = 1-3;\ncharset g2 = 4-6;\nend;\n";
+        let (mut handle, file) = open("parts.nex", content);
+        let state = handle.trim_gap_sites();
+        let partitions = state.partitions.expect("Failed keeping partitions");
+        let spans: Vec<(u32, u32)> = partitions
+            .partitions
+            .iter()
+            .map(|p| (p.start, p.end))
+            .collect();
+        assert_eq!(spans, vec![(0, 3), (3, 5)]);
+
+        let copy = Path::new(&file.path).with_file_name("copy.fas");
+        handle
+            .save_as(
+                copy.to_string_lossy().into_owned(),
+                String::from("fasta"),
+                Some(String::from("raxml")),
+            )
+            .expect("Failed saving a copy");
+        assert_eq!(
+            fs::read_to_string(&copy).expect("Failed reading the copy"),
+            ">a\nATGCA\n>b\nATGCC\n"
+        );
+        assert!(copy.with_file_name("copy_partition.txt").exists());
+        assert!(handle
+            .save_as(
+                String::new(),
+                String::from("fasta"),
+                Some(String::from("bad"))
+            )
+            .is_err());
+
+        let state = handle.save().expect("Failed saving");
+        assert!(!state.is_edited && !state.can_undo);
+        assert_eq!(
+            state
+                .partitions
+                .expect("Failed keeping partitions")
+                .partitions
+                .len(),
+            2
+        );
+        let saved = fs::read_to_string(&file.path).expect("Failed reading the file");
+        assert!(saved.contains("dimensions ntax=2 nchar=5;"));
+        assert!(saved.contains("charset g2"));
     }
 }

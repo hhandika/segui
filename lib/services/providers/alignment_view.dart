@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/viewers/alignment.dart';
+import 'package:segui/services/viewers/alignment_edit.dart';
 import 'package:segui/services/viewers/alignment_files.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -53,6 +54,8 @@ class AlignmentLoadedPartitionsNotifier extends Notifier<AlignmentPartitions?> {
         return 'No partitions fall within this alignment.';
       }
       state = found;
+      // Edits carry partitions too; they follow the new ones.
+      ref.read(alignmentEditProvider(path).notifier).refresh(data.residues);
       return null;
     } catch (e) {
       return 'Could not read partitions: $e';
@@ -60,16 +63,51 @@ class AlignmentLoadedPartitionsNotifier extends Notifier<AlignmentPartitions?> {
   }
 }
 
-/// The open alignment at a path with any partitions loaded by the user.
-/// Kept apart from [alignmentDataProvider], so loading partitions does not
-/// reopen the file.
+/// Edits of the alignment at a path: the alignment after the last edit,
+/// undo, or save, or null before any.
+final alignmentEditProvider = NotifierProvider.autoDispose
+    .family<AlignmentEditNotifier, AlignmentEditState?, String>(
+  AlignmentEditNotifier.new,
+);
+
+class AlignmentEditNotifier extends Notifier<AlignmentEditState?> {
+  AlignmentEditNotifier(this.path);
+
+  /// Alignment the edits belong to.
+  final String path;
+
+  @override
+  AlignmentEditState? build() => null;
+
+  /// Runs [edit] and shows its result. Rows and sites move, so selections
+  /// clear. Returns the rows or sites changed; throws when [edit] fails.
+  Future<int> apply(Future<AlignmentEditState> Function() edit) async {
+    final AlignmentEditState result = await edit();
+    if (!ref.mounted) return result.changed;
+    state = result;
+    ref.read(alignmentRowSelectionProvider.notifier).clear();
+    ref.read(alignmentSiteSelectionProvider.notifier).clear();
+    return result.changed;
+  }
+
+  /// Reads the state again, such as after loading partitions.
+  void refresh(AlignmentResidues residues) {
+    if (state != null) state = residues.editState();
+  }
+}
+
+/// The open alignment at a path with any edits and partitions loaded by
+/// the user. Kept apart from [alignmentDataProvider], so neither reopens
+/// the file.
 final alignmentViewProvider =
     Provider.autoDispose.family<AsyncValue<AlignmentViewData>, String>(
   (ref, path) {
     final AsyncValue<AlignmentViewData> data =
         ref.watch(alignmentDataProvider(path));
+    final AlignmentEditState? edit = ref.watch(alignmentEditProvider(path));
     final AlignmentPartitions? loaded =
         ref.watch(alignmentLoadedPartitionsProvider(path));
+    if (edit != null) return data.whenData((data) => data.withEdit(edit));
     if (loaded == null) return data;
     return data.whenData((data) => data.withPartitions(loaded));
   },
@@ -156,6 +194,7 @@ class AlignmentViewSettings {
     this.showFileList = false,
     this.fileSort = AlignmentFileSort.name,
     this.fileSortAscending = true,
+    this.isEditing = false,
   });
 
   final double cellSize;
@@ -208,6 +247,9 @@ class AlignmentViewSettings {
   final AlignmentFileSort fileSort;
   final bool fileSortAscending;
 
+  /// Shows the edit tools. Edits stay when this is off.
+  final bool isEditing;
+
   /// Codon layout for translating, sent to Rust.
   AlignmentCodonSettings get codonSettings => AlignmentCodonSettings(
         table: geneticCode,
@@ -245,6 +287,7 @@ class AlignmentViewSettings {
     bool? showFileList,
     AlignmentFileSort? fileSort,
     bool? fileSortAscending,
+    bool? isEditing,
   }) {
     return AlignmentViewSettings(
       cellSize: cellSize ?? this.cellSize,
@@ -269,6 +312,7 @@ class AlignmentViewSettings {
       showFileList: showFileList ?? this.showFileList,
       fileSort: fileSort ?? this.fileSort,
       fileSortAscending: fileSortAscending ?? this.fileSortAscending,
+      isEditing: isEditing ?? this.isEditing,
     );
   }
 }
@@ -456,6 +500,10 @@ class AlignmentViewSettingsNotifier extends Notifier<AlignmentViewSettings> {
     state = state.copyWith(showFileList: !state.showFileList);
   }
 
+  void setEditing(bool value) {
+    state = state.copyWith(isEditing: value);
+  }
+
   void setFileSort(AlignmentFileSort sort) {
     state = state.copyWith(fileSort: sort);
   }
@@ -494,4 +542,21 @@ class AlignmentRowSelectionNotifier extends Notifier<RowSelection> {
     if (state.isEmpty) return;
     state = state.copyWith(pinSelected: value);
   }
+}
+
+/// Sites picked in edit mode.
+final alignmentSiteSelectionProvider =
+    NotifierProvider.autoDispose<AlignmentSiteSelectionNotifier, SiteSelection>(
+  AlignmentSiteSelectionNotifier.new,
+);
+
+class AlignmentSiteSelectionNotifier extends Notifier<SiteSelection> {
+  @override
+  SiteSelection build() => const SiteSelection();
+
+  void tap(int site, {bool extend = false, bool toggle = false}) {
+    state = state.tap(site, extend: extend, toggle: toggle);
+  }
+
+  void clear() => state = const SiteSelection();
 }

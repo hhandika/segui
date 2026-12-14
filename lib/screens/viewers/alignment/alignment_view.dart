@@ -13,6 +13,7 @@ import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/file_loading.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_axes.dart';
+import 'package:segui/screens/viewers/alignment/alignment_edit.dart';
 import 'package:segui/screens/viewers/alignment/alignment_files.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
 import 'package:segui/screens/viewers/alignment/alignment_overview.dart';
@@ -22,6 +23,7 @@ import 'package:segui/screens/viewers/alignment/window_sidebar.dart';
 import 'package:segui/services/providers/alignment_view.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/viewers/alignment.dart';
+import 'package:segui/services/viewers/alignment_edit.dart';
 import 'package:segui/services/viewers/alignment_files.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/styles/decoration.dart';
@@ -77,110 +79,121 @@ class _AlignmentFileViewState extends ConsumerState<AlignmentFileView> {
     final bool isCompact = isPhoneScreen(context);
     final bool showFileList =
         hasOtherFiles && settings.showFileList && !isCompact;
-    return CallbackShortcuts(
-      bindings: {
-        viewerSettingsShortcut:
-            ref.read(alignmentViewSettingsProvider.notifier).toggleSettings,
-        if (hasOtherFiles) ...{
-          const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () =>
-              _select(_files.step(_index, -1)),
-          const SingleActivator(LogicalKeyboardKey.arrowDown, alt: true): () =>
-              _select(_files.step(_index, 1)),
-        },
+    final bool isEdited = ref.watch(
+      alignmentEditProvider(file.path).select((s) => s?.isEdited ?? false),
+    );
+    return PopScope(
+      canPop: !isEdited,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final NavigatorState navigator = Navigator.of(context);
+        if (await _confirmLeave() && mounted) navigator.pop();
       },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(p.basename(file.path)),
+      child: CallbackShortcuts(
+        bindings: {
+          viewerSettingsShortcut:
+              ref.read(alignmentViewSettingsProvider.notifier).toggleSettings,
+          if (hasOtherFiles) ...{
+            const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () =>
+                _select(_files.step(_index, -1)),
+            const SingleActivator(LogicalKeyboardKey.arrowDown, alt: true):
+                () => _select(_files.step(_index, 1)),
+          },
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(p.basename(file.path)),
+              backgroundColor: getSEGULBackgroundColor(context),
+              actions: [
+                ViewerActions(
+                    file: file,
+                    guideUrl: alignmentViewerGuideUrl,
+                    canSendToTool: true),
+              ],
+            ),
             backgroundColor: getSEGULBackgroundColor(context),
-            actions: [
-              ViewerActions(
-                  file: file,
-                  guideUrl: alignmentViewerGuideUrl,
-                  canSendToTool: true),
-            ],
-          ),
-          backgroundColor: getSEGULBackgroundColor(context),
-          body: ColorVisionFilter(
-              child: SafeArea(
-            child: Padding(
-              // Phones keep more of the screen for the grid.
-              padding:
-                  EdgeInsets.all(isCompact ? SeguiSpacing.sm : SeguiSpacing.xl),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (showFileList) ...[
-                    SizedBox(
-                      width: SeguiAlignmentLayout.fileList,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            // A Material panel, so list tiles keep their ink
-                            // and color.
-                            child: OutlinedPanel(
-                              child: AlignmentFileRail(
-                                files: _files,
-                                index: _index,
-                                onSelected: _select,
+            body: ColorVisionFilter(
+                child: SafeArea(
+              child: Padding(
+                // Phones keep more of the screen for the grid.
+                padding: EdgeInsets.all(
+                    isCompact ? SeguiSpacing.sm : SeguiSpacing.xl),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (showFileList) ...[
+                      SizedBox(
+                        width: SeguiAlignmentLayout.fileList,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              // A Material panel, so list tiles keep their ink
+                              // and color.
+                              child: OutlinedPanel(
+                                child: AlignmentFileRail(
+                                  files: _files,
+                                  index: _index,
+                                  onSelected: _select,
+                                ),
                               ),
                             ),
-                          ),
-                          // Ends level with the status line under the grid.
-                          const AlignmentFileHint(),
-                        ],
+                            // Ends level with the status line under the grid.
+                            const AlignmentFileHint(),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: SeguiPanelGap.regular),
+                    ],
+                    Expanded(
+                      child: AlignmentViewBody(
+                        key: ValueKey(file.path),
+                        path: file.path,
+                        leading: hasOtherFiles
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: AlignmentFileSwitcher(
+                                      files: _files,
+                                      index: _index,
+                                      onSelected: _select,
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                    height: SeguiControlSize.iconMedium,
+                                    child: VerticalDivider(
+                                      width: SeguiSpacing.sm,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: settings.showFileList && !isCompact
+                                        ? 'Hide file list'
+                                        : 'Show file list',
+                                    visualDensity: controlDensity(context),
+                                    isSelected: showFileList,
+                                    icon: const Icon(Icons.list_rounded),
+                                    selectedIcon:
+                                        const Icon(Icons.playlist_play_rounded),
+                                    onPressed: isCompact
+                                        ? _showFileSheet
+                                        : ref
+                                            .read(alignmentViewSettingsProvider
+                                                .notifier)
+                                            .toggleFileList,
+                                  ),
+                                ],
+                              )
+                            : null,
                       ),
                     ),
-                    const SizedBox(width: SeguiPanelGap.regular),
                   ],
-                  Expanded(
-                    child: AlignmentViewBody(
-                      key: ValueKey(file.path),
-                      path: file.path,
-                      leading: hasOtherFiles
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: AlignmentFileSwitcher(
-                                    files: _files,
-                                    index: _index,
-                                    onSelected: _select,
-                                  ),
-                                ),
-                                const SizedBox(
-                                  height: SeguiControlSize.iconMedium,
-                                  child: VerticalDivider(
-                                    width: SeguiSpacing.sm,
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: settings.showFileList && !isCompact
-                                      ? 'Hide file list'
-                                      : 'Show file list',
-                                  visualDensity: controlDensity(context),
-                                  isSelected: showFileList,
-                                  icon: const Icon(Icons.list_rounded),
-                                  selectedIcon:
-                                      const Icon(Icons.playlist_play_rounded),
-                                  onPressed: isCompact
-                                      ? _showFileSheet
-                                      : ref
-                                          .read(alignmentViewSettingsProvider
-                                              .notifier)
-                                          .toggleFileList,
-                                ),
-                              ],
-                            )
-                          : null,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          )),
+            )),
+          ),
         ),
       ),
     );
@@ -196,11 +209,43 @@ class _AlignmentFileViewState extends ConsumerState<AlignmentFileView> {
 
   /// Opens the file at [index]. Sequence selections and the window belong
   /// to one file, so they reset.
-  void _select(int index) {
+  Future<void> _select(int index) async {
     if (index == _index) return;
+    if (!await _confirmLeave() || !mounted) return;
     ref.read(alignmentRowSelectionProvider.notifier).clear();
+    ref.read(alignmentSiteSelectionProvider.notifier).clear();
     ref.read(alignmentViewSettingsProvider.notifier).setWindow(0);
     setState(() => _index = index);
+  }
+
+  /// Whether the shown file can be left: it has no unsaved edits, or they
+  /// were saved or discarded.
+  Future<bool> _confirmLeave() async {
+    final String path = _files.files[_index].path;
+    final AlignmentEditState? edit = ref.read(alignmentEditProvider(path));
+    if (edit == null || !edit.isEdited) return true;
+    final AlignmentDiscardChoice? choice =
+        await showDialog<AlignmentDiscardChoice>(
+      context: context,
+      builder: (context) => const AlignmentDiscardDialog(),
+    );
+    if (choice == null || !mounted) return false;
+    if (choice == AlignmentDiscardChoice.discard) return true;
+    final AlignmentViewData? data = ref.read(alignmentViewProvider(path)).value;
+    if (data == null) return false;
+    try {
+      await ref
+          .read(alignmentEditProvider(path).notifier)
+          .apply(() => data.residues.save());
+      return true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(alignmentEditError(e))),
+        );
+      }
+      return false;
+    }
   }
 
   // Narrow screens show the file list as a sheet that closes on a pick.
@@ -325,10 +370,19 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   final ValueNotifier<AlignmentCell?> _selection = ValueNotifier(null);
   final TextEditingController _siteController = TextEditingController();
 
+  /// What the last edit did, shown in the edit bar.
+  final ValueNotifier<String?> _editNote = ValueNotifier(null);
+
   /// Partition at the left edge of the grid, or the last one before it.
   final ValueNotifier<int?> _partition = ValueNotifier(null);
   _ScrollTarget? _pending;
   RowSelection? _orderSelection;
+  AlignmentViewData? _orderData;
+
+  // Edits of an alignment shown without a file, as in tests; with a file,
+  // the edited alignment comes in as [AlignmentExplorer.data].
+  AlignmentEditState? _localEdit;
+  AlignmentViewData? _localData;
 
   /// Cell size when the current pinch began.
   double _pinchStartSize = SeguiAlignmentLayout.cellDefault;
@@ -337,29 +391,29 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_onEditKey);
     _horizontal.addListener(_syncWindow);
-    if (widget.data.hasPartitions) _partition.value = 0;
+    if (_data.hasPartitions) _partition.value = 0;
   }
 
   @override
   void didUpdateWidget(AlignmentExplorer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.data, widget.data)) {
-      _orderSelection = null;
-    }
-    // Partitions loaded from a file replace those found on opening.
     if (!identical(oldWidget.data.partitions, widget.data.partitions)) {
+      // Partitions loaded from a file or edited replace the old ones.
       _partition.value = widget.data.hasPartitions ? _partitionAtLeft() : null;
     }
   }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onEditKey);
     _horizontal.dispose();
     _vertical.dispose();
     _hover.dispose();
     _selection.dispose();
     _siteController.dispose();
+    _editNote.dispose();
     _partition.dispose();
     super.dispose();
   }
@@ -369,8 +423,13 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
     final AlignmentViewSettings settings =
         ref.watch(alignmentViewSettingsProvider);
     ref.listen(alignmentViewSettingsProvider, _keepCenter);
+    ref.watch(alignmentEditProvider(_editKey));
     final RowSelection rowSelection = ref.watch(alignmentRowSelectionProvider);
-    final AlignmentViewData data = widget.data;
+    final SiteSelection siteSelection =
+        ref.watch(alignmentSiteSelectionProvider);
+    final AlignmentViewData data = _data;
+    final bool isEditing = settings.isEditing;
+    final AlignmentEditActions editActions = _editActions;
     final List<int> order = _orderOf(rowSelection);
     final AlignmentSiteRange siteRange = _siteRange;
     final bool isCompact = isPhoneScreen(context);
@@ -459,6 +518,17 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                     controller: _horizontal,
                     siteRange: siteRange,
                     cellSize: settings.cellSize,
+                    selectedSites:
+                        isEditing ? siteSelection : const SiteSelection(),
+                    onSiteTap: isEditing
+                        ? (site, {required extend, required toggle}) => ref
+                            .read(alignmentSiteSelectionProvider.notifier)
+                            .tap(
+                              site,
+                              extend: extend,
+                              toggle: toggle || isCompact,
+                            )
+                        : null,
                   ),
                 ),
                 const Divider(height: SeguiStroke.thin),
@@ -500,6 +570,8 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                           data: data,
                           rowOrder: order,
                           selectedRows: rowSelection.rows,
+                          selectedSites:
+                              isEditing ? siteSelection : const SiteSelection(),
                           siteRange: siteRange,
                           cellSize: settings.cellSize,
                           rowHeight: settings.rowHeight,
@@ -580,7 +652,20 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
               child: Row(
                 children: [
                   Expanded(child: status),
-                  if (!rowSelection.isEmpty)
+                  if (isEditing)
+                    TextButton.icon(
+                      icon: Badge(
+                        isLabelVisible: data.isEdited,
+                        smallSize: SeguiSpacing.sm,
+                        child: const Icon(
+                          Icons.edit_outlined,
+                          size: SeguiControlSize.iconSmall,
+                        ),
+                      ),
+                      label: const Text('Edit'),
+                      onPressed: _showEditSheet,
+                    )
+                  else if (!rowSelection.isEmpty)
                     TextButton.icon(
                       icon: const Icon(
                         Icons.checklist_rounded,
@@ -623,6 +708,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                   onGoToPartition: _goToPartition,
                   onLoadPartitions:
                       widget.path == null ? null : _loadPartitions,
+                  onSave: _save,
                   partitionNavigator: data.hasPartitions
                       ? AlignmentPartitionNavigator(
                           data: data,
@@ -651,6 +737,8 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                                   _goToWindow(settings.window - 1),
                               onNext: () => _goToWindow(settings.window + 1),
                               onStepStop: _stepStop,
+                              editActions: editActions,
+                              editNote: _editNote,
                             ),
                             const SizedBox(height: SeguiSpacing.lg),
                             overview,
@@ -696,7 +784,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         status,
-                        if (!rowSelection.isEmpty)
+                        if (!isEditing && !rowSelection.isEmpty)
                           AlignmentSelectionBar(data: data),
                       ],
                     ),
@@ -718,7 +806,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
         title: 'View settings',
         hasDone: true,
         child: AlignmentSettingsSheet(
-          data: widget.data,
+          data: _data,
           siteController: _siteController,
           onPrevious: () => _goToWindow(_settings.window - 1),
           onNext: () => _goToWindow(_settings.window + 1),
@@ -754,20 +842,18 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                   SeguiSpacing.md,
                 ),
                 child: Text(
-                  widget.data.hasPartitions
-                      ? 'Windows and partitions'
-                      : 'Windows',
+                  _data.hasPartitions ? 'Windows and partitions' : 'Windows',
                   style: Theme.of(sheetContext).textTheme.headlineSmall,
                 ),
               ),
               Expanded(
                 child: AlignmentSideList(
-                  data: widget.data,
+                  data: _data,
                   width: double.infinity,
                   windows: WindowSidebar(
-                    data: widget.data,
+                    data: _data,
                     width: double.infinity,
-                    windowSize: settings.windowSizeFor(widget.data.length),
+                    windowSize: settings.windowSizeFor(_data.length),
                     currentWindow: _windowsOf(settings).clamp(settings.window),
                     onSelected: (window) {
                       Navigator.of(sheetContext).pop();
@@ -775,7 +861,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                     },
                   ),
                   partitions: PartitionSidebar(
-                    data: widget.data,
+                    data: _data,
                     width: double.infinity,
                     current: _partition,
                     onSelected: (index) {
@@ -803,7 +889,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
             Navigator.of(sheetContext).pop();
             _copySequences(
               context,
-              widget.data,
+              _data,
               ref.read(alignmentRowSelectionProvider),
             );
           },
@@ -824,23 +910,256 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   /// Display order for [selection], kept while the selection is unchanged
   /// so the grid and overview are not rebuilt.
   List<int> _orderOf(RowSelection selection) {
-    if (!identical(selection, _orderSelection)) {
+    final AlignmentViewData data = _data;
+    if (!identical(selection, _orderSelection) ||
+        !identical(data, _orderData)) {
       _orderSelection = selection;
-      _order = selection.orderOf(widget.data.rowCount);
+      _orderData = data;
+      _order = selection.orderOf(data.rowCount);
     }
     return _order;
   }
 
+  String get _editKey => widget.path ?? widget.fileName;
+
+  /// The alignment shown, after any edits.
+  AlignmentViewData get _data {
+    if (widget.path != null) return widget.data;
+    final AlignmentEditState? edit = ref.read(alignmentEditProvider(_editKey));
+    if (edit == null) return widget.data;
+    if (!identical(edit, _localEdit)) {
+      _localEdit = edit;
+      _localData = widget.data.withEdit(edit);
+    }
+    return _localData!;
+  }
+
+  AlignmentEditActions get _editActions => AlignmentEditActions(
+        onDeleteRows: _deleteRows,
+        onRename: _renameRow,
+        onMove: _moveRows,
+        onDeleteSites: _deleteSites,
+        onTrim: () => _runEdit(
+          (residues) => residues.trimGapSites(),
+          (count) => count == 0
+              ? 'No gap-only sites.'
+              : 'Trimmed ${_siteFormat.format(count)} gap-only '
+                  '${count == 1 ? 'site' : 'sites'}.',
+        ),
+        onUndo: () => _runEdit((residues) => residues.undo(), (_) => ''),
+        onRedo: () => _runEdit((residues) => residues.redo(), (_) => ''),
+        onSave: _save,
+      );
+
+  /// Runs [edit] on the alignment and notes [message] of the rows or sites
+  /// changed in the edit bar, or shows why it failed. Saves say so in a
+  /// snack bar, as they may close the edit tools.
+  Future<void> _runEdit(
+    Future<AlignmentEditState> Function(AlignmentResidues residues) edit,
+    String Function(int changed) message, {
+    bool isSave = false,
+  }) async {
+    final AlignmentResidues residues = _data.residues;
+    try {
+      final int changed = await ref
+          .read(alignmentEditProvider(_editKey).notifier)
+          .apply(() => edit(residues));
+      final String text = message(changed);
+      // Rows and sites moved, so the picked cell may be gone.
+      _selection.value = null;
+      _hover.value = null;
+      _editNote.value = isSave || text.isEmpty ? null : text;
+      if (isSave && mounted) _showMessage(text);
+    } catch (e) {
+      if (mounted) _showMessage(alignmentEditError(e));
+    }
+  }
+
+  // Replaces any message still showing, so quick edits do not queue them.
+  void _showMessage(String text) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  List<int> get _selectedRows =>
+      ref.read(alignmentRowSelectionProvider).rows.toList()..sort();
+
+  void _deleteRows() {
+    final List<int> rows = _selectedRows;
+    if (rows.isEmpty) return;
+    _runEdit(
+      (residues) => residues.deleteRows(rows),
+      (count) => 'Deleted ${_siteFormat.format(count)} '
+          '${count == 1 ? 'taxon' : 'taxa'}.',
+    );
+  }
+
+  Future<void> _renameRow() async {
+    final List<int> rows = _selectedRows;
+    if (rows.length != 1) return;
+    final String? name = await showResponsiveSheet<String>(
+      context: context,
+      builder: (context) => AlignmentRenameSheet(name: _data.names[rows.first]),
+    );
+    if (name == null || !mounted) return;
+    await _runEdit(
+      (residues) => residues.renameRow(rows.first, name),
+      (_) => '',
+    );
+  }
+
+  /// Moves the picked taxa one place, keeping them picked.
+  Future<void> _moveRows(int delta) async {
+    final List<int> rows = _selectedRows;
+    if (rows.isEmpty) return;
+    final int count = _data.rowCount;
+    final int at = (rows.first + delta).clamp(0, count - rows.length);
+    await _runEdit((residues) => residues.moveRows(rows, delta), (_) => '');
+    if (!mounted) return;
+    final List<int> order = _orderOf(ref.read(alignmentRowSelectionProvider));
+    final AlignmentRowSelectionNotifier notifier = _rowSelectionNotifier;
+    notifier.tap(at, order);
+    if (rows.length > 1) {
+      notifier.tap(at + rows.length - 1, order, extend: true);
+    }
+  }
+
+  void _deleteSites() {
+    final SiteSelection sites = ref.read(alignmentSiteSelectionProvider);
+    if (sites.isEmpty) return;
+    _runEdit(
+      (residues) => residues.deleteSites(sites.spans),
+      (count) => 'Deleted ${_siteFormat.format(count)} '
+          '${count == 1 ? 'site' : 'sites'}.',
+    );
+  }
+
+  /// Saves over the file or to a new one, as picked in the save sheet.
+  Future<void> _save() async {
+    final AlignmentViewData data = _data;
+    final AlignmentSaveRequest? request = await showAlignmentSaveSheet(
+      context,
+      path: _editKey,
+      hasPartitions: data.hasPartitions,
+      isEdited: data.isEdited,
+    );
+    if (request == null || !mounted) return;
+    if (request.isOverwrite) {
+      await _runEdit(
+        (residues) => residues.save(),
+        (_) => 'Saved ${p.basename(request.path)}.',
+        isSave: true,
+      );
+      return;
+    }
+    String text;
+    try {
+      await data.residues.saveAs(
+        request.path,
+        request.format.bridgeName(interleaved: request.interleaved),
+        request.partitions.bridgeName,
+      );
+      text = 'Saved to ${p.basename(request.path)}.';
+    } catch (e) {
+      text = alignmentEditError(e);
+    }
+    if (mounted) _showMessage(text);
+  }
+
+  /// Edit keys: Delete removes the picked sites or taxa, F2 renames, Alt+↑
+  /// and Alt+↓ move taxa, and Ctrl (Cmd) with Z, Shift+Z, Y, or S undoes,
+  /// redoes, or saves. Text fields and dialogs keep their keys.
+  bool _onEditKey(KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
+    if (!mounted || !_settings.isEditing) return false;
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    if (_isEditingText()) return false;
+    final LogicalKeyboardKey key = event.logicalKey;
+    final bool isPrimary = PlatformKeys.isPrimaryPressed;
+    final bool isShift = HardwareKeyboard.instance.isShiftPressed;
+    final bool isAlt = HardwareKeyboard.instance.isAltPressed;
+    final bool hasRows = !ref.read(alignmentRowSelectionProvider).isEmpty;
+    final bool hasSites = !ref.read(alignmentSiteSelectionProvider).isEmpty;
+    final AlignmentEditActions actions = _editActions;
+    if (isPrimary && key == LogicalKeyboardKey.keyZ) {
+      isShift ? actions.onRedo() : actions.onUndo();
+    } else if (isPrimary && key == LogicalKeyboardKey.keyY) {
+      actions.onRedo();
+    } else if (isPrimary && key == LogicalKeyboardKey.keyS) {
+      actions.onSave();
+    } else if (key == LogicalKeyboardKey.delete ||
+        key == LogicalKeyboardKey.backspace) {
+      if (hasSites) {
+        actions.onDeleteSites();
+      } else if (hasRows) {
+        actions.onDeleteRows();
+      } else {
+        return false;
+      }
+    } else if (key == LogicalKeyboardKey.f2 && hasRows) {
+      actions.onRename();
+    } else if (isAlt && hasRows && key == LogicalKeyboardKey.arrowUp) {
+      actions.onMove(-1);
+    } else if (isAlt && hasRows && key == LogicalKeyboardKey.arrowDown) {
+      actions.onMove(1);
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  bool _isEditingText() {
+    final BuildContext? focused = FocusManager.instance.primaryFocus?.context;
+    return focused != null &&
+        (focused.widget is EditableText ||
+            focused.findAncestorWidgetOfExactType<EditableText>() != null);
+  }
+
+  /// Phones show the edit tools in a sheet.
+  Future<void> _showEditSheet() {
+    final AlignmentEditActions actions = _editActions;
+    return showResponsiveSheet<void>(
+      context: context,
+      builder: (sheetContext) => SheetContent(
+        title: 'Edit',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Consumer(
+              builder: (context, ref, _) {
+                ref.watch(alignmentEditProvider(_editKey));
+                return Row(
+                  children: [
+                    AlignmentEditHistoryButtons(data: _data, actions: actions),
+                    AlignmentSaveButton(
+                      isEdited: _data.isEdited,
+                      onPressed: () {
+                        Navigator.of(sheetContext).pop();
+                        actions.onSave();
+                      },
+                    ),
+                  ],
+                );
+              },
+            ),
+            AlignmentEditSheet(actions: actions, note: _editNote),
+          ],
+        ),
+      ),
+    );
+  }
+
   AlignmentWindows _windowsOf(AlignmentViewSettings settings) {
     return AlignmentWindows(
-      length: widget.data.length,
-      size: settings.windowSizeFor(widget.data.length),
+      length: _data.length,
+      size: settings.windowSizeFor(_data.length),
     );
   }
 
   /// Sites the grid spans: the whole alignment.
-  AlignmentSiteRange get _siteRange =>
-      AlignmentSiteRange(0, widget.data.length);
+  AlignmentSiteRange get _siteRange => AlignmentSiteRange(0, _data.length);
 
   double _viewportOf(ScrollController controller) {
     if (!controller.hasClients || !controller.position.hasViewportDimension) {
@@ -857,7 +1176,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   int _centerSite(AlignmentViewSettings settings) {
     final double x = _offsetOf(_horizontal) + _viewportOf(_horizontal) / 2;
     return (_siteRange.start + x ~/ settings.cellSize)
-        .clamp(0, widget.data.length - 1);
+        .clamp(0, _data.length - 1);
   }
 
   int _centerRow(AlignmentViewSettings settings) {
@@ -884,7 +1203,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   // its left edge.
   void _syncWindow() {
     final AlignmentViewSettings settings = _settings;
-    if (widget.data.hasPartitions) _partition.value = _partitionAtLeft();
+    if (_data.hasPartitions) _partition.value = _partitionAtLeft();
     final int window = _windowsOf(settings).windowOf(_centerSite(settings));
     if (window != settings.window) _notifier.setWindow(window);
   }
@@ -893,7 +1212,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   int _partitionAtLeft() {
     final int left =
         _siteRange.start + _offsetOf(_horizontal) ~/ _settings.cellSize;
-    return widget.data.partitionIndex.nearest(left) ?? 0;
+    return _data.partitionIndex.nearest(left) ?? 0;
   }
 
   /// Asks for a partition file and shows its partitions, or says why it
@@ -905,7 +1224,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
     if (file == null || !mounted) return;
     final String? error = await ref
         .read(alignmentLoadedPartitionsProvider(path).notifier)
-        .load(widget.data, file);
+        .load(_data, file);
     if (!mounted) return;
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -929,7 +1248,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
 
   /// Shows partition [index] from its first site.
   void _goToPartition(int index) {
-    final List<AlignmentPartition> partitions = widget.data.partitions;
+    final List<AlignmentPartition> partitions = _data.partitions;
     if (partitions.isEmpty) return;
     final int target = index.clamp(0, partitions.length - 1);
     final int site = partitions[target].start;
@@ -948,7 +1267,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   /// Selects the next stop codon after the selected cell, or the previous
   /// one when [forward] is false.
   Future<void> _stepStop(bool forward) async {
-    final AlignmentViewData data = widget.data;
+    final AlignmentViewData data = _data;
     final AlignmentCell? from = _selection.value;
     final int row = from?.row ?? (forward ? 0 : data.rowCount - 1);
     final int site = from?.site ?? (forward ? 0 : data.length - 1);
@@ -978,7 +1297,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
 
   /// Goes to a site, partition, `partition:site`, or taxon.
   void _goToText(String text) {
-    final GoToTarget target = parseGoTo(widget.data, text);
+    final GoToTarget target = parseGoTo(_data, text);
     final String? error = target.error;
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(

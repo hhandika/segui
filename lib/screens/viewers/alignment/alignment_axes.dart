@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/viewers/alignment.dart';
+import 'package:segui/services/viewers/alignment_edit.dart';
+import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 // Narrowest gap between ruler labels.
@@ -18,16 +20,26 @@ class AlignmentRuler extends StatelessWidget {
     required this.controller,
     required this.siteRange,
     required this.cellSize,
+    this.selectedSites = const SiteSelection(),
+    this.onSiteTap,
   });
 
   final ScrollController controller;
   final AlignmentSiteRange siteRange;
   final double cellSize;
 
+  /// Sites picked in edit mode, tinted.
+  final SiteSelection selectedSites;
+
+  /// Called with a tapped site, and whether Shift or Ctrl (Cmd on Apple
+  /// platforms) was held. Sites cannot be picked when null.
+  final void Function(int site, {required bool extend, required bool toggle})?
+      onSiteTap;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return SizedBox(
+    final Widget ruler = SizedBox(
       height: SeguiAlignmentLayout.ruler,
       width: double.infinity,
       child: CustomPaint(
@@ -35,11 +47,33 @@ class AlignmentRuler extends StatelessWidget {
           controller: controller,
           siteRange: siteRange,
           cellSize: cellSize,
+          selectedSites: selectedSites,
+          selectedColor: theme.colorScheme.primary.withValues(alpha: 0.24),
           color: theme.colorScheme.onSurfaceVariant,
           textStyle: theme.textTheme.labelSmall!.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
+      ),
+    );
+    final onSiteTap = this.onSiteTap;
+    if (onSiteTap == null) return ruler;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (details) {
+          final double dx = controller.hasClients ? controller.offset : 0;
+          final int site = siteRange.start +
+              ((details.localPosition.dx + dx) / cellSize).floor();
+          if (site < siteRange.start || site >= siteRange.end) return;
+          onSiteTap(
+            site,
+            extend: HardwareKeyboard.instance.isShiftPressed,
+            toggle: PlatformKeys.isPrimaryPressed,
+          );
+        },
+        child: ruler,
       ),
     );
   }
@@ -50,6 +84,8 @@ class _RulerPainter extends CustomPainter {
     required this.controller,
     required this.siteRange,
     required this.cellSize,
+    required this.selectedSites,
+    required this.selectedColor,
     required this.color,
     required this.textStyle,
   }) : super(repaint: controller);
@@ -57,6 +93,8 @@ class _RulerPainter extends CustomPainter {
   final ScrollController controller;
   final AlignmentSiteRange siteRange;
   final double cellSize;
+  final SiteSelection selectedSites;
+  final Color selectedColor;
   final Color color;
   final TextStyle textStyle;
 
@@ -72,6 +110,18 @@ class _RulerPainter extends CustomPainter {
       itemSize: cellSize,
       count: siteRange.length,
     );
+    final Paint selected = Paint()..color = selectedColor;
+    for (final AlignmentSiteSpan span in selectedSites.spans) {
+      canvas.drawRect(
+        Rect.fromLTRB(
+          (span.start - siteRange.start) * cellSize - dx,
+          0,
+          (span.end - siteRange.start) * cellSize - dx,
+          size.height,
+        ),
+        selected,
+      );
+    }
     final int step = _tickSteps.firstWhere(
       (s) => s * cellSize >= _minTickGap,
       orElse: () => _tickSteps.last,
@@ -103,6 +153,8 @@ class _RulerPainter extends CustomPainter {
     return oldDelegate.controller != controller ||
         oldDelegate.siteRange != siteRange ||
         oldDelegate.cellSize != cellSize ||
+        oldDelegate.selectedSites != selectedSites ||
+        oldDelegate.selectedColor != selectedColor ||
         oldDelegate.color != color ||
         oldDelegate.textStyle != textStyle;
   }

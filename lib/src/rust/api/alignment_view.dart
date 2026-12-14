@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `codon_frame`, `to_partitions`, `to_stat`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `codon_frame`, `edited`, `follow_edits`, `state`, `to_partitions`, `to_stat`, `to_u32`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AlignmentHandle>>
 abstract class AlignmentHandle implements RustOpaqueInterface {
@@ -18,6 +18,19 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
       required int siteCount,
       required AlignmentCodonSettings settings});
 
+  /// Deletes `rows`; at least one must stay.
+  /// Editing and saving.
+  Future<AlignmentEditState> deleteRows({required List<int> rows});
+
+  /// Deletes `ranges` of sites from every row; at least one must stay.
+  /// Editing and saving.
+  Future<AlignmentEditState> deleteSites(
+      {required List<AlignmentSiteSpan> ranges});
+
+  /// The alignment as it stands, with what can be undone and saved.
+  /// Editing and saving.
+  AlignmentEditState editState();
+
   /// Rows in FASTA format, in alignment order.
   Future<String> fasta({required List<int> rows});
 
@@ -25,6 +38,12 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// replacing any found before. Returns none, keeping the old ones, when
   /// no partition falls within the alignment.
   Future<AlignmentPartitions?> loadPartitions({required String path});
+
+  /// Moves `rows` together by `delta` places, keeping their order. They
+  /// land at `first + delta`, kept within the alignment.
+  /// Editing and saving.
+  Future<AlignmentEditState> moveRows(
+      {required List<int> rows, required int delta});
 
   /// Nearest stop codon after (or, with `forward` false, before) `row` at
   /// `site`, going site by site and, within a codon, row by row.
@@ -63,9 +82,31 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   Future<AlignmentWindowStat> rangeStats(
       {required int start, required int end});
 
+  /// Editing and saving.
+  Future<AlignmentEditState> redo();
+
+  /// Renames `row`; names must not be blank or already used.
+  /// Editing and saving.
+  Future<AlignmentEditState> renameRow(
+      {required int row, required String name});
+
   /// Residues of `rows` at `width` evenly spaced sites, row after row, for
   /// the overview. Cells past a row's end are zero.
   Future<Uint8List> sample({required List<int> rows, required int width});
+
+  /// Saves the edits over the file in its format, with partitions written
+  /// back where they came from, then reopens it. Undo starts again.
+  /// Editing and saving.
+  Future<AlignmentEditState> save();
+
+  /// Writes the edited alignment to `path` as `format` (`fasta`,
+  /// `fasta-int`, `nexus`, `nexus-int`, `phylip`, or `phylip-int`),
+  /// replacing any file there. Partitions are written in
+  /// `partition_format` (such as `charset`, which needs NEXUS, `nexus`,
+  /// or `raxml`) when given and the alignment has them.
+  /// Editing and saving.
+  Future<void> saveAs(
+      {required String path, required String format, String? partitionFormat});
 
   /// Statistics of the whole alignment split into `bins` even runs of
   /// sites, for the overview graphs. Counts are shared with `window_stats`.
@@ -89,6 +130,13 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
       required int rowCount,
       required int siteStart,
       required int siteCount});
+
+  /// Deletes sites that are gaps or missing data in every row.
+  /// Editing and saving.
+  Future<AlignmentEditState> trimGapSites();
+
+  /// Editing and saving.
+  Future<AlignmentEditState> undo();
 
   /// One-based position of `site` in `row` without gaps, or none on a gap.
   int? ungappedPosition({required int row, required int site});
@@ -155,6 +203,52 @@ class AlignmentCodonTile {
           runtimeType == other.runtimeType &&
           codes == other.codes &&
           phases == other.phases;
+}
+
+/// The alignment after an edit, undo, redo, or save.
+class AlignmentEditState {
+  final AlignmentSummary summary;
+
+  /// Partitions moved onto the sites left after edits.
+  final AlignmentPartitions? partitions;
+  final bool canUndo;
+  final bool canRedo;
+
+  /// Whether the alignment differs from the file.
+  final bool isEdited;
+
+  /// Rows or sites the edit changed; zero when it changed nothing.
+  final int changed;
+
+  const AlignmentEditState({
+    required this.summary,
+    this.partitions,
+    required this.canUndo,
+    required this.canRedo,
+    required this.isEdited,
+    required this.changed,
+  });
+
+  @override
+  int get hashCode =>
+      summary.hashCode ^
+      partitions.hashCode ^
+      canUndo.hashCode ^
+      canRedo.hashCode ^
+      isEdited.hashCode ^
+      changed.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlignmentEditState &&
+          runtimeType == other.runtimeType &&
+          summary == other.summary &&
+          partitions == other.partitions &&
+          canUndo == other.canUndo &&
+          canRedo == other.canRedo &&
+          isEdited == other.isEdited &&
+          changed == other.changed;
 }
 
 /// A band of sites in a concatenated alignment: one partition, or codon
@@ -229,6 +323,28 @@ class AlignmentPartitions {
           source == other.source &&
           isEmbedded == other.isEmbedded &&
           partitions == other.partitions;
+}
+
+/// Sites `start..end`, zero-based.
+class AlignmentSiteSpan {
+  final int start;
+  final int end;
+
+  const AlignmentSiteSpan({
+    required this.start,
+    required this.end,
+  });
+
+  @override
+  int get hashCode => start.hashCode ^ end.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlignmentSiteSpan &&
+          runtimeType == other.runtimeType &&
+          start == other.start &&
+          end == other.end;
 }
 
 /// Where a stop codon is: a row and its codon's first site.

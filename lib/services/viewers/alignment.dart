@@ -141,6 +141,9 @@ class AlignmentViewData {
     this.partitions = const [],
     this.partitionSource,
     this.partitionError,
+    this.isEdited = false,
+    this.canUndo = false,
+    this.canRedo = false,
   });
 
   /// Alignment held in Dart, such as in tests.
@@ -188,6 +191,11 @@ class AlignmentViewData {
   /// Why a partition file next to the alignment could not be read.
   final String? partitionError;
 
+  /// Whether the alignment differs from the file.
+  final bool isEdited;
+  final bool canUndo;
+  final bool canRedo;
+
   /// Copy with [found] partitions, such as those read from a file the
   /// user picked. Shares the residues, so dispose only this or the original.
   AlignmentViewData withPartitions(AlignmentPartitions found) {
@@ -200,6 +208,28 @@ class AlignmentViewData {
       residues: residues,
       partitions: found.partitions,
       partitionSource: found.source,
+      isEdited: isEdited,
+      canUndo: canUndo,
+      canRedo: canRedo,
+    );
+  }
+
+  /// Copy after an edit, undo, or save, as [state] describes it. Shares
+  /// the residues, so dispose only this or the original.
+  AlignmentViewData withEdit(AlignmentEditState state) {
+    final AlignmentSummary summary = state.summary;
+    return AlignmentViewData(
+      names: summary.names,
+      lengths: summary.lengths,
+      length: summary.length,
+      isAligned: summary.isAligned,
+      isDna: isDna,
+      residues: residues,
+      partitions: state.partitions?.partitions ?? const [],
+      partitionSource: state.partitions?.source,
+      isEdited: state.isEdited,
+      canUndo: state.canUndo,
+      canRedo: state.canRedo,
     );
   }
 
@@ -312,6 +342,35 @@ abstract class AlignmentResidues extends ChangeNotifier {
     int site, {
     required bool forward,
   });
+
+  /// The alignment as it stands, with what can be undone and saved.
+  AlignmentEditState editState();
+
+  /// Deletes [rows]; at least one must stay.
+  Future<AlignmentEditState> deleteRows(List<int> rows);
+
+  /// Renames [row]; names must not be blank or already used.
+  Future<AlignmentEditState> renameRow(int row, String name);
+
+  /// Moves [rows] together by [delta] places, keeping their order.
+  Future<AlignmentEditState> moveRows(List<int> rows, int delta);
+
+  /// Deletes [spans] of sites from every row; at least one must stay.
+  Future<AlignmentEditState> deleteSites(List<AlignmentSiteSpan> spans);
+
+  /// Deletes sites that are gaps or missing data in every row.
+  Future<AlignmentEditState> trimGapSites();
+
+  Future<AlignmentEditState> undo();
+
+  Future<AlignmentEditState> redo();
+
+  /// Saves the edits over the file, with its partitions.
+  Future<AlignmentEditState> save();
+
+  /// Writes the edited alignment to [path] as [format], with partitions in
+  /// [partitionFormat] when given.
+  Future<void> saveAs(String path, String format, String? partitionFormat);
 }
 
 /// Translated sites of one row from [start]: the amino acid of the codon
@@ -335,15 +394,26 @@ class CodonBlock {
 
 /// Residues held in Dart.
 class MemoryResidues extends AlignmentResidues {
-  MemoryResidues(this.names, this.rows, {required this.isDna})
-      : _blocks = [for (final Uint8List row in rows) ResidueBlock(row, 0)],
-        _ungapped = UngappedIndex(rows);
+  MemoryResidues(List<String> names, List<Uint8List> rows,
+      {required this.isDna})
+      : _current = (names: names, rows: rows) {
+    _saved = _current;
+    _index();
+  }
 
-  final List<String> names;
-  final List<Uint8List> rows;
   final bool isDna;
-  final List<ResidueBlock> _blocks;
-  final UngappedIndex _ungapped;
+  _MemoryAlignment _current;
+  late _MemoryAlignment _saved;
+  final List<_MemoryAlignment> _past = [];
+  final List<_MemoryAlignment> _future = [];
+  late List<ResidueBlock> _blocks;
+  late UngappedIndex _ungapped;
+
+  /// Where [saveAs] last wrote, with its formats, for tests.
+  ({String path, String format, String? partitionFormat})? lastSaveAs;
+
+  List<String> get names => _current.names;
+  List<Uint8List> get rows => _current.rows;
 
   // A whole row is one block.
   @override
@@ -454,14 +524,196 @@ class MemoryResidues extends AlignmentResidues {
     required bool forward,
   }) async =>
       null;
+
+  @override
+  AlignmentEditState editState() => _state(0);
+
+  @override
+  Future<AlignmentEditState> deleteRows(List<int> rows) async {
+    final Set<int> doomed = rows.where((r) => r < names.length).toSet();
+    if (doomed.length == names.length) {
+      throw StateError('Keep at least one sequence');
+    }
+    final List<int> kept = [
+      for (int r = 0; r < names.length; r++)
+        if (!doomed.contains(r)) r,
+    ];
+    return _edit(
+      [for (final int r in kept) names[r]],
+      [for (final int r in kept) this.rows[r]],
+      doomed.length,
+    );
+  }
+
+  @override
+  Future<AlignmentEditState> renameRow(int row, String name) async {
+    name = name.trim();
+    if (name.isEmpty) throw StateError('The name is blank');
+    if (name == names[row]) return _state(0);
+    if (names.contains(name)) throw StateError('$name is already used');
+    return _edit([...names]..[row] = name, rows, 1);
+  }
+
+  @override
+  Future<AlignmentEditState> moveRows(List<int> rows, int delta) async {
+    final List<int> moving =
+        (rows.toSet().toList()..sort()).where((r) => r < names.length).toList();
+    if (moving.isEmpty) return _state(0);
+    final List<int> staying = [
+      for (int r = 0; r < names.length; r++)
+        if (!moving.contains(r)) r,
+    ];
+    final int at = (moving.first + delta).clamp(0, staying.length);
+    final List<int> order = [
+      ...staying.sublist(0, at),
+      ...moving,
+      ...staying.sublist(at),
+    ];
+    if (Iterable<int>.generate(order.length).every((i) => order[i] == i)) {
+      return _state(0);
+    }
+    return _edit(
+      [for (final int r in order) names[r]],
+      [for (final int r in order) this.rows[r]],
+      moving.length,
+    );
+  }
+
+  @override
+  Future<AlignmentEditState> deleteSites(List<AlignmentSiteSpan> spans) async {
+    final int length = _length;
+    final List<bool> doomed = List.filled(length, false);
+    for (final AlignmentSiteSpan span in spans) {
+      for (int s = span.start; s < span.end && s < length; s++) {
+        doomed[s] = true;
+      }
+    }
+    final int count = doomed.where((d) => d).length;
+    if (count == 0) return _state(0);
+    if (count >= length) throw StateError('Keep at least one site');
+    return _withoutSites(doomed, count);
+  }
+
+  @override
+  Future<AlignmentEditState> trimGapSites() async {
+    final int length = _length;
+    final List<bool> doomed = [
+      for (int s = 0; s < length; s++)
+        rows.every((r) => s >= r.length || isGapResidue(r[s])),
+    ];
+    final int count = doomed.where((d) => d).length;
+    if (count == 0 || count >= length) return _state(0);
+    return _withoutSites(doomed, count);
+  }
+
+  @override
+  Future<AlignmentEditState> undo() async {
+    if (_past.isEmpty) return _state(0);
+    _future.add(_current);
+    _current = _past.removeLast();
+    _index();
+    notifyListeners();
+    return _state(1);
+  }
+
+  @override
+  Future<AlignmentEditState> redo() async {
+    if (_future.isEmpty) return _state(0);
+    _past.add(_current);
+    _current = _future.removeLast();
+    _index();
+    notifyListeners();
+    return _state(1);
+  }
+
+  @override
+  Future<AlignmentEditState> save() async {
+    _saved = _current;
+    _past.clear();
+    _future.clear();
+    return _state(0);
+  }
+
+  @override
+  Future<void> saveAs(
+    String path,
+    String format,
+    String? partitionFormat,
+  ) async {
+    lastSaveAs = (
+      path: path,
+      format: format,
+      partitionFormat: partitionFormat,
+    );
+  }
+
+  int get _length => rows.fold(0, (a, r) => r.length > a ? r.length : a);
+
+  AlignmentEditState _withoutSites(List<bool> doomed, int count) {
+    return _edit(
+      names,
+      [
+        for (final Uint8List row in rows)
+          Uint8List.fromList([
+            for (int s = 0; s < row.length; s++)
+              if (!doomed[s]) row[s],
+          ]),
+      ],
+      count,
+    );
+  }
+
+  AlignmentEditState _edit(
+    List<String> names,
+    List<Uint8List> rows,
+    int changed,
+  ) {
+    _past.add(_current);
+    _future.clear();
+    _current = (names: names, rows: rows);
+    _index();
+    notifyListeners();
+    return _state(changed);
+  }
+
+  void _index() {
+    _blocks = [for (final Uint8List row in rows) ResidueBlock(row, 0)];
+    _ungapped = UngappedIndex(rows);
+  }
+
+  AlignmentEditState _state(int changed) {
+    final Uint32List lengths =
+        Uint32List.fromList([for (final Uint8List r in rows) r.length]);
+    final int length = _length;
+    return AlignmentEditState(
+      summary: AlignmentSummary(
+        names: names,
+        lengths: lengths,
+        length: length,
+        isAligned: lengths.every((l) => l == length),
+        isDna: isDna,
+      ),
+      canUndo: _past.isNotEmpty,
+      canRedo: _future.isNotEmpty,
+      isEdited: !identical(_current, _saved),
+      changed: changed,
+    );
+  }
 }
+
+/// Names and residues of an alignment held in Dart, kept whole for undo.
+typedef _MemoryAlignment = ({List<String> names, List<Uint8List> rows});
 
 /// Residues read from Rust in tiles of [tileRows] rows by [tileSites]
 /// sites, keeping the most recently used tiles. Translated tiles are kept
 /// apart, for one codon layout at a time.
 class RustResidues extends AlignmentResidues {
   RustResidues(this._handle, {required this.rows}) {
-    _residues = TileCache<ResidueBlock>(
+    _residues = _newResidueCache();
+  }
+
+  TileCache<ResidueBlock> _newResidueCache() {
+    return TileCache<ResidueBlock>(
       rows: rows,
       tileRows: tileRows,
       tileSites: tileSites,
@@ -481,8 +733,10 @@ class RustResidues extends AlignmentResidues {
   static const int maxCodonTiles = 128;
 
   final AlignmentHandle _handle;
-  final int rows;
-  late final TileCache<ResidueBlock> _residues;
+
+  /// Rows after edits.
+  int rows;
+  late TileCache<ResidueBlock> _residues;
   TileCache<CodonBlock>? _codons;
   AlignmentCodonSettings? _codonSettings;
   bool _isDisposed = false;
@@ -605,6 +859,60 @@ class RustResidues extends AlignmentResidues {
 
   @override
   Future<String> fasta(Set<int> rows) => _handle.fasta(rows: rows.toList());
+
+  @override
+  AlignmentEditState editState() => _handle.editState();
+
+  @override
+  Future<AlignmentEditState> deleteRows(List<int> rows) =>
+      _edited(_handle.deleteRows(rows: rows));
+
+  @override
+  Future<AlignmentEditState> renameRow(int row, String name) =>
+      _edited(_handle.renameRow(row: row, name: name));
+
+  @override
+  Future<AlignmentEditState> moveRows(List<int> rows, int delta) =>
+      _edited(_handle.moveRows(rows: rows, delta: delta));
+
+  @override
+  Future<AlignmentEditState> deleteSites(List<AlignmentSiteSpan> spans) =>
+      _edited(_handle.deleteSites(ranges: spans));
+
+  @override
+  Future<AlignmentEditState> trimGapSites() => _edited(_handle.trimGapSites());
+
+  @override
+  Future<AlignmentEditState> undo() => _edited(_handle.undo());
+
+  @override
+  Future<AlignmentEditState> redo() => _edited(_handle.redo());
+
+  @override
+  Future<AlignmentEditState> save() => _edited(_handle.save());
+
+  @override
+  Future<void> saveAs(String path, String format, String? partitionFormat) {
+    return _handle.saveAs(
+      path: path,
+      format: format,
+      partitionFormat: partitionFormat,
+    );
+  }
+
+  // Residues moved, so tiles read before an edit are dropped.
+  Future<AlignmentEditState> _edited(Future<AlignmentEditState> edit) async {
+    final AlignmentEditState state = await edit;
+    if (_isDisposed) return state;
+    rows = state.summary.names.length;
+    _residues.dispose();
+    _residues = _newResidueCache();
+    _codons?.dispose();
+    _codons = null;
+    _codonSettings = null;
+    notifyListeners();
+    return state;
+  }
 
   @override
   void dispose() {

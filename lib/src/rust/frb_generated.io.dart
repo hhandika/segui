@@ -247,6 +247,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlignmentDistanceServices dco_decode_alignment_distance_services(dynamic raw);
 
   @protected
+  AlignmentEditState dco_decode_alignment_edit_state(dynamic raw);
+
+  @protected
   AlignmentPartition dco_decode_alignment_partition(dynamic raw);
 
   @protected
@@ -254,6 +257,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentServices dco_decode_alignment_services(dynamic raw);
+
+  @protected
+  AlignmentSiteSpan dco_decode_alignment_site_span(dynamic raw);
 
   @protected
   AlignmentStop dco_decode_alignment_stop(dynamic raw);
@@ -696,6 +702,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AlignmentPartition> dco_decode_list_alignment_partition(dynamic raw);
+
+  @protected
+  List<AlignmentSiteSpan> dco_decode_list_alignment_site_span(dynamic raw);
 
   @protected
   List<AlignmentWindowStat> dco_decode_list_alignment_window_stat(dynamic raw);
@@ -1586,6 +1595,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  AlignmentEditState sse_decode_alignment_edit_state(
+      SseDeserializer deserializer);
+
+  @protected
   AlignmentPartition sse_decode_alignment_partition(
       SseDeserializer deserializer);
 
@@ -1595,6 +1608,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentServices sse_decode_alignment_services(SseDeserializer deserializer);
+
+  @protected
+  AlignmentSiteSpan sse_decode_alignment_site_span(
+      SseDeserializer deserializer);
 
   @protected
   AlignmentStop sse_decode_alignment_stop(SseDeserializer deserializer);
@@ -2116,6 +2133,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<AlignmentPartition> sse_decode_list_alignment_partition(
+      SseDeserializer deserializer);
+
+  @protected
+  List<AlignmentSiteSpan> sse_decode_list_alignment_site_span(
       SseDeserializer deserializer);
 
   @protected
@@ -3106,6 +3127,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       AlignmentDistanceServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_alignment_edit_state(
+      AlignmentEditState self, SseSerializer serializer);
+
+  @protected
   void sse_encode_alignment_partition(
       AlignmentPartition self, SseSerializer serializer);
 
@@ -3116,6 +3141,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_alignment_services(
       AlignmentServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_alignment_site_span(
+      AlignmentSiteSpan self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_stop(AlignmentStop self, SseSerializer serializer);
@@ -3656,6 +3685,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_alignment_partition(
       List<AlignmentPartition> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_alignment_site_span(
+      List<AlignmentSiteSpan> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_alignment_window_stat(

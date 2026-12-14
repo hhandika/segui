@@ -156,6 +156,21 @@ Press `Space` to select the sequence under the cursor, `Shift+↑` or `Shift+↓
 
 With no selection, both act on the sequence under the cursor.
 
+### Editing and saving
+
+Press `Ctrl+K` then `E` to switch to edit mode; the toolbar shows `Edit`, and a dot after the file name marks unsaved edits. Edits leave the file alone until you save, and work on alignments of any size.
+
+- `x` or `Delete` deletes the selected taxa, or the one under the cursor.
+- `n` renames the taxon under the cursor.
+- `Alt+↑` and `Alt+↓` move the selected taxa (`Option+↑` and `Option+↓` on macOS).
+- `v` marks sites from the cursor as you move; `X` or `Shift+Delete` deletes them, or the site under the cursor. `v` or `Esc` clears the mark.
+- `Ctrl+K` then `G` deletes sites that are gaps or missing in every taxon.
+- `u` or `Ctrl+Z` undoes, and `U` or `Ctrl+Y` redoes.
+- `Ctrl+S` saves over the file after asking, in its format.
+- `Ctrl+K` then `W` saves a copy. Name it `.fas`, `.nex`, or `.phy` to pick the format.
+
+Partitions follow deleted sites. Saving over the file rewrites its partitions where they came from; a copy holds them in a NEXUS `sets` block or a `<name>_partition.txt` file next to it. Quitting or opening another file with unsaved edits asks first. In edit mode, press `?` for its keys.
+
 ## Key bindings
 
 The key bindings follow Visual Studio Code. Press `F1` or `?` in the viewer to see them.
@@ -187,6 +202,7 @@ The key bindings follow Visual Studio Code. Press `F1` or `?` in the viewer to s
 | `Ctrl+A`                  | `Ctrl+A`                  | Select all sequences                          |
 | `Ctrl+C`                  | `Ctrl+C`                  | Copy selected sequences as FASTA              |
 | `Ctrl+S`                  | `Ctrl+S`                  | Save selected sequences as FASTA              |
+| `Ctrl+K` `E`              | `Ctrl+K` `E`              | Switch between view and edit mode             |
 | `Ctrl+PgUp` / `Ctrl+PgDn` | `Ctrl+fn+↑` / `Ctrl+fn+↓` | Previous / next file                          |
 | `Ctrl+P`                  | `Ctrl+P`                  | Pick a file                                   |
 | `F1` or `?`               | `?`                       | Show key bindings                             |
