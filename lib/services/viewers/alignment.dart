@@ -110,10 +110,16 @@ enum AlignmentOverviewMode {
   final String label;
 }
 
-/// Opens the alignment at [path]. Residues stay in Rust and load as the
-/// viewer needs them. Call [AlignmentViewData.dispose] when done.
-Future<AlignmentViewData> loadAlignmentView(String path) async {
-  final AlignmentHandle handle = await AlignmentHandle.open(path: path);
+/// Opens the alignment at [path], in [format] or else the format its
+/// extension names. Residues stay in Rust and load as the viewer needs
+/// them. Call [AlignmentViewData.dispose] when done.
+Future<AlignmentViewData> loadAlignmentView(
+  String path, {
+  AlignmentFileFormat? format,
+}) async {
+  final AlignmentHandle handle = format == null
+      ? await AlignmentHandle.open(path: path)
+      : await AlignmentHandle.openAs(path: path, format: format);
   final AlignmentSummary summary = handle.summary();
   final AlignmentPartitions? partitions = handle.partitions();
   return AlignmentViewData(

@@ -15,9 +15,13 @@ import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/src/rust/api/common.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:segui/screens/viewers/open_with.dart';
+import 'package:segui/services/io/open_with.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Windows and Linux pass files opened with SEGUI as arguments.
+  OpenWithChannel.instance.setLaunchArguments(args);
   try {
     await RustLibraryService.init();
   } catch (error, stackTrace) {
@@ -90,7 +94,7 @@ class MyApp extends ConsumerWidget {
           ),
       builder: (context, child) =>
           ReduceMotionScope(child: child ?? const SizedBox.shrink()),
-      home: const SegulHome(),
+      home: const OpenWithListener(child: SegulHome()),
     );
   }
 }

@@ -59,7 +59,10 @@ void main() {
     expect(viewable('locus.nex'), isTrue);
     expect(viewable('summary.csv'), isTrue);
     expect(viewable('notes.txt'), isTrue);
-    expect(viewable('reads.fq.gz'), isFalse);
+    expect(viewable('reads.fq.gz'), isTrue);
+    expect(viewable('species.nwk.gz'), isTrue);
+    expect(viewable('counts.tsv'), isTrue);
+    expect(viewable('archive.tar.gz'), isFalse);
     expect(viewable('data.zip'), isFalse);
     expect(viewable('image.png'), isFalse);
     expect(viewable('.hidden.fas'), isFalse);

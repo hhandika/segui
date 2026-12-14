@@ -250,6 +250,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlignmentEditState dco_decode_alignment_edit_state(dynamic raw);
 
   @protected
+  AlignmentFileFormat dco_decode_alignment_file_format(dynamic raw);
+
+  @protected
   AlignmentPartition dco_decode_alignment_partition(dynamic raw);
 
   @protected
@@ -1136,6 +1139,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SwatchGroupData dco_decode_swatch_group_data(dynamic raw);
 
   @protected
+  TableDelimiter dco_decode_table_delimiter(dynamic raw);
+
+  @protected
   TaskCountsDto dco_decode_task_counts_dto(dynamic raw);
 
   @protected
@@ -1596,6 +1602,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentEditState sse_decode_alignment_edit_state(
+      SseDeserializer deserializer);
+
+  @protected
+  AlignmentFileFormat sse_decode_alignment_file_format(
       SseDeserializer deserializer);
 
   @protected
@@ -2644,6 +2654,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SwatchGroupData sse_decode_swatch_group_data(SseDeserializer deserializer);
 
   @protected
+  TableDelimiter sse_decode_table_delimiter(SseDeserializer deserializer);
+
+  @protected
   TaskCountsDto sse_decode_task_counts_dto(SseDeserializer deserializer);
 
   @protected
@@ -3129,6 +3142,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_alignment_edit_state(
       AlignmentEditState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_alignment_file_format(
+      AlignmentFileFormat self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_partition(
@@ -4226,6 +4243,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_swatch_group_data(
       SwatchGroupData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_table_delimiter(
+      TableDelimiter self, SseSerializer serializer);
 
   @protected
   void sse_encode_task_counts_dto(TaskCountsDto self, SseSerializer serializer);

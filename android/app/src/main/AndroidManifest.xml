@@ -44,6 +44,16 @@
                 <data android:mimeType="text/tab-separated-values"/>
                 <data android:mimeType="text/x-fasta"/>
             </intent-filter>
+            <!-- Open sequences, trees, tables, and text with SEGUI from a file manager. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:mimeType="text/*"/>
+                <data android:mimeType="chemical/seq-na-fasta"/>
+                <data android:mimeType="chemical/seq-aa-fasta"/>
+                <data android:mimeType="application/octet-stream"/>
+            </intent-filter>
             <!-- Open archives with SEGUI from a file manager. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>

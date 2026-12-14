@@ -24,7 +24,10 @@ import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/types.dart';
+import 'package:segui/services/viewers/inspector.dart' show FileContentKind;
 import 'package:segui/services/viewers/send_to_tool.dart';
+import 'package:segui/services/viewers/viewer_format.dart';
+import 'package:segui/services/io/file.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -696,7 +699,10 @@ void main() {
           Scaffold(
             appBar: AppBar(
               actions: [
-                ViewerActions(file: File('a.fas'), canSendToTool: true),
+                ViewerActions(
+                  file: File('a.fas'),
+                  kind: FileContentKind.alignment,
+                ),
               ],
             ),
           ),
@@ -783,6 +789,159 @@ void main() {
         SequenceOperationType.translation,
       );
       expect(target.label, 'Translate sequences');
+    });
+
+    test('tree tools open the tree tab with the tree as input', () async {
+      final File file = File(p.join(dir.path, 'species.nwk'));
+      await file.writeAsString('((a,b),c);\n');
+      await sendToTool(
+        container.read,
+        file,
+        const ToolTarget.tree(TreeOperationType.summary),
+      );
+      expect(container.read(tabSelectionProvider), treeToolTab);
+      expect(
+        container.read(treeOperationSelectionProvider),
+        TreeOperationType.summary,
+      );
+      final SegulInputFile input =
+          container.read(fileInputProvider).value!.single;
+      expect(input.type, SegulType.phylogeneticTree);
+    });
+
+    test('genomic tools open the genomic tab', () async {
+      final File file = File(p.join(dir.path, 'reads.fq.gz'));
+      await file.writeAsString('');
+      final ToolTarget target =
+          toolTargetsFor(file, FileContentKind.text).single.targets.single;
+      await sendToTool(container.read, file, target);
+      expect(container.read(tabSelectionProvider), genomicToolTab);
+      expect(
+        container.read(genomicOperationSelectionProvider),
+        GenomicOperationType.readSummary,
+      );
+      expect(
+        container.read(fileInputProvider).value!.single.type,
+        SegulType.genomicReads,
+      );
+    });
+
+    test('a second input is labeled and keeps its type', () async {
+      final File file = File(p.join(dir.path, 'loci.bed'));
+      await file.writeAsString('chr1\t0\t10\n');
+      final ToolTarget target =
+          toolTargetsFor(file, FileContentKind.text).single.targets.single;
+      expect(target.role, ToolInputRole.second);
+      expect(target.inputLabel, 'As the BED file');
+      await sendToTool(container.read, file, target);
+      expect(
+        container.read(genomicOperationSelectionProvider),
+        GenomicOperationType.mafConversion,
+      );
+      expect(
+        container.read(fileInputProvider).value!.single.type,
+        SegulType.bed,
+      );
+    });
+
+    test('targets follow what the viewer shows', () {
+      List<String> titles(String name, FileContentKind kind) => [
+            for (final ToolTargetGroup group
+                in toolTargetsFor(File(p.join(dir.path, name)), kind))
+              group.title,
+          ];
+      List<ToolTarget> targets(String name, FileContentKind kind) => [
+            for (final ToolTargetGroup group
+                in toolTargetsFor(File(p.join(dir.path, name)), kind))
+              ...group.targets,
+          ];
+      expect(titles('locus.fas', FileContentKind.alignment), [
+        'Alignment tools',
+        'Sequence tools',
+        'Tree tools',
+        'Genomic tools',
+      ]);
+      // Contig summaries take FASTA only.
+      expect(titles('locus.nex', FileContentKind.alignment), [
+        'Alignment tools',
+        'Sequence tools',
+        'Tree tools',
+      ]);
+      expect(
+        targets('locus.fas', FileContentKind.alignment),
+        contains(const ToolTarget.tree(
+          TreeOperationType.inference,
+          inputType: sequenceTypeGroup,
+        )),
+      );
+      expect(targets('species.nwk.gz', FileContentKind.tree), treeToolTargets);
+      expect(
+        targets('genes.part', FileContentKind.partition)
+            .map((t) => t.alignment),
+        [AlignmentOperationType.partition, AlignmentOperationType.split],
+      );
+      expect(
+        targets('genome.maf.gz', FileContentKind.text).map((t) => t.genomic),
+        [GenomicOperationType.mafConversion, GenomicOperationType.mafSummary],
+      );
+      // Text, tables, and reports are view only.
+      expect(targets('notes.txt', FileContentKind.text), isEmpty);
+      expect(targets('summary.csv', FileContentKind.table), isEmpty);
+      expect(targets('counts.tsv', FileContentKind.table), isEmpty);
+      expect(targets('run_report.json', FileContentKind.runReport), isEmpty);
+      // Tools read formats from the extension, so files opened in a picked
+      // format stay in the viewer.
+      expect(
+        toolTargetsFor(
+          File(p.join(dir.path, 'locus.aln')),
+          FileContentKind.alignment,
+          format: ViewerFormat.fasta,
+        ),
+        isEmpty,
+      );
+    });
+
+    testWidgets('The tree viewer sends trees to tree tools only',
+        (tester) async {
+      await pump(
+        tester,
+        Scaffold(
+          appBar: AppBar(
+            actions: [
+              ViewerActions(
+                file: File(p.join(dir.path, 'species.nwk')),
+                kind: FileContentKind.tree,
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('viewer-action-sendToTool')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SendToToolSheet), findsOneWidget);
+      expect(find.text('Tree tools'), findsOneWidget);
+      expect(find.text('Summarize trees'), findsOneWidget);
+      expect(find.text('Translate sequences'), findsNothing);
+    });
+
+    testWidgets('Tables have no Send to tool', (tester) async {
+      await pump(
+        tester,
+        Scaffold(
+          appBar: AppBar(
+            actions: [
+              ViewerActions(
+                file: File(p.join(dir.path, 'summary.csv')),
+                kind: FileContentKind.table,
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('viewer-action-sendToTool')),
+        findsNothing,
+      );
     });
 
     test('targets leave out tools that need a second file', () {

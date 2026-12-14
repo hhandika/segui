@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/file_error_view.dart';
@@ -15,9 +16,12 @@ import 'package:segui/screens/viewers/text.dart';
 import 'package:segui/screens/viewers/tree/tree_view.dart';
 import 'package:segui/screens/viewers/tree_report.dart';
 import 'package:segui/screens/viewers/unknown.dart';
+import 'package:segui/services/providers/viewer_format.dart';
 import 'package:segui/services/viewers/alignment_files.dart';
+import 'package:segui/services/viewers/csv.dart';
 import 'package:segui/services/viewers/file_open.dart';
 import 'package:segui/services/viewers/inspector.dart';
+import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/styles/decoration.dart';
 
 class FileView extends StatelessWidget {
@@ -26,6 +30,8 @@ class FileView extends StatelessWidget {
     required this.file,
     required this.kind,
     this.siblings = const [],
+    this.format,
+    this.failedCheck,
   });
 
   final File file;
@@ -35,6 +41,13 @@ class FileView extends StatelessWidget {
   /// through.
   final Iterable<File> siblings;
 
+  /// How [file] is read when its extension does not say.
+  final ViewerFormat? format;
+
+  /// Why the format [file]'s content showed did not open, for files that
+  /// ask for a format.
+  final ViewerFormatCheck? failedCheck;
+
   @override
   Widget build(BuildContext context) {
     switch (kind) {
@@ -43,9 +56,12 @@ class FileView extends StatelessWidget {
       // Partitions are text, so NEXUS sets blocks are not read as sequences.
       case FileContentKind.partition:
       case FileContentKind.text:
-        return PlainTextView(file: file);
+        return PlainTextView(file: file, kind: kind);
       case FileContentKind.table:
-        return TabulatedFileView(file: file);
+        return TabulatedFileView(
+          file: file,
+          loadTable: tableLoaderFor(format?.tableDelimiter),
+        );
       case FileContentKind.readReport:
         return ReadReportView(file: file);
       case FileContentKind.alignmentReport:
@@ -61,7 +77,7 @@ class FileView extends StatelessWidget {
       case FileContentKind.tree:
         return TreeFileView(file: file);
       case FileContentKind.other:
-        return UnknownFileView(file: file);
+        return UnknownFileView(file: file, failedCheck: failedCheck);
     }
   }
 }
@@ -77,12 +93,15 @@ Future<void> openFileView(
   Iterable<File> siblings = const [],
 }) {
   final List<File> listed = siblings.toList();
+  // A format picked for the file earlier in the session opens it again.
+  final ViewerFormat? chosen = ProviderScope.containerOf(context, listen: false)
+      .read(viewerFormatProvider)[file.path];
   return Navigator.of(context).push(
     MaterialPageRoute(
       builder: (context) => FileOpenPage(
         title: p.basename(file.path),
         file: file,
-        open: () => fileOpeningOf(file),
+        open: () => fileOpeningOf(file, chosen: chosen),
         siblings: listed,
       ),
     ),
@@ -114,7 +133,7 @@ Future<bool> openAllSequences(
 /// the viewer. Files the viewer steps through are checked afterward, so a
 /// slow folder does not hold up the file. Pops with false when [open]
 /// finds nothing to view.
-class FileOpenPage extends StatefulWidget {
+class FileOpenPage extends ConsumerStatefulWidget {
   const FileOpenPage({
     super.key,
     required this.title,
@@ -134,10 +153,10 @@ class FileOpenPage extends StatefulWidget {
   final List<File> siblings;
 
   @override
-  State<FileOpenPage> createState() => _FileOpenPageState();
+  ConsumerState<FileOpenPage> createState() => _FileOpenPageState();
 }
 
-class _FileOpenPageState extends State<FileOpenPage> {
+class _FileOpenPageState extends ConsumerState<FileOpenPage> {
   FileOpening? _opening;
   List<File> _siblings = const [];
   Object? _error;
@@ -156,6 +175,8 @@ class _FileOpenPageState extends State<FileOpenPage> {
         file: opening.file,
         kind: opening.kind,
         siblings: _siblings,
+        format: opening.format,
+        failedCheck: opening.failedCheck,
       );
     }
     final Object? error = _error;
@@ -196,6 +217,11 @@ class _FileOpenPageState extends State<FileOpenPage> {
         Navigator.of(context).pop(false);
       }
       return;
+    }
+    final ViewerFormat? format = opening.format;
+    if (format != null) {
+      // Viewers that load by path read the format from here.
+      ref.read(viewerFormatProvider.notifier).set(opening.file.path, format);
     }
     final List<File>? known = opening.siblings;
     setState(() {

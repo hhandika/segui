@@ -100,6 +100,13 @@ class MobileIoChannel {
   /// SEGUI while it is running.
   Stream<int> get onShared => _sharedController.stream;
 
+  final StreamController<int> _openedController =
+      StreamController<int>.broadcast();
+
+  /// The number of waiting files, sent when files are opened with SEGUI
+  /// from another app to view them. Take them with [takeSharedFiles].
+  Stream<int> get onOpened => _openedController.stream;
+
   /// Copy progress while [pickFolder], [pickFiles], or [takeSharedFiles]
   /// copy files into the app.
   Stream<InputCopyProgress> get progress {
@@ -192,9 +199,18 @@ class MobileIoChannel {
     return paths?.whereType<String>().toList() ?? [];
   }
 
+  /// Whether the waiting files were opened with SEGUI to view them,
+  /// rather than shared to a tool.
+  Future<bool> pendingOpened() async {
+    return await _channel.invokeMethod<bool>('pendingOpened') ?? false;
+  }
+
   Future<void> _handleCall(MethodCall call) async {
     if (call.method == 'sharedFilesAvailable') {
       _sharedController.add(call.arguments as int? ?? 0);
+    }
+    if (call.method == 'openedFilesAvailable') {
+      _openedController.add(call.arguments as int? ?? 0);
     }
   }
 }

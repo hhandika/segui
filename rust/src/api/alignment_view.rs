@@ -117,6 +117,23 @@ pub struct AlignmentEditState {
     pub changed: u32,
 }
 
+/// Sequence file formats the viewer reads when the extension does not say.
+pub enum AlignmentFileFormat {
+    Fasta,
+    Nexus,
+    Phylip,
+}
+
+impl AlignmentFileFormat {
+    fn input_fmt(&self) -> InputFmt {
+        match self {
+            AlignmentFileFormat::Fasta => InputFmt::Fasta,
+            AlignmentFileFormat::Nexus => InputFmt::Nexus,
+            AlignmentFileFormat::Phylip => InputFmt::Phylip,
+        }
+    }
+}
+
 /// An open sequence file. Residues are read on request.
 #[frb(opaque)]
 pub struct AlignmentHandle {
@@ -131,19 +148,12 @@ pub struct AlignmentHandle {
 impl AlignmentHandle {
     /// Opens FASTA, NEXUS, or PHYLIP, inferring the format from the extension.
     pub fn open(path: String) -> anyhow::Result<AlignmentHandle> {
-        let path = Path::new(&path);
-        let view = AlignmentView::open(path, &InputFmt::Auto, &DataType::Ignore)?;
-        // A bad partition file should not keep the alignment from opening.
-        let (track, partition_error) = match PartitionTrack::detect(path, view.length()) {
-            Ok(track) => (track, None),
-            Err(e) => (None, Some(format!("Failed reading partitions: {e}"))),
-        };
-        Ok(AlignmentHandle {
-            view,
-            source_track: track.clone(),
-            track,
-            partition_error,
-        })
+        Self::open_with(Path::new(&path), &InputFmt::Auto)
+    }
+
+    /// Opens a sequence file in [format], whatever its extension.
+    pub fn open_as(path: String, format: AlignmentFileFormat) -> anyhow::Result<AlignmentHandle> {
+        Self::open_with(Path::new(&path), &format.input_fmt())
     }
 
     /// Partitions from a NEXUS sets block in the file or a `<name>_partition`
@@ -453,6 +463,22 @@ impl AlignmentHandle {
 }
 
 impl AlignmentHandle {
+    // Opens `path` in `input_fmt`, with partitions found beside it.
+    fn open_with(path: &Path, input_fmt: &InputFmt) -> anyhow::Result<AlignmentHandle> {
+        let view = AlignmentView::open(path, input_fmt, &DataType::Ignore)?;
+        // A bad partition file should not keep the alignment from opening.
+        let (track, partition_error) = match PartitionTrack::detect(path, view.length()) {
+            Ok(track) => (track, None),
+            Err(e) => (None, Some(format!("Failed reading partitions: {e}"))),
+        };
+        Ok(AlignmentHandle {
+            view,
+            source_track: track.clone(),
+            track,
+            partition_error,
+        })
+    }
+
     // Codon layout for `settings`, starting frames at partitions when asked.
     fn codon_frame(&self, settings: &AlignmentCodonSettings) -> anyhow::Result<CodonFrame> {
         let code = settings
@@ -898,5 +924,22 @@ mod test {
         let saved = fs::read_to_string(&file.path).expect("Failed reading the file");
         assert!(saved.contains("dimensions ntax=2 nchar=5;"));
         assert!(saved.contains("charset g2"));
+    }
+
+    #[test]
+    fn test_open_as_reads_any_extension() {
+        let file = TempFile::new("gene.aln", ">a\nACGT\n>b\nAC-T\n");
+        assert!(AlignmentHandle::open(file.path.clone()).is_err());
+        let handle = AlignmentHandle::open_as(file.path.clone(), AlignmentFileFormat::Fasta)
+            .expect("Failed opening as FASTA");
+        let summary = handle.summary();
+        assert_eq!(summary.names, vec!["a", "b"]);
+        assert_eq!(summary.length, 4);
+    }
+
+    #[test]
+    fn test_open_as_rejects_the_wrong_format() {
+        let file = TempFile::new("reads.dat", "@r1\nACGT\n+\nIIII\n");
+        assert!(AlignmentHandle::open_as(file.path.clone(), AlignmentFileFormat::Phylip).is_err());
     }
 }

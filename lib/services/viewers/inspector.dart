@@ -121,7 +121,9 @@ Future<String?> _readNexusHeader(File file) async {
 }
 
 /// What [file] holds, read from its extension and, for NEXUS and text
-/// files, the start of its content.
+/// files, the start of its content. Gzipped trees open in the tree viewer
+/// and other gzipped text, such as reads, MAF, and BED, as text. Files with other extensions
+/// are [FileContentKind.other]; [fileOpeningOf] then reads their content.
 Future<FileContentKind> contentKindOf(File file) async {
   final String ext = file.fileExtension.toLowerCase();
   if (partitionExtensions.contains(ext)) {
@@ -137,8 +139,18 @@ Future<FileContentKind> contentKindOf(File file) async {
     }
     return FileContentKind.alignment;
   }
+  if (isGzipPath(file.path)) {
+    if (isTreePath(file.path)) return FileContentKind.tree;
+    return gzipTextExtensions.contains(gzipInnerExtension(file.path))
+        ? FileContentKind.text
+        : FileContentKind.other;
+  }
   if (tabularExtensions.contains(ext)) {
     return FileContentKind.table;
+  }
+  // Reads have no viewer of their own, so they show as text.
+  if (fastqExtensions.contains(ext)) {
+    return FileContentKind.text;
   }
   if (isReadReport(file)) {
     return FileContentKind.readReport;

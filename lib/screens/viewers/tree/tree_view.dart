@@ -43,6 +43,8 @@ import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/screens/viewers/viewer_actions.dart';
 import 'package:segui/services/utils.dart';
+import 'package:segui/services/providers/viewer_format.dart';
+import 'package:segui/services/viewers/inspector.dart';
 
 /// How long showing or hiding the display settings takes.
 const Duration _settingsDuration = Duration(milliseconds: 200);
@@ -87,7 +89,12 @@ class _TreeFileViewState extends ConsumerState<TreeFileView> {
         ),
         backgroundColor: getSEGULBackgroundColor(context),
         actions: [
-          ViewerActions(file: widget.file, guideUrl: treeViewerGuideUrl)
+          ViewerActions(
+            file: widget.file,
+            guideUrl: treeViewerGuideUrl,
+            kind: FileContentKind.tree,
+            format: ref.watch(viewerFormatProvider)[path],
+          )
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),

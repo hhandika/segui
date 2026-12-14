@@ -11,8 +11,46 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
     FolderAccessPlugin.register(
       with: flutterViewController.registrar(forPlugin: "FolderAccessPlugin"))
+    OpenWithPlugin.register(
+      with: flutterViewController.registrar(forPlugin: "OpenWithPlugin"))
 
     super.awakeFromNib()
+  }
+}
+
+/// Files opened with SEGUI from Finder, kept until Dart takes them.
+///
+/// Files can arrive before Flutter starts, so Dart asks for the waiting files once it runs, and
+/// again each time it is told new ones arrived.
+class OpenWithPlugin: NSObject, FlutterPlugin {
+  static let shared = OpenWithPlugin()
+
+  private var channel: FlutterMethodChannel?
+  private var pending: [String] = []
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(
+      name: "segui/open_with", binaryMessenger: registrar.messenger)
+    shared.channel = channel
+    registrar.addMethodCallDelegate(shared, channel: channel)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "takePending":
+      result(pending)
+      pending.removeAll()
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// Keeps the paths of [urls] for Dart and tells it they arrived.
+  func open(_ urls: [URL]) {
+    let paths = urls.filter { $0.isFileURL }.map { $0.path }
+    guard !paths.isEmpty else { return }
+    pending.append(contentsOf: paths)
+    channel?.invokeMethod("filesOpened", arguments: nil)
   }
 }
 

@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `field_delimiter`, `is_id_column_names`, `match_type_id_column`, `select_columns`
+// These functions are ignored because they are not marked as `pub`: `field_delimiter`, `is_id_column_names`, `match_type_id_column`, `read_table`, `select_columns`
 // These functions are ignored (category: IgnoreBecauseExplicitAttribute): `get_dataframe`, `get_dataframe`
 
 /// Reads a CSV or TSV file into rows of cells, header first.
@@ -15,6 +15,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// may differ in length.
 Future<List<List<String>>> readDelimitedTable({required String inputPath}) =>
     RustLib.instance.api.crateApiCsvReadDelimitedTable(inputPath: inputPath);
+
+/// Reads a table whose fields are separated by [delimiter], whatever its
+/// extension.
+Future<List<List<String>>> readDelimitedTableAs(
+        {required String inputPath, required TableDelimiter delimiter}) =>
+    RustLib.instance.api.crateApiCsvReadDelimitedTableAs(
+        inputPath: inputPath, delimiter: delimiter);
 
 enum CsvSegulType {
   /// Locus summary from alignment summary
@@ -75,4 +82,11 @@ class CsvSummaryServices {
           runtimeType == other.runtimeType &&
           inputPath == other.inputPath &&
           segulType == other.segulType;
+}
+
+/// Characters that separate the fields of a table.
+enum TableDelimiter {
+  comma,
+  tab,
+  ;
 }

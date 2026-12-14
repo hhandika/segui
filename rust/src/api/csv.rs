@@ -33,10 +33,33 @@ pub enum CsvSegulType {
 /// may differ in length.
 pub fn read_delimited_table(input_path: String) -> Result<Vec<Vec<String>>> {
     let path = Path::new(&input_path);
+    read_table(path, field_delimiter(path))
+}
+
+/// Characters that separate the fields of a table.
+pub enum TableDelimiter {
+    Comma,
+    Tab,
+}
+
+/// Reads a table whose fields are separated by [delimiter], whatever its
+/// extension.
+pub fn read_delimited_table_as(
+    input_path: String,
+    delimiter: TableDelimiter,
+) -> Result<Vec<Vec<String>>> {
+    let byte = match delimiter {
+        TableDelimiter::Comma => b',',
+        TableDelimiter::Tab => b'\t',
+    };
+    read_table(Path::new(&input_path), byte)
+}
+
+fn read_table(path: &Path, delimiter: u8) -> Result<Vec<Vec<String>>> {
     let mut reader = ::csv::ReaderBuilder::new()
         .has_headers(false)
         .flexible(true)
-        .delimiter(field_delimiter(path))
+        .delimiter(delimiter)
         .from_path(path)
         .with_context(|| format!("Failed opening {}", path.display()))?;
     reader
@@ -173,6 +196,18 @@ mod test {
             rows,
             vec![vec!["name", "count"], vec!["a, b", "2"], vec!["c"]]
         );
+    }
+
+    #[test]
+    fn test_read_delimited_table_as_tab() {
+        let dir = std::env::temp_dir().join(format!("segui-table-as-{}", std::process::id()));
+        fs::create_dir_all(&dir).expect("Failed creating temp dir");
+        let txt = dir.join("table.txt");
+        fs::write(&txt, "name\tcount\na\t2\n").expect("Failed writing table");
+        let rows = read_delimited_table_as(txt.to_string_lossy().into_owned(), TableDelimiter::Tab);
+        fs::remove_dir_all(&dir).expect("Failed removing temp dir");
+        let rows = rows.expect("Failed reading table");
+        assert_eq!(rows, vec![vec!["name", "count"], vec!["a", "2"]]);
     }
 
     #[test]

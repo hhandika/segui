@@ -10,13 +10,13 @@ import 'package:segui/services/io/file.dart';
 const int viewerRecentLimit = 10;
 
 /// Whether the viewer lists [file]: a format SEGUI has a viewer for, and
-/// not a hidden file. Archives and compressed files are left out.
+/// not a hidden file. Archives are left out, and so are compressed files
+/// other than trees, reads, sequences, MAF, BED, and text.
 bool isViewerFile(File file) {
   final String name = p.basename(file.path);
   if (name.startsWith('.')) return false;
-  // Compressed files, such as gzipped reads, have no viewer.
-  final String ext = p.extension(name).toLowerCase().replaceFirst('.', '');
-  if (gunzipExtensions.contains(ext)) return false;
+  // Gzipped trees, reads, MAF, BED, and text open; others do not.
+  if (isGzipPath(name)) return isGzipViewable(name);
   return switch (FileIconType.fromFileName(name)) {
     FileIconType.unknown || FileIconType.zip || FileIconType.gzip => false,
     _ => true,

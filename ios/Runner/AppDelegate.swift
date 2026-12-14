@@ -39,6 +39,8 @@ class MobileIoPlugin: NSObject, FlutterPlugin, FlutterStreamHandler,
   private var pendingPick: PickRequest?
   private var accessedFolders: [URL] = []
   private var pendingShared: [URL] = []
+  // Whether the waiting files were opened with SEGUI to view, not shared to a tool.
+  private var pendingOpened = false
   private var eventSink: FlutterEventSink?
   private let cancelFlag = CancelFlag()
 
@@ -86,6 +88,8 @@ class MobileIoPlugin: NSObject, FlutterPlugin, FlutterStreamHandler,
       excludeFromBackup(path: path, result: result)
     case "pendingSharedCount":
       result(pendingShared.count)
+    case "pendingOpened":
+      result(pendingOpened)
     case "takeSharedFiles":
       let args = call.arguments as? [String: Any]
       guard let destination = args?["destination"] as? String else {
@@ -119,7 +123,7 @@ class MobileIoPlugin: NSObject, FlutterPlugin, FlutterStreamHandler,
     guard let contexts = connectionOptions?.urlContexts, !contexts.isEmpty else {
       return false
     }
-    queueShared(contexts.map { $0.url })
+    queueShared(contexts.map { $0.url }, isOpened: true)
     return true
   }
 
@@ -128,7 +132,7 @@ class MobileIoPlugin: NSObject, FlutterPlugin, FlutterStreamHandler,
     if urls.isEmpty {
       return false
     }
-    queueShared(urls)
+    queueShared(urls, isOpened: true)
     return true
   }
 
@@ -240,16 +244,28 @@ class MobileIoPlugin: NSObject, FlutterPlugin, FlutterStreamHandler,
     }
   }
 
-  private func queueShared(_ urls: [URL]) {
+  /// Archive extensions, which a tool extracts rather than the viewer opening them.
+  private static let archiveExtensions: Set<String> = ["zip", "gz", "gzip", "tar", "tgz"]
+
+  /// Queues [urls] until Dart takes them. Files opened with SEGUI go to the viewer, except
+  /// archives, which still go to a tool.
+  private func queueShared(_ urls: [URL], isOpened: Bool) {
     for url in urls where !pendingShared.contains(url) {
       pendingShared.append(url)
     }
-    channel?.invokeMethod("sharedFilesAvailable", arguments: pendingShared.count)
+    pendingOpened =
+      isOpened
+      && !urls.contains {
+        MobileIoPlugin.archiveExtensions.contains($0.pathExtension.lowercased())
+      }
+    let method = pendingOpened ? "openedFilesAvailable" : "sharedFilesAvailable"
+    channel?.invokeMethod(method, arguments: pendingShared.count)
   }
 
   private func takeSharedFiles(destination: URL, result: @escaping FlutterResult) {
     let urls = pendingShared
     pendingShared.removeAll()
+    pendingOpened = false
     copyFiles(urls, to: destination) { outcome in
       switch outcome {
       case .success(let paths):

@@ -24,13 +24,24 @@ You can also open files from a tool's `Input` or `Output` tab or from the `Workb
 | File | Opens in |
 | --- | --- |
 | FASTA, NEXUS, PHYLIP | [Alignment viewer](/docs/gui-usage/viewer-alignment/) |
-| Newick, Extended Newick, NEXUS trees, PhyloXML, NeXML | [Tree viewer](/docs/gui-usage/viewer-tree/) |
-| `.csv` | [Table viewer](/docs/gui-usage/viewer-table/) |
+| Newick, Extended Newick, NEXUS trees, PhyloXML, NeXML, also gzipped | [Tree viewer](/docs/gui-usage/viewer-tree/) |
+| `.csv`, `.tsv`, `.tab` | [Table viewer](/docs/gui-usage/viewer-table/) |
 | `report.json` of summary tasks | [Summary reports](/docs/gui-usage/viewer-summary-reports/) |
 | `report.json` of other tasks | [Run reports](/docs/gui-usage/viewer-run-reports/) |
-| Partition files, `.txt`, logs | Text |
+| Partition files, FASTQ, MAF, BED, `.txt`, logs, also gzipped | Text |
 
-Legacy v1 summaries (`alignment-report.json`, `contig-report.json`, `distance-report.json`, `read-report.json`) also open. Compressed files and archives are not listed.
+Legacy v1 summaries (`alignment-report.json`, `contig-report.json`, `distance-report.json`, `read-report.json`) also open. Archives are not listed.
+
+Large text files show their first 2 MB.
+
+## Other extensions
+
+A file with an extension SEGUI does not know opens by its content: sequences in the alignment viewer and trees in the tree viewer. When the content shows no format, the page offers **Open as**:
+
+1. Pick FASTA, NEXUS, PHYLIP, Tree, a comma- or tab-separated table, or Text.
+2. SEGUI checks the file first. If it does not read as that format, the sheet says why and stays open, so you can pick another.
+
+Files opened this way stay in the viewer: tools read formats from the extension, so rename the file to send it to a tool.
 
 Trees and charts can be exported as figures, alone or composed with others. See [Figures](/docs/gui-usage/viewer-figures/).
 
@@ -38,7 +49,16 @@ Trees and charts can be exported as figures, alone or composed with others. See 
 
 The top right of every viewer has these actions. In narrower windows, `File info` stays there and the rest open from ⋮: as a sheet on phones, and as a menu on tablets in portrait.
 
-- **Send to tool**: in the alignment viewer, opens an alignment or sequence tool with the file as its input.
+- **Send to tool**: opens a tool with the file as its input. Text, tables, and reports are view only.
+
+| Viewer shows | Tools |
+| --- | --- |
+| Alignment | Alignment and sequence tools, `Infer trees`; FASTA also `Summarize genomic contigs` |
+| Partition | `Convert partition`, and `Split alignments` as its partition file |
+| Tree | `Convert tree formats`, `Rename tree tips`, `Summarize trees`, `Compare trees` |
+| FASTQ | `Summarize genomic reads` |
+| MAF | `Convert MAF alignments`, `Summarize MAF alignments` |
+| BED | `Convert MAF alignments`, as its BED file |
 - **Composer**: opens the figure composer.
 - **Colors**: chart and residue colors.
 - **Colorblind view**: shows the viewer as seen with protanopia, deuteranopia, tritanopia, or achromatopsia. It stays on for the session and does not change saved colors or exports.
@@ -58,6 +78,18 @@ Select `Open file` or `Open folder` {% ref id="A" /%}. A single file opens right
 - A folder adds the files SEGUI can show directly inside it, not in subfolders.
 - On desktop, drop files and folders onto the page.
 - Opening more files adds them to the list and skips ones already listed.
+
+## Open with SEGUI
+
+Files can open in SEGUI from outside the app:
+
+- **macOS**: right-click a file in Finder and choose `Open With › SEGUI`, or drop it on the Dock icon.
+- **Windows**: `Open with › SEGUI` in File Explorer.
+- **Linux**: `Open With › SEGUI` in the file manager.
+- **iPhone and iPad**: share the file to SEGUI or open it from the Files app.
+- **Android**: open the file from a file manager and choose SEGUI.
+
+One file opens in its viewer; several files or a folder open the Viewer page. Archives still go to a tool. Files shared to SEGUI on Android show a banner on Home: choose a tool, or `View` to open them here.
 
 ## File list
 

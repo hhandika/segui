@@ -170,10 +170,25 @@ void main() {
       ),
       FileContentKind.contigReport,
     );
+    // Reads have no viewer of their own and show as text.
     expect(
       await contentKindOf(write('reads.fq', '@r\nA\n+\nI\n')),
-      FileContentKind.other,
+      FileContentKind.text,
     );
+    expect(await contentKindOf(write('reads.fq.gz', '')), FileContentKind.text);
+    expect(await contentKindOf(write('genome.maf', '##maf\n')),
+        FileContentKind.text);
+    expect(await contentKindOf(write('loci.bed.gz', '')), FileContentKind.text);
+    expect(
+        await contentKindOf(write('species.nwk.gz', '')), FileContentKind.tree);
+    expect(
+        await contentKindOf(write('data.tar.gz', '')), FileContentKind.other);
+    expect(await contentKindOf(write('counts.tsv', 'a\tb\n')),
+        FileContentKind.table);
+    expect(await contentKindOf(write('counts.tab', 'a\tb\n')),
+        FileContentKind.table);
+    expect(await contentKindOf(write('locus.aln', '>a\nACGT\n')),
+        FileContentKind.other);
   });
 
   group('parsePartitions', () {

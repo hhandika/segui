@@ -13,6 +13,15 @@ Future<List<List<dynamic>>> readTable(File file) async {
   return typedRows(rows);
 }
 
+/// Reads a table split by [delimiter], or by the delimiter its extension
+/// names when null.
+TableLoader tableLoaderFor(TableDelimiter? delimiter) {
+  if (delimiter == null) return readTable;
+  return (File file) async => typedRows(
+        await readDelimitedTableAs(inputPath: file.path, delimiter: delimiter),
+      );
+}
+
 /// Turns cells that hold finite numbers into [num].
 List<List<dynamic>> typedRows(List<List<String>> rows) {
   return [

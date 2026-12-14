@@ -162,4 +162,6 @@ msix_config:
   # Keep the logo's built-in padding; msix trims borders by default.
   trim_logo: false
   capabilities: internetClient
+  # Lets Windows offer SEGUI under Open with for the files it views.
+  file_extension: .fasta, .fa, .fas, .fsa, .fna, .nexus, .nex, .nxs, .phylip, .phy, .ph, .fastq, .fq, .nwk, .newick, .tre, .tree, .trees, .treefile, .contree, .part, .partition, .csv, .tsv, .maf, .bed
   store: true

@@ -11,11 +11,19 @@ import 'package:segui/services/viewers/text.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/screens/viewers/viewer_actions.dart';
+import 'package:segui/services/viewers/inspector.dart';
 
 class PlainTextView extends StatelessWidget {
-  const PlainTextView({super.key, required this.file});
+  const PlainTextView({
+    super.key,
+    required this.file,
+    this.kind = FileContentKind.text,
+  });
 
   final File file;
+
+  /// Text or a partition, which decides the tools it can be sent to.
+  final FileContentKind kind;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +32,7 @@ class PlainTextView extends StatelessWidget {
         title: Text(basename(file.path)),
         backgroundColor: getSEGULBackgroundColor(context),
         actions: [
-          ViewerActions(file: file),
+          ViewerActions(file: file, kind: kind),
         ],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
@@ -45,13 +53,13 @@ class PlainTextViewBody extends StatefulWidget {
 
 class _PlainTextViewBodyState extends State<PlainTextViewBody> {
   // Read once, so rebuilds do not read the file again.
-  late Future<String> _content = TextParser().parse(widget.file);
+  late Future<TextPreview> _content = readTextPreview(widget.file);
 
   @override
   void didUpdateWidget(covariant PlainTextViewBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.file.path != widget.file.path) {
-      _content = TextParser().parse(widget.file);
+      _content = readTextPreview(widget.file);
     }
   }
 
@@ -87,7 +95,7 @@ class _PlainTextViewBodyState extends State<PlainTextViewBody> {
               padding: const EdgeInsets.all(SeguiSpacing.xl),
               child: SizedBox(
                 width: double.infinity,
-                child: FutureBuilder<String>(
+                child: FutureBuilder<TextPreview>(
                   future: _content,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState != ConnectionState.done) {
@@ -99,17 +107,12 @@ class _PlainTextViewBodyState extends State<PlainTextViewBody> {
                         error: snapshot.error!,
                         content: 'text',
                         onRetry: () => setState(
-                          () => _content = TextParser().parse(file),
+                          () => _content = readTextPreview(file),
                         ),
                       );
                     }
-                    if (snapshot.data case final String text) {
-                      return SingleChildScrollView(
-                          child: SelectableText(
-                        text,
-                        maxLines: null,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ));
+                    if (snapshot.data case final TextPreview preview) {
+                      return TextPreviewContent(preview: preview);
                     }
                     return const SizedBox.shrink();
                   },
@@ -118,6 +121,40 @@ class _PlainTextViewBodyState extends State<PlainTextViewBody> {
             )),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The text of a file, with a note when only its start is shown.
+class TextPreviewContent extends StatelessWidget {
+  const TextPreviewContent({super.key, required this.preview});
+
+  final TextPreview preview;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (preview.isCut)
+            Padding(
+              padding: const EdgeInsets.only(bottom: SeguiSpacing.md),
+              child: Text(
+                'Showing the first ${textPreviewBytes ~/ (1024 * 1024)} MB',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          SelectableText(
+            preview.text,
+            maxLines: null,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
       ),
     );
   }

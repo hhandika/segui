@@ -30,6 +30,8 @@ import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/screens/viewers/viewer_actions.dart';
 import 'package:segui/services/utils.dart';
+import 'package:segui/services/providers/viewer_format.dart';
+import 'package:segui/services/viewers/inspector.dart';
 
 final NumberFormat _siteFormat = NumberFormat('#,###');
 
@@ -108,9 +110,11 @@ class _AlignmentFileViewState extends ConsumerState<AlignmentFileView> {
               backgroundColor: getSEGULBackgroundColor(context),
               actions: [
                 ViewerActions(
-                    file: file,
-                    guideUrl: alignmentViewerGuideUrl,
-                    canSendToTool: true),
+                  file: file,
+                  guideUrl: alignmentViewerGuideUrl,
+                  kind: FileContentKind.alignment,
+                  format: ref.watch(viewerFormatProvider)[file.path],
+                ),
               ],
             ),
             backgroundColor: getSEGULBackgroundColor(context),

@@ -19,7 +19,10 @@ import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/tasks/genomics.dart';
 import 'package:segui/services/tasks/sequences.dart';
 import 'package:segui/services/viewers/chart_figure.dart';
+import 'package:segui/services/viewers/file_open.dart';
+import 'package:segui/services/viewers/inspector.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/services/workflow/files.dart';
 import 'package:segui/services/workflow/runner.dart';
 import 'package:segui/services/workflow/workflow.dart';
@@ -90,6 +93,31 @@ void main() {
     );
     expect(await summary.getLine(), BigInt.from(3));
     expect(await summary.getColumnNames(), ['length']);
+  });
+
+  test('Files with unknown extensions open after their format checks out',
+      () async {
+    final directory = await Directory.systemTemp.createTemp('segui-open-as-');
+    addTearDown(() => directory.delete(recursive: true));
+    final File fasta = File(p.join(directory.path, 'locus'));
+    await fasta.writeAsString('>a\nACGT\n>b\nAC-T\n');
+    final FileOpening opening = await fileOpeningOf(fasta);
+    expect(opening.kind, FileContentKind.alignment);
+    expect(opening.format, ViewerFormat.fasta);
+
+    const ViewerFormatValidator validator = ViewerFormatValidator();
+    final File reads = File(p.join(directory.path, 'reads.dat'));
+    await reads.writeAsString('@r1\nACGT\n+\nIIII\n');
+    final ViewerFormatCheck wrong =
+        await validator.validate(reads, ViewerFormat.phylip);
+    expect(wrong.isValid, isFalse);
+    expect(wrong.title, 'Not a PHYLIP file');
+
+    final File table = File(p.join(directory.path, 'counts.dat'));
+    await table.writeAsString('name\tcount\na\t2\n');
+    expect((await validator.validate(table, ViewerFormat.tsv)).isValid, isTrue);
+    expect(
+        (await validator.validate(table, ViewerFormat.csv)).isValid, isFalse);
   });
 
   test('The tree viewer exports figures in every format', () async {

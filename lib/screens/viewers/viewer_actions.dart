@@ -16,7 +16,9 @@ import 'package:segui/services/io/export.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/figure_tray.dart';
 import 'package:segui/services/utils.dart';
+import 'package:segui/services/viewers/inspector.dart';
 import 'package:segui/services/viewers/send_to_tool.dart';
+import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
@@ -43,7 +45,8 @@ class ViewerActions extends ConsumerWidget {
     super.key,
     required this.file,
     this.guideUrl = viewerGuideUrl,
-    this.canSendToTool = false,
+    this.kind = FileContentKind.other,
+    this.format,
   });
 
   /// The open file.
@@ -52,14 +55,21 @@ class ViewerActions extends ConsumerWidget {
   /// The viewer's guide on the SEGUL website.
   final String guideUrl;
 
-  /// Shows Send to tool, for files the tools take as input.
-  final bool canSendToTool;
+  /// What the viewer shows the file as, which decides the tools it can be
+  /// sent to.
+  final FileContentKind kind;
+
+  /// How the file is read when its extension does not say.
+  final ViewerFormat? format;
+
+  List<ToolTargetGroup> get _sendTargets =>
+      toolTargetsFor(file, kind, format: format);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final int trayCount = ref.watch(figureTrayProvider).length;
     final List<List<ViewerAction>> groups = viewerActionGroups(
-      canSendToTool: canSendToTool,
+      canSendToTool: _sendTargets.isNotEmpty,
       canShare: canShareFiles,
     );
     // Small screens list the actions in a bottom sheet and medium ones in
@@ -174,7 +184,7 @@ class ViewerActions extends ConsumerWidget {
   Future<void> _sendToTool(BuildContext context, WidgetRef ref) async {
     final ToolTarget? target = await showResponsiveSheet<ToolTarget>(
       context: context,
-      builder: (context) => const SendToToolSheet(),
+      builder: (context) => SendToToolSheet(groups: _sendTargets),
     );
     if (target == null || !context.mounted) return;
     final NavigatorState navigator = Navigator.of(context);
@@ -324,10 +334,12 @@ class ViewerActionDivider extends StatelessWidget {
   }
 }
 
-/// Alignment and sequence tools to send the open file to. Returns the
-/// picked [ToolTarget].
+/// Tools to send the open file to, by tab. Returns the picked
+/// [ToolTarget].
 class SendToToolSheet extends StatelessWidget {
-  const SendToToolSheet({super.key});
+  const SendToToolSheet({super.key, required this.groups});
+
+  final List<ToolTargetGroup> groups;
 
   @override
   Widget build(BuildContext context) {
@@ -337,13 +349,12 @@ class SendToToolSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionHeader(title: 'Alignment tools'),
-          for (final ToolTarget target in alignmentToolTargets)
-            SendToToolTile(target: target),
-          const SizedBox(height: SeguiSpacing.lg),
-          const SectionHeader(title: 'Sequence tools'),
-          for (final ToolTarget target in sequenceToolTargets)
-            SendToToolTile(target: target),
+          for (final (int i, ToolTargetGroup group) in groups.indexed) ...[
+            if (i > 0) const SizedBox(height: SeguiSpacing.lg),
+            SectionHeader(title: group.title),
+            for (final ToolTarget target in group.targets)
+              SendToToolTile(target: target),
+          ],
         ],
       ),
     );
@@ -358,9 +369,11 @@ class SendToToolTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final String? inputLabel = target.inputLabel;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(target.label),
+      subtitle: inputLabel == null ? null : Text(inputLabel),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: () => Navigator.of(context).pop(target),
     );

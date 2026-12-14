@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/settings.dart';
+import 'package:segui/services/providers/viewer_format.dart';
 import 'package:segui/services/viewers/alignment.dart';
 import 'package:segui/services/viewers/alignment_edit.dart';
 import 'package:segui/services/viewers/alignment_files.dart';
@@ -17,7 +18,12 @@ final alignmentDataProvider =
       isDisposed = true;
       data?.dispose();
     });
-    final AlignmentViewData loaded = await loadAlignmentView(path);
+    // Files with an extension SEGUI does not know open in the format read
+    // from their content or picked by the user.
+    final AlignmentFileFormat? format =
+        ref.read(viewerFormatProvider)[path]?.alignmentFormat;
+    final AlignmentViewData loaded =
+        await loadAlignmentView(path, format: format);
     if (isDisposed) {
       loaded.dispose();
     } else {

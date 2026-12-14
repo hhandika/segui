@@ -1,8 +1,8 @@
 [Desktop Entry]
 Name=SEGUI
 Comment=A phylogenomic data manipulation and summary statistic tool
-Exec=segui 
+Exec=segui %F
 Icon=${SNAP}/meta/gui/segui.png
 Terminal=false
 Type=Application
-Categories=Science;
+Categories=Science;MimeType=text/plain;text/csv;text/tab-separated-values;text/x-fasta;chemical/seq-na-fasta;chemical/seq-aa-fasta;

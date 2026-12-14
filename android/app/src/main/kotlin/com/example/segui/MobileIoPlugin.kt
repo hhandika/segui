@@ -35,6 +35,8 @@ class MobileIoPlugin(
     private val executor = Executors.newSingleThreadExecutor()
     private val cancelled = AtomicBoolean(false)
     private val pendingShared = mutableListOf<Uri>()
+    // Whether the waiting files were opened with SEGUI to view, not shared to a tool.
+    private var pendingOpened = false
     private var progressSink: EventChannel.EventSink? = null
     private var pickRequest: PickRequest? = null
 
@@ -58,6 +60,7 @@ class MobileIoPlugin(
             }
             "releaseFolders" -> result.success(null)
             "pendingSharedCount" -> result.success(pendingShared.size)
+            "pendingOpened" -> result.success(pendingOpened)
             "takeSharedFiles" -> takeSharedFiles(call, result)
             else -> result.notImplemented()
         }
@@ -77,10 +80,15 @@ class MobileIoPlugin(
         if (uris.isEmpty()) {
             return
         }
+        // Files opened from a file manager go to the viewer; archives still go to a tool.
+        val isOpened = intent.action == Intent.ACTION_VIEW &&
+            uris.none { isArchiveType(intent.type ?: activity.contentResolver.getType(it)) }
         pendingShared.addAll(uris.filter { it !in pendingShared })
+        pendingOpened = isOpened
         // Mark the intent as handled so a configuration change does not queue it again.
         intent.action = null
-        channel.invokeMethod("sharedFilesAvailable", pendingShared.size)
+        val method = if (isOpened) "openedFilesAvailable" else "sharedFilesAvailable"
+        channel.invokeMethod(method, pendingShared.size)
     }
 
     /** Handles the folder and file picker results. Returns false for other requests. */
@@ -250,6 +258,7 @@ class MobileIoPlugin(
         }
         val uris = pendingShared.toList()
         pendingShared.clear()
+        pendingOpened = false
         cancelled.set(false)
         executor.execute {
             try {
@@ -393,6 +402,10 @@ class MobileIoPlugin(
         }
     }
 
+    private fun isArchiveType(mimeType: String?): Boolean {
+        return mimeType in ARCHIVE_TYPES
+    }
+
     private fun sharedUris(intent: Intent): List<Uri> {
         return when (intent.action) {
             Intent.ACTION_SEND -> listOfNotNull(streamExtra(intent))
@@ -437,6 +450,15 @@ class MobileIoPlugin(
         const val BUFFER_SIZE = 64 * 1024
         const val PROGRESS_INTERVAL_MS = 100L
         const val UNKNOWN_SIZE = -1L
+
+        /** Archive types, which a tool extracts rather than the viewer opening them. */
+        val ARCHIVE_TYPES = setOf(
+            "application/zip",
+            "application/gzip",
+            "application/x-gzip",
+            "application/x-tar",
+            "application/x-compressed-tar",
+        )
 
         /** The sum of [sizes], or zero when any size is unknown. */
         fun totalSize(sizes: List<Long>): Long {

@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `codon_frame`, `edited`, `follow_edits`, `state`, `to_partitions`, `to_stat`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `codon_frame`, `edited`, `follow_edits`, `input_fmt`, `open_with`, `state`, `to_partitions`, `to_stat`, `to_u32`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AlignmentHandle>>
 abstract class AlignmentHandle implements RustOpaqueInterface {
@@ -62,6 +62,12 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// Opens FASTA, NEXUS, or PHYLIP, inferring the format from the extension.
   static Future<AlignmentHandle> open({required String path}) =>
       RustLib.instance.api.crateApiAlignmentViewAlignmentHandleOpen(path: path);
+
+  /// Opens a sequence file in [format], whatever its extension.
+  static Future<AlignmentHandle> openAs(
+          {required String path, required AlignmentFileFormat format}) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleOpenAs(
+          path: path, format: format);
 
   /// Name of the partition holding `site`, naming the exact codon subset.
   String? partitionAt({required int site});
@@ -249,6 +255,14 @@ class AlignmentEditState {
           canRedo == other.canRedo &&
           isEdited == other.isEdited &&
           changed == other.changed;
+}
+
+/// Sequence file formats the viewer reads when the extension does not say.
+enum AlignmentFileFormat {
+  fasta,
+  nexus,
+  phylip,
+  ;
 }
 
 /// A band of sites in a concatenated alignment: one partition, or codon

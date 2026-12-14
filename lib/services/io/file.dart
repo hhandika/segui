@@ -234,6 +234,41 @@ bool _hasExtension(String path, List<String> extensions) {
   return ext.length > 1 && extensions.contains(ext.substring(1));
 }
 
+/// Whether [path] ends in a gzip extension, such as `reads.fq.gz`.
+bool isGzipPath(String path) {
+  final String ext = p.extension(path).toLowerCase().replaceFirst('.', '');
+  return gunzipExtensions.contains(ext);
+}
+
+/// Extension inside a gzip file, such as `fq` for `reads.fq.gz`, or an
+/// empty string when [path] is not gzipped.
+String gzipInnerExtension(String path) {
+  if (!isGzipPath(path)) return '';
+  return p
+      .extension(p.withoutExtension(path))
+      .toLowerCase()
+      .replaceFirst('.', '');
+}
+
+/// Gzipped formats the text viewer previews: reads, contigs, MAF, BED,
+/// and text. The alignment viewer does not read gzip.
+const List<String> gzipTextExtensions = [
+  ...fastqExtensions,
+  ...fastaExtensions,
+  ...phylipExtensions,
+  ...mafExtensions,
+  ...bedExtensions,
+  'txt',
+  'text',
+];
+
+/// Whether a viewer opens the gzipped file at [path]: trees in the tree
+/// viewer, and reads, sequences, MAF, BED, and text as a text preview.
+bool isGzipViewable(String path) {
+  return isTreePath(path) ||
+      gzipTextExtensions.contains(gzipInnerExtension(path));
+}
+
 /// Whether the alignment viewer can open [file]: FASTA, NEXUS, and PHYLIP.
 bool isAlignmentViewable(File file) {
   final String ext = file.fileExtension.toLowerCase();
@@ -260,8 +295,12 @@ const List<String> sequenceExtensions = [
   ...gunzipExtensions,
 ];
 
+/// Tables the table viewer opens: commas in `.csv`, tabs in `.tsv` and
+/// `.tab`.
 const List<String> tabularExtensions = [
   'csv',
+  'tsv',
+  'tab',
 ];
 
 /// Supported text file extensions.
