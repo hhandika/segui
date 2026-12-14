@@ -136,6 +136,7 @@ class ViewerToolbar extends StatefulWidget {
     super.key,
     required this.children,
     this.runSpacing = SeguiSpacing.md,
+    this.wrapWidth = expandedScreenSize,
   });
 
   /// The groups, usually [ViewerToolbarGroup]s.
@@ -143,6 +144,9 @@ class ViewerToolbar extends StatefulWidget {
 
   /// Gap between wrapped lines.
   final double runSpacing;
+
+  /// Narrowest width that wraps the groups instead of scrolling them.
+  final double wrapWidth;
 
   @override
   State<ViewerToolbar> createState() => _ViewerToolbarState();
@@ -161,7 +165,7 @@ class _ViewerToolbarState extends State<ViewerToolbar> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= expandedScreenSize) {
+        if (constraints.maxWidth >= widget.wrapWidth) {
           return Wrap(
             runSpacing: widget.runSpacing,
             crossAxisAlignment: WrapCrossAlignment.center,

@@ -155,6 +155,13 @@ abstract final class SeguiContentWidth {
   /// Genetic code picker in the alignment viewer.
   static const double geneticCodePicker = 240;
 
+  /// Zoom slider in the alignment viewer toolbar.
+  static const double zoomSlider = 120;
+
+  /// Narrowest alignment viewer toolbar that fits the translation tools on
+  /// the same row as the display settings.
+  static const double alignmentToolbarRow = 2240;
+
   /// Statistic tiles, such as the file count on the data usage page.
   static const double statTile = 200;
 

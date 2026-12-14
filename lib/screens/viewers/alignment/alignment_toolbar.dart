@@ -129,50 +129,101 @@ class AlignmentHeaderBar extends ConsumerWidget {
   }
 }
 
-/// Labeled groups of display controls: color, zoom, window navigation, and
-/// the overview.
-/// Groups wrap onto more lines when narrow.
-class AlignmentToolbar extends StatelessWidget {
+/// Display settings: color, translation, zoom, window, and overview, then,
+/// while translating, the reading frame, genetic code, and stop codon tools
+/// on a row of their own, or on the same row when it all fits.
+class AlignmentToolbar extends ConsumerWidget {
   const AlignmentToolbar({
     super.key,
     required this.data,
     required this.onPrevious,
     required this.onNext,
+    this.onStepStop,
   });
 
   final AlignmentViewData data;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
 
+  /// Moves to the next stop codon, or the previous one when false.
+  final ValueChanged<bool>? onStepStop;
+
   @override
-  Widget build(BuildContext context) {
-    return ViewerToolbar(
-      children: [
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool isTranslated = data.isDna &&
+        ref.watch(
+          alignmentViewSettingsProvider.select((s) => s.translation.isOn),
+        );
+    final List<Widget> groups = [
+      const ViewerToolbarGroup(
+        isFirst: true,
+        label: 'Color',
+        child: AlignmentColorControls(),
+      ),
+      if (data.isDna)
         const ViewerToolbarGroup(
-          isFirst: true,
-          label: 'Color',
-          child: AlignmentColorControls(),
+          label: 'Translate',
+          child: AlignmentTranslationModeControl(),
         ),
-        if (data.isDna)
-          const ViewerToolbarGroup(
-            label: 'Translate',
-            child: AlignmentTranslationModeControl(),
-          ),
-        const ViewerToolbarGroup(label: 'Zoom', child: AlignmentZoomControls()),
-        ViewerToolbarGroup(
-          label: 'Window',
-          child: AlignmentWindowControls(
-            data: data,
-            onPrevious: onPrevious,
-            onNext: onNext,
-          ),
+      const ViewerToolbarGroup(label: 'Zoom', child: AlignmentZoomControls()),
+      ViewerToolbarGroup(
+        label: 'Window',
+        child: AlignmentWindowControls(
+          data: data,
+          onPrevious: onPrevious,
+          onNext: onNext,
         ),
-        const ViewerToolbarGroup(
-          label: 'Overview',
-          child: AlignmentOverviewModeControl(),
-        ),
-      ],
+      ),
+      const ViewerToolbarGroup(
+        label: 'Overview',
+        child: AlignmentOverviewModeControl(),
+      ),
+    ];
+    if (!isTranslated) {
+      return ViewerToolbar(wrapWidth: mediumScreenSize, children: groups);
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= SeguiContentWidth.alignmentToolbarRow) {
+          return ViewerToolbar(
+            wrapWidth: mediumScreenSize,
+            children: [
+              ...groups,
+              ..._translationGroups(isFirst: false),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: SeguiSpacing.md,
+          children: [
+            ViewerToolbar(wrapWidth: mediumScreenSize, children: groups),
+            ViewerToolbar(
+              wrapWidth: mediumScreenSize,
+              children: _translationGroups(isFirst: true),
+            ),
+          ],
+        );
+      },
     );
+  }
+
+  List<Widget> _translationGroups({required bool isFirst}) {
+    return [
+      ViewerToolbarGroup(
+        isFirst: isFirst,
+        label: 'Frame',
+        child: AlignmentReadingFrameControl(data: data),
+      ),
+      const ViewerToolbarGroup(
+        label: 'Code',
+        child: AlignmentGeneticCodeControl(),
+      ),
+      ViewerToolbarGroup(
+        label: 'Stops',
+        child: AlignmentStopControls(data: data, onStepStop: onStepStop),
+      ),
+    ];
   }
 }
 
@@ -219,42 +270,6 @@ class AlignmentTranslationModeControl extends ConsumerWidget {
         selected: {translation},
         onSelectionChanged: (modes) => onSelected(modes.first),
       ),
-    );
-  }
-}
-
-/// Second toolbar row while translating: reading frame, genetic code, and
-/// stop codon tools.
-class AlignmentTranslationToolbar extends StatelessWidget {
-  const AlignmentTranslationToolbar({
-    super.key,
-    required this.data,
-    this.onStepStop,
-  });
-
-  final AlignmentViewData data;
-
-  /// Moves to the next stop codon, or the previous one when false.
-  final ValueChanged<bool>? onStepStop;
-
-  @override
-  Widget build(BuildContext context) {
-    return ViewerToolbar(
-      children: [
-        ViewerToolbarGroup(
-          isFirst: true,
-          label: 'Frame',
-          child: AlignmentReadingFrameControl(data: data),
-        ),
-        const ViewerToolbarGroup(
-          label: 'Code',
-          child: AlignmentGeneticCodeControl(),
-        ),
-        ViewerToolbarGroup(
-          label: 'Stops',
-          child: AlignmentStopControls(data: data, onStepStop: onStepStop),
-        ),
-      ],
     );
   }
 }
@@ -324,20 +339,25 @@ class AlignmentStopControls extends ConsumerWidget {
         .value;
     final VisualDensity density = controlDensity(context);
     final ValueChanged<bool>? onStepStop = this.onStepStop;
+    // Nothing to find, so only a way out of Stops only stays.
+    final bool hasNone = stops != null && stops.total == 0;
     return Wrap(
       spacing: SeguiSpacing.sm,
       runSpacing: SeguiSpacing.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        FilterChip(
-          label: const Text('Stops only'),
-          visualDensity: density,
-          selected: settings.stopsOnly,
-          onSelected: (_) => ref
-              .read(alignmentViewSettingsProvider.notifier)
-              .toggleStopsOnly(),
-        ),
-        if (onStepStop != null)
+        if (hasNone)
+          Text('No stops', style: Theme.of(context).textTheme.labelMedium),
+        if (!hasNone || settings.stopsOnly)
+          FilterChip(
+            label: const Text('Stops only'),
+            visualDensity: density,
+            selected: settings.stopsOnly,
+            onSelected: (_) => ref
+                .read(alignmentViewSettingsProvider.notifier)
+                .toggleStopsOnly(),
+          ),
+        if (onStepStop != null && !hasNone)
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -396,8 +416,8 @@ class _ReadingFrameControl extends StatelessWidget {
                   : 'Frame ${i + 1}: ${_siteFormat.format(stops[i])} stops',
               label: Text(
                 stops == null || i >= stops.length
-                    ? 'Frame ${i + 1}'
-                    : 'Frame ${i + 1} · ${_siteFormat.format(stops[i])}',
+                    ? '${i + 1}'
+                    : '${i + 1} · ${_siteFormat.format(stops[i])}',
               ),
             ),
         ],
@@ -632,7 +652,7 @@ class AlignmentZoomControls extends ConsumerWidget {
         if (expand)
           Expanded(child: slider)
         else
-          SizedBox(width: SeguiContentWidth.summaryTile, child: slider),
+          SizedBox(width: SeguiContentWidth.zoomSlider, child: slider),
         IconButton(
           tooltip: 'Zoom in',
           visualDensity: controlDensity(context),
@@ -713,7 +733,7 @@ class AlignmentWindowControls extends ConsumerWidget {
             choices: choices,
             onSelected: onSelected,
           ),
-          navigator,
+          if (windows.count > 1) navigator,
         ],
       );
     }
@@ -749,7 +769,8 @@ class AlignmentWindowControls extends ConsumerWidget {
             ],
             onChanged: onSelected,
           ),
-        navigator,
+        // One window has nowhere to page.
+        if (windows.count > 1) navigator,
       ],
     );
   }
