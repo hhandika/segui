@@ -1736,7 +1736,7 @@ class TreeViewController extends ChangeNotifier {
   }) async {
     try {
       final String json = await source.figureSource(
-        rows: _figureRows(),
+        rows: figureRows(),
         settings: settings,
       );
       return (source: json, error: null);
@@ -1745,7 +1745,8 @@ class TreeViewController extends ChangeNotifier {
     }
   }
 
-  TreeFigureRows _figureRows() {
+  /// Rows a figure of the tree as shown draws.
+  TreeFigureRows figureRows() {
     return TreeFigureRows(
       scale: scale,
       layers: Uint32List.fromList([
@@ -1762,7 +1763,7 @@ class TreeViewController extends ChangeNotifier {
   /// when it cannot be measured.
   Future<FigureSize?> figureSize(TreeFigureSettings settings) async {
     try {
-      return await source.figureSize(rows: _figureRows(), settings: settings);
+      return await source.figureSize(rows: figureRows(), settings: settings);
     } on AnyhowException {
       return null;
     }
@@ -1777,7 +1778,7 @@ class TreeViewController extends ChangeNotifier {
     try {
       await source.exportFigure(
         path,
-        rows: _figureRows(),
+        rows: figureRows(),
         settings: settings,
         options: options,
         exportId: exportId,

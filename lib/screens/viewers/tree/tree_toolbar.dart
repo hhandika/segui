@@ -33,9 +33,14 @@ class TreeToolbar extends StatelessWidget {
     required this.onCopy,
     required this.onEditName,
     this.onCompare,
+    this.selection,
   });
 
   final TreeViewController controller;
+
+  /// Tree the selection actions act on, such as the compared tree selected
+  /// last; null uses [controller].
+  final TreeViewController? selection;
 
   /// Row height that fits every row in the panel, read on each rebuild.
   final double Function() fittedRowHeight;
@@ -95,7 +100,7 @@ class TreeToolbar extends StatelessWidget {
         ViewerToolbarGroup(
           label: 'Selection',
           child: TreeSelectionControls(
-            controller: controller,
+            controller: selection ?? controller,
             onRoot: onRoot,
             onRotate: onRotate,
             onCopy: onCopy,

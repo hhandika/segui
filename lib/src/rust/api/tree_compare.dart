@@ -4,11 +4,12 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'tree_view.dart';
 
-// These functions are ignored because they are not marked as `pub`: `arcs`, `statuses`, `to_links`, `to_u32`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `arcs`, `statuses`, `tanglegram_scene`, `to_links`, `to_u32`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Compares `left` and `right`, untangling both when asked. Untangling
 /// moves rows but keeps node numbers.
@@ -33,6 +34,69 @@ Float64List nodeYs({required TreeHandle handle, required List<int> nodes}) =>
     RustLib.instance.api
         .crateApiTreeCompareNodeYs(handle: handle, nodes: nodes);
 
+/// Node of `to` to root on with the branch above `node` of `from`, so both
+/// trees share a root, or none when no branch of `to` splits off the same
+/// linked tips. `from_is_left` says which side `from` is in `links`.
+int? matchingRoot(
+        {required TreeHandle from,
+        required TreeHandle to,
+        required List<TreeTipLink> links,
+        required bool fromIsLeft,
+        required int node}) =>
+    RustLib.instance.api.crateApiTreeCompareMatchingRoot(
+        from: from, to: to, links: links, fromIsLeft: fromIsLeft, node: node);
+
+/// Indexes into `links` of the links whose tip in `handle` is `node` or
+/// below it. `is_left` says which side `handle` is in `links`.
+Uint32List linksBelow(
+        {required TreeHandle handle,
+        required List<TreeTipLink> links,
+        required bool isLeft,
+        required int node}) =>
+    RustLib.instance.api.crateApiTreeCompareLinksBelow(
+        handle: handle, links: links, isLeft: isLeft, node: node);
+
+/// Exports both trees as shown, with lines between linked tips, as a
+/// figure at `path`. Each tree is drawn with its own rows, as
+/// [`TreeHandle::export_figure`] draws one. With `export_id`,
+/// [`crate::api::figure::cancel_figure_export`] stops it.
+Future<void> exportTanglegram(
+        {required TreeHandle left,
+        required TreeHandle right,
+        required TreeFigureRows leftRows,
+        required TreeFigureRows rightRows,
+        required List<TreeLinkPaint> links,
+        required String path,
+        required TreeFigureSettings settings,
+        required FigureOptions options,
+        int? exportId}) =>
+    RustLib.instance.api.crateApiTreeCompareExportTanglegram(
+        left: left,
+        right: right,
+        leftRows: leftRows,
+        rightRows: rightRows,
+        links: links,
+        path: path,
+        settings: settings,
+        options: options,
+        exportId: exportId);
+
+/// Size of the figure [`export_tanglegram`] draws, sized to its content.
+Future<FigureSize> tanglegramSize(
+        {required TreeHandle left,
+        required TreeHandle right,
+        required TreeFigureRows leftRows,
+        required TreeFigureRows rightRows,
+        required List<TreeLinkPaint> links,
+        required TreeFigureSettings settings}) =>
+    RustLib.instance.api.crateApiTreeCompareTanglegramSize(
+        left: left,
+        right: right,
+        leftRows: leftRows,
+        rightRows: rightRows,
+        links: links,
+        settings: settings);
+
 /// How a clade differs from the other tree.
 enum TreeCladeStatus {
   /// The other tree lacks the clade but has nothing against it.
@@ -46,6 +110,9 @@ enum TreeCladeStatus {
 /// How two trees compare.
 class TreeCompareData {
   final List<TreeTipLink> links;
+
+  /// Whether each link joins tips in moved clades, in link order.
+  final List<TreeLinkStatus> linkStatus;
 
   /// Clades of the left tree that differ; others are shared.
   final List<TreeNodeStatus> leftStatus;
@@ -68,6 +135,7 @@ class TreeCompareData {
 
   const TreeCompareData({
     required this.links,
+    required this.linkStatus,
     required this.leftStatus,
     required this.rightStatus,
     required this.leftArcs,
@@ -84,6 +152,7 @@ class TreeCompareData {
   @override
   int get hashCode =>
       links.hashCode ^
+      linkStatus.hashCode ^
       leftStatus.hashCode ^
       rightStatus.hashCode ^
       leftArcs.hashCode ^
@@ -102,6 +171,7 @@ class TreeCompareData {
       other is TreeCompareData &&
           runtimeType == other.runtimeType &&
           links == other.links &&
+          linkStatus == other.linkStatus &&
           leftStatus == other.leftStatus &&
           rightStatus == other.rightStatus &&
           leftArcs == other.leftArcs &&
@@ -165,6 +235,41 @@ class TreeConflictArc {
           from == other.from &&
           to == other.to &&
           tips == other.tips;
+}
+
+/// A line between linked tips, drawn in `color` (`0xAARRGGBB`) or the
+/// figure's line color.
+class TreeLinkPaint {
+  final int left;
+  final int right;
+  final int? color;
+
+  const TreeLinkPaint({
+    required this.left,
+    required this.right,
+    this.color,
+  });
+
+  @override
+  int get hashCode => left.hashCode ^ right.hashCode ^ color.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeLinkPaint &&
+          runtimeType == other.runtimeType &&
+          left == other.left &&
+          right == other.right &&
+          color == other.color;
+}
+
+/// Whether a tip link joins tips the two trees place alike.
+enum TreeLinkStatus {
+  shared,
+
+  /// A tip sits in a clade that moved in the other tree.
+  moved,
+  ;
 }
 
 /// A clade that differs from the other tree.

@@ -832,6 +832,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeLayerValue> dco_decode_list_tree_layer_value(dynamic raw);
 
   @protected
+  List<TreeLinkPaint> dco_decode_list_tree_link_paint(dynamic raw);
+
+  @protected
+  List<TreeLinkStatus> dco_decode_list_tree_link_status(dynamic raw);
+
+  @protected
   List<TreeMarkEntry> dco_decode_list_tree_mark_entry(dynamic raw);
 
   @protected
@@ -1227,6 +1233,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeLayoutScale dco_decode_tree_layout_scale(dynamic raw);
+
+  @protected
+  TreeLinkPaint dco_decode_tree_link_paint(dynamic raw);
+
+  @protected
+  TreeLinkStatus dco_decode_tree_link_status(dynamic raw);
 
   @protected
   TreeLoadStage dco_decode_tree_load_stage(dynamic raw);
@@ -2246,6 +2258,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<TreeLinkPaint> sse_decode_list_tree_link_paint(
+      SseDeserializer deserializer);
+
+  @protected
+  List<TreeLinkStatus> sse_decode_list_tree_link_status(
+      SseDeserializer deserializer);
+
+  @protected
   List<TreeMarkEntry> sse_decode_list_tree_mark_entry(
       SseDeserializer deserializer);
 
@@ -2696,6 +2716,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeLayoutScale sse_decode_tree_layout_scale(SseDeserializer deserializer);
+
+  @protected
+  TreeLinkPaint sse_decode_tree_link_paint(SseDeserializer deserializer);
+
+  @protected
+  TreeLinkStatus sse_decode_tree_link_status(SseDeserializer deserializer);
 
   @protected
   TreeLoadStage sse_decode_tree_load_stage(SseDeserializer deserializer);
@@ -3755,6 +3781,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeLayerValue> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_link_paint(
+      List<TreeLinkPaint> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tree_link_status(
+      List<TreeLinkStatus> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_mark_entry(
       List<TreeMarkEntry> self, SseSerializer serializer);
 
@@ -4242,6 +4276,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_layout_scale(
       TreeLayoutScale self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_link_paint(TreeLinkPaint self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_link_status(
+      TreeLinkStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_load_stage(TreeLoadStage self, SseSerializer serializer);

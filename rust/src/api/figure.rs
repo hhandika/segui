@@ -12,6 +12,7 @@ use std::sync::{Mutex, OnceLock};
 use anyhow::Context;
 use flutter_rust_bridge::frb;
 use segul_core::color::{Colormap, Rgb, Theme};
+use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene, TanglegramStyle};
 use segul_core::core::tree::figure::{
     TreeAxisKind, TreeFigure, TreeFigureStyle, TreeLegend, TreeLegendBackground, TreeLegendCorner,
     TreeLegendEntry, TreeLegendNames, TreeScaleBarAlign, TreeScene,
@@ -327,6 +328,60 @@ pub(crate) fn export_tree_scene(
             .with_context(|| format!("Failed creating {}", parent.display()))?;
     }
     std::fs::write(path, bytes).with_context(|| format!("Failed writing {}", path.display()))
+}
+
+/// Writes `scene`, two trees with lines between linked tips, as a figure
+/// to `path`.
+pub(crate) fn export_tanglegram_scene(
+    scene: &TanglegramScene,
+    settings: TreeFigureSettings,
+    options: &FigureOptions,
+    path: &Path,
+    cancel: &ExportCancel,
+) -> anyhow::Result<()> {
+    let _release = ReleaseMemory;
+    let style = tanglegram_style(tree_style(settings, options)?);
+    let figure = TanglegramFigure::new(scene, &style);
+    cancel.check()?;
+    if options.format == FigureFormat::Typst {
+        return figure.write_typst(path);
+    }
+    let bytes = figure.render_bytes(
+        &options.format.plot_format(),
+        fonts(),
+        pdf_standard(options),
+        options.png_scale.clamp(0.5, 8.0) as f32,
+    )?;
+    cancel.check()?;
+    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)
+            .with_context(|| format!("Failed creating {}", parent.display()))?;
+    }
+    std::fs::write(path, bytes).with_context(|| format!("Failed writing {}", path.display()))
+}
+
+/// Size of `scene` as a tanglegram figure sized to its content.
+pub(crate) fn tanglegram_scene_size(
+    scene: &TanglegramScene,
+    settings: TreeFigureSettings,
+) -> anyhow::Result<FigureSize> {
+    let style = tanglegram_style(tree_style_for(settings, Theme::Light, None)?);
+    let figure = TanglegramFigure::new(scene, &style);
+    let (width_pt, height_pt) = figure.size_pt();
+    Ok(FigureSize {
+        width_pt,
+        height_pt,
+        limit_error: figure.check_size().err().map(|e| e.to_string()),
+    })
+}
+
+fn tanglegram_style(tree: TreeFigureStyle) -> TanglegramStyle {
+    TanglegramStyle {
+        // Lines keep the branch width, a little lighter.
+        link_width_pt: (tree.branch_width_pt * 0.8).max(0.3),
+        tree,
+        ..TanglegramStyle::default()
+    }
 }
 
 /// Stops the figure export started with `export_id` at its next step,

@@ -1,10 +1,15 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
+    show AnyhowException;
 import 'package:path/path.dart' as p;
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_compare.dart';
-import 'package:segui/src/rust/api/tree_compare.dart' as rust show nodeYs;
+import 'package:segui/src/rust/api/tree_compare.dart' as rust
+    show exportTanglegram, linksBelow, matchingRoot, nodeYs, tanglegramSize;
+import 'package:segui/src/rust/api/tree_view.dart';
 
 /// How two trees are shown.
 enum TreeCompareView {
@@ -13,6 +18,23 @@ enum TreeCompareView {
 
   /// One tree, with conflicting clades colored and linked.
   conflicts,
+}
+
+/// Line color that asks a figure for its own line color, which suits its
+/// theme: fully transparent, so never a color a line is drawn in.
+const int figureLineColor = 0x00000000;
+
+/// How lines between linked tips are colored. Colors painted on a clade
+/// stay over any of these.
+enum TreeLinkColorMode {
+  /// One color for every line.
+  plain,
+
+  /// The color of the marked clade a tip sits in, left tree first.
+  cladeMarks,
+
+  /// Lines of tips in moved clades in the conflict color.
+  status,
 }
 
 /// Compares two open trees: in Rust in the app, faked in tests.
@@ -31,6 +53,48 @@ abstract class TreeCompareSource {
 
   /// Lines in [links] that cross.
   int crossings(TreeSource left, TreeSource right, List<TreeTipLink> links);
+
+  /// Node of [to] to root on with the branch above [node] of [from], so
+  /// both trees share a root, or null when none matches.
+  int? matchingRoot(
+    TreeSource from,
+    TreeSource to,
+    List<TreeTipLink> links, {
+    required bool fromIsLeft,
+    required int node,
+  });
+
+  /// Indexes into [links] of the links whose tip in [source] is [node] or
+  /// below it.
+  List<int> linksBelow(
+    TreeSource source,
+    List<TreeTipLink> links, {
+    required bool isLeft,
+    required int node,
+  });
+
+  /// Size of the figure [exportTanglegram] draws.
+  Future<FigureSize> tanglegramSize(
+    TreeSource left,
+    TreeSource right, {
+    required TreeFigureRows leftRows,
+    required TreeFigureRows rightRows,
+    required List<TreeLinkPaint> links,
+    required TreeFigureSettings settings,
+  });
+
+  /// Draws both trees with their links as a figure at [path].
+  Future<void> exportTanglegram(
+    TreeSource left,
+    TreeSource right, {
+    required TreeFigureRows leftRows,
+    required TreeFigureRows rightRows,
+    required List<TreeLinkPaint> links,
+    required String path,
+    required TreeFigureSettings settings,
+    required FigureOptions options,
+    int? exportId,
+  });
 }
 
 /// Compares trees laid out by SEGUL in Rust.
@@ -67,6 +131,80 @@ class RustTreeCompareSource implements TreeCompareSource {
         left: (left as RustTreeSource).handle,
         right: (right as RustTreeSource).handle,
         links: links,
+      );
+
+  @override
+  int? matchingRoot(
+    TreeSource from,
+    TreeSource to,
+    List<TreeTipLink> links, {
+    required bool fromIsLeft,
+    required int node,
+  }) =>
+      rust.matchingRoot(
+        from: (from as RustTreeSource).handle,
+        to: (to as RustTreeSource).handle,
+        links: links,
+        fromIsLeft: fromIsLeft,
+        node: node,
+      );
+
+  @override
+  List<int> linksBelow(
+    TreeSource source,
+    List<TreeTipLink> links, {
+    required bool isLeft,
+    required int node,
+  }) =>
+      [
+        ...rust.linksBelow(
+          handle: (source as RustTreeSource).handle,
+          links: links,
+          isLeft: isLeft,
+          node: node,
+        ),
+      ];
+
+  @override
+  Future<FigureSize> tanglegramSize(
+    TreeSource left,
+    TreeSource right, {
+    required TreeFigureRows leftRows,
+    required TreeFigureRows rightRows,
+    required List<TreeLinkPaint> links,
+    required TreeFigureSettings settings,
+  }) =>
+      rust.tanglegramSize(
+        left: (left as RustTreeSource).handle,
+        right: (right as RustTreeSource).handle,
+        leftRows: leftRows,
+        rightRows: rightRows,
+        links: links,
+        settings: settings,
+      );
+
+  @override
+  Future<void> exportTanglegram(
+    TreeSource left,
+    TreeSource right, {
+    required TreeFigureRows leftRows,
+    required TreeFigureRows rightRows,
+    required List<TreeLinkPaint> links,
+    required String path,
+    required TreeFigureSettings settings,
+    required FigureOptions options,
+    int? exportId,
+  }) =>
+      rust.exportTanglegram(
+        left: (left as RustTreeSource).handle,
+        right: (right as RustTreeSource).handle,
+        leftRows: leftRows,
+        rightRows: rightRows,
+        links: links,
+        path: path,
+        settings: settings,
+        options: options,
+        exportId: exportId,
       );
 }
 
@@ -124,6 +262,11 @@ class TreeCompareController extends ChangeNotifier {
   }) : _source = source ?? const RustTreeCompareSource() {
     _primaryRoot = primary.rootVersion;
     _secondaryRoot = secondary.rootVersion;
+    _ladders = (primary.ladder, secondary.ladder);
+    _selections = {
+      primary: _selectionOf(primary),
+      secondary: _selectionOf(secondary),
+    };
     primary.addListener(_onTreeChanged);
     secondary.addListener(_onTreeChanged);
   }
@@ -144,47 +287,84 @@ class TreeCompareController extends ChangeNotifier {
   /// Whether the second tree is drawn on the left.
   bool isSwapped = false;
 
+  /// Whether both trees scroll as one.
+  bool scrollTogether = true;
+
+  /// Whether rooting acts on both trees.
+  bool rootBoth = false;
+
+  /// How lines between tips are colored.
+  TreeLinkColorMode linkColorMode = TreeLinkColorMode.plain;
+
+  /// Color of plain lines as `0xAARRGGBB`, or null for the theme's.
+  int? linkColor;
+
   TreeCompareData? data;
 
   /// Why the trees could not be compared.
   String? error;
   bool isBusy = false;
 
+  /// The tree selected last, which selection actions act on.
+  TreeViewController get active => _active;
+  late TreeViewController _active = primary;
+
   late int _primaryRoot;
   late int _secondaryRoot;
+  late (TreeLadder, TreeLadder) _ladders;
+  late Map<TreeViewController, (bool, int)> _selections;
   // Tip heights per tree, with the layout they were read for.
   final Map<TreeViewController, (int, List<double>)> _ys = {};
   (int, int, int)? _crossingsKey;
   int _crossings = 0;
+  // Comparisons started; only the newest one is kept.
+  int _generation = 0;
+  // Changes while rooting both trees are handled once, at the end.
+  bool _isBatch = false;
+  // Colors painted on clades, by the left tip's file name of each link.
+  final Map<String, int> _painted = {};
+  // Links below each selected node, with what they were found for.
+  final Map<TreeViewController, ((int, int, int), Set<int>)> _below = {};
+  int _dataVersion = 0;
+  List<String> _keys = const [];
+  int _keysVersion = -1;
   bool _isDisposed = false;
 
   TreeViewController get left => isSwapped ? secondary : primary;
   TreeViewController get right => isSwapped ? primary : secondary;
 
+  /// The tree that is not [tree].
+  TreeViewController otherOf(TreeViewController tree) =>
+      identical(tree, primary) ? secondary : primary;
+
   /// Compares the trees again, untangling them when asked.
   Future<void> refresh() async {
+    final int generation = ++_generation;
     isBusy = true;
     notifyListeners();
+    TreeCompareData? result;
+    String? failure;
     try {
-      final TreeCompareData result = await _source.compare(
+      result = await _source.compare(
         left.source,
         right.source,
         associationPath: associationPath,
         untangle: untangle,
       );
-      if (_isDisposed) return;
-      data = result;
-      error = null;
-      if (untangle) {
-        left.reloadRows();
-        right.reloadRows();
-      }
     } catch (e) {
-      if (_isDisposed) return;
-      data = null;
-      error = e.toString();
+      failure = e.toString();
+    }
+    // A newer comparison started meanwhile, so this one is stale.
+    if (_isDisposed || generation != _generation) return;
+    data = result;
+    error = failure;
+    _dataVersion++;
+    if (result != null && untangle) {
+      left.reloadRows();
+      right.reloadRows();
     }
     _ys.clear();
+    _below.clear();
     _crossingsKey = null;
     isBusy = false;
     notifyListeners();
@@ -202,10 +382,12 @@ class TreeCompareController extends ChangeNotifier {
     if (untangle == value) return;
     untangle = value;
     if (!value) {
+      _isBatch = true;
       for (final TreeViewController tree in [primary, secondary]) {
         tree.isRotated = true;
         tree.setLadder(tree.ladder);
       }
+      _isBatch = false;
     }
     await refresh();
   }
@@ -214,6 +396,199 @@ class TreeCompareController extends ChangeNotifier {
   Future<void> swapSides() async {
     isSwapped = !isSwapped;
     await refresh();
+  }
+
+  void setScrollTogether(bool value) {
+    if (scrollTogether == value) return;
+    scrollTogether = value;
+    notifyListeners();
+  }
+
+  void setRootBoth(bool value) {
+    if (rootBoth == value) return;
+    rootBoth = value;
+    notifyListeners();
+  }
+
+  void setLinkColorMode(TreeLinkColorMode value) {
+    if (linkColorMode == value) return;
+    linkColorMode = value;
+    notifyListeners();
+  }
+
+  /// Draws plain lines in [color], or the theme's color with null.
+  void setLinkColor(int? color) {
+    if (linkColor == color) return;
+    linkColor = color;
+    notifyListeners();
+  }
+
+  /// Roots the selected tree by [action], or both when [rootBoth] is on:
+  /// on a branch, the other tree roots on the branch that splits off the
+  /// same linked tips. Returns an error message, or null when it worked.
+  Future<String?> root(TreeRootAction action) async {
+    final TreeViewController from = active;
+    if (!rootBoth) return from.root(action);
+    final TreeViewController other = otherOf(from);
+    int? target;
+    if (action == TreeRootAction.branch) {
+      if (!from.isSelected) return 'Select a node first';
+      final TreeCompareData? result = data;
+      if (result == null) return error ?? 'The trees could not be compared';
+      // Found before rooting, which numbers nodes again.
+      target = _source.matchingRoot(
+        from.source,
+        other.source,
+        result.links,
+        fromIsLeft: identical(from, left),
+        node: from.cursor,
+      );
+      if (target == null) return 'No matching clade in the other tree';
+    }
+    _isBatch = true;
+    String? failure;
+    try {
+      failure = from.root(action);
+      if (failure == null) {
+        if (target != null) other.select(target);
+        failure = other.root(action);
+      }
+    } finally {
+      _isBatch = false;
+    }
+    _active = from;
+    _syncState();
+    await refresh();
+    return failure;
+  }
+
+  /// Paints the lines of the tips below the selected node in [color].
+  /// Returns an error message, or null when it worked.
+  String? paintSelectedClade(int color) {
+    final TreeViewController tree = active;
+    final TreeCompareData? result = data;
+    if (result == null) return error ?? 'The trees could not be compared';
+    if (!tree.isSelected) return 'Select a clade first';
+    for (final int i in _linksBelow(tree, tree.cursor, result)) {
+      _painted[_linkKey(result, i)] = color;
+    }
+    notifyListeners();
+    return null;
+  }
+
+  /// Whether any lines have painted colors.
+  bool get hasPaintedLinks => _painted.isNotEmpty;
+
+  /// Removes colors painted on clades.
+  void clearLinkPaint() {
+    if (_painted.isEmpty) return;
+    _painted.clear();
+    notifyListeners();
+  }
+
+  /// Color of each line as `0xAARRGGBB`, in link order: a painted color,
+  /// then the color [linkColorMode] gives, then [linkColor] or [plain].
+  /// [moved] colors lines of moved tips.
+  List<int> linkColors({required int plain, required int moved}) {
+    final TreeCompareData? result = data;
+    if (result == null) return const [];
+    final int base = linkColor ?? plain;
+    final List<double> leftYs =
+        linkColorMode == TreeLinkColorMode.cladeMarks ? tipYs(left) : const [];
+    final List<double> rightYs =
+        linkColorMode == TreeLinkColorMode.cladeMarks ? tipYs(right) : const [];
+    final List<TreeCladeMark> leftMarks =
+        leftYs.isEmpty || !left.hasCladeMarks ? const [] : left.cladeMarks;
+    final List<TreeCladeMark> rightMarks =
+        rightYs.isEmpty || !right.hasCladeMarks ? const [] : right.cladeMarks;
+    final bool isPainted = _painted.isNotEmpty;
+    return [
+      for (int i = 0; i < result.links.length; i++)
+        (isPainted ? _painted[_linkKey(result, i)] : null) ??
+            switch (linkColorMode) {
+              TreeLinkColorMode.plain => null,
+              TreeLinkColorMode.cladeMarks =>
+                _markColor(leftMarks, leftYs[i]) ??
+                    _markColor(rightMarks, rightYs[i]),
+              TreeLinkColorMode.status => i < result.linkStatus.length &&
+                      result.linkStatus[i] == TreeLinkStatus.moved
+                  ? moved
+                  : null,
+            } ??
+            base,
+    ];
+  }
+
+  /// Links of the tips below the selected node of either tree, drawn over
+  /// the rest.
+  Set<int> get highlightedLinks {
+    final TreeCompareData? result = data;
+    if (result == null) return const {};
+    return {
+      for (final TreeViewController tree in [left, right])
+        if (tree.isSelected) ..._linksBelow(tree, tree.cursor, result),
+    };
+  }
+
+  /// Size of both trees as shown, with their links, as a figure.
+  Future<FigureSize?> figureSize(
+    TreeFigureSettings settings, {
+    required List<int> colors,
+  }) async {
+    try {
+      return await _source.tanglegramSize(
+        left.source,
+        right.source,
+        leftRows: left.figureRows(),
+        rightRows: right.figureRows(),
+        links: _paints(colors),
+        settings: settings,
+      );
+    } on AnyhowException {
+      return null;
+    }
+  }
+
+  /// Draws both trees as shown, with their links in [colors], as a figure
+  /// at [path]. Returns an error message, or null.
+  Future<String?> exportFigure(
+    String path, {
+    required TreeFigureSettings settings,
+    required FigureOptions options,
+    required List<int> colors,
+    int? exportId,
+  }) async {
+    if (data == null) return error ?? 'The trees could not be compared';
+    try {
+      await _source.exportTanglegram(
+        left.source,
+        right.source,
+        leftRows: left.figureRows(),
+        rightRows: right.figureRows(),
+        links: _paints(colors),
+        path: path,
+        settings: settings,
+        options: options,
+        exportId: exportId,
+      );
+    } on AnyhowException catch (e) {
+      return e.message;
+    }
+    return null;
+  }
+
+  List<TreeLinkPaint> _paints(List<int> colors) {
+    final List<TreeTipLink> links = data?.links ?? const [];
+    return [
+      for (int i = 0; i < links.length; i++)
+        TreeLinkPaint(
+          left: links[i].left,
+          right: links[i].right,
+          color: i < colors.length && colors[i] != figureLineColor
+              ? colors[i]
+              : null,
+        ),
+    ];
   }
 
   /// Clades of [tree] that differ from the other tree, by node.
@@ -279,12 +654,87 @@ class TreeCompareController extends ChangeNotifier {
     };
   }
 
-  // Rooting or collapsing changes node numbers, so compare again.
+  // Links whose tip in [tree] is [node] or below it, read once per layout.
+  Set<int> _linksBelow(
+    TreeViewController tree,
+    int node,
+    TreeCompareData result,
+  ) {
+    final (int, int, int) key = (node, tree.layoutVersion, _dataVersion);
+    final ((int, int, int), Set<int>)? cached = _below[tree];
+    if (cached != null && cached.$1 == key) return cached.$2;
+    final Set<int> found = _source
+        .linksBelow(
+          tree.source,
+          result.links,
+          isLeft: identical(tree, left),
+          node: node,
+        )
+        .toSet();
+    _below[tree] = (key, found);
+    return found;
+  }
+
+  // Name painted colors are kept by, so they last through rerooting:
+  // the file names of both tips. Read once per comparison.
+  String _linkKey(TreeCompareData result, int i) {
+    if (_keysVersion != _dataVersion) {
+      _keysVersion = _dataVersion;
+      _keys = [
+        for (final TreeTipLink link in result.links)
+          '${left.source.fileTipName(link.left) ?? '#${link.left}'}'
+              '\u0000${right.source.fileTipName(link.right) ?? '#${link.right}'}',
+      ];
+    }
+    return _keys[i];
+  }
+
+  // Color of the smallest marked clade whose rows hold [y].
+  int? _markColor(List<TreeCladeMark> marks, double y) {
+    if (y < 0) return null;
+    TreeCladeMark? best;
+    for (final TreeCladeMark mark in marks) {
+      if (y < mark.topY - 0.01 || y > mark.bottomY + 0.01) continue;
+      if (best == null || mark.bottomY - mark.topY < best.bottomY - best.topY) {
+        best = mark;
+      }
+    }
+    return best?.color;
+  }
+
+  (bool, int) _selectionOf(TreeViewController tree) =>
+      (tree.isSelected, tree.cursor);
+
+  // Records roots, clade orders, and selections as they are now.
+  void _syncState() {
+    _primaryRoot = primary.rootVersion;
+    _secondaryRoot = secondary.rootVersion;
+    _ladders = (primary.ladder, secondary.ladder);
+    _selections = {
+      primary: _selectionOf(primary),
+      secondary: _selectionOf(secondary),
+    };
+  }
+
+  // Follows the selection, and compares again when node numbers or clade
+  // order change.
   void _onTreeChanged() {
-    if (primary.rootVersion != _primaryRoot ||
-        secondary.rootVersion != _secondaryRoot) {
-      _primaryRoot = primary.rootVersion;
-      _secondaryRoot = secondary.rootVersion;
+    if (_isBatch) return;
+    for (final TreeViewController tree in [primary, secondary]) {
+      final (bool, int) now = _selectionOf(tree);
+      if (now != _selections[tree] && tree.isSelected) _active = tree;
+    }
+    if (!_active.isSelected && otherOf(_active).isSelected) {
+      _active = otherOf(_active);
+    }
+    // Rooting or collapsing changes node numbers.
+    final bool isRerooted = primary.rootVersion != _primaryRoot ||
+        secondary.rootVersion != _secondaryRoot;
+    // A new clade order undoes untangling.
+    final bool isReordered =
+        untangle && (primary.ladder, secondary.ladder) != _ladders;
+    _syncState();
+    if (isRerooted || isReordered) {
       refresh();
       return;
     }

@@ -17,6 +17,7 @@ MemoryTreeSource _tree() => MemoryTreeSource(const [
     ]);
 
 const TreeCompareData _data = TreeCompareData(
+  linkStatus: [TreeLinkStatus.shared],
   links: [TreeTipLink(left: 2, right: 2)],
   leftStatus: [],
   rightStatus: [],

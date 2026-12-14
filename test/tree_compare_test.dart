@@ -1,20 +1,45 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
+import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_compare.dart';
+import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/themes.dart';
 
 // ((A,B),C) with nodes numbered as listed.
-MemoryTreeSource _tree() => MemoryTreeSource(const [
-      MemoryTreeNode(),
-      MemoryTreeNode(parent: 0),
-      MemoryTreeNode(parent: 1, label: 'A'),
-      MemoryTreeNode(parent: 1, label: 'B'),
-      MemoryTreeNode(parent: 0, label: 'C'),
-    ]);
+const List<MemoryTreeNode> _nodes = [
+  MemoryTreeNode(),
+  MemoryTreeNode(parent: 0),
+  MemoryTreeNode(parent: 1, label: 'A'),
+  MemoryTreeNode(parent: 1, label: 'B'),
+  MemoryTreeNode(parent: 0, label: 'C'),
+];
+
+_RootableTree _tree() => _RootableTree();
+
+/// A memory tree that records rooting instead of refusing it.
+class _RootableTree extends MemoryTreeSource {
+  _RootableTree() : super(_nodes);
+
+  final List<String> roots = [];
+
+  @override
+  int rootOn(int node) {
+    roots.add('branch $node');
+    return node;
+  }
+
+  @override
+  int rootAtMidpoint() {
+    roots.add('midpoint');
+    return 0;
+  }
+}
 
 /// Compares nothing; records calls and answers with fixed data.
 class _FakeCompare implements TreeCompareSource {
@@ -33,6 +58,8 @@ class _FakeCompare implements TreeCompareSource {
   }) async {
     compares++;
     lastUntangle = untangle;
+    final Completer<void>? wait = hold;
+    if (wait != null) await wait.future;
     lastPair = (left, right);
     final Object? error = failure;
     if (error != null) throw error;
@@ -41,6 +68,11 @@ class _FakeCompare implements TreeCompareSource {
         TreeTipLink(left: 2, right: 2),
         TreeTipLink(left: 3, right: 4),
         TreeTipLink(left: 4, right: 3),
+      ],
+      linkStatus: [
+        TreeLinkStatus.shared,
+        TreeLinkStatus.moved,
+        TreeLinkStatus.moved,
       ],
       leftStatus: [
         TreeNodeStatus(node: 1, status: TreeCladeStatus.conflict),
@@ -66,6 +98,68 @@ class _FakeCompare implements TreeCompareSource {
   int crossings(TreeSource left, TreeSource right, List<TreeTipLink> links) {
     crossingCalls++;
     return 1;
+  }
+
+  /// Node [matchingRoot] gives, or null for no match.
+  int? match = 1;
+  int exports = 0;
+  List<TreeLinkPaint> lastPaints = const [];
+  Completer<void>? hold;
+
+  @override
+  int? matchingRoot(
+    TreeSource from,
+    TreeSource to,
+    List<TreeTipLink> links, {
+    required bool fromIsLeft,
+    required int node,
+  }) =>
+      match;
+
+  // Tips 2 and 3 sit below node 1 on either side.
+  @override
+  List<int> linksBelow(
+    TreeSource source,
+    List<TreeTipLink> links, {
+    required bool isLeft,
+    required int node,
+  }) =>
+      [
+        for (int i = 0; i < links.length; i++)
+          if (node == 0 ||
+              (isLeft ? links[i].left : links[i].right) == node ||
+              (node == 1 &&
+                  {2, 3}.contains(
+                    isLeft ? links[i].left : links[i].right,
+                  )))
+            i,
+      ];
+
+  @override
+  Future<FigureSize> tanglegramSize(
+    TreeSource left,
+    TreeSource right, {
+    required TreeFigureRows leftRows,
+    required TreeFigureRows rightRows,
+    required List<TreeLinkPaint> links,
+    required TreeFigureSettings settings,
+  }) async =>
+      const FigureSize(widthPt: 400, heightPt: 100);
+
+  @override
+  Future<void> exportTanglegram(
+    TreeSource left,
+    TreeSource right, {
+    required TreeFigureRows leftRows,
+    required TreeFigureRows rightRows,
+    required List<TreeLinkPaint> links,
+    required String path,
+    required TreeFigureSettings settings,
+    required FigureOptions options,
+    int? exportId,
+  }) async {
+    exports++;
+    lastPaints = links;
   }
 }
 
@@ -157,6 +251,167 @@ void main() {
     expect(compare.statusOf(primary), isEmpty);
   });
 
+  test('roots the selected tree only, or both', () async {
+    await compare.refresh();
+    final _RootableTree a = primary.source as _RootableTree;
+    final _RootableTree b = secondary.source as _RootableTree;
+    secondary.select(3);
+    expect(identical(compare.active, secondary), isTrue);
+    expect(await compare.root(TreeRootAction.branch), isNull);
+    await pumpEventQueue();
+    expect(b.roots, ['branch 3']);
+    expect(a.roots, isEmpty);
+
+    compare.setRootBoth(true);
+    final int before = fake.compares;
+    secondary.select(3);
+    expect(await compare.root(TreeRootAction.branch), isNull);
+    await pumpEventQueue();
+    expect(b.roots.last, 'branch 3');
+    expect(a.roots, ['branch 1']);
+    // Both trees compare again once.
+    expect(fake.compares, before + 1);
+    expect(identical(compare.active, secondary), isTrue);
+
+    expect(await compare.root(TreeRootAction.midpoint), isNull);
+    expect(a.roots.last, 'midpoint');
+    expect(b.roots.last, 'midpoint');
+  });
+
+  test('root both refuses a clade without a match', () async {
+    await compare.refresh();
+    compare.setRootBoth(true);
+    fake.match = null;
+    primary.select(1);
+    expect(
+      await compare.root(TreeRootAction.branch),
+      'No matching clade in the other tree',
+    );
+    expect((primary.source as _RootableTree).roots, isEmpty);
+    expect((secondary.source as _RootableTree).roots, isEmpty);
+  });
+
+  test('a newer comparison wins over an older one', () async {
+    fake.hold = Completer<void>();
+    final Future<void> first = compare.refresh();
+    fake.failure = Exception('No tips link the two trees');
+    final Completer<void> firstHold = fake.hold!;
+    fake.hold = null;
+    await compare.refresh();
+    expect(compare.data, isNull);
+    firstHold.complete();
+    await first;
+    // The older comparison finished last but is dropped.
+    expect(compare.data, isNull);
+    expect(compare.error, contains('No tips link'));
+  });
+
+  test('colors lines by mode, painted clades first', () async {
+    await compare.refresh();
+    const int plain = 0xFF111111;
+    const int moved = 0xFFAA0000;
+    expect(compare.linkColors(plain: plain, moved: moved), [
+      plain,
+      plain,
+      plain,
+    ]);
+    compare.setLinkColor(0xFF00AA00);
+    expect(compare.linkColors(plain: plain, moved: moved).first, 0xFF00AA00);
+    compare.setLinkColor(null);
+    compare.setLinkColorMode(TreeLinkColorMode.status);
+    expect(compare.linkColors(plain: plain, moved: moved), [
+      plain,
+      moved,
+      moved,
+    ]);
+    primary.select(1);
+    expect(compare.paintSelectedClade(0xFF0000FF), isNull);
+    expect(compare.linkColors(plain: plain, moved: moved), [
+      0xFF0000FF,
+      0xFF0000FF,
+      moved,
+    ]);
+    expect(compare.highlightedLinks, {0, 1});
+    // Painted colors follow tip names through a new comparison.
+    await compare.refresh();
+    expect(compare.linkColors(plain: plain, moved: moved).first, 0xFF0000FF);
+    compare.clearLinkPaint();
+    expect(compare.hasPaintedLinks, isFalse);
+  });
+
+  test('painting needs a selected clade', () async {
+    await compare.refresh();
+    expect(compare.paintSelectedClade(0xFF0000FF), 'Select a clade first');
+  });
+
+  test('exports both trees with their line colors', () async {
+    await compare.refresh();
+    final FigureSize? size = await compare.figureSize(
+      _settings(),
+      colors: const [figureLineColor, 0xFFAA0000, 0xFFAA0000],
+    );
+    expect(size?.widthPt, 400);
+    final String? error = await compare.exportFigure(
+      'tangle.pdf',
+      settings: _settings(),
+      options: const FigureOptions(
+        format: FigureFormat.pdf,
+        theme: FigureTheme.light,
+        isArchival: false,
+        pngScale: 2,
+      ),
+      colors: const [figureLineColor, 0xFFAA0000, 0xFFAA0000],
+    );
+    expect(error, isNull);
+    expect(fake.exports, 1);
+    expect(fake.lastPaints.map((p) => p.color), [null, 0xFFAA0000, 0xFFAA0000]);
+  });
+
+  test('a new clade order untangles again', () async {
+    await compare.refresh();
+    final int before = fake.compares;
+    secondary.setLadder(TreeLadder.largerFirst);
+    await pumpEventQueue();
+    expect(fake.compares, before + 1);
+  });
+
+  testWidgets('scrolls both trees together', (tester) async {
+    final ScrollController a = ScrollController();
+    final ScrollController b = ScrollController();
+    final ScrollController c = ScrollController();
+    final ScrollController d = ScrollController();
+    bool isOn = true;
+    final TreeScrollLink link = TreeScrollLink(
+      leftVertical: a,
+      rightVertical: b,
+      leftHorizontal: c,
+      rightHorizontal: d,
+      isOn: () => isOn,
+    );
+    Widget list(ScrollController controller, double height) => Expanded(
+          child: SingleChildScrollView(
+            controller: controller,
+            child: SizedBox(height: height),
+          ),
+        );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SizedBox(
+          height: 200,
+          child: Row(children: [list(a, 1600), list(b, 1000)]),
+        ),
+      ),
+    );
+    a.jumpTo(500);
+    expect(b.offset, closeTo(200, 0.5));
+    b.jumpTo(0);
+    expect(a.offset, 0);
+    isOn = false;
+    a.jumpTo(500);
+    expect(b.offset, 0);
+    link.dispose();
+  });
+
   testWidgets('switches between side by side and conflicts', (tester) async {
     await compare.refresh();
     bool isClosed = false;
@@ -186,3 +441,19 @@ void main() {
     expect(isClosed, isTrue);
   });
 }
+
+TreeFigureSettings _settings() => const TreeFigureSettings(
+      rowHeight: 20,
+      branchWidth: 1.5,
+      tipFontSize: 12,
+      showTipNames: true,
+      boldTips: false,
+      alignTips: false,
+      showNodeLabels: true,
+      axis: TreeFigureAxis.scaleBar,
+      grid: false,
+      scaleBarAlign: TreeFigureScaleBarAlign.left,
+      axisUnit: '',
+      barOpacity: 0.3,
+      barThickness: 0.4,
+    );

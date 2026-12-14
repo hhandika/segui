@@ -266,10 +266,14 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   // A controller for the open tree, with the chosen decimals and clade
   // order.
-  TreeViewController _newController() {
+  TreeViewController _newController() => _controllerFor(widget.data.source);
+
+  // A controller for [source] set up with the view settings, as the open
+  // tree and a compared tree both are.
+  TreeViewController _controllerFor(TreeSource source) {
     final TreeViewStyle style = ref.read(treeViewStyleProvider);
-    widget.data.source.labelDecimals = style.labelDecimals;
-    final TreeViewController controller = TreeViewController(widget.data.source)
+    source.labelDecimals = style.labelDecimals;
+    final TreeViewController controller = TreeViewController(source)
       ..setLadder(style.ladder)
       // The chosen order is how the tree opens, not a change to save.
       ..hasUnsavedChanges = false;
@@ -341,35 +345,13 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     final List<double> markColumns =
         treeMarkColumns(context, controller.cladeMarks, viewStyle);
     ref.listen<TreeViewStyle>(treeViewStyleProvider, (previous, next) {
-      if (previous?.labelDecimals != next.labelDecimals) {
-        _controller.setLabelDecimals(next.labelDecimals);
-      }
-      if (previous?.ladder != next.ladder) _controller.setLadder(next.ladder);
-      if (previous?.tipFormat != next.tipFormat) {
-        _controller.setTipFormat(next.tipFormat);
-      }
-      if (!listEquals(previous?.supportNames, next.supportNames)) {
-        _controller.setSupportNames(next.supportNames);
-      }
-      if (previous?.supportSource != next.supportSource) {
-        final String? error =
-            _controller.setSupportSource(next.supportSource ?? 'auto');
-        if (error != null) {
-          ScaffoldMessenger.maybeOf(context)
-              ?.showSnackBar(SnackBar(content: Text(error)));
-        }
-      }
-      if (previous?.supportPreset != next.supportPreset ||
-          previous?.supportWeak != next.supportWeak ||
-          previous?.supportStrong != next.supportStrong ||
-          previous?.supportPart != next.supportPart ||
-          !listEquals(previous?.supportNames, next.supportNames)) {
-        _controller.setSupportSymbols(
-          next.supportPreset,
-          weak: next.supportWeak,
-          strong: next.supportStrong,
-          part: next.supportPart,
-        );
+      final String? error = _applyStyle(_controller, previous, next);
+      // A compared tree follows the same settings.
+      final TreeCompareController? compare = _compare;
+      if (compare != null) _applyStyle(compare.secondary, previous, next);
+      if (error != null) {
+        ScaffoldMessenger.maybeOf(context)
+            ?.showSnackBar(SnackBar(content: Text(error)));
       }
     });
     final Widget overview = TreeOverview(
@@ -775,6 +757,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                   onCopy: _copySubtree,
                                   onEditName: _editTipName,
                                   onCompare: _startCompare,
+                                  selection: _selected,
                                 ),
                               ),
                               const SizedBox(height: SeguiSpacing.md),
@@ -816,6 +799,46 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       ],
     );
   }
+
+  // Applies the view settings that changed from [previous] to [next] to
+  // [tree]. Returns why support could not be read, if it could not.
+  String? _applyStyle(
+    TreeViewController tree,
+    TreeViewStyle? previous,
+    TreeViewStyle next,
+  ) {
+    String? error;
+    if (previous?.labelDecimals != next.labelDecimals) {
+      tree.setLabelDecimals(next.labelDecimals);
+    }
+    if (previous?.ladder != next.ladder) tree.setLadder(next.ladder);
+    if (previous?.tipFormat != next.tipFormat) {
+      tree.setTipFormat(next.tipFormat);
+    }
+    if (!listEquals(previous?.supportNames, next.supportNames)) {
+      tree.setSupportNames(next.supportNames);
+    }
+    if (previous?.supportSource != next.supportSource) {
+      error = tree.setSupportSource(next.supportSource ?? 'auto');
+    }
+    if (previous?.supportPreset != next.supportPreset ||
+        previous?.supportWeak != next.supportWeak ||
+        previous?.supportStrong != next.supportStrong ||
+        previous?.supportPart != next.supportPart ||
+        !listEquals(previous?.supportNames, next.supportNames)) {
+      tree.setSupportSymbols(
+        next.supportPreset,
+        weak: next.supportWeak,
+        strong: next.supportStrong,
+        part: next.supportPart,
+      );
+    }
+    return error;
+  }
+
+  // The tree selection actions act on: while comparing, the one selected
+  // last.
+  TreeViewController get _selected => _compare?.active ?? _controller;
 
   /// Phones show the display settings in a sheet.
   Future<void> _showSettingsSheet() {
@@ -860,7 +883,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         title: 'Selection',
         hasDone: true,
         child: TreeSelectionList(
-          controller: _controller,
+          controller: _selected,
           onRoot: _root,
           onRotate: _rotate,
           // Closes first, so the copied note shows.
@@ -875,11 +898,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           },
           onMark: (style) {
             Navigator.of(sheetContext).pop();
-            showTreeMarkSheet(context, _controller, style: style);
+            showTreeMarkSheet(context, _selected, style: style);
           },
           onEditMarks: () {
             Navigator.of(sheetContext).pop();
-            showTreeMarkEditSheet(context, _controller);
+            showTreeMarkEditSheet(context, _selected);
           },
         ),
       ),
@@ -934,6 +957,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   void _onTapOutside(PointerDownEvent event) {
     if (ModalRoute.of(context)?.isCurrent == false) return;
     _controller.clearSelection();
+    _compare?.secondary.clearSelection();
   }
 
   /// Phones show the trees and named clades in a sheet that closes on a
@@ -997,7 +1021,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   Map<ShortcutActivator, VoidCallback> _shortcuts() {
     if (_isDensity && _density != null) return _densityShortcuts(_density!);
-    final TreeViewController c = _controller;
+    final TreeViewController c = _selected;
     final int page = _vertical.hasClients
         ? math.max(
             1,
@@ -1182,11 +1206,14 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     _vertical.jumpTo(0);
   }
 
-  void _root(TreeRootAction action) {
-    final String? error = _controller.root(action);
+  Future<void> _root(TreeRootAction action) async {
+    final ScaffoldMessengerState? messenger =
+        ScaffoldMessenger.maybeOf(context);
+    final TreeCompareController? compare = _compare;
+    final String? error =
+        compare == null ? _controller.root(action) : await compare.root(action);
     if (error == null) return;
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(error)));
+    messenger?.showSnackBar(SnackBar(content: Text(error)));
   }
 
   // Keys of the density tree: zoom, fit, clear the highlight, and back to
@@ -1272,7 +1299,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   // Edits the selected tip's name; does nothing for clades.
   Future<void> _editTipName() async {
     if (_isDensity) return;
-    await showTipNameSheet(context, _controller);
+    await showTipNameSheet(context, _selected);
     if (mounted) _canvasFocus.requestFocus();
   }
 
@@ -1318,11 +1345,17 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   Future<void> _askAndExportFigure(String path) async {
     final ThemeData theme = Theme.of(context);
+    // Side by side, the figure draws both trees with their lines.
+    final TreeCompareController? tangle =
+        _compare?.view == TreeCompareView.sideBySide ? _compare : null;
+    final List<int> colors = tangle == null ? const [] : _linkColors(tangle);
     final bool isRectangular =
         ref.read(treeViewStyleProvider).shape == TreeViewShape.rectangular;
-    final FigureSize? size = await _controller.figureSize(
-      _figureSettings(theme, ref.read(treeViewStyleProvider)),
-    );
+    final TreeFigureSettings sizeSettings =
+        _figureSettings(theme, ref.read(treeViewStyleProvider));
+    final FigureSize? size = tangle == null
+        ? await _controller.figureSize(sizeSettings)
+        : await tangle.figureSize(sizeSettings, colors: colors);
     if (!mounted) return;
     final FigureRequest? request = await showFigureSheet(
       context,
@@ -1334,9 +1367,14 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         null => null,
       },
       showAxisLabel: true,
-      note: isRectangular ? null : 'Figures draw the tree rectangular.',
+      note: tangle != null
+          ? 'Figures draw both trees with their lines.'
+          : isRectangular
+              ? null
+              : 'Figures draw the tree rectangular.',
       size: size,
-      onAddToFigure: _addToFigure,
+      // Composed figures hold one tree.
+      onAddToFigure: tangle == null ? _addToFigure : null,
     );
     if (request == null || !mounted) return;
     final TreeViewStyle style = ref.read(treeViewStyleProvider);
@@ -1349,14 +1387,32 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       axisLabel: request.axisLabel,
     );
     await runFigureExport(messenger, request.path, (exportId) async {
-      final String? error = await _controller.exportFigure(
-        request.path,
-        settings: settings,
-        options: request.options,
-        exportId: exportId,
-      );
+      final String? error = tangle == null
+          ? await _controller.exportFigure(
+              request.path,
+              settings: settings,
+              options: request.options,
+              exportId: exportId,
+            )
+          : await tangle.exportFigure(
+              request.path,
+              settings: settings,
+              options: request.options,
+              colors: colors,
+              exportId: exportId,
+            );
       return (path: request.path, error: error);
     });
+  }
+
+  // Line colors as the side-by-side view draws them. Lines in the theme
+  // color get [figureLineColor], so the figure picks one for its theme.
+  List<int> _linkColors(TreeCompareController compare) {
+    final TreeCanvasStyle style = TreeCanvasStyle.of(Theme.of(context));
+    return compare.linkColors(
+      plain: figureLineColor,
+      moved: style.conflict.toARGB32(),
+    );
   }
 
   TreeFigureSettings _figureSettings(
@@ -1415,14 +1471,12 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       };
 
   void _rotate() {
-    final String? error = _controller.rotate();
+    final String? error = _selected.rotate();
     if (error == null) return;
     ScaffoldMessenger.maybeOf(context)
         ?.showSnackBar(SnackBar(content: Text(error)));
   }
 
-  // Opens a second tree to compare with this one, linking tips by name or
-  // through a table when [withLinks].
   // Asks for a second tree and an optional tip link table, then compares.
   Future<void> _startCompare() async {
     final TreeCompareFiles? files = await showTreeCompareSheet(context);
@@ -1431,16 +1485,17 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     final String? links = files.tipLinks;
     try {
       final TreeViewData data = await loadTreeView(path, 0);
-      final TreeViewStyle style = ref.read(treeViewStyleProvider);
-      data.source.labelDecimals = style.labelDecimals;
-      final TreeViewController secondary = TreeViewController(data.source)
-        ..setLadder(style.ladder);
+      if (!mounted) {
+        data.source.dispose();
+        return;
+      }
+      final TreeViewController secondary = _controllerFor(data.source);
       final TreeCompareController compare = TreeCompareController(
         primary: _controller,
         secondary: secondary,
         secondaryName: p.basename(path),
         associationPath: links,
-      );
+      )..addListener(_onCompareChanged);
       if (!mounted) {
         compare.dispose();
         return;
@@ -1458,6 +1513,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           SnackBar(content: Text('Could not open the tree: $e')));
     }
+  }
+
+  // Selection and settings of the compared tree show in the toolbar.
+  void _onCompareChanged() {
+    if (mounted) setState(() {});
   }
 
   void _closeCompare() {
@@ -1501,12 +1561,12 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   }
 
   Future<void> _copySubtree() async {
-    if (!_controller.isSelected) return;
+    final TreeViewController tree = _selected;
+    if (!tree.isSelected) return;
     final ScaffoldMessengerState? messenger =
         ScaffoldMessenger.maybeOf(context);
-    final TreeNodeInfo? info = _controller.cursorInfo;
-    final String? newick =
-        await _controller.source.subtreeNewick(_controller.cursor);
+    final TreeNodeInfo? info = tree.cursorInfo;
+    final String? newick = await tree.source.subtreeNewick(tree.cursor);
     if (newick == null) return;
     await Clipboard.setData(ClipboardData(text: newick));
     messenger?.showSnackBar(

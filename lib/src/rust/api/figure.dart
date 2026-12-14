@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'figure.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `add_phone_fonts`, `alpha`, `chart_spec`, `check`, `export_tree_scene`, `exports`, `fonts`, `new`, `pdf_standard`, `phone_font_root`, `plot_format`, `theme`, `tree_legend`, `tree_scene_size`, `tree_style_for`, `tree_style`
+// These functions are ignored because they are not marked as `pub`: `add_phone_fonts`, `alpha`, `chart_spec`, `check`, `export_tanglegram_scene`, `export_tree_scene`, `exports`, `fonts`, `new`, `pdf_standard`, `phone_font_root`, `plot_format`, `tanglegram_scene_size`, `tanglegram_style`, `theme`, `tree_legend`, `tree_scene_size`, `tree_style_for`, `tree_style`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ExportCancel`, `ReleaseMemory`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 

@@ -9,13 +9,19 @@
 use std::path::Path;
 
 use flutter_rust_bridge::frb;
+use segul_core::color::Rgb;
 use segul_core::core::tree::compare::{
-    count_crossings, untangle, visible_y, CladeStatus, Side, TipAssociation, TipLink,
-    TreeComparison,
+    count_crossings, links_under, matching_node, untangle, visible_y, CladeStatus, LinkStatus,
+    Side, TipAssociation, TipLink, TreeComparison,
 };
+use segul_core::core::tree::tanglegram::{TanglegramLink, TanglegramScene};
 use segul_core::parser::tree::Tree;
 
-use super::tree_view::TreeHandle;
+use super::figure::{
+    export_tanglegram_scene, tanglegram_scene_size, ExportCancel, FigureOptions, FigureSize,
+    TreeFigureSettings,
+};
+use super::tree_view::{TreeFigureRows, TreeHandle};
 
 /// How to compare two trees.
 pub struct TreeCompareOptions {
@@ -49,6 +55,23 @@ pub struct TreeTipLink {
     pub right: u32,
 }
 
+/// Whether a tip link joins tips the two trees place alike.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeLinkStatus {
+    Shared,
+    /// A tip sits in a clade that moved in the other tree.
+    Moved,
+}
+
+/// A line between linked tips, drawn in `color` (`0xAARRGGBB`) or the
+/// figure's line color.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TreeLinkPaint {
+    pub left: u32,
+    pub right: u32,
+    pub color: Option<u32>,
+}
+
 /// A clade and the node it sits next to in the other tree, both in the
 /// same tree.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,6 +85,8 @@ pub struct TreeConflictArc {
 #[derive(Debug, Clone)]
 pub struct TreeCompareData {
     pub links: Vec<TreeTipLink>,
+    /// Whether each link joins tips in moved clades, in link order.
+    pub link_status: Vec<TreeLinkStatus>,
     /// Clades of the left tree that differ; others are shared.
     pub left_status: Vec<TreeNodeStatus>,
     pub right_status: Vec<TreeNodeStatus>,
@@ -106,6 +131,14 @@ pub fn compare_trees(
                 right: to_u32(l.right.index()),
             })
             .collect(),
+        link_status: comparison
+            .link_status(left.view().tree(), right.view().tree())
+            .into_iter()
+            .map(|s| match s {
+                LinkStatus::Shared => TreeLinkStatus::Shared,
+                LinkStatus::Moved => TreeLinkStatus::Moved,
+            })
+            .collect(),
         left_status: statuses(&comparison, Side::Left),
         right_status: statuses(&comparison, Side::Right),
         left_arcs: arcs(&comparison, Side::Left),
@@ -139,6 +172,109 @@ pub fn node_ys(handle: &TreeHandle, nodes: Vec<u32>) -> Vec<f64> {
             None => -1.0,
         })
         .collect()
+}
+
+/// Node of `to` to root on with the branch above `node` of `from`, so both
+/// trees share a root, or none when no branch of `to` splits off the same
+/// linked tips. `from_is_left` says which side `from` is in `links`.
+#[frb(sync)]
+pub fn matching_root(
+    from: &TreeHandle,
+    to: &TreeHandle,
+    links: Vec<TreeTipLink>,
+    from_is_left: bool,
+    node: u32,
+) -> Option<u32> {
+    let (left, right) = if from_is_left { (from, to) } else { (to, from) };
+    let links = to_links(left.view().tree(), right.view().tree(), &links);
+    let side = if from_is_left { Side::Left } else { Side::Right };
+    let id = from.view().tree().node_id(node as usize)?;
+    matching_node(from.view().tree(), to.view().tree(), &links, side, id)
+        .map(|found| to_u32(found.index()))
+}
+
+/// Indexes into `links` of the links whose tip in `handle` is `node` or
+/// below it. `is_left` says which side `handle` is in `links`.
+#[frb(sync)]
+pub fn links_below(handle: &TreeHandle, links: Vec<TreeTipLink>, is_left: bool, node: u32) -> Vec<u32> {
+    let tree = handle.view().tree();
+    let Some(id) = tree.node_id(node as usize) else {
+        return Vec::new();
+    };
+    let side = if is_left { Side::Left } else { Side::Right };
+    // Only this tree's side is read, so the other side may be any node.
+    let links: Vec<TipLink> = links
+        .iter()
+        .filter_map(|l| {
+            let tip = tree.node_id(if is_left { l.left } else { l.right } as usize)?;
+            Some(TipLink { left: tip, right: tip })
+        })
+        .collect();
+    links_under(tree, &links, side, id)
+        .into_iter()
+        .map(to_u32)
+        .collect()
+}
+
+/// Exports both trees as shown, with lines between linked tips, as a
+/// figure at `path`. Each tree is drawn with its own rows, as
+/// [`TreeHandle::export_figure`] draws one. With `export_id`,
+/// [`crate::api::figure::cancel_figure_export`] stops it.
+#[allow(clippy::too_many_arguments)]
+pub fn export_tanglegram(
+    left: &TreeHandle,
+    right: &TreeHandle,
+    left_rows: TreeFigureRows,
+    right_rows: TreeFigureRows,
+    links: Vec<TreeLinkPaint>,
+    path: String,
+    settings: TreeFigureSettings,
+    options: FigureOptions,
+    export_id: Option<u32>,
+) -> anyhow::Result<()> {
+    let cancel = ExportCancel::new(export_id);
+    let scene = tanglegram_scene(left, right, left_rows, right_rows, &links);
+    export_tanglegram_scene(&scene, settings, &options, Path::new(&path), &cancel)
+}
+
+/// Size of the figure [`export_tanglegram`] draws, sized to its content.
+pub fn tanglegram_size(
+    left: &TreeHandle,
+    right: &TreeHandle,
+    left_rows: TreeFigureRows,
+    right_rows: TreeFigureRows,
+    links: Vec<TreeLinkPaint>,
+    settings: TreeFigureSettings,
+) -> anyhow::Result<FigureSize> {
+    let scene = tanglegram_scene(left, right, left_rows, right_rows, &links);
+    tanglegram_scene_size(&scene, settings)
+}
+
+fn tanglegram_scene(
+    left: &TreeHandle,
+    right: &TreeHandle,
+    left_rows: TreeFigureRows,
+    right_rows: TreeFigureRows,
+    links: &[TreeLinkPaint],
+) -> TanglegramScene {
+    let y = |handle: &TreeHandle, node: u32| {
+        let view = handle.view();
+        view.tree().node_id(node as usize).map(|id| visible_y(view, id))
+    };
+    TanglegramScene {
+        left: left.scene(left_rows),
+        right: right.scene(right_rows),
+        links: links
+            .iter()
+            .filter_map(|l| {
+                Some(TanglegramLink {
+                    left_y: y(left, l.left)?,
+                    right_y: y(right, l.right)?,
+                    color: l.color.map(Rgb::from_argb),
+                })
+            })
+            .collect(),
+    }
 }
 
 fn statuses(comparison: &TreeComparison, side: Side) -> Vec<TreeNodeStatus> {
@@ -256,5 +392,124 @@ mod test {
         let mut left = TreeHandle::open(fixture("compare_left.nwk"), 0).unwrap();
         let mut hosts = TreeHandle::open(fixture("host_parasite_hosts.nwk"), 0).unwrap();
         assert!(compare_trees(&mut left, &mut hosts, options(None, false)).is_err());
+    }
+
+    fn node_named(handle: &TreeHandle, name: &str) -> u32 {
+        let tree = handle.view().tree();
+        let id = tree
+            .leaves()
+            .find(|&id| tree.label(id) == Some(name))
+            .unwrap();
+        to_u32(id.index())
+    }
+
+    #[test]
+    fn test_link_status_and_links_below() {
+        let mut left = TreeHandle::open(fixture("compare_left.nwk"), 0).unwrap();
+        let mut right = TreeHandle::open(fixture("compare_right.nwk"), 0).unwrap();
+        let data = compare_trees(&mut left, &mut right, options(None, false)).unwrap();
+        assert_eq!(data.link_status.len(), data.links.len());
+        let moved = data
+            .link_status
+            .iter()
+            .filter(|s| **s == TreeLinkStatus::Moved)
+            .count();
+        assert_eq!(moved, 1);
+        let a = node_named(&left, "A");
+        let parent = left
+            .view()
+            .tree()
+            .parent(left.view().tree().node_id(a as usize).unwrap())
+            .unwrap();
+        let below = links_below(&left, data.links.clone(), true, to_u32(parent.index()));
+        assert_eq!(below.len(), 2);
+    }
+
+    #[test]
+    fn test_matching_root() {
+        let mut left = TreeHandle::open(fixture("compare_left.nwk"), 0).unwrap();
+        let mut right = TreeHandle::open(fixture("compare_right.nwk"), 0).unwrap();
+        let data = compare_trees(&mut left, &mut right, options(None, false)).unwrap();
+        let c = node_named(&left, "C");
+        let found = matching_root(&left, &right, data.links.clone(), true, c).unwrap();
+        assert_eq!(found, node_named(&right, "C"));
+        let back = matching_root(&right, &left, data.links.clone(), false, found).unwrap();
+        assert_eq!(back, c);
+    }
+
+    #[test]
+    fn test_export_tanglegram_typst() {
+        let mut left = TreeHandle::open(fixture("compare_left.nwk"), 0).unwrap();
+        let mut right = TreeHandle::open(fixture("compare_right.nwk"), 0).unwrap();
+        let data = compare_trees(&mut left, &mut right, options(None, true)).unwrap();
+        let links: Vec<TreeLinkPaint> = data
+            .links
+            .iter()
+            .map(|l| TreeLinkPaint {
+                left: l.left,
+                right: l.right,
+                color: Some(0xFFD95F02),
+            })
+            .collect();
+        let dir = std::env::temp_dir().join(format!("segui-tangle-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("tangle.typ");
+        export_tanglegram(
+            &left,
+            &right,
+            rows(),
+            rows(),
+            links,
+            path.to_string_lossy().into_owned(),
+            figure_settings(),
+            FigureOptions {
+                format: crate::api::figure::FigureFormat::Typst,
+                theme: crate::api::figure::FigureTheme::Light,
+                background: None,
+                width_mm: None,
+                is_archival: false,
+                png_scale: 2.0,
+            },
+            None,
+        )
+        .unwrap();
+        let source = std::fs::read_to_string(&path).unwrap();
+        std::fs::remove_dir_all(&dir).ok();
+        assert_eq!(source.matches("curve(").count(), 6);
+    }
+
+    fn rows() -> TreeFigureRows {
+        TreeFigureRows {
+            scale: crate::api::tree_view::TreeLayoutScale::Lengths,
+            layers: vec![0],
+            color: None,
+            bar_layer: None,
+            decimals: None,
+        }
+    }
+
+    fn figure_settings() -> TreeFigureSettings {
+        TreeFigureSettings {
+            title: None,
+            row_height: 20.0,
+            branch_width: 1.5,
+            tip_font_size: 12.0,
+            show_tip_names: true,
+            bold_tips: false,
+            align_tips: false,
+            show_node_labels: true,
+            axis: crate::api::figure::TreeFigureAxis::ScaleBar,
+            grid: false,
+            scale_bar_length: None,
+            scale_bar_align: crate::api::figure::TreeFigureScaleBarAlign::default(),
+            axis_unit: String::new(),
+            axis_label: None,
+            axis_decimals: None,
+            colormap: None,
+            bar_color: None,
+            bar_opacity: 0.3,
+            bar_thickness: 0.4,
+            legend: None,
+        }
     }
 }

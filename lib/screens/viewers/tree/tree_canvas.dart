@@ -1387,36 +1387,24 @@ class TreePainter extends CustomPainter {
   // Right end of [names] as drawn, or of the tips without names. Widths
   // are measured once per painter.
   double _namesEnd(List<TreeNameTip> names) {
-    final TreeScaleMap scale = geometry.scale;
-    final double? alignedX = viewStyle.alignTips
-        ? scale.toPixel(controller.tipX) + SeguiSpacing.xs
-        : null;
     double end = double.negativeInfinity;
     for (final TreeNameTip name in names) {
-      double x = scale.toPixel(name.x);
-      if (!viewStyle.showTipNames) {
-        end = math.max(end, x);
-        continue;
-      }
-      x += SeguiSpacing.xs;
-      final InlineSpan span;
-      if (name.isFolded) {
-        x += SeguiTreeLayout.row / 3 * 1.5 + SeguiSpacing.xs;
-        final String tips = '${name.tips} tips';
-        span = TextSpan(
-          text: name.label.isEmpty ? tips : '${name.label} · $tips',
-          style: style.labelStyle,
-        );
-      } else {
-        if (alignedX != null && x < alignedX) x = alignedX;
-        span = tipTextSpan(
-          controller.source.tipSpans(name.label),
-          style.labelStyle,
-        );
-      }
-      end = math.max(end, x + _spanWidth(span));
+      end = math.max(
+        end,
+        treeTipNameEnd(
+          controller: controller,
+          geometry: geometry,
+          viewStyle: viewStyle,
+          labelStyle: style.labelStyle,
+          measure: _spanWidth,
+          x: name.x,
+          label: name.label,
+          isFolded: name.isFolded,
+          tips: name.tips,
+        ),
+      );
     }
-    if (!end.isFinite) return scale.toPixel(controller.tipX);
+    if (!end.isFinite) return geometry.scale.toPixel(controller.tipX);
     return end + SeguiSpacing.xs;
   }
 
@@ -1450,6 +1438,42 @@ class TreePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(TreePainter oldDelegate) => true;
+}
+
+/// Right end, in canvas pixels, of the name of a tip at position [x]
+/// across as [TreePainter] draws it, or of the tip itself without names.
+/// [measure] gives the width of a name.
+double treeTipNameEnd({
+  required TreeViewController controller,
+  required TreeGeometry geometry,
+  required TreeViewStyle viewStyle,
+  required TextStyle labelStyle,
+  required double Function(InlineSpan span) measure,
+  required double x,
+  required String label,
+  required bool isFolded,
+  required int tips,
+}) {
+  final TreeScaleMap scale = geometry.scale;
+  double start = scale.toPixel(x);
+  if (!viewStyle.showTipNames) return start;
+  start += SeguiSpacing.xs;
+  final InlineSpan span;
+  if (isFolded) {
+    start += SeguiTreeLayout.row / 3 * 1.5 + SeguiSpacing.xs;
+    final String count = '$tips tips';
+    span = TextSpan(
+      text: label.isEmpty ? count : '$label · $count',
+      style: labelStyle,
+    );
+  } else {
+    // Aligned names start after the farthest tip.
+    if (viewStyle.alignTips) {
+      start = math.max(start, scale.toPixel(controller.tipX) + SeguiSpacing.xs);
+    }
+    span = tipTextSpan(controller.source.tipSpans(label), labelStyle);
+  }
+  return start + measure(span);
 }
 
 /// Dotted line from [from] to [to], such as a leader to an aligned name.
