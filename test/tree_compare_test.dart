@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/tree_view.dart';
@@ -10,6 +11,7 @@ import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_compare.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
+import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 
 // ((A,B),C) with nodes numbered as listed.
@@ -22,6 +24,13 @@ const List<MemoryTreeNode> _nodes = [
 ];
 
 _RootableTree _tree() => _RootableTree();
+
+// A root with [tips] tips, taller than the test screen.
+MemoryTreeSource _wideTree(int tips) => MemoryTreeSource([
+      const MemoryTreeNode(),
+      for (int i = 0; i < tips; i++)
+        MemoryTreeNode(parent: 0, label: 'T$i', length: 1),
+    ]);
 
 /// A memory tree that records rooting instead of refusing it.
 class _RootableTree extends MemoryTreeSource {
@@ -441,6 +450,154 @@ void main() {
     a.jumpTo(500);
     expect(b.offset, 0);
     link.dispose();
+  });
+
+  testWidgets('side by side trees scroll together', (tester) async {
+    final TreeViewController tall = TreeViewController(_wideTree(80));
+    final TreeViewController other = TreeViewController(_wideTree(80));
+    final TreeCompareController compare = TreeCompareController(
+      primary: tall,
+      secondary: other,
+      secondaryName: 'other.nwk',
+      source: fake,
+    );
+    // The comparison disposes the second tree.
+    addTearDown(() {
+      compare.dispose();
+      tall.dispose();
+    });
+    await compare.refresh();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SeguiTheme.lightTheme(),
+        home: Scaffold(
+          body: TreeComparePanel(
+            compare: compare,
+            viewStyle: const TreeViewStyle(),
+            onClose: () {},
+          ),
+        ),
+      ),
+    );
+    final List<ScrollController> verticals = [
+      for (final SingleChildScrollView view
+          in tester.widgetList<SingleChildScrollView>(
+              find.byType(SingleChildScrollView)))
+        if (view.scrollDirection == Axis.vertical) view.controller!,
+    ];
+    expect(verticals, hasLength(2));
+    final ScrollController left = verticals.first;
+    final ScrollController right = verticals.last;
+    expect(left.position.maxScrollExtent, greaterThan(0));
+
+    left.jumpTo(left.position.maxScrollExtent / 2);
+    await tester.pump();
+    expect(right.offset, closeTo(right.position.maxScrollExtent / 2, 0.5));
+
+    compare.setScrollTogether(false);
+    left.jumpTo(0);
+    await tester.pump();
+    expect(right.offset, greaterThan(0));
+
+    // Turning it on again lines the right tree up with the left.
+    compare.setScrollTogether(true);
+    await tester.pump();
+    expect(right.offset, 0);
+  });
+
+  testWidgets('swapping sides while scrolled paints without errors',
+      (tester) async {
+    final TreeViewController tall = TreeViewController(_wideTree(80));
+    final TreeViewController other = TreeViewController(_wideTree(80));
+    final TreeCompareController compare = TreeCompareController(
+      primary: tall,
+      secondary: other,
+      secondaryName: 'other.nwk',
+      source: fake,
+    );
+    // The comparison disposes the second tree.
+    addTearDown(() {
+      compare.dispose();
+      tall.dispose();
+    });
+    await compare.refresh();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SeguiTheme.lightTheme(),
+        home: Scaffold(
+          body: TreeComparePanel(
+            compare: compare,
+            viewStyle: const TreeViewStyle(),
+            onClose: () {},
+          ),
+        ),
+      ),
+    );
+    final ScrollController left = tester
+        .widgetList<SingleChildScrollView>(find.byType(SingleChildScrollView))
+        .firstWhere((view) => view.scrollDirection == Axis.vertical)
+        .controller!;
+    left.jumpTo(left.position.maxScrollExtent);
+    await tester.pump();
+    // The canvases are rebuilt for the swapped trees, and the old scroll
+    // views stay attached until the frame ends.
+    await compare.swapSides();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    left.jumpTo(0);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  test('tip name ends match what the canvas draws', () {
+    final TreeGeometry geometry = TreeGeometry(
+      controller: primary,
+      viewportWidth: 400,
+      nameWidth: 100,
+    );
+    // Ten pixels a character, fifteen when bold.
+    double measure(InlineSpan span) {
+      final String text = span.toPlainText();
+      final bool isBold = span.style?.fontWeight == FontWeight.bold ||
+          (span is TextSpan &&
+              (span.children ?? const []).any(
+                (child) => child.style?.fontWeight == FontWeight.bold,
+              ));
+      return text.length * (isBold ? 15.0 : 10.0);
+    }
+
+    double end({
+      bool isBold = false,
+      String? values,
+      double right = double.infinity,
+    }) =>
+        treeTipNameEnd(
+          controller: primary,
+          geometry: geometry,
+          viewStyle: const TreeViewStyle(),
+          labelStyle: const TextStyle(),
+          measure: measure,
+          x: 0,
+          label: 'Abc',
+          isFolded: false,
+          tips: 1,
+          isBold: isBold,
+          values: values,
+          valueStyle: const TextStyle(),
+          right: right,
+        );
+    final double name = end();
+    expect(end(isBold: true), greaterThan(name));
+    // Values sit after the name.
+    expect(end(values: '0.12'), name + SeguiSpacing.md + 40);
+    // Names and values stop where the canvas cuts them.
+    expect(
+      end(values: '0.12', right: name + SeguiSpacing.md + 5),
+      name + SeguiSpacing.md + 5,
+    );
+    // Values without room are left out.
+    expect(end(values: '0.12', right: name + 5), name);
+    expect(end(right: name - 10), name - 10);
   });
 
   testWidgets('switches between side by side and conflicts', (tester) async {

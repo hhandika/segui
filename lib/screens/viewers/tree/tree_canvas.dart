@@ -260,12 +260,10 @@ class _TreeCanvasState extends State<TreeCanvas> {
   bool get _isPinching => _touches.length >= 2;
 
   // Viewport x of a point on the scrolled content.
-  double _viewportX(Offset local) =>
-      local.dx - (widget.horizontal.hasClients ? widget.horizontal.offset : 0);
+  double _viewportX(Offset local) => local.dx - widget.horizontal.shownOffset;
 
   // Viewport y of a point on the scrolled content.
-  double _viewportY(Offset local) =>
-      local.dy - (widget.vertical.hasClients ? widget.vertical.offset : 0);
+  double _viewportY(Offset local) => local.dy - widget.vertical.shownOffset;
 
   // Ctrl or Cmd with the wheel zooms across; with Shift too, it makes rows
   // taller or shorter.
@@ -844,7 +842,7 @@ class TreePainter extends CustomPainter {
 
   void _paintTree(Canvas canvas, Size size) {
     final double rowHeight = geometry.rowHeight;
-    final double top = vertical.hasClients ? vertical.offset : 0;
+    final double top = vertical.shownOffset;
     final int rowCount = geometry.rowCount;
     if (rowCount == 0) return;
     final int first = geometry.rowAt(top).floor().clamp(0, rowCount - 1);
@@ -854,7 +852,7 @@ class TreePainter extends CustomPainter {
     final bool hasAxis = !controller.cladogram;
 
     // Timescale shading, behind everything.
-    final double left = horizontal.hasClients ? horizontal.offset : 0;
+    final double left = horizontal.shownOffset;
     for (final (double from, double to, Color color) in shades?.call(
           scale.toValue(left),
           scale.toValue(left + viewportWidth),
@@ -1319,7 +1317,7 @@ class TreePainter extends CustomPainter {
       style.valueStyle.copyWith(color: style.branch),
     );
     final double left = scaleBarLeft(
-      viewLeft: horizontal.hasClients ? horizontal.offset : 0,
+      viewLeft: horizontal.shownOffset,
       viewWidth: viewportWidth,
       pixels: pixels,
       label: label.size,
@@ -1440,9 +1438,21 @@ class TreePainter extends CustomPainter {
   bool shouldRepaint(TreePainter oldDelegate) => true;
 }
 
+/// Scroll offsets of the newest scroll view on a controller. A scroll view
+/// being replaced, such as when trees swap sides, stays attached until the
+/// end of its frame, and reading `offset` then fails.
+extension TreeScrollOffset on ScrollController {
+  /// The newest position, or null without a scroll view.
+  ScrollPosition? get shownPosition => hasClients ? positions.last : null;
+
+  /// The newest offset, or 0 without a scroll view.
+  double get shownOffset => shownPosition?.pixels ?? 0;
+}
+
 /// Right end, in canvas pixels, of the name of a tip at position [x]
 /// across as [TreePainter] draws it, or of the tip itself without names.
-/// [measure] gives the width of a name.
+/// [measure] gives the width of a name. Selected names draw [isBold];
+/// [values] follow the name; and the name and values are cut at [right].
 double treeTipNameEnd({
   required TreeViewController controller,
   required TreeGeometry geometry,
@@ -1453,27 +1463,44 @@ double treeTipNameEnd({
   required String label,
   required bool isFolded,
   required int tips,
+  bool isBold = false,
+  String? values,
+  TextStyle? valueStyle,
+  double right = double.infinity,
 }) {
   final TreeScaleMap scale = geometry.scale;
   double start = scale.toPixel(x);
   if (!viewStyle.showTipNames) return start;
   start += SeguiSpacing.xs;
+  final TextStyle style =
+      isBold ? labelStyle.copyWith(fontWeight: FontWeight.bold) : labelStyle;
   final InlineSpan span;
   if (isFolded) {
     start += SeguiTreeLayout.row / 3 * 1.5 + SeguiSpacing.xs;
     final String count = '$tips tips';
     span = TextSpan(
       text: label.isEmpty ? count : '$label · $count',
-      style: labelStyle,
+      style: style,
     );
   } else {
     // Aligned names start after the farthest tip.
     if (viewStyle.alignTips) {
       start = math.max(start, scale.toPixel(controller.tipX) + SeguiSpacing.xs);
     }
-    span = tipTextSpan(controller.source.tipSpans(label), labelStyle);
+    span = tipTextSpan(controller.source.tipSpans(label), style);
   }
-  return start + measure(span);
+  if (start >= right) return start;
+  final double nameEnd = math.min(start + measure(span), right);
+  // Folded clades draw no values.
+  if (isFolded || values == null || values.isEmpty || valueStyle == null) {
+    return nameEnd;
+  }
+  final double valueX = nameEnd + SeguiSpacing.md;
+  if (valueX >= right) return nameEnd;
+  return math.min(
+    valueX + measure(TextSpan(text: values, style: valueStyle)),
+    right,
+  );
 }
 
 /// Dotted line from [from] to [to], such as a leader to an aligned name.
@@ -1597,7 +1624,7 @@ class _RulerPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final TreeScaleMap scale = geometry.scale;
-    final double left = horizontal.hasClients ? horizontal.offset : 0;
+    final double left = horizontal.shownOffset;
     final bool isTop = edge == TreeRulerEdge.top;
     final Paint tick = Paint()
       ..color = tickColor

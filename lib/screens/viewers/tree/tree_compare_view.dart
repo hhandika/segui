@@ -38,16 +38,37 @@ class _TreeComparePanelState extends State<TreeComparePanel> {
   // Its own, since both views are briefly built while switching.
   final ScrollController _conflictVertical = ScrollController();
   final ScrollController _conflictHorizontal = ScrollController();
-  late final TreeScrollLink _scrollLink = TreeScrollLink(
-    leftVertical: _leftVertical,
-    rightVertical: _rightVertical,
-    leftHorizontal: _leftHorizontal,
-    rightHorizontal: _rightHorizontal,
-    isOn: () => widget.compare.scrollTogether,
-  );
+  // Made in initState: a lazy field would never start listening.
+  late final TreeScrollLink _scrollLink;
+  late bool _scrollsTogether;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollLink = TreeScrollLink(
+      leftVertical: _leftVertical,
+      rightVertical: _rightVertical,
+      leftHorizontal: _leftHorizontal,
+      rightHorizontal: _rightHorizontal,
+      isOn: () => widget.compare.scrollTogether,
+    );
+    _scrollsTogether = widget.compare.scrollTogether;
+    widget.compare.addListener(_onCompareChanged);
+  }
+
+  @override
+  void didUpdateWidget(TreeComparePanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.compare != widget.compare) {
+      oldWidget.compare.removeListener(_onCompareChanged);
+      widget.compare.addListener(_onCompareChanged);
+      _scrollsTogether = widget.compare.scrollTogether;
+    }
+  }
 
   @override
   void dispose() {
+    widget.compare.removeListener(_onCompareChanged);
     _scrollLink.dispose();
     _leftVertical.dispose();
     _leftHorizontal.dispose();
@@ -97,6 +118,13 @@ class _TreeComparePanelState extends State<TreeComparePanel> {
       },
     );
   }
+
+  // Turning scroll together on brings the right tree to the left one.
+  void _onCompareChanged() {
+    final bool isOn = widget.compare.scrollTogether;
+    if (isOn && !_scrollsTogether) _scrollLink.alignRight();
+    _scrollsTogether = isOn;
+  }
 }
 
 /// Keeps two trees side by side scrolled alike while [isOn] says so: down
@@ -138,22 +166,31 @@ class TreeScrollLink {
     bool isMirrored = false,
   }) {
     if (_isFollowing || !isOn() || !from.hasClients || !to.hasClients) return;
-    final double fromMax = from.position.maxScrollExtent;
-    final double toMax = to.position.maxScrollExtent;
-    double share = fromMax <= 0 ? 0 : (from.offset / fromMax).clamp(0, 1);
+    final ScrollPosition fromPosition = from.shownPosition!;
+    final ScrollPosition toPosition = to.shownPosition!;
+    final double fromMax = fromPosition.maxScrollExtent;
+    final double toMax = toPosition.maxScrollExtent;
+    double share =
+        fromMax <= 0 ? 0 : (fromPosition.pixels / fromMax).clamp(0, 1);
     if (isMirrored) {
       // Without room to scroll across, either tree stays where it is.
       if (fromMax <= 0) return;
       share = 1 - share;
     }
     final double target = share * math.max(0, toMax);
-    if ((to.offset - target).abs() < 0.5) return;
+    if ((toPosition.pixels - target).abs() < 0.5) return;
     _isFollowing = true;
     try {
       to.jumpTo(target);
     } finally {
       _isFollowing = false;
     }
+  }
+
+  /// Scrolls the right tree to match the left one.
+  void alignRight() {
+    _onLeftVertical();
+    _onLeftHorizontal();
   }
 
   void dispose() {
@@ -302,6 +339,7 @@ class TreeTangle extends StatelessWidget {
                 rightHorizontal: rightHorizontal,
                 viewStyle: viewStyle,
                 labelStyle: style.labelStyle,
+                valueStyle: style.valueStyle,
                 textScaler: MediaQuery.textScalerOf(context),
                 leftNames: leftNames,
                 rightNames: rightNames,
@@ -405,6 +443,7 @@ class TangleLinkPainter extends CustomPainter {
     required this.rightHorizontal,
     required this.viewStyle,
     required this.labelStyle,
+    required this.valueStyle,
     required this.textScaler,
     required this.leftNames,
     required this.rightNames,
@@ -432,6 +471,9 @@ class TangleLinkPainter extends CustomPainter {
   final ScrollController rightHorizontal;
   final TreeViewStyle viewStyle;
   final TextStyle labelStyle;
+
+  /// Style of values drawn after tip names.
+  final TextStyle valueStyle;
   final TextScaler textScaler;
 
   /// Name column widths of the left and right trees.
@@ -476,6 +518,10 @@ class TangleLinkPainter extends CustomPainter {
     final Set<int> selected = compare.highlightedLinks;
     final Map<int, TreeRowItem> leftItems = l.visibleItems();
     final Map<int, TreeRowItem> rightItems = r.visibleItems();
+    final Map<int, String> leftValues =
+        viewStyle.showBranchLabels ? l.visibleValues() : const {};
+    final Map<int, String> rightValues =
+        viewStyle.showBranchLabels ? r.visibleValues() : const {};
     final double leftEdge = side;
     final double rightEdge = side + gutter;
     final List<(Path, Color, bool)> paths = [];
@@ -493,13 +539,13 @@ class TangleLinkPainter extends CustomPainter {
       // gutter.
       final double x1 = switch (leftItems[a.round()]) {
         final TreeRowItem item =>
-          (_nameEnd(left, l.geometry, item) - l.left).clamp(0, leftEdge),
+          (_nameEnd(l, side, item, leftValues) - l.left).clamp(0, leftEdge),
         null => leftEdge,
       };
       final double x2 = switch (rightItems[b.round()]) {
         final TreeRowItem item => (rightEdge +
                 r.contentWidth(side) -
-                _nameEnd(right, r.geometry, item) -
+                _nameEnd(r, side, item, rightValues) -
                 r.left)
             .clamp(rightEdge, size.width),
         null => rightEdge,
@@ -537,16 +583,25 @@ class TangleLinkPainter extends CustomPainter {
         rowHeight: viewStyle.rowHeight,
       );
 
-  // End of the name of [item] in canvas pixels, short of the canvas edge
-  // where long names are cut.
+  // End of the name of [item] and the values after it in canvas pixels on
+  // [tree] in a view [viewport] wide, cut where the canvas cuts them, with
+  // a gap so lines stop short of the text.
   double _nameEnd(
-    TreeViewController tree,
-    TreeGeometry geometry,
+    _Side tree,
+    double viewport,
     TreeRowItem item,
+    Map<int, String> values,
   ) {
+    final TreeViewController controller = tree.tree;
+    final bool isBold = controller.isSelected &&
+        viewStyle.showSelection &&
+        controller.selectedNodes.contains(item.node);
+    final double right = tree.contentWidth(viewport) -
+        tree.geometry.marksWidth -
+        SeguiSpacing.xs;
     final double end = treeTipNameEnd(
-      controller: tree,
-      geometry: geometry,
+      controller: controller,
+      geometry: tree.geometry,
       viewStyle: viewStyle,
       labelStyle: labelStyle,
       measure: _spanWidth,
@@ -554,8 +609,12 @@ class TangleLinkPainter extends CustomPainter {
       label: item.label,
       isFolded: item.isFolded,
       tips: item.tips,
+      isBold: isBold,
+      values: values[item.node],
+      valueStyle: valueStyle,
+      right: right,
     );
-    return end + SeguiSpacing.xs;
+    return end + SeguiSpacing.sm;
   }
 
   double _spanWidth(InlineSpan span) => _widths.putIfAbsent(span, () {
@@ -582,8 +641,8 @@ class _Side {
     required ScrollController horizontal,
     required this.geometry,
     required this.height,
-  })  : top = vertical.hasClients ? vertical.offset : 0,
-        left = horizontal.hasClients ? horizontal.offset : 0;
+  })  : top = vertical.shownOffset,
+        left = horizontal.shownOffset;
 
   final TreeViewController tree;
   final TreeGeometry geometry;
@@ -613,5 +672,21 @@ class _Side {
       }
     }
     return items;
+  }
+
+  /// Values drawn after the names of nodes on the rows in view, by node.
+  Map<int, String> visibleValues() {
+    final int count = geometry.rowCount;
+    if (count == 0) return const {};
+    final int first = geometry.rowAt(top).floor().clamp(0, count - 1);
+    final int last = geometry.rowAt(top + height).ceil().clamp(0, count - 1);
+    return {
+      for (int page = first ~/ TreeRowCache.pageRows;
+          page <= last ~/ TreeRowCache.pageRows;
+          page++)
+        if (tree.rows.pageAt(page) case final TreeRowPage rows)
+          for (final TreeNodeMark mark in rows.marks)
+            if (mark.text case final String text) mark.node: text,
+    };
   }
 }
