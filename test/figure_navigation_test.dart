@@ -8,6 +8,7 @@ import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/figure_composer/composer_page.dart';
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
 import 'package:segui/screens/figure_composer/figure_tray.dart';
+import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/home/components/navigation.dart';
 import 'package:segui/screens/home/large_screen.dart';
 import 'package:segui/screens/home/more_page.dart';
@@ -139,31 +140,94 @@ void main() {
   });
 
   group('Composer top panel', () {
+    int pageSettingsPresses = 0;
+    final List<FigureComposerMenu> menus = [];
+
+    setUp(() {
+      pageSettingsPresses = 0;
+      menus.clear();
+    });
+
     Widget topPanel() => Scaffold(
           body: FigureComposerTopPanel(
             header: FigureComposerHeader(
               isTrayShown: false,
               isSettingsShown: true,
               onUndo: () {},
-              onMenu: (_) {},
+              onMenu: menus.add,
               onExport: () {},
               onTray: () {},
               onSettings: () {},
             ),
+            isPageSettingsShown: false,
+            onPageSettings: () => pageSettingsPresses++,
           ),
         );
 
-    testWidgets('groups pages, page size, grid, and view apart',
-        (tester) async {
+    // The top panel beside the settings, as on wide windows.
+    Widget withSettings() => Scaffold(
+          body: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: topPanel()),
+              SizedBox(
+                width: 360,
+                child: ListView(children: const [FigureInspector()]),
+              ),
+            ],
+          ),
+        );
+
+    testWidgets('groups pages, page settings, and view apart', (tester) async {
       await pump(tester, topPanel(), size: const Size(1200, 600));
-      for (final String label in ['Pages', 'Page size', 'Grid', 'View']) {
+      for (final String label in ['Pages', 'Page', 'View']) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.byKey(const ValueKey('viewer-toolbar-divider')),
-          findsNWidgets(3));
+          findsNWidgets(2));
       expect(find.byKey(const ValueKey('color-vision-button')), findsOneWidget);
       expect(find.text('Page 1'), findsOneWidget);
       expect(find.textContaining('A4 portrait'), findsOneWidget);
+      // Page size and grid moved to the page settings.
+      expect(find.byType(FigurePageSizeControl), findsNothing);
+      await tester
+          .tap(find.byKey(const ValueKey('figure-page-settings-toggle')));
+      expect(pageSettingsPresses, 1);
+    });
+
+    testWidgets('tapping the name renames the figure', (tester) async {
+      await pump(tester, topPanel(), size: const Size(1200, 600));
+      await tester.tap(find.byKey(const ValueKey('figure-name')));
+      expect(menus, [FigureComposerMenu.rename]);
+    });
+
+    testWidgets('settings show the page, or the selected panel',
+        (tester) async {
+      await pump(tester, withSettings(), size: const Size(1200, 900));
+      expect(
+          find.byKey(const ValueKey('figure-page-settings')), findsOneWidget);
+      expect(find.byKey(const ValueKey('figure-panel-settings')), findsNothing);
+      container.read(figureComposerProvider.notifier).addSource(_tree);
+      await tester.pumpAndSettle();
+      expect(
+          find.byKey(const ValueKey('figure-panel-settings')), findsOneWidget);
+      expect(find.byKey(const ValueKey('figure-page-settings')), findsNothing);
+      expect(find.byType(FigurePageSizeControl), findsNothing);
+      await tester.enterText(
+        find.byKey(const ValueKey('panel-title-0-0')),
+        'Species tree',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(figureComposerProvider).selectedPanel!.title,
+        'Species tree',
+      );
+      expect(find.text('Species tree'), findsNWidgets(2));
+      container.read(figureComposerProvider.notifier).select(null);
+      await tester.pumpAndSettle();
+      expect(
+          find.byKey(const ValueKey('figure-page-settings')), findsOneWidget);
     });
 
     testWidgets('top panel clips to a rounded outline', (tester) async {
@@ -178,7 +242,7 @@ void main() {
     });
 
     testWidgets('custom size fields follow orientation', (tester) async {
-      await pump(tester, topPanel(), size: const Size(1200, 600));
+      await pump(tester, withSettings(), size: const Size(1200, 900));
       expect(find.byKey(const ValueKey('figure-custom-width')), findsNothing);
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
@@ -204,7 +268,7 @@ void main() {
     });
 
     testWidgets('grid steppers change the current page', (tester) async {
-      await pump(tester, topPanel(), size: const Size(1200, 600));
+      await pump(tester, withSettings(), size: const Size(1200, 900));
       await tester.tap(find.byTooltip('More columns'));
       await tester.pumpAndSettle();
       expect(container.read(figureComposerProvider).currentPage.columns, 3);
@@ -227,7 +291,7 @@ void main() {
       for (final String tooltip in [
         'Undo',
         'Tray',
-        'Page size and grid',
+        'Page settings',
         'Settings',
         'Export',
       ]) {
@@ -253,7 +317,7 @@ void main() {
 
     testWidgets('phone page setup sheet holds size and grid', (tester) async {
       await pump(tester, phoneHeader(), size: const Size(390, 844));
-      await tester.tap(find.byTooltip('Page size and grid'));
+      await tester.tap(find.byTooltip('Page settings'));
       await tester.pumpAndSettle();
       expect(find.byType(FigurePageSizeControl), findsOneWidget);
       expect(find.byType(FigureGridControl), findsOneWidget);

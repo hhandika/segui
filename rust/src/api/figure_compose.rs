@@ -520,6 +520,7 @@ mod tests {
             col_span: 1,
             row_span: 2,
             caption: Some("Tree".into()),
+            ..PanelSlot::default()
         };
         recipe.pages.push(RecipePage::new(
             2,

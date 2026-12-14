@@ -102,6 +102,12 @@ class FigureLibrary {
     if (await file.exists()) await file.delete();
   }
 
+  /// Whether [path] is a figure saved in the library folder.
+  Future<bool> contains(String path) async {
+    final Directory dir = await directory();
+    return p.equals(p.dirname(path), dir.path);
+  }
+
   /// Renames the figure at [path] to [name]. Returns the new path.
   Future<String> rename(String path, String name) async {
     final String target = await pathFor(name);

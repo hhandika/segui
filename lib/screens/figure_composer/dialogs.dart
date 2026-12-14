@@ -40,11 +40,20 @@ class FigureDiscardDialog extends StatelessWidget {
   }
 }
 
-/// Asks for the name of a figure to save.
+/// Asks for the name of a figure, to save or rename it.
 class FigureNameDialog extends StatefulWidget {
-  const FigureNameDialog({super.key, required this.initialName});
+  const FigureNameDialog({
+    super.key,
+    required this.initialName,
+    this.title = 'Save figure',
+    this.action = 'Save',
+  });
 
   final String initialName;
+  final String title;
+
+  /// Label of the button that accepts the name.
+  final String action;
 
   @override
   State<FigureNameDialog> createState() => _FigureNameDialogState();
@@ -63,7 +72,7 @@ class _FigureNameDialogState extends State<FigureNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Save figure'),
+      title: Text(widget.title),
       content: TextField(
         controller: _name,
         autofocus: true,
@@ -75,7 +84,7 @@ class _FigureNameDialogState extends State<FigureNameDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _done, child: const Text('Save')),
+        FilledButton(onPressed: _done, child: Text(widget.action)),
       ],
     );
   }

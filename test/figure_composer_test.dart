@@ -129,13 +129,29 @@ void main() {
       const FigureRecipe recipe = FigureRecipe(
         layout: FigureLayout(title: '  '),
         pages: [
-          FigurePage(panels: [FigurePanel(source: 'a', caption: ' ')]),
+          FigurePage(panels: [
+            FigurePanel(source: 'a', title: ' ', caption: ' '),
+          ]),
         ],
       );
       final Map<String, dynamic> out = recipe.toJson();
       expect((out['layout'] as Map)['title'], isNull);
       final Map page = (out['pages'] as List).single as Map;
-      expect(((page['panels'] as List).single as Map)['caption'], isNull);
+      final Map panel = (page['panels'] as List).single as Map;
+      expect(panel['caption'], isNull);
+      expect(panel.containsKey('title'), isFalse);
+    });
+
+    test('panel titles read and write', () {
+      final FigurePanel panel = FigurePanel.fromJson(const {
+        'source': 'a',
+        'col_span': 1,
+        'row_span': 1,
+        'title': 'Species tree',
+      });
+      expect(panel.title, 'Species tree');
+      expect(panel.toJson()['title'], 'Species tree');
+      expect(panel.copyWith(title: () => null).title, isNull);
     });
 
     test('new source ids skip used ones', () {
@@ -216,6 +232,18 @@ void main() {
       composer().markSaved(path.join('figs', 'Fig 3.segul-figure.json'));
       expect(state().isDirty, isFalse);
       expect(state().name, 'Fig 3');
+    });
+
+    test('renaming names the figure before saving', () {
+      expect(state().isNamed, isFalse);
+      composer().rename('   ');
+      expect(state().name, 'Figure');
+      expect(state().isNamed, isFalse);
+      composer().rename(' Fig 4 ');
+      expect(state().name, 'Fig 4');
+      expect(state().isNamed, isTrue);
+      expect(state().isDirty, isTrue);
+      expect(state().path, isNull);
     });
   });
 

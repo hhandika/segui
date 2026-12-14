@@ -1,9 +1,11 @@
-/// Settings of the selected panel, the page, and the whole figure.
+/// Settings of the selected panel, or of the pages when none is selected.
 library;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/composer_toolbar.dart';
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
@@ -31,21 +33,23 @@ class FigureInspectorPanel extends StatelessWidget {
 }
 
 /// Settings in a bottom sheet on phones, or a dialog on narrow windows.
-class FigureInspectorSheet extends StatelessWidget {
+class FigureInspectorSheet extends ConsumerWidget {
   const FigureInspectorSheet({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const SheetContent(
-      title: 'Settings',
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool hasPanel = ref.watch(
+      figureComposerProvider.select((s) => s.selectedPanel != null),
+    );
+    return SheetContent(
+      title: hasPanel ? 'Panel' : 'Page',
       hasDone: true,
-      child: FigureInspector(),
+      child: const FigureInspector(),
     );
   }
 }
 
-/// The selected panel, then spacing, labels, and colors of the figure.
-/// Page size and the grid sit in the top panel.
+/// Settings of the selected panel, or of the pages when none is selected.
 class FigureInspector extends ConsumerWidget {
   const FigureInspector({super.key});
 
@@ -54,11 +58,51 @@ class FigureInspector extends ConsumerWidget {
     final bool hasPanel = ref.watch(
       figureComposerProvider.select((s) => s.selectedPanel != null),
     );
+    return hasPanel ? const FigurePanelSettings() : const FigurePageSettings();
+  }
+}
+
+/// Page settings in a sheet on phones and narrow windows, with the
+/// colorblind view.
+class FigurePageSetupSheet extends StatelessWidget {
+  const FigurePageSetupSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const SheetContent(
+      title: 'Page',
+      hasDone: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FigurePageSettings(),
+          ViewerSectionHeading('View'),
+          ColorVisionTile(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Page size, the grid of the current page, then spacing, labels, and
+/// colors of every page.
+class FigurePageSettings extends ConsumerWidget {
+  const FigurePageSettings({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int page = ref.watch(figureComposerProvider.select((s) => s.page));
     return Column(
+      key: const ValueKey('figure-page-settings'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (hasPanel) const FigurePanelSettings(),
-        FigureSpacingSettings(isFirst: !hasPanel),
+        const ViewerSectionHeading('Page size', isFirst: true),
+        const SizedBox(height: SeguiSpacing.sm),
+        const FigurePageSizeControl(),
+        const SizedBox(height: SeguiSpacing.sm),
+        ViewerSectionHeading('Grid of page ${page + 1}'),
+        const FigureGridControl(),
+        const FigureSpacingSettings(),
         const FigureLabelSettings(),
         const FigureColorSettings(),
       ],
@@ -66,7 +110,7 @@ class FigureInspector extends ConsumerWidget {
   }
 }
 
-/// The selected panel: its span, caption, page, and source file.
+/// The selected panel: its title, caption, span, page, and source file.
 class FigurePanelSettings extends ConsumerWidget {
   const FigurePanelSettings({super.key});
 
@@ -81,11 +125,30 @@ class FigurePanelSettings extends ConsumerWidget {
         .watch(figureSourceStatusProvider)
         .whenOrNull(data: (statuses) => statuses[panel.source]);
     final int pages = state.recipe.pages.length;
+    final String? title = panel.title?.trim();
     return Column(
+      key: const ValueKey('figure-panel-settings'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiSpacing.md,
       children: [
-        ViewerSectionHeading(source?.name ?? 'Panel', isFirst: true),
+        ViewerSectionHeading(
+          title == null || title.isEmpty ? source?.name ?? 'Panel' : title,
+          isFirst: true,
+        ),
+        FigureTextField(
+          key: ValueKey('panel-title-${state.page}-$index'),
+          label: 'Title',
+          value: panel.title ?? '',
+          onChanged: (text) =>
+              composer.updatePanel((p) => p.copyWith(title: () => text)),
+        ),
+        FigureTextField(
+          key: ValueKey('caption-${state.page}-$index'),
+          label: 'Caption',
+          value: panel.caption ?? '',
+          onChanged: (text) =>
+              composer.updatePanel((p) => p.copyWith(caption: () => text)),
+        ),
         FigureStepper(
           label: 'Columns spanned',
           value: panel.colSpan,
@@ -101,13 +164,6 @@ class FigurePanelSettings extends ConsumerWidget {
           max: 8,
           onChanged: (value) =>
               composer.updatePanel((p) => p.copyWith(rowSpan: value)),
-        ),
-        FigureTextField(
-          key: ValueKey('caption-${state.page}-$index'),
-          label: 'Caption',
-          value: panel.caption ?? '',
-          onChanged: (text) =>
-              composer.updatePanel((p) => p.copyWith(caption: () => text)),
         ),
         DropdownButtonFormField<int>(
           key: ValueKey('panel-page-${state.page}-$index'),
@@ -195,10 +251,7 @@ class FigureSourceWarning extends ConsumerWidget {
 
 /// Margin around the page and the gap between panels.
 class FigureSpacingSettings extends ConsumerWidget {
-  const FigureSpacingSettings({super.key, this.isFirst = false});
-
-  /// Whether the section is at the top, without a divider above.
-  final bool isFirst;
+  const FigureSpacingSettings({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -209,7 +262,7 @@ class FigureSpacingSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiSpacing.md,
       children: [
-        ViewerSectionHeading('Spacing', isFirst: isFirst),
+        const ViewerSectionHeading('Spacing'),
         Row(
           spacing: SeguiSpacing.md,
           children: [

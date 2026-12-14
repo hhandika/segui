@@ -277,12 +277,14 @@ class FigureLayout {
       };
 }
 
-/// A panel: the source it draws, the cells it covers, and its caption.
+/// A panel: the source it draws, the cells it covers, its title, and its
+/// caption.
 class FigurePanel {
   const FigurePanel({
     required this.source,
     this.colSpan = 1,
     this.rowSpan = 1,
+    this.title,
     this.caption,
   });
 
@@ -290,23 +292,29 @@ class FigurePanel {
         source: json['source'] as String,
         colSpan: _count(json['col_span']),
         rowSpan: _count(json['row_span']),
+        title: json['title'] as String?,
         caption: json['caption'] as String?,
       );
 
   final String source;
   final int colSpan;
   final int rowSpan;
+
+  /// Title drawn above the panel.
+  final String? title;
   final String? caption;
 
   FigurePanel copyWith({
     int? colSpan,
     int? rowSpan,
+    String? Function()? title,
     String? Function()? caption,
   }) {
     return FigurePanel(
       source: source,
       colSpan: colSpan ?? this.colSpan,
       rowSpan: rowSpan ?? this.rowSpan,
+      title: title == null ? this.title : title(),
       caption: caption == null ? this.caption : caption(),
     );
   }
@@ -315,6 +323,7 @@ class FigurePanel {
         'source': source,
         'col_span': colSpan,
         'row_span': rowSpan,
+        if (_textOrNull(title) case final String title) 'title': title,
         'caption': _textOrNull(caption),
       };
 }

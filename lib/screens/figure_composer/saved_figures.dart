@@ -141,7 +141,11 @@ class SavedFigureTile extends ConsumerWidget {
       case _SavedFigureMenu.rename:
         final String? name = await showDialog<String>(
           context: context,
-          builder: (context) => FigureNameDialog(initialName: figure.name),
+          builder: (context) => FigureNameDialog(
+            initialName: figure.name,
+            title: 'Rename figure',
+            action: 'Rename',
+          ),
         );
         if (name == null) return;
         final String path = await library.rename(figure.path, name);

@@ -1,5 +1,5 @@
-/// Controls in the composer's top panel: pages, page size, the grid of
-/// the current page, and the colorblind view.
+/// Controls in the composer's top panel: pages, the page settings toggle,
+/// and the colorblind view.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,22 +14,42 @@ import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
-/// Pages, page size, grid, and view, in groups set apart by dividers.
+/// Pages, page settings, and view, in groups set apart by dividers.
 class FigureComposerToolbar extends StatelessWidget {
-  const FigureComposerToolbar({super.key});
+  const FigureComposerToolbar({
+    super.key,
+    required this.isPageSettingsShown,
+    required this.onPageSettings,
+  });
+
+  /// Whether the side panel shows the page settings.
+  final bool isPageSettingsShown;
+  final VoidCallback onPageSettings;
 
   @override
   Widget build(BuildContext context) {
-    return const ViewerToolbar(
+    return ViewerToolbar(
       children: [
-        ViewerToolbarGroup(
+        const ViewerToolbarGroup(
           isFirst: true,
           label: 'Pages',
           child: FigurePagesControl(),
         ),
-        ViewerToolbarGroup(label: 'Page size', child: FigurePageSizeControl()),
-        ViewerToolbarGroup(label: 'Grid', child: FigureGridControl()),
-        ViewerToolbarGroup(label: 'View', child: ColorVisionButton()),
+        ViewerToolbarGroup(
+          label: 'Page',
+          child: IconButton(
+            key: const ValueKey('figure-page-settings-toggle'),
+            tooltip: isPageSettingsShown
+                ? 'Hide page settings'
+                : 'Show page settings',
+            visualDensity: controlDensity(context),
+            isSelected: isPageSettingsShown,
+            icon: const Icon(Icons.description_outlined),
+            selectedIcon: const Icon(Icons.description),
+            onPressed: onPageSettings,
+          ),
+        ),
+        const ViewerToolbarGroup(label: 'View', child: ColorVisionButton()),
       ],
     );
   }
@@ -285,33 +305,6 @@ class FigurePagesSheet extends ConsumerWidget {
                 Navigator.of(context).pop();
               },
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Page size, the grid of the current page, and the colorblind view in a
-/// sheet on phones.
-class FigurePageSetupSheet extends StatelessWidget {
-  const FigurePageSetupSheet({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const SheetContent(
-      title: 'Page',
-      hasDone: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ViewerSectionHeading('Page size', isFirst: true),
-          SizedBox(height: SeguiSpacing.sm),
-          FigurePageSizeControl(),
-          SizedBox(height: SeguiSpacing.sm),
-          ViewerSectionHeading('Grid'),
-          FigureGridControl(),
-          ViewerSectionHeading('View'),
-          ColorVisionTile(),
         ],
       ),
     );

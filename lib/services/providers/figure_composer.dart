@@ -25,6 +25,7 @@ class FigureComposerState {
     this.selected,
     this.path,
     this.name = 'Figure',
+    this.isNamed = false,
     this.isDirty = false,
     this.history = const [],
   });
@@ -40,6 +41,9 @@ class FigureComposerState {
   /// Where the figure is saved, if it is.
   final String? path;
   final String name;
+
+  /// Whether [name] was given, so saving needs not ask for one.
+  final bool isNamed;
   final bool isDirty;
 
   /// Earlier recipes, newest last.
@@ -59,6 +63,7 @@ class FigureComposerState {
     int? Function()? selected,
     String? Function()? path,
     String? name,
+    bool? isNamed,
     bool? isDirty,
     List<FigureRecipe>? history,
   }) {
@@ -68,6 +73,7 @@ class FigureComposerState {
       selected: selected == null ? this.selected : selected(),
       path: path == null ? this.path : path(),
       name: name ?? this.name,
+      isNamed: isNamed ?? this.isNamed,
       isDirty: isDirty ?? this.isDirty,
       history: history ?? this.history,
     );
@@ -94,6 +100,7 @@ class FigureComposer extends Notifier<FigureComposerState> {
       recipe: opened,
       path: path,
       name: name ?? (path == null ? 'Figure' : figureRecipeName(path)),
+      isNamed: name != null || path != null,
     );
   }
 
@@ -102,13 +109,25 @@ class FigureComposer extends Notifier<FigureComposerState> {
     state = state.copyWith(
       path: () => path,
       name: figureRecipeName(path),
+      isNamed: true,
       isDirty: false,
     );
   }
 
+  /// Names the figure [name]. Blank names are ignored.
+  void rename(String name) {
+    final String trimmed = name.trim();
+    if (trimmed.isEmpty || trimmed == state.name && state.isNamed) return;
+    state = state.copyWith(name: trimmed, isNamed: true, isDirty: true);
+  }
+
   /// Records that the saved figure moved to [path].
   void renamed(String path) {
-    state = state.copyWith(path: () => path, name: figureRecipeName(path));
+    state = state.copyWith(
+      path: () => path,
+      name: figureRecipeName(path),
+      isNamed: true,
+    );
   }
 
   /// Adds [source] as a panel at the end of the current page, reusing its

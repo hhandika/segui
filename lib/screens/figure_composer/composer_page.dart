@@ -24,7 +24,7 @@ import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// File actions of the composer's header.
-enum FigureComposerMenu { save, newFigure, openFile, saveAsFile }
+enum FigureComposerMenu { save, rename, newFigure, openFile, saveAsFile }
 
 class FigureComposerPage extends ConsumerStatefulWidget {
   const FigureComposerPage({super.key});
@@ -45,6 +45,15 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
     final bool isCompact = !isTabletScreen(context);
     final bool showTray = !isCompact && (_showTray ?? width >= largeScreenSize);
     final bool showSettings = !isCompact && (_showSettings ?? true);
+    final bool hasPanel = ref.watch(
+      figureComposerProvider.select((s) => s.selectedPanel != null),
+    );
+    // Selecting a panel brings its settings back when they were hidden.
+    ref.listen(figureComposerProvider.select((s) => s.selected), (_, next) {
+      if (next != null && _showSettings == false) {
+        setState(() => _showSettings = true);
+      }
+    });
     final bool isPhone = isPhoneScreen(context);
     final Color? background = getSEGULBackgroundColor(context);
     // The figure stays open after leaving, so closing needs no prompt.
@@ -93,6 +102,10 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
                         ? _showSettingsSheet
                         : () => setState(() => _showSettings = !showSettings),
                   ),
+                  isPageSettingsShown: showSettings && !hasPanel,
+                  onPageSettings: isCompact
+                      ? _showPageSheet
+                      : () => _togglePageSettings(showSettings, hasPanel),
                 ),
               SizedBox(
                 height: isPhone ? SeguiPanelGap.compact : SeguiPanelGap.regular,
@@ -130,10 +143,27 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
         builder: (context) => const FigureInspectorSheet(),
       );
 
+  Future<void> _showPageSheet() => showResponsiveSheet<void>(
+        context: context,
+        builder: (context) => const FigurePageSetupSheet(),
+      );
+
+  // Page settings replace a selected panel's, or hide when already shown.
+  void _togglePageSettings(bool isShown, bool hasPanel) {
+    if (hasPanel) {
+      ref.read(figureComposerProvider.notifier).select(null);
+      setState(() => _showSettings = true);
+    } else {
+      setState(() => _showSettings = !isShown);
+    }
+  }
+
   Future<void> _onMenu(FigureComposerMenu item) async {
     switch (item) {
       case FigureComposerMenu.save:
         await _save();
+      case FigureComposerMenu.rename:
+        await _rename();
       case FigureComposerMenu.newFigure:
         if (await _canDiscard()) {
           ref.read(figureComposerProvider.notifier).newFigure();
@@ -145,19 +175,53 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
     }
   }
 
-  // Saves into the library, asking for a name the first time.
+  // Saves into the library, asking for a name when the figure has none.
   Future<void> _save() async {
     final FigureComposerState state = ref.read(figureComposerProvider);
     String? path = state.path;
     if (path == null) {
-      final String? name = await showDialog<String>(
-        context: context,
-        builder: (context) => FigureNameDialog(initialName: state.name),
-      );
+      final String? name = state.isNamed
+          ? state.name
+          : await showDialog<String>(
+              context: context,
+              builder: (context) => FigureNameDialog(initialName: state.name),
+            );
       if (name == null) return;
       path = await const FigureLibrary().pathFor(name);
     }
     await _write(path);
+  }
+
+  // Renames the figure, moving its file when it is saved in the library.
+  Future<void> _rename() async {
+    final FigureComposerState state = ref.read(figureComposerProvider);
+    final String? name = await showDialog<String>(
+      context: context,
+      builder: (context) => FigureNameDialog(
+        initialName: state.name,
+        title: 'Rename figure',
+        action: 'Rename',
+      ),
+    );
+    if (name == null || !mounted) return;
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    final String? path = state.path;
+    const FigureLibrary library = FigureLibrary();
+    if (path == null || !await library.contains(path)) {
+      composer.rename(name);
+      return;
+    }
+    try {
+      final String renamed = await library.rename(path, name);
+      if (!mounted) return;
+      composer.renamed(renamed);
+      ref.invalidate(savedFiguresProvider);
+    } on Object catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Failed renaming the figure: $e')),
+      );
+    }
   }
 
   Future<void> _saveAsFile() async {
@@ -227,9 +291,18 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
 /// The composer's top panel: the header, then the page controls below a
 /// divider.
 class FigureComposerTopPanel extends StatelessWidget {
-  const FigureComposerTopPanel({super.key, required this.header});
+  const FigureComposerTopPanel({
+    super.key,
+    required this.header,
+    required this.isPageSettingsShown,
+    required this.onPageSettings,
+  });
 
   final Widget header;
+
+  /// Whether the side panel shows the page settings.
+  final bool isPageSettingsShown;
+  final VoidCallback onPageSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -251,7 +324,10 @@ class FigureComposerTopPanel extends StatelessWidget {
           SizedBox(height: isPhone ? SeguiSpacing.xs : SeguiSpacing.md),
           const Divider(height: SeguiStroke.thin),
           SizedBox(height: isPhone ? SeguiSpacing.sm : SeguiSpacing.md),
-          const FigureComposerToolbar(),
+          FigureComposerToolbar(
+            isPageSettingsShown: isPageSettingsShown,
+            onPageSettings: onPageSettings,
+          ),
         ],
       ),
     );
@@ -294,12 +370,8 @@ class FigureComposerHeader extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                state.isDirty ? '${state.name} •' : state.name,
-                key: const ValueKey('figure-name'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall,
+              FigureNameButton(
+                onPressed: () => onMenu(FigureComposerMenu.rename),
               ),
               Text(
                 figureSummary(state.recipe),
@@ -336,6 +408,10 @@ class FigureComposerHeader extends ConsumerWidget {
                 enabled: !isEmpty,
                 child: const Text('Save'),
               ),
+            const PopupMenuItem(
+              value: FigureComposerMenu.rename,
+              child: Text('Rename…'),
+            ),
             const PopupMenuItem(
               value: FigureComposerMenu.newFigure,
               child: Text('New figure'),
@@ -460,7 +536,7 @@ class FigureComposerPhoneHeader extends ConsumerWidget {
                     ),
                     IconButton(
                       key: const ValueKey('figure-page-setup'),
-                      tooltip: 'Page size and grid',
+                      tooltip: 'Page settings',
                       icon: const Icon(Icons.crop_portrait_rounded),
                       onPressed: () => showResponsiveSheet<void>(
                         context: context,
@@ -481,6 +557,10 @@ class FigureComposerPhoneHeader extends ConsumerWidget {
                           value: FigureComposerMenu.save,
                           enabled: !isEmpty,
                           child: const Text('Save'),
+                        ),
+                        const PopupMenuItem(
+                          value: FigureComposerMenu.rename,
+                          child: Text('Rename…'),
                         ),
                         const PopupMenuItem(
                           value: FigureComposerMenu.newFigure,
@@ -507,6 +587,35 @@ class FigureComposerPhoneHeader extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The figure's name, with a dot while it has unsaved edits. Tapping it
+/// renames the figure.
+class FigureNameButton extends ConsumerWidget {
+  const FigureNameButton({super.key, required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ({String name, bool isDirty}) figure = ref.watch(
+      figureComposerProvider.select((s) => (name: s.name, isDirty: s.isDirty)),
+    );
+    return Tooltip(
+      message: 'Rename',
+      child: InkWell(
+        key: const ValueKey('figure-name'),
+        borderRadius: BorderRadius.circular(SeguiRadius.sm),
+        onTap: onPressed,
+        child: Text(
+          figure.isDirty ? '${figure.name} •' : figure.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
       ),
     );
   }
