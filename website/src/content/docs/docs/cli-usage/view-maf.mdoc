@@ -1,0 +1,85 @@
+---
+title: View MAF Alignments
+sidebar:
+  order: 24
+---
+
+{% commandanatomy
+   command="view"
+   subcommand="maf"
+   input="--input chr22.maf"
+   inputSub="file"
+   option="--theme light"
+   optionSub="optional" /%}
+
+Browse the blocks of a Multiple Alignment Format (MAF) file in your terminal. It works like the SEGUI MAF viewer and is handy for checking whole-genome alignments from LASTZ, Progressive Cactus, or MULTIZ on a remote server.
+
+```bash
+segul view maf --input chr22.maf
+```
+
+Plain and gzipped files open. The viewer indexes the blocks when it opens a file and reads one block at a time, so large files stay light on memory. Stepping to blocks late in a large gzipped file is slower than in a plain one.
+
+## Layout
+
+From top to bottom, the viewer shows:
+
+1. **Toolbar**: the file name, the number of blocks and species, the reference, the color mode, the zoom level, and the current block.
+2. **Overview**: one bar per stretch of the reference the blocks cover, or per group of blocks in file order when blocks sit on several references. Bars show the highest block score or the most sequences. The current block is marked in the accent color. Click a bar to open its block. Press `F5` (or `Ctrl+K` then `O`) to switch between block score and sequences.
+3. **Legend**: the base colors, and what the overview shows.
+4. **Block list**: each block's number, score, reference range, and how many species it holds. Click a block to open it. `Ctrl+B` hides the list.
+5. **Block grid**: the sequence names, a ruler with column numbers, and the colored bases. The first sequence of each block is its reference. Soft-masked lowercase bases keep their case and take the colors of uppercase ones.
+6. **Notes**: species missing from the block (`e` lines) and how sequences join the blocks around it (`i` lines).
+7. **Status bar**: the sequence, its position on its own strand, the column, and the base under the cursor.
+
+## Detailed usage
+
+### Moving between blocks
+
+Press `[` and `]` to open the previous or next block, or `Ctrl+Home` and `Ctrl+End` for the first and last block. The cursor keeps its row.
+
+`Ctrl+G` goes to:
+
+- A block: `#12` or `block 12`.
+- A reference position: `16050000`, `chr22:16050000`, or `hg38.chr22:16,050,000`. A short name such as `chr22` matches the part of the reference name after the species. A position between blocks opens the next block.
+
+### Reference gaps
+
+Press `F6` (or `Ctrl+K` then `H`) to hide columns where the reference has a gap, so the grid follows reference coordinates. Press it again to show them.
+
+### Colors
+
+`F2` cycles the color modes: `Base` colors every base, `Mono` shows bases and gaps in two colors, and `Diff to first` shows bases equal to the reference as dots. `F4` turns the letters off. The `--theme` and `--residue-colors` options work as in the [alignment viewer](/docs/cli-usage/view-align/#colors-and-terminal-themes).
+
+## Key bindings
+
+On macOS, use Option for Alt and fn for Home, End, and the page keys.
+
+| Key                       | Action                                         |
+| ------------------------- | ---------------------------------------------- |
+| `←` `↑` `→` `↓`           | Move                                           |
+| `Ctrl+←` / `Ctrl+→`       | Jump 10 columns                                |
+| `Home` / `End`            | Block start / end                              |
+| `PgUp` / `PgDn`           | Page sequences                                 |
+| `[` / `]`                 | Previous / next block                          |
+| `Ctrl+Home` / `Ctrl+End`  | First / last block                             |
+| `Ctrl+G`                  | Go to a block or reference position            |
+| `+` / `-` / `Ctrl+0`      | Zoom in / out / reset                          |
+| `F2` or `Ctrl+K` `C`      | Cycle color mode                               |
+| `F4` or `Ctrl+K` `L`      | Toggle letters                                 |
+| `F5` or `Ctrl+K` `O`      | Overview: block score or sequences             |
+| `F6` or `Ctrl+K` `H`      | Hide or show reference gaps                    |
+| `Ctrl+B`                  | Toggle the block list                          |
+| `<` / `>`                 | Narrow / widen names                           |
+| `?` or `F1`               | Show the key bindings                          |
+| `Esc` or `Ctrl+Q`         | Quit                                           |
+
+With the mouse, click the overview or the block list to open a block, click the grid to move the cursor, scroll for sequences, and hold Shift to scroll columns. Drag the line between names and bases to resize the names.
+
+## All options
+
+| Option                 | Description                                                  |
+| ---------------------- | ------------------------------------------------------------ |
+| `-i`, `--input`        | MAF file, plain or gzipped                                   |
+| `--theme`              | Colors for a `dark` (default) or `light` terminal            |
+| `--residue-colors`     | Base colors: `clustal` (default) or `colorblind-safe`        |
