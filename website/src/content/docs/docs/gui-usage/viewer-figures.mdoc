@@ -33,7 +33,7 @@ Any tree opens in the viewer, but figures have limits so an export cannot run ou
 
 ## Compose a figure
 
-1. In `Export figure`, select `Add to composer`. The tree or chart goes to the composer's tray.
+1. In `Export figure`, select `Add to composer`. The tree or chart goes to the composer's tray. Trees compared side by side go as one panel, with their lines.
 2. Select `Composer` below `Run` in the navigation rail, in `More` on phones, or in a viewer's top-right actions.
 3. Drag items from the tray onto the page, or tap them. The tray button in the top panel shows or hides the tray and saved figures; on phones it opens them in a sheet.
 4. Arrange panels, and adjust them or the page in the settings beside the page. The preview is the exported page.
@@ -67,7 +67,7 @@ On phones, the top panel is one row of buttons, each opening a sheet: the page b
 
 Panel labels count across pages. Panels without a label do not take a letter; panels with their own label do, and show it as typed, without the suffix.
 
-`Edit in viewer` opens the panel's file in its viewer. Change the tree or chart there, then select `Add to composer` in `Export figure`: the panel updates instead of the tray, as often as you add it until you leave the viewer. Adding it unchanged leaves the panel as it is. Once the viewer closes, or if the panel was removed, the file goes to the tray. The viewer opens the file fresh, without the panel's earlier view settings.
+`Edit in viewer` opens the panel's file in its viewer. Change the tree or chart there, then select `Add to composer` in `Export figure`: the panel updates instead of the tray, as often as you add it until you leave the viewer. Adding it unchanged leaves the panel as it is. Once the viewer closes, or if the panel was removed, the file goes to the tray. The viewer opens the file fresh, without the panel's earlier view settings. For compared trees, it opens the left tree; compare again before adding.
 
 ### Keyboard
 
@@ -99,7 +99,7 @@ A figure recipe, `name.segul-figure.json`, is saved beside every export.
 
 A recipe (`*.segul-figure.json`) records everything needed to redraw a figure:
 
-- the source file of each panel, with its SHA-256;
+- the source file of each panel, with its SHA-256, and both files of compared trees;
 - tree view settings: root, order, folds, collapse, support, tip names, and style;
 - chart data and settings;
 - page layout and export options.

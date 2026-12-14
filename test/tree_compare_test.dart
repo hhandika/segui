@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
+import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
@@ -160,6 +161,19 @@ class _FakeCompare implements TreeCompareSource {
   }) async {
     exports++;
     lastPaints = links;
+  }
+
+  @override
+  Future<String> tanglegramSource(
+    TreeSource left,
+    TreeSource right, {
+    required TreeFigureRows leftRows,
+    required TreeFigureRows rightRows,
+    required List<TreeLinkPaint> links,
+    required TreeFigureSettings settings,
+  }) async {
+    lastPaints = links;
+    return '{"kind":"tanglegram","path":"left.nwk","name":"Trees"}';
   }
 }
 
@@ -364,6 +378,23 @@ void main() {
     );
     expect(error, isNull);
     expect(fake.exports, 1);
+    expect(fake.lastPaints.map((p) => p.color), [null, 0xFFAA0000, 0xFFAA0000]);
+  });
+
+  test('adds both trees with their line colors to a figure', () async {
+    final ({String? source, String? error}) before =
+        await compare.figureSource(settings: _settings(), colors: const []);
+    expect(before.source, isNull);
+    expect(before.error, isNotNull);
+    await compare.refresh();
+    final ({String? source, String? error}) result = await compare.figureSource(
+      settings: _settings(),
+      colors: const [figureLineColor, 0xFFAA0000, 0xFFAA0000],
+    );
+    expect(result.error, isNull);
+    final FigureSource source = FigureSource.parse(result.source!);
+    expect(source.kind, 'tanglegram');
+    expect(source.isTree, isTrue);
     expect(fake.lastPaints.map((p) => p.color), [null, 0xFFAA0000, 0xFFAA0000]);
   });
 

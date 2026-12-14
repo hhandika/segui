@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `cached_sha256`, `compose`, `draw_chart`, `draw_tree`, `of`, `plot_format`, `recipe_format`, `recipe_path_for`, `stamp`, `to_bridge_box`, `tree_scene`
+// These functions are ignored because they are not marked as `pub`: `cached_sha256`, `compose`, `draw_chart`, `draw_tanglegram`, `draw_tree`, `of`, `plot_format`, `recipe_format`, `recipe_path_for`, `right_tree_status`, `stamp`, `tanglegram_scene`, `to_bridge_box`, `tree_scene`, `worse_status`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ChartSourceSettings`, `FileStamp`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
 

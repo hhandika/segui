@@ -1373,8 +1373,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
               ? null
               : 'Figures draw the tree rectangular.',
       size: size,
-      // Composed figures hold one tree.
-      onAddToFigure: tangle == null ? _addToFigure : null,
+      onAddToFigure: (title, axisLabel) =>
+          _addToFigure(title, axisLabel, tangle: tangle, colors: colors),
     );
     if (request == null || !mounted) return;
     final TreeViewStyle style = ref.read(treeViewStyleProvider);
@@ -1435,22 +1435,28 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     );
   }
 
-  // Adds the tree as shown to the figure tray.
-  Future<void> _addToFigure(String title, String? axisLabel) async {
+  // Adds the tree as shown to the figure tray; with [tangle], both trees
+  // with their lines in [colors].
+  Future<void> _addToFigure(
+    String title,
+    String? axisLabel, {
+    TreeCompareController? tangle,
+    List<int> colors = const [],
+  }) async {
     final ThemeData theme = Theme.of(context);
     final TreeViewStyle style = ref.read(treeViewStyleProvider);
     final ScaffoldMessengerState? messenger =
         ScaffoldMessenger.maybeOf(context);
     final NavigatorState navigator = Navigator.of(context);
-    final ({String? source, String? error}) result =
-        await _controller.figureSource(
-      settings: _figureSettings(
-        theme,
-        style,
-        title: title,
-        axisLabel: axisLabel,
-      ),
+    final TreeFigureSettings settings = _figureSettings(
+      theme,
+      style,
+      title: title,
+      axisLabel: axisLabel,
     );
+    final ({String? source, String? error}) result = tangle == null
+        ? await _controller.figureSource(settings: settings)
+        : await tangle.figureSource(settings: settings, colors: colors);
     if (!mounted) return;
     addToFigureTray(
       ref,

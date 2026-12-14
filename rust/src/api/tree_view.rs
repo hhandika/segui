@@ -1031,7 +1031,24 @@ impl TreeHandle {
         rows: TreeFigureRows,
         settings: TreeFigureSettings,
     ) -> anyhow::Result<String> {
-        let state = TreeSourceSettings {
+        let state = self.source_settings(rows, settings);
+        let mut source = RecipeSource::new("tree", &self.path);
+        source.sha256 = cached_sha256(&self.path).ok();
+        source.name = self
+            .path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned());
+        source.settings = serde_json::to_value(&state)?;
+        Ok(serde_json::to_string(&source)?)
+    }
+
+    /// Every setting that draws the tree as shown again.
+    pub(crate) fn source_settings(
+        &self,
+        rows: TreeFigureRows,
+        settings: TreeFigureSettings,
+    ) -> TreeSourceSettings {
+        TreeSourceSettings {
             tree_index: self.index,
             view: TreeViewState::capture(&self.view),
             support_names: self.support_names.clone(),
@@ -1041,15 +1058,12 @@ impl TreeHandle {
             rows,
             figure: settings,
             marks: self.marks.clone(),
-        };
-        let mut source = RecipeSource::new("tree", &self.path);
-        source.sha256 = cached_sha256(&self.path).ok();
-        source.name = self
-            .path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned());
-        source.settings = serde_json::to_value(&state)?;
-        Ok(serde_json::to_string(&source)?)
+        }
+    }
+
+    /// The file the tree was read from.
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
     }
 
     /// Opens the tree at `path` and sets it up as `settings` recorded.
@@ -1165,7 +1179,10 @@ impl TreeHandle {
                     let nodes = place.nodes.iter().map(|id| to_u32(id.index())).collect();
                     (nodes, Vec::new())
                 } else {
-                    (Vec::new(), self.name_frontier(scale, place.top_y, place.bottom_y))
+                    (
+                        Vec::new(),
+                        self.name_frontier(scale, place.top_y, place.bottom_y),
+                    )
                 };
                 TreeCladeMark {
                     node: to_u32(place.node.index()),
@@ -2317,7 +2334,10 @@ mod test {
         };
         assert!(handle.update_clade_mark(index, boxed));
         let entry = &handle.clade_marks_on(vec![ab])[index as usize];
-        assert_eq!((entry.spec.reach, entry.spec.radius), (TreeBoxReach::Tips, 60));
+        assert_eq!(
+            (entry.spec.reach, entry.spec.radius),
+            (TreeBoxReach::Tips, 60)
+        );
     }
 
     #[test]

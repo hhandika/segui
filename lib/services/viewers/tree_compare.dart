@@ -8,7 +8,13 @@ import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_compare.dart';
 import 'package:segui/src/rust/api/tree_compare.dart' as rust
-    show exportTanglegram, linksBelow, matchingRoot, nodeYs, tanglegramSize;
+    show
+        exportTanglegram,
+        linksBelow,
+        matchingRoot,
+        nodeYs,
+        tanglegramFigureSource,
+        tanglegramSize;
 import 'package:segui/src/rust/api/tree_view.dart';
 
 /// How two trees are shown.
@@ -75,6 +81,17 @@ abstract class TreeCompareSource {
 
   /// Size of the figure [exportTanglegram] draws.
   Future<FigureSize> tanglegramSize(
+    TreeSource left,
+    TreeSource right, {
+    required TreeFigureRows leftRows,
+    required TreeFigureRows rightRows,
+    required List<TreeLinkPaint> links,
+    required TreeFigureSettings settings,
+  });
+
+  /// Both trees with their links as a figure source in JSON, for the
+  /// figure composer.
+  Future<String> tanglegramSource(
     TreeSource left,
     TreeSource right, {
     required TreeFigureRows leftRows,
@@ -175,6 +192,24 @@ class RustTreeCompareSource implements TreeCompareSource {
     required TreeFigureSettings settings,
   }) =>
       rust.tanglegramSize(
+        left: (left as RustTreeSource).handle,
+        right: (right as RustTreeSource).handle,
+        leftRows: leftRows,
+        rightRows: rightRows,
+        links: links,
+        settings: settings,
+      );
+
+  @override
+  Future<String> tanglegramSource(
+    TreeSource left,
+    TreeSource right, {
+    required TreeFigureRows leftRows,
+    required TreeFigureRows rightRows,
+    required List<TreeLinkPaint> links,
+    required TreeFigureSettings settings,
+  }) =>
+      rust.tanglegramFigureSource(
         left: (left as RustTreeSource).handle,
         right: (right as RustTreeSource).handle,
         leftRows: leftRows,
@@ -575,6 +610,30 @@ class TreeCompareController extends ChangeNotifier {
       return e.message;
     }
     return null;
+  }
+
+  /// Both trees as shown, with their links in [colors], as a figure
+  /// source in JSON for the figure composer, or an error message.
+  Future<({String? source, String? error})> figureSource({
+    required TreeFigureSettings settings,
+    required List<int> colors,
+  }) async {
+    if (data == null) {
+      return (source: null, error: error ?? 'The trees could not be compared');
+    }
+    try {
+      final String json = await _source.tanglegramSource(
+        left.source,
+        right.source,
+        leftRows: left.figureRows(),
+        rightRows: right.figureRows(),
+        links: _paints(colors),
+        settings: settings,
+      );
+      return (source: json, error: null);
+    } on AnyhowException catch (e) {
+      return (source: null, error: e.message);
+    }
   }
 
   List<TreeLinkPaint> _paints(List<int> colors) {

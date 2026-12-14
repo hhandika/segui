@@ -14,6 +14,7 @@ use std::time::SystemTime;
 use anyhow::{bail, Context};
 use flutter_rust_bridge::frb;
 use segul_core::core::tree::figure::{TreeFigure, TreeScene};
+use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene};
 use segul_core::plot::spec::PlotFormat;
 use segul_core::plot::typst::compose::{Composition, PanelBox, PanelContent};
 use segul_core::plot::typst::recipe::{
@@ -24,8 +25,10 @@ use segul_core::report::checksum::sha256_file;
 use serde::{Deserialize, Serialize};
 
 use crate::api::figure::{
-    chart_spec, fonts, tree_style_for, ExportCancel, FigureChart, FigureFormat, ReleaseMemory,
+    chart_spec, fonts, tanglegram_style, tree_style_for, ExportCancel, FigureChart, FigureFormat,
+    ReleaseMemory,
 };
+use crate::api::tree_compare::{TanglegramSourceSettings, TANGLEGRAM_SOURCE};
 use crate::api::tree_view::{TreeHandle, TreeSourceSettings};
 
 /// Tree scenes kept for the preview, so edits do not read files again.
@@ -243,16 +246,62 @@ pub fn check_figure_sources(
     Ok(recipe
         .check_sources(dir, cached_sha256)
         .into_iter()
-        .map(|(id, status)| FigureSourceCheck {
-            id,
-            status: match status {
-                SourceStatus::Ok => FigureSourceStatus::Ok,
-                SourceStatus::Changed => FigureSourceStatus::Changed,
-                SourceStatus::Missing => FigureSourceStatus::Missing,
-                SourceStatus::Unchecked => FigureSourceStatus::Unchecked,
-            },
+        .map(|(id, status)| {
+            // A tanglegram also reads its right tree.
+            let status = match recipe.sources.get(&id) {
+                Some(source) if source.kind == TANGLEGRAM_SOURCE => {
+                    worse_status(status, right_tree_status(source, dir))
+                }
+                _ => status,
+            };
+            FigureSourceCheck {
+                id,
+                status: match status {
+                    SourceStatus::Ok => FigureSourceStatus::Ok,
+                    SourceStatus::Changed => FigureSourceStatus::Changed,
+                    SourceStatus::Missing => FigureSourceStatus::Missing,
+                    SourceStatus::Unchecked => FigureSourceStatus::Unchecked,
+                },
+            }
         })
         .collect())
+}
+
+// Status of the right tree file of a tanglegram source.
+fn right_tree_status(source: &RecipeSource, dir: Option<&Path>) -> SourceStatus {
+    let Ok(settings) = serde_json::from_value::<TanglegramSourceSettings>(source.settings.clone())
+    else {
+        return SourceStatus::Missing;
+    };
+    let left = match dir {
+        Some(dir) if source.path.is_relative() => dir.join(&source.path),
+        _ => source.path.clone(),
+    };
+    let path = settings.right_path(&left);
+    if !path.is_file() {
+        return SourceStatus::Missing;
+    }
+    match (&settings.right_sha256, cached_sha256(&path)) {
+        (None, _) => SourceStatus::Unchecked,
+        (Some(want), Ok(got)) if want.eq_ignore_ascii_case(&got) => SourceStatus::Ok,
+        (Some(_), Ok(_)) => SourceStatus::Changed,
+        (Some(_), Err(_)) => SourceStatus::Missing,
+    }
+}
+
+// The status that needs more attention of two.
+fn worse_status(a: SourceStatus, b: SourceStatus) -> SourceStatus {
+    let rank = |s: SourceStatus| match s {
+        SourceStatus::Ok => 0,
+        SourceStatus::Unchecked => 1,
+        SourceStatus::Changed => 2,
+        SourceStatus::Missing => 3,
+    };
+    if rank(b) > rank(a) {
+        b
+    } else {
+        a
+    }
 }
 
 /// The SHA-256 of the file at `path`.
@@ -332,6 +381,7 @@ fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composit
         };
         match source.kind.as_str() {
             "tree" => draw_tree(source, &path, b, theme, background),
+            TANGLEGRAM_SOURCE => draw_tanglegram(source, &path, b, theme, background),
             "chart" => draw_chart(source),
             other => bail!("Unknown figure source {other}"),
         }
@@ -366,6 +416,71 @@ fn draw_tree(
         .min(b.height_pt / height_pt)
         .min(1.0);
     TreeFigure::new(&scene, &style).to_panel_content()
+}
+
+fn draw_tanglegram(
+    source: &RecipeSource,
+    path: &Path,
+    b: &PanelBox,
+    theme: segul_core::color::Theme,
+    background: Option<segul_core::color::Rgb>,
+) -> anyhow::Result<PanelContent> {
+    let settings: TanglegramSourceSettings = serde_json::from_value(source.settings.clone())
+        .context("Failed reading the tanglegram settings")?;
+    let scene = tanglegram_scene(source, path, &settings)?;
+    let mut tree = tree_style_for(settings.left.figure.clone(), theme, Some(b.width_pt))?;
+    tree.background = background;
+    let mut style = tanglegram_style(tree);
+    let (width_pt, height_pt) = TanglegramFigure::new(&scene, &style).size_pt();
+    style.tree.display_scale = (b.width_pt / width_pt)
+        .min(b.height_pt / height_pt)
+        .min(1.0);
+    TanglegramFigure::new(&scene, &style).to_panel_content()
+}
+
+// Tanglegram scenes by source, so the preview reads tree files once.
+fn tanglegram_scene(
+    source: &RecipeSource,
+    path: &Path,
+    settings: &TanglegramSourceSettings,
+) -> anyhow::Result<Arc<TanglegramScene>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Arc<TanglegramScene>>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut view_settings = source.settings.clone();
+    // Figure styling does not change the scene.
+    for side in ["left", "right"] {
+        if let Some(map) = view_settings
+            .get_mut(side)
+            .and_then(serde_json::Value::as_object_mut)
+        {
+            map.remove("figure");
+        }
+    }
+    let key = format!(
+        "{}\n{}\n{}",
+        path.display(),
+        source.sha256.as_deref().unwrap_or_default(),
+        view_settings
+    );
+    if let Some(scene) = cache.lock().ok().and_then(|c| c.get(&key).cloned()) {
+        return Ok(scene);
+    }
+    if !path.is_file() {
+        bail!("Failed finding {}", path.display());
+    }
+    let scene = Arc::new(settings.scene(path)?);
+    if let Ok(mut cache) = cache.lock() {
+        let rows: usize = cache
+            .values()
+            .map(|s| s.left.row_count + s.right.row_count)
+            .sum();
+        let added = scene.left.row_count + scene.right.row_count;
+        if cache.len() >= SCENE_CACHE_SIZE || rows + added > SCENE_CACHE_ROWS {
+            cache.clear();
+        }
+        cache.insert(key, Arc::clone(&scene));
+    }
+    Ok(scene)
 }
 
 // Tree scenes by source, so the preview reads a tree file once.
@@ -580,6 +695,82 @@ mod tests {
             let pages = render_figure_preview(back, None, 0.5).unwrap();
             assert_eq!(pages.len(), 2);
         }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_tanglegram_panel() {
+        use crate::api::tree_compare::{compare_trees, TreeCompareOptions, TreeLinkPaint};
+
+        let dir = temp_dir("tangle-panel");
+        let left_path = dir.join("left.nwk");
+        let right_path = dir.join("right.nwk");
+        std::fs::write(&left_path, "((A:1,B:2):1,(C:1,D:3):1);").unwrap();
+        std::fs::write(&right_path, "((A:1,C:2):1,(B:1,D:3):1);").unwrap();
+        let open = |path: &Path| TreeHandle::open(path.to_string_lossy().into_owned(), 0).unwrap();
+        let (mut left, mut right) = (open(&left_path), open(&right_path));
+        let options = TreeCompareOptions {
+            association_path: None,
+            untangle: true,
+        };
+        let data = compare_trees(&mut left, &mut right, options).unwrap();
+        let links: Vec<TreeLinkPaint> = data
+            .links
+            .iter()
+            .map(|l| TreeLinkPaint {
+                left: l.left,
+                right: l.right,
+                color: Some(0xFFD95F02),
+            })
+            .collect();
+        let rows = || TreeFigureRows {
+            scale: TreeLayoutScale::Lengths,
+            layers: Vec::new(),
+            color: None,
+            bar_layer: None,
+            decimals: None,
+        };
+        let json = crate::api::tree_compare::tanglegram_figure_source(
+            &left,
+            &right,
+            rows(),
+            rows(),
+            links,
+            tree_settings(),
+        )
+        .unwrap();
+        let source: RecipeSource = serde_json::from_str(&json).unwrap();
+        assert_eq!(source.kind, TANGLEGRAM_SOURCE);
+        assert_eq!(source.name.as_deref(), Some("left.nwk · right.nwk"));
+        // The right tree sits beside the left one.
+        assert_eq!(source.settings["right_path"], "right.nwk");
+        let mut recipe = FigureRecipe::default();
+        recipe.sources.insert("tangle-1".into(), source);
+        recipe
+            .pages
+            .push(RecipePage::new(1, 1, vec![RecipePanel::new("tangle-1")]));
+        let recipe = recipe.to_json().unwrap();
+        let checks = check_figure_sources(recipe.clone(), None).unwrap();
+        assert_eq!(checks[0].status, FigureSourceStatus::Ok);
+
+        let out = dir.join("figure.typ").to_string_lossy().into_owned();
+        let options = FigureExportOptions {
+            format: FigureFormat::Typst,
+            is_archival: false,
+            png_scale: 2.0,
+        };
+        let written = export_figure(recipe.clone(), None, out, options, None).unwrap();
+        let typ = std::fs::read_to_string(&written[0]).unwrap();
+        assert_eq!(typ.matches("curve(").count(), 4);
+        assert!(typ.contains("scale(x: -100%)"));
+
+        // A changed right tree flags the panel.
+        std::fs::write(&right_path, "((A:1,D:2):1,(B:1,C:3):10);").unwrap();
+        let checks = check_figure_sources(recipe.clone(), None).unwrap();
+        assert_eq!(checks[0].status, FigureSourceStatus::Changed);
+        std::fs::remove_file(&right_path).unwrap();
+        let checks = check_figure_sources(recipe, None).unwrap();
+        assert_eq!(checks[0].status, FigureSourceStatus::Missing);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

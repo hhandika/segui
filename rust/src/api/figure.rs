@@ -12,11 +12,11 @@ use std::sync::{Mutex, OnceLock};
 use anyhow::Context;
 use flutter_rust_bridge::frb;
 use segul_core::color::{Colormap, Rgb, Theme};
-use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene, TanglegramStyle};
 use segul_core::core::tree::figure::{
     TreeAxisKind, TreeFigure, TreeFigureStyle, TreeLegend, TreeLegendBackground, TreeLegendCorner,
     TreeLegendEntry, TreeLegendNames, TreeScaleBarAlign, TreeScene,
 };
+use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene, TanglegramStyle};
 use segul_core::plot::fonts::PlotFonts;
 use segul_core::plot::spec::{ChartKind, PlotFormat, PlotSpec, Series, YZone};
 use segul_core::plot::typst::{TypstExporter, TypstOptions, TypstPdfStandard};
@@ -375,7 +375,7 @@ pub(crate) fn tanglegram_scene_size(
     })
 }
 
-fn tanglegram_style(tree: TreeFigureStyle) -> TanglegramStyle {
+pub(crate) fn tanglegram_style(tree: TreeFigureStyle) -> TanglegramStyle {
     TanglegramStyle {
         // Lines keep the branch width, a little lighter.
         link_width_pt: (tree.branch_width_pt * 0.8).max(0.3),

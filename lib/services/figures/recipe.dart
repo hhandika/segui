@@ -447,7 +447,7 @@ class FigureSource {
 
   final Map<String, dynamic> json;
 
-  /// `tree` or `chart`.
+  /// `tree`, `tanglegram`, or `chart`.
   String get kind => json['kind'] as String? ?? '';
   String get path => json['path'] as String? ?? '';
   String? get sha256 => json['sha256'] as String?;
@@ -456,10 +456,15 @@ class FigureSource {
   String get name {
     final String? name = json['name'] as String?;
     if (name != null && name.isNotEmpty) return name;
-    return kind == 'tree' ? 'Tree' : 'Chart';
+    return switch (kind) {
+      'tree' => 'Tree',
+      'tanglegram' => 'Trees',
+      _ => 'Chart',
+    };
   }
 
-  bool get isTree => kind == 'tree';
+  /// Whether the source draws one tree or two facing trees.
+  bool get isTree => kind == 'tree' || kind == 'tanglegram';
 
   /// Whether [other] draws the same thing.
   bool sameAs(FigureSource other) => jsonEncode(json) == jsonEncode(other.json);

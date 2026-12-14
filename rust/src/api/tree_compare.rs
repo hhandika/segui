@@ -6,8 +6,10 @@
 //! `segul view tree --compare`. Nodes are passed to Dart as their index in
 //! each tree, as in `tree_view`.
 
-use std::path::Path;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
+use anyhow::Context;
 use flutter_rust_bridge::frb;
 use segul_core::color::Rgb;
 use segul_core::core::tree::compare::{
@@ -15,13 +17,16 @@ use segul_core::core::tree::compare::{
     Side, TipAssociation, TipLink, TreeComparison,
 };
 use segul_core::core::tree::tanglegram::{TanglegramLink, TanglegramScene};
-use segul_core::parser::tree::Tree;
+use segul_core::parser::tree::{NodeId, Tree};
+use segul_core::plot::typst::recipe::RecipeSource;
+use serde::{Deserialize, Serialize};
 
 use super::figure::{
     export_tanglegram_scene, tanglegram_scene_size, ExportCancel, FigureOptions, FigureSize,
     TreeFigureSettings,
 };
-use super::tree_view::{TreeFigureRows, TreeHandle};
+use super::figure_compose::cached_sha256;
+use super::tree_view::{TreeFigureRows, TreeHandle, TreeSourceSettings};
 
 /// How to compare two trees.
 pub struct TreeCompareOptions {
@@ -187,7 +192,11 @@ pub fn matching_root(
 ) -> Option<u32> {
     let (left, right) = if from_is_left { (from, to) } else { (to, from) };
     let links = to_links(left.view().tree(), right.view().tree(), &links);
-    let side = if from_is_left { Side::Left } else { Side::Right };
+    let side = if from_is_left {
+        Side::Left
+    } else {
+        Side::Right
+    };
     let id = from.view().tree().node_id(node as usize)?;
     matching_node(from.view().tree(), to.view().tree(), &links, side, id)
         .map(|found| to_u32(found.index()))
@@ -196,7 +205,12 @@ pub fn matching_root(
 /// Indexes into `links` of the links whose tip in `handle` is `node` or
 /// below it. `is_left` says which side `handle` is in `links`.
 #[frb(sync)]
-pub fn links_below(handle: &TreeHandle, links: Vec<TreeTipLink>, is_left: bool, node: u32) -> Vec<u32> {
+pub fn links_below(
+    handle: &TreeHandle,
+    links: Vec<TreeTipLink>,
+    is_left: bool,
+    node: u32,
+) -> Vec<u32> {
     let tree = handle.view().tree();
     let Some(id) = tree.node_id(node as usize) else {
         return Vec::new();
@@ -207,7 +221,10 @@ pub fn links_below(handle: &TreeHandle, links: Vec<TreeTipLink>, is_left: bool, 
         .iter()
         .filter_map(|l| {
             let tip = tree.node_id(if is_left { l.left } else { l.right } as usize)?;
-            Some(TipLink { left: tip, right: tip })
+            Some(TipLink {
+                left: tip,
+                right: tip,
+            })
         })
         .collect();
     links_under(tree, &links, side, id)
@@ -250,6 +267,133 @@ pub fn tanglegram_size(
     tanglegram_scene_size(&scene, settings)
 }
 
+/// Both trees and their lines as shown, as a figure source in JSON for the
+/// figure composer. The arguments match [`export_tanglegram`].
+pub fn tanglegram_figure_source(
+    left: &TreeHandle,
+    right: &TreeHandle,
+    left_rows: TreeFigureRows,
+    right_rows: TreeFigureRows,
+    links: Vec<TreeLinkPaint>,
+    settings: TreeFigureSettings,
+) -> anyhow::Result<String> {
+    let left_path = left.path();
+    let right_path = right.path();
+    let name = |path: &Path| {
+        path.file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
+    let tip = |handle: &TreeHandle, node: u32| {
+        let tree = handle.view().tree();
+        let id = tree.node_id(node as usize)?;
+        tree.label(id).map(str::to_string)
+    };
+    let state = TanglegramSourceSettings {
+        left: left.source_settings(left_rows, settings.clone()),
+        right: right.source_settings(right_rows, settings),
+        // Kept beside the left tree's folder, so the pair moves together.
+        right_path: left_path
+            .parent()
+            .and_then(|dir| right_path.strip_prefix(dir).ok())
+            .map_or_else(|| right_path.to_path_buf(), Path::to_path_buf),
+        right_sha256: cached_sha256(right_path).ok(),
+        links: links
+            .iter()
+            .filter_map(|l| {
+                Some(TanglegramSourceLink {
+                    left: tip(left, l.left)?,
+                    right: tip(right, l.right)?,
+                    color: l.color.map(Rgb::from_argb),
+                })
+            })
+            .collect(),
+    };
+    let mut source = RecipeSource::new(TANGLEGRAM_SOURCE, left_path);
+    source.sha256 = cached_sha256(left_path).ok();
+    source.name = Some(format!("{} · {}", name(left_path), name(right_path)));
+    source.settings = serde_json::to_value(&state)?;
+    Ok(serde_json::to_string(&source)?)
+}
+
+/// Figure source kind of a tanglegram.
+pub(crate) const TANGLEGRAM_SOURCE: &str = "tanglegram";
+
+/// Settings of a tanglegram figure source, whose path is the left tree.
+#[frb(ignore)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct TanglegramSourceSettings {
+    pub left: TreeSourceSettings,
+    pub right: TreeSourceSettings,
+    /// The right tree file, relative to the left tree's folder when inside
+    /// it.
+    pub right_path: PathBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub right_sha256: Option<String>,
+    pub links: Vec<TanglegramSourceLink>,
+}
+
+/// A line between tips, named as in their files.
+#[frb(ignore)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct TanglegramSourceLink {
+    pub left: String,
+    pub right: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<Rgb>,
+}
+
+impl TanglegramSourceSettings {
+    /// The right tree file of a tanglegram whose left tree is `left_path`.
+    pub(crate) fn right_path(&self, left_path: &Path) -> PathBuf {
+        match left_path.parent() {
+            Some(dir) if self.right_path.is_relative() => dir.join(&self.right_path),
+            _ => self.right_path.clone(),
+        }
+    }
+
+    /// Opens both trees, sets them up as recorded, and lays out the lines.
+    pub(crate) fn scene(&self, left_path: &Path) -> anyhow::Result<TanglegramScene> {
+        let right_path = self.right_path(left_path);
+        if !right_path.is_file() {
+            anyhow::bail!("Failed finding {}", right_path.display());
+        }
+        let left = TreeHandle::from_figure_settings(left_path, &self.left)
+            .context("Failed opening the left tree")?;
+        let right = TreeHandle::from_figure_settings(&right_path, &self.right)
+            .context("Failed opening the right tree")?;
+        let left_tips = tip_ids(left.view().tree());
+        let right_tips = tip_ids(right.view().tree());
+        let links = self
+            .links
+            .iter()
+            .filter_map(|l| {
+                Some(TanglegramLink {
+                    left_y: visible_y(left.view(), *left_tips.get(l.left.as_str())?),
+                    right_y: visible_y(right.view(), *right_tips.get(l.right.as_str())?),
+                    color: l.color,
+                })
+            })
+            .collect();
+        Ok(TanglegramScene {
+            left: left.scene(self.left.rows.clone()),
+            right: right.scene(self.right.rows.clone()),
+            links,
+        })
+    }
+}
+
+// Tips by name; the first of repeated names wins.
+fn tip_ids(tree: &Tree) -> HashMap<&str, NodeId> {
+    let mut ids = HashMap::new();
+    for id in tree.leaves() {
+        if let Some(name) = tree.label(id) {
+            ids.entry(name).or_insert(id);
+        }
+    }
+    ids
+}
+
 fn tanglegram_scene(
     left: &TreeHandle,
     right: &TreeHandle,
@@ -259,7 +403,9 @@ fn tanglegram_scene(
 ) -> TanglegramScene {
     let y = |handle: &TreeHandle, node: u32| {
         let view = handle.view();
-        view.tree().node_id(node as usize).map(|id| visible_y(view, id))
+        view.tree()
+            .node_id(node as usize)
+            .map(|id| visible_y(view, id))
     };
     TanglegramScene {
         left: left.scene(left_rows),
