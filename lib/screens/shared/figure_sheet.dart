@@ -209,7 +209,7 @@ class _FigureSheetState extends State<FigureSheet> {
             onPressed: _addToFigure,
           ),
         FilledButton.icon(
-          icon: const Icon(Icons.ios_share_outlined),
+          icon: const Icon(Icons.save_alt_rounded),
           // Phones save beside the source without asking where.
           label: Text(
             runningPlatform == PlatformType.isMobile

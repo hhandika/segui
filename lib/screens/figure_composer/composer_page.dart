@@ -474,12 +474,12 @@ class FigureComposerHeader extends ConsumerWidget {
         if (isPhone)
           IconButton.filled(
             tooltip: 'Export',
-            icon: const Icon(Icons.ios_share_outlined),
+            icon: const Icon(Icons.save_alt_rounded),
             onPressed: isEmpty ? null : onExport,
           )
         else
           FilledButton.icon(
-            icon: const Icon(Icons.ios_share_outlined),
+            icon: const Icon(Icons.save_alt_rounded),
             label: const Text('Export'),
             onPressed: isEmpty ? null : onExport,
           ),
@@ -598,7 +598,7 @@ class FigureComposerPhoneHeader extends ConsumerWidget {
                     ),
                     IconButton.filled(
                       tooltip: 'Export',
-                      icon: const Icon(Icons.ios_share_outlined),
+                      icon: const Icon(Icons.save_alt_rounded),
                       onPressed: isEmpty ? null : onExport,
                     ),
                   ],

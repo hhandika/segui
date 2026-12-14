@@ -673,7 +673,7 @@ class ChartExportButton extends ConsumerWidget {
         child: IconButton(
           tooltip: 'Export chart',
           visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.ios_share_outlined),
+          icon: const Icon(Icons.save_alt_rounded),
           onPressed: () => _export(context, ref, scope),
         ),
       ),

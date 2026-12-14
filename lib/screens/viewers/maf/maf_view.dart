@@ -11,6 +11,7 @@ import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/file_loading.dart';
+import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_axes.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
@@ -531,6 +532,11 @@ class MafHeaderBar extends ConsumerWidget {
     final AlignmentViewSettingsNotifier notifier =
         ref.read(alignmentViewSettingsProvider.notifier);
     final MafFileSummary summary = file.summary;
+    // As tall as the alignment and tree viewers' find fields and the icon
+    // buttons beside it, except on phones.
+    final double? fieldHeight = isPhoneScreen(context)
+        ? null
+        : SeguiControlSize.control + theme.visualDensity.baseSizeAdjustment.dy;
     return Row(
       children: [
         Expanded(
@@ -554,14 +560,40 @@ class MafHeaderBar extends ConsumerWidget {
           constraints: const BoxConstraints(
             maxWidth: SeguiAlignmentLayout.siteFieldMax,
           ),
-          child: TextField(
-            controller: goToController,
-            decoration: const InputDecoration(
-              isDense: true,
-              prefixIcon: Icon(Icons.search_rounded),
-              hintText: '#12 or chr1:1500',
+          child: FormFieldTheme(
+            child: TextField(
+              controller: goToController,
+              textInputAction: TextInputAction.go,
+              textAlignVertical: TextAlignVertical.center,
+              style: theme.textTheme.bodyMedium,
+              // The cursor spans the letters, not the whole line.
+              cursorHeight: theme.textTheme.bodyLarge?.fontSize,
+              decoration: InputDecoration(
+                isDense: true,
+                hintStyle: theme.textTheme.bodyMedium!.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                constraints: fieldHeight == null
+                    ? null
+                    : BoxConstraints.tightFor(height: fieldHeight),
+                hintText: '#12 or chr1:1500',
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: SeguiSpacing.sm,
+                  vertical: SeguiSpacing.xs,
+                ),
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  size: SeguiControlSize.iconSmall,
+                ),
+                // As tall as the field, so empty text centers like typed
+                // text.
+                prefixIconConstraints: BoxConstraints(
+                  minWidth: SeguiControlSize.iconSmall + SeguiSpacing.xl,
+                  minHeight: fieldHeight ?? SeguiControlSize.iconSmall,
+                ),
+              ),
+              onSubmitted: onGoTo,
             ),
-            onSubmitted: onGoTo,
           ),
         ),
         IconButton(

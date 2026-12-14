@@ -24,7 +24,8 @@ import 'package:segui/styles/design_tokens.dart';
 
 /// What a viewer action does.
 enum ViewerAction {
-  sendToTool('Send to tool', Icons.input_outlined),
+  // The outlined input glyph draws its box as two thin lines.
+  sendToTool('Send to tool', Icons.input_rounded),
   figures('Composer', Icons.dashboard_customize_outlined),
   colors('Colors', Icons.palette_outlined),
   colorVision(colorVisionLabel, Icons.visibility_outlined),

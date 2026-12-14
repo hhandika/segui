@@ -654,7 +654,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(chart(inReport: true));
       final double icon =
-          tester.getRect(find.byIcon(Icons.ios_share_outlined)).right;
+          tester.getRect(find.byIcon(Icons.save_alt_rounded)).right;
       final double plot = tester.getRect(find.byType(BarChart)).right;
       expect(icon, moreOrLessEquals(plot, epsilon: 0.5));
     });

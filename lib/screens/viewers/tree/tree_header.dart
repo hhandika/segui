@@ -206,7 +206,7 @@ class TreeHeaderBar extends ConsumerWidget {
             IconButton(
               tooltip: 'Export figure',
               visualDensity: density,
-              icon: const Icon(Icons.ios_share_outlined),
+              icon: const Icon(Icons.save_alt_rounded),
               onPressed: onExportFigure,
             ),
         ],
@@ -595,7 +595,7 @@ class TreeSaveMenu extends StatelessWidget {
             PopupMenuItem(
               value: onExportFigure,
               child: const ListTile(
-                leading: Icon(Icons.ios_share_outlined),
+                leading: Icon(Icons.save_alt_rounded),
                 title: Text('Export figure'),
               ),
             ),

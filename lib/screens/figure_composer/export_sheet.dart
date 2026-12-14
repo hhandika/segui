@@ -39,7 +39,7 @@ class _ComposerExportSheetState extends State<ComposerExportSheet> {
           child: const Text('Cancel'),
         ),
         FilledButton.icon(
-          icon: const Icon(Icons.ios_share_outlined),
+          icon: const Icon(Icons.save_alt_rounded),
           label: const Text('Export'),
           onPressed: () => Navigator.of(context).pop(FigureExportOptions(
             format: _format,
