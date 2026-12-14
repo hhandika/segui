@@ -363,6 +363,25 @@ class AlignmentGeneticCodeSetting extends Notifier<String> {
   }
 }
 
+final alignmentStopsInNamesProvider =
+    NotifierProvider<AlignmentStopsInNamesSetting, bool>(
+  AlignmentStopsInNamesSetting.new,
+);
+
+/// Remembers whether translated alignments show stop codon counts beside
+/// sequence names.
+class AlignmentStopsInNamesSetting extends Notifier<bool> {
+  static const String _key = 'alignmentStopsInNames';
+
+  @override
+  bool build() => ref.watch(settingProvider).getBool(_key) ?? true;
+
+  Future<void> set(bool isShown) async {
+    state = isShown;
+    await ref.read(settingProvider).setBool(_key, isShown);
+  }
+}
+
 final colorSettingsProvider = Provider<ColorPreferences>(
   (ref) => ColorPreferences(
     palette: ref.watch(chartPaletteProvider),

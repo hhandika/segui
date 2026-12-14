@@ -25,8 +25,8 @@ String alignmentSummary(AlignmentViewData data) {
 }
 
 /// Top row of the viewer panel: [leading] (such as the file switcher) or
-/// the file name, the file summary, go to site, the window list toggle, and
-/// the button that shows or hides the display settings. Stays visible when
+/// the file name and the file summary, then go to site, the window list
+/// toggle, and the button that shows or hides the display settings. Stays visible when
 /// the settings are hidden.
 class AlignmentHeaderBar extends ConsumerWidget {
   const AlignmentHeaderBar({
@@ -70,8 +70,8 @@ class AlignmentHeaderBar extends ConsumerWidget {
         ref.read(alignmentViewSettingsProvider.notifier);
     final ThemeData theme = Theme.of(context);
     final Widget? leading = this.leading;
-    // Controls of different heights share one center line, as in the tree
-    // viewer.
+    // Controls of different heights share one center line, and go to sits
+    // on the right, as in the tree viewer.
     return Row(
       children: [
         Expanded(
@@ -90,16 +90,18 @@ class AlignmentHeaderBar extends ConsumerWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              AlignmentGoToField(
-                controller: siteController,
-                data: data,
-                onSubmitted: onGoToSite,
-                onPartition: onGoToPartition,
-              ),
               if (partitionNavigator != null) partitionNavigator!,
             ],
           ),
         ),
+        const SizedBox(width: SeguiSpacing.md),
+        AlignmentGoToField(
+          controller: siteController,
+          data: data,
+          onSubmitted: onGoToSite,
+          onPartition: onGoToPartition,
+        ),
+        const SizedBox(width: SeguiSpacing.md),
         if (onLoadPartitions != null)
           IconButton(
             tooltip:
@@ -131,7 +133,7 @@ class AlignmentHeaderBar extends ConsumerWidget {
 
 /// Display settings: color, translation, zoom, window, and overview, then,
 /// while translating, the reading frame, genetic code, and stop codon tools
-/// on a row of their own, or on the same row when it all fits.
+/// on a row of their own.
 class AlignmentToolbar extends ConsumerWidget {
   const AlignmentToolbar({
     super.key,
@@ -182,36 +184,23 @@ class AlignmentToolbar extends ConsumerWidget {
     if (!isTranslated) {
       return ViewerToolbar(wrapWidth: mediumScreenSize, children: groups);
     }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= SeguiContentWidth.alignmentToolbarRow) {
-          return ViewerToolbar(
-            wrapWidth: mediumScreenSize,
-            children: [
-              ...groups,
-              ..._translationGroups(isFirst: false),
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: SeguiSpacing.md,
-          children: [
-            ViewerToolbar(wrapWidth: mediumScreenSize, children: groups),
-            ViewerToolbar(
-              wrapWidth: mediumScreenSize,
-              children: _translationGroups(isFirst: true),
-            ),
-          ],
-        );
-      },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.md,
+      children: [
+        ViewerToolbar(wrapWidth: mediumScreenSize, children: groups),
+        ViewerToolbar(
+          wrapWidth: mediumScreenSize,
+          children: _translationGroups(),
+        ),
+      ],
     );
   }
 
-  List<Widget> _translationGroups({required bool isFirst}) {
+  List<Widget> _translationGroups() {
     return [
       ViewerToolbarGroup(
-        isFirst: isFirst,
+        isFirst: true,
         label: 'Frame',
         child: AlignmentReadingFrameControl(data: data),
       ),
@@ -315,7 +304,8 @@ class AlignmentReadingFrameControl extends ConsumerWidget {
   }
 }
 
-/// Stops only, and previous and next stop codon with the stop count.
+/// Stops only, stop counts beside names, and previous and next stop codon
+/// with the stop count.
 class AlignmentStopControls extends ConsumerWidget {
   const AlignmentStopControls({
     super.key,
@@ -356,6 +346,16 @@ class AlignmentStopControls extends ConsumerWidget {
             onSelected: (_) => ref
                 .read(alignmentViewSettingsProvider.notifier)
                 .toggleStopsOnly(),
+          ),
+        if (!hasNone)
+          FilterChip(
+            label: const Text('In names'),
+            tooltip: 'Show stop counts beside names',
+            visualDensity: density,
+            selected: settings.stopsInNames,
+            onSelected: (_) => ref
+                .read(alignmentViewSettingsProvider.notifier)
+                .toggleStopsInNames(),
           ),
         if (onStepStop != null && !hasNone)
           Row(
@@ -1063,6 +1063,11 @@ class _AlignmentGoToFieldState extends State<AlignmentGoToField> {
   Widget build(BuildContext context) {
     final AlignmentViewData data = widget.data;
     final ThemeData theme = Theme.of(context);
+    // As tall as the tree viewer's find field and the icon buttons beside
+    // it, except on phones.
+    final double? height = isPhoneScreen(context)
+        ? null
+        : SeguiControlSize.control + theme.visualDensity.baseSizeAdjustment.dy;
     return RawAutocomplete<int>(
       textEditingController: widget.controller,
       focusNode: _focus,
@@ -1080,20 +1085,35 @@ class _AlignmentGoToFieldState extends State<AlignmentGoToField> {
                 controller: controller,
                 focusNode: focusNode,
                 textInputAction: TextInputAction.go,
+                textAlignVertical: TextAlignVertical.center,
+                style: theme.textTheme.bodyMedium,
+                // The cursor spans the letters, not the whole line.
+                cursorHeight: theme.textTheme.bodyLarge?.fontSize,
                 decoration: InputDecoration(
                   isDense: true,
-                  maintainLabelSize: true,
+                  hintStyle: theme.textTheme.bodyMedium!.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                   maintainHintSize: true,
-                  labelText: 'Go to',
+                  constraints: height == null
+                      ? null
+                      : BoxConstraints.tightFor(height: height),
                   hintText: data.hasPartitions
-                      ? 'Site or partition'
-                      : '1–${_siteFormat.format(data.length)}',
+                      ? 'Go to site or partition'
+                      : 'Go to 1–${_siteFormat.format(data.length)}',
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: SeguiSpacing.sm,
+                    vertical: SeguiSpacing.xs,
+                  ),
                   prefixIcon: const Icon(
                     Icons.search_rounded,
                     size: SeguiControlSize.iconSmall,
                   ),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: SeguiControlSize.badge,
+                  // As tall as the field, so empty text centers like typed
+                  // text.
+                  prefixIconConstraints: BoxConstraints(
+                    minWidth: SeguiControlSize.iconSmall + SeguiSpacing.xl,
+                    minHeight: height ?? SeguiControlSize.iconSmall,
                   ),
                 ),
                 onSubmitted: (text) {

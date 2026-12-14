@@ -455,7 +455,10 @@ void main() {
 
     testWidgets('Go to takes a partition or a site within it', (tester) async {
       await pumpExplorer(tester);
-      final Finder field = find.widgetWithText(TextField, 'Go to');
+      final Finder field = find.descendant(
+        of: find.byType(AlignmentGoToField),
+        matching: find.byType(TextField),
+      );
       await tester.enterText(field, 'cus_3');
       await tester.pump();
       // Suggestions list matching partitions.
@@ -805,7 +808,10 @@ void main() {
     testWidgets('Go to matches tool form fields and fits its text',
         (tester) async {
       await pumpExplorer(tester);
-      final Finder field = find.widgetWithText(TextField, 'Go to');
+      final Finder field = find.descendant(
+        of: find.byType(AlignmentGoToField),
+        matching: find.byType(TextField),
+      );
       final InputDecorator decorator = tester.widget(
         find.descendant(of: field, matching: find.byType(InputDecorator)),
       );
@@ -815,7 +821,7 @@ void main() {
         BorderRadius.circular(SeguiFormLayout.fieldRadius),
       );
       final double width = tester.getSize(field).width;
-      final double label = tester.getSize(find.text('Go to')).width;
+      final double label = tester.getSize(find.textContaining('Go to')).width;
       expect(width, greaterThan(label));
       expect(width, lessThanOrEqualTo(SeguiAlignmentLayout.siteFieldMax));
     });
@@ -832,7 +838,12 @@ void main() {
       expect(find.byType(AlignmentOverview), findsNothing);
       // The summary and go to stay in view.
       expect(find.textContaining('20 taxa'), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'Go to'), findsOneWidget);
+      expect(
+          find.descendant(
+            of: find.byType(AlignmentGoToField),
+            matching: find.byType(TextField),
+          ),
+          findsOneWidget);
       expect(gridHeight(), greaterThan(start));
 
       await tester.tap(find.byTooltip(RegExp('^Show settings')));
@@ -915,7 +926,12 @@ void main() {
 
     testWidgets('Rejects a site outside the alignment', (tester) async {
       await pumpExplorer(tester);
-      await tester.enterText(find.widgetWithText(TextField, 'Go to'), '99999');
+      await tester.enterText(
+          find.descendant(
+            of: find.byType(AlignmentGoToField),
+            matching: find.byType(TextField),
+          ),
+          '99999');
       await tester.testTextInput.receiveAction(TextInputAction.go);
       await tester.pump();
       expect(find.text('Enter a site from 1 to 3,000.'), findsOneWidget);
@@ -1004,7 +1020,12 @@ void main() {
       await tester.pump();
       expect(find.text('1,001–2,000 (2 of 3)'), findsOneWidget);
 
-      await tester.enterText(find.widgetWithText(TextField, 'Go to'), '2500');
+      await tester.enterText(
+          find.descendant(
+            of: find.byType(AlignmentGoToField),
+            matching: find.byType(TextField),
+          ),
+          '2500');
       await tester.testTextInput.receiveAction(TextInputAction.go);
       await pumpSheet(tester);
       expect(find.byType(AlignmentSettingsSheet), findsNothing);

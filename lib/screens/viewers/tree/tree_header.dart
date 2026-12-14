@@ -65,9 +65,9 @@ class TreeFileTitle extends StatelessWidget {
 }
 
 /// Top row of the tree panel: the tree name and summary, the tree
-/// navigator, the find field, the tree list toggle, and the button that
-/// shows or hides the display settings. Stays visible when the settings are
-/// hidden.
+/// navigator, and the tree or density switch, then the find field, save,
+/// export, the tree list toggle, and the button that shows or hides the
+/// display settings. Stays visible when the settings are hidden.
 class TreeHeaderBar extends ConsumerWidget {
   const TreeHeaderBar({
     super.key,
@@ -128,105 +128,105 @@ class TreeHeaderBar extends ConsumerWidget {
         ref.watch(treeViewStyleProvider.select((s) => s.showSettings));
     final bool hasMatches = (matchCount ?? 0) > 0;
     final VisualDensity density = controlDensity(context);
-    // Controls of different heights share one center line.
-    return LayoutBuilder(
-      builder: (context, constraints) => Row(
-        children: [
-          Expanded(
-            child: Wrap(
-              spacing: SeguiSpacing.md,
-              runSpacing: SeguiSpacing.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  summary.name ?? fileName,
-                  style: theme.textTheme.titleSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+    // Controls of different heights share one center line, and find sits on
+    // the right, as in the alignment viewer.
+    return Row(
+      children: [
+        Expanded(
+          child: Wrap(
+            spacing: SeguiSpacing.md,
+            runSpacing: SeguiSpacing.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                summary.name ?? fileName,
+                style: theme.textTheme.titleSmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                treeSummaryText(summary),
+                style: theme.textTheme.labelSmall!.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                Text(
-                  treeSummaryText(summary),
-                  style: theme.textTheme.labelSmall!.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+              ),
+              if (treeHasMany(treeCount) && !isDensity)
+                TreeNavigator(
+                  treeIndex: treeIndex,
+                  treeCount: treeCount,
+                  onOpenTree: onOpenTree,
                 ),
-                if (treeHasMany(treeCount) && !isDensity)
-                  TreeNavigator(
-                    treeIndex: treeIndex,
-                    treeCount: treeCount,
-                    onOpenTree: onOpenTree,
-                  ),
-                if (onDensity case final ValueChanged<bool> onDensity
-                    when (treeCount ?? 0) > 1)
-                  TreeDensitySwitch(
-                    isDensity: isDensity,
-                    onChanged: onDensity,
-                  ),
-              ],
-            ),
+              if (onDensity case final ValueChanged<bool> onDensity
+                  when (treeCount ?? 0) > 1)
+                TreeDensitySwitch(
+                  isDensity: isDensity,
+                  onChanged: onDensity,
+                ),
+            ],
           ),
-          const SizedBox(width: SeguiSpacing.md),
-          // Finding, and saving, act on one tree.
-          if (!isDensity) ...[
-            // Takes a share of the header, within readable bounds.
-            SizedBox(
-              width: (constraints.maxWidth * _findShare).clamp(
-                SeguiTreeLayout.findFieldMin,
-                SeguiTreeLayout.findFieldMax,
+        ),
+        const SizedBox(width: SeguiSpacing.md),
+        // Finding acts on one tree.
+        if (!isDensity)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: SeguiTreeLayout.findFieldMin,
+                child: TreeFindField(
+                  controller: findController,
+                  focusNode: findFocus,
+                  matchCount: matchCount,
+                  onFind: onFind,
+                  onFindNext: onFindNext,
+                  expand: true,
+                  canClear: true,
+                ),
               ),
-              child: TreeFindField(
-                controller: findController,
-                focusNode: findFocus,
-                matchCount: matchCount,
-                onFind: onFind,
-                onFindNext: onFindNext,
-                expand: true,
-                canClear: true,
-              ),
-            ),
-            IconButton(
-              tooltip: 'Previous match',
-              visualDensity: density,
-              icon: const Icon(Icons.keyboard_arrow_up_rounded),
-              onPressed: hasMatches ? onFindPrevious : null,
-            ),
-            IconButton(
-              tooltip: 'Next match',
-              visualDensity: density,
-              icon: const Icon(Icons.keyboard_arrow_down_rounded),
-              onPressed: hasMatches ? onFindNext : null,
-            ),
-            if (onSave case final VoidCallback onSave)
-              TreeSaveButton(controller: controller, onPressed: onSave),
-            if (onExportFigure case final VoidCallback onExportFigure)
               IconButton(
-                tooltip: 'Export figure',
+                tooltip: 'Previous match',
                 visualDensity: density,
-                icon: const Icon(Icons.ios_share_outlined),
-                onPressed: onExportFigure,
+                icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                onPressed: hasMatches ? onFindPrevious : null,
               ),
-          ],
-          if (onToggleSidebar != null)
-            IconButton(
-              tooltip: showSidebar! ? 'Hide tree list' : 'Show tree list',
-              isSelected: showSidebar,
-              visualDensity: density,
-              // The outlined glyph draws thin and blurry on Windows; the
-              // selected state shows as the filled button background.
-              icon: const Icon(Icons.view_sidebar_rounded),
-              onPressed: onToggleSidebar,
-            ),
-          ViewerSettingsToggle(
-            isShown: showSettings,
-            onPressed: ref.read(treeViewStyleProvider.notifier).toggleSettings,
+              IconButton(
+                tooltip: 'Next match',
+                visualDensity: density,
+                icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                onPressed: hasMatches ? onFindNext : null,
+              ),
+            ],
           ),
+        if (!isDensity) const SizedBox(width: SeguiSpacing.md),
+        // Saving acts on one tree.
+        if (!isDensity) ...[
+          if (onSave case final VoidCallback onSave)
+            TreeSaveButton(controller: controller, onPressed: onSave),
+          if (onExportFigure case final VoidCallback onExportFigure)
+            IconButton(
+              tooltip: 'Export figure',
+              visualDensity: density,
+              icon: const Icon(Icons.ios_share_outlined),
+              onPressed: onExportFigure,
+            ),
         ],
-      ),
+        if (onToggleSidebar != null)
+          IconButton(
+            tooltip: showSidebar! ? 'Hide tree list' : 'Show tree list',
+            isSelected: showSidebar,
+            visualDensity: density,
+            // The outlined glyph draws thin and blurry on Windows; the
+            // selected state shows as the filled button background.
+            icon: const Icon(Icons.view_sidebar_rounded),
+            onPressed: onToggleSidebar,
+          ),
+        ViewerSettingsToggle(
+          isShown: showSettings,
+          onPressed: ref.read(treeViewStyleProvider.notifier).toggleSettings,
+        ),
+      ],
     );
   }
-
-  /// Share of the header width the find field takes.
-  static const double _findShare = 0.35;
 }
 
 /// Previous and next tree, with the current one of the file's trees.
@@ -301,11 +301,11 @@ class TreeFindField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final int? count = matchCount;
+    final ThemeData theme = Theme.of(context);
     // On larger screens, as tall as the icon buttons beside it.
     final double? height = isPhoneScreen(context)
         ? null
-        : SeguiControlSize.control +
-            Theme.of(context).visualDensity.baseSizeAdjustment.dy;
+        : SeguiControlSize.control + theme.visualDensity.baseSizeAdjustment.dy;
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth: expand ? double.infinity : SeguiTreeLayout.findFieldMax,
@@ -314,8 +314,14 @@ class TreeFindField extends StatelessWidget {
         controller: controller,
         focusNode: focusNode,
         textAlignVertical: TextAlignVertical.center,
+        style: theme.textTheme.bodyMedium,
+        // The cursor spans the letters, not the whole line.
+        cursorHeight: theme.textTheme.bodyLarge?.fontSize,
         decoration: InputDecoration(
           isDense: true,
+          hintStyle: theme.textTheme.bodyMedium!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
           constraints:
               height == null ? null : BoxConstraints.tightFor(height: height),
           hintText: 'Find tip',

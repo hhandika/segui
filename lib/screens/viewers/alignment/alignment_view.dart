@@ -381,7 +381,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
             : SeguiAlignmentLayout.nameColumn);
     final bool isTranslated = data.isDna && settings.translation.isOn;
     final AlignmentCodonSettings codonSettings = settings.codonSettings;
-    final List<int>? stopCounts = isTranslated
+    final List<int>? stopCounts = isTranslated && settings.stopsInNames
         ? ref
             .watch(alignmentStopSummaryProvider(
               (data: data, settings: codonSettings),

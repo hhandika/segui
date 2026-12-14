@@ -142,6 +142,7 @@ class AlignmentViewSettings {
     this.geneticCode = '1',
     this.frameFromPartitions = true,
     this.stopsOnly = false,
+    this.stopsInNames = true,
     this.overviewMode = AlignmentOverviewMode.residues,
     this.showLetters = true,
     this.windowSize = const AlignmentWindowSize.auto(),
@@ -174,6 +175,9 @@ class AlignmentViewSettings {
 
   /// Dims every codon but stops.
   final bool stopsOnly;
+
+  /// Shows stop codon counts beside sequence names.
+  final bool stopsInNames;
   final AlignmentOverviewMode overviewMode;
   final bool showLetters;
 
@@ -227,6 +231,7 @@ class AlignmentViewSettings {
     String? geneticCode,
     bool? frameFromPartitions,
     bool? stopsOnly,
+    bool? stopsInNames,
     AlignmentOverviewMode? overviewMode,
     bool? showLetters,
     AlignmentWindowSize? windowSize,
@@ -249,6 +254,7 @@ class AlignmentViewSettings {
       geneticCode: geneticCode ?? this.geneticCode,
       frameFromPartitions: frameFromPartitions ?? this.frameFromPartitions,
       stopsOnly: stopsOnly ?? this.stopsOnly,
+      stopsInNames: stopsInNames ?? this.stopsInNames,
       overviewMode: overviewMode ?? this.overviewMode,
       showLetters: showLetters ?? this.showLetters,
       windowSize: windowSize ?? this.windowSize,
@@ -282,6 +288,7 @@ class AlignmentViewSettingsNotifier extends Notifier<AlignmentViewSettings> {
       translation:
           _saved(alignmentTranslationProvider, AlignmentTranslation.off),
       geneticCode: _saved(alignmentGeneticCodeProvider, '1'),
+      stopsInNames: _saved(alignmentStopsInNamesProvider, true),
     );
   }
 
@@ -314,6 +321,14 @@ class AlignmentViewSettingsNotifier extends Notifier<AlignmentViewSettings> {
 
   void toggleStopsOnly() {
     state = state.copyWith(stopsOnly: !state.stopsOnly);
+  }
+
+  void toggleStopsInNames() {
+    final bool isShown = !state.stopsInNames;
+    state = state.copyWith(stopsInNames: isShown);
+    _save(
+      () => ref.read(alignmentStopsInNamesProvider.notifier).set(isShown),
+    );
   }
 
   // Saving fails without saved preferences, as in widget tests.

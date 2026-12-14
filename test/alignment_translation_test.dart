@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/viewers/alignment/alignment_axes.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
 import 'package:segui/screens/viewers/alignment/alignment_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_view.dart';
@@ -208,6 +209,19 @@ void main() {
       await tester.tap(find.byTooltip('Previous stop codon'));
       await tester.pumpAndSettle();
       expect(find.text('No stop codon before this.'), findsOneWidget);
+    });
+
+    testWidgets('Stop counts beside names turn off', (tester) async {
+      final ProviderContainer container = await pump(tester, _codonData());
+      await translate(tester, 'Amino acids');
+      AlignmentNames names() => tester.widget(find.byType(AlignmentNames));
+      expect(names().stopCounts, isNotNull);
+
+      await tester.tap(find.text('In names'));
+      await tester.pumpAndSettle();
+      expect(
+          container.read(alignmentViewSettingsProvider).stopsInNames, isFalse);
+      expect(names().stopCounts, isNull);
     });
 
     testWidgets('A frame without stops hides the stop tools', (tester) async {
