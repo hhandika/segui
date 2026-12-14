@@ -705,6 +705,7 @@ class TreeLayerBar extends StatelessWidget {
         DropdownButton<int?>(
           isDense: true,
           underline: const SizedBox.shrink(),
+          padding: dropdownPadding,
           borderRadius: BorderRadius.circular(SeguiRadius.sm),
           value: controller.colorBy?.layer,
           items: [
@@ -721,6 +722,7 @@ class TreeLayerBar extends StatelessWidget {
       key: const ValueKey('tree-node-bars'),
       isDense: true,
       underline: const SizedBox.shrink(),
+      padding: dropdownPadding,
       borderRadius: BorderRadius.circular(SeguiRadius.sm),
       value: controller.barLayer,
       items: [

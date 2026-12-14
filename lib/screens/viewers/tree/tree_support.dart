@@ -7,6 +7,7 @@ import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
+import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// Names of the support cutoff presets, in menu order.
@@ -84,6 +85,7 @@ class TreeSupportSettings extends ConsumerWidget {
                 key: const ValueKey('tree-support-source'),
                 isDense: true,
                 underline: const SizedBox.shrink(),
+                padding: dropdownPadding,
                 value: tree.supportSources.contains(tree.supportSource)
                     ? tree.supportSource
                     : 'auto',
@@ -162,6 +164,7 @@ class TreeSupportSettings extends ConsumerWidget {
                       key: const ValueKey('tree-support-part'),
                       isDense: true,
                       underline: const SizedBox.shrink(),
+                      padding: dropdownPadding,
                       value: info.partIndex,
                       items: [
                         for (int i = 0; i < info.parts.length; i++)
@@ -407,6 +410,7 @@ class TreeLegendSettings extends ConsumerWidget {
               key: const ValueKey('tree-legend-title-kind'),
               isDense: true,
               underline: const SizedBox.shrink(),
+              padding: dropdownPadding,
               value: style.legendTitle,
               items: [
                 for (final MapEntry<TreeLegendTitle, String> entry

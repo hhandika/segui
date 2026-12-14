@@ -153,3 +153,10 @@ bool isTabletScreen(BuildContext context) {
 bool isDesktopScreen(BuildContext context) {
   return WindowSizeClass.of(context).isAtLeast(WindowSizeClass.large);
 }
+
+/// Padding inside inline dropdowns, so the hover and focus outline clears
+/// the text.
+const EdgeInsets dropdownPadding = EdgeInsets.symmetric(
+  horizontal: SeguiSpacing.md,
+  vertical: SeguiSpacing.xs,
+);

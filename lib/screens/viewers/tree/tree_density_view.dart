@@ -704,6 +704,7 @@ class TreeDensityControls extends ConsumerWidget {
                   value: controller.maxTrees,
                   isDense: true,
                   underline: const SizedBox.shrink(),
+                  padding: dropdownPadding,
                   items: [
                     for (final int cap in treeDensityTreeCaps)
                       DropdownMenuItem(

@@ -138,15 +138,11 @@ class AlignmentToolbar extends StatelessWidget {
     required this.data,
     required this.onPrevious,
     required this.onNext,
-    this.onStepStop,
   });
 
   final AlignmentViewData data;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
-
-  /// Moves to the next stop codon, or the previous one when false.
-  final ValueChanged<bool>? onStepStop;
 
   @override
   Widget build(BuildContext context) {
@@ -157,6 +153,11 @@ class AlignmentToolbar extends StatelessWidget {
           label: 'Color',
           child: AlignmentColorControls(),
         ),
+        if (data.isDna)
+          const ViewerToolbarGroup(
+            label: 'Translate',
+            child: AlignmentTranslationModeControl(),
+          ),
         const ViewerToolbarGroup(label: 'Zoom', child: AlignmentZoomControls()),
         ViewerToolbarGroup(
           label: 'Window',
@@ -166,14 +167,6 @@ class AlignmentToolbar extends StatelessWidget {
             onNext: onNext,
           ),
         ),
-        if (data.isDna)
-          ViewerToolbarGroup(
-            label: 'Translate',
-            child: AlignmentTranslationControls(
-              data: data,
-              onStepStop: onStepStop,
-            ),
-          ),
         const ViewerToolbarGroup(
           label: 'Overview',
           child: AlignmentOverviewModeControl(),
@@ -183,15 +176,60 @@ class AlignmentToolbar extends StatelessWidget {
   }
 }
 
-/// Bases, amino acids, or bases colored by amino acid; with translation
-/// on, the reading frame with its stop codons, the genetic code, and stop
-/// codon tools.
-class AlignmentTranslationControls extends ConsumerWidget {
-  const AlignmentTranslationControls({
+/// Bases, amino acids, or bases colored by amino acid: buttons filling the
+/// settings sheet, a menu in the toolbar.
+class AlignmentTranslationModeControl extends ConsumerWidget {
+  const AlignmentTranslationModeControl({super.key, this.isSheet = false});
+
+  /// Whether the modes show as buttons filling the width.
+  final bool isSheet;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AlignmentTranslation translation = ref.watch(
+      alignmentViewSettingsProvider.select((s) => s.translation),
+    );
+    final ValueChanged<AlignmentTranslation> onSelected =
+        ref.read(alignmentViewSettingsProvider.notifier).setTranslation;
+    if (!isSheet) {
+      return DropdownButton<AlignmentTranslation>(
+        value: translation,
+        isDense: true,
+        underline: const SizedBox.shrink(),
+        padding: dropdownPadding,
+        borderRadius: BorderRadius.circular(SeguiRadius.sm),
+        items: [
+          for (final AlignmentTranslation mode in AlignmentTranslation.values)
+            DropdownMenuItem(value: mode, child: Text(mode.label)),
+        ],
+        onChanged: (mode) {
+          if (mode != null) onSelected(mode);
+        },
+      );
+    }
+    return SizedBox(
+      width: double.infinity,
+      child: SegmentedButton<AlignmentTranslation>(
+        showSelectedIcon: false,
+        style: ButtonStyle(visualDensity: controlDensity(context)),
+        segments: [
+          for (final AlignmentTranslation mode in AlignmentTranslation.values)
+            ButtonSegment(value: mode, label: Text(mode.label)),
+        ],
+        selected: {translation},
+        onSelectionChanged: (modes) => onSelected(modes.first),
+      ),
+    );
+  }
+}
+
+/// Second toolbar row while translating: reading frame, genetic code, and
+/// stop codon tools.
+class AlignmentTranslationToolbar extends StatelessWidget {
+  const AlignmentTranslationToolbar({
     super.key,
     required this.data,
     this.onStepStop,
-    this.expand = false,
   });
 
   final AlignmentViewData data;
@@ -199,8 +237,34 @@ class AlignmentTranslationControls extends ConsumerWidget {
   /// Moves to the next stop codon, or the previous one when false.
   final ValueChanged<bool>? onStepStop;
 
-  /// Whether the modes fill the width, as in the settings sheet.
-  final bool expand;
+  @override
+  Widget build(BuildContext context) {
+    return ViewerToolbar(
+      children: [
+        ViewerToolbarGroup(
+          isFirst: true,
+          label: 'Frame',
+          child: AlignmentReadingFrameControl(data: data),
+        ),
+        const ViewerToolbarGroup(
+          label: 'Code',
+          child: AlignmentGeneticCodeControl(),
+        ),
+        ViewerToolbarGroup(
+          label: 'Stops',
+          child: AlignmentStopControls(data: data, onStepStop: onStepStop),
+        ),
+      ],
+    );
+  }
+}
+
+/// Reading frame with its stop codon counts, and, with partitions, whether
+/// each partition starts the frame again.
+class AlignmentReadingFrameControl extends ConsumerWidget {
+  const AlignmentReadingFrameControl({super.key, required this.data});
+
+  final AlignmentViewData data;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -208,51 +272,70 @@ class AlignmentTranslationControls extends ConsumerWidget {
         ref.watch(alignmentViewSettingsProvider);
     final AlignmentViewSettingsNotifier notifier =
         ref.read(alignmentViewSettingsProvider.notifier);
-    final VisualDensity density = controlDensity(context);
-    final Widget modes = SegmentedButton<AlignmentTranslation>(
-      showSelectedIcon: false,
-      style: ButtonStyle(visualDensity: density),
-      segments: [
-        for (final AlignmentTranslation mode in AlignmentTranslation.values)
-          ButtonSegment(value: mode, label: Text(mode.label)),
-      ],
-      selected: {settings.translation},
-      onSelectionChanged: (modes) => notifier.setTranslation(modes.first),
-    );
-    final List<Widget> children = [
-      if (expand)
-        SizedBox(width: double.infinity, child: modes)
-      else
-        FittedBox(fit: BoxFit.scaleDown, child: modes),
-    ];
-    if (settings.translation.isOn) {
-      final AlignmentStopSummary? stops = ref
-          .watch(alignmentStopSummaryProvider(
-            (data: data, settings: settings.codonSettings),
-          ))
-          .value;
-      children.addAll([
+    final AlignmentStopSummary? stops = ref
+        .watch(alignmentStopSummaryProvider(
+          (data: data, settings: settings.codonSettings),
+        ))
+        .value;
+    return Wrap(
+      spacing: SeguiSpacing.sm,
+      runSpacing: SeguiSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
         _ReadingFrameControl(
           frame: settings.readingFrame,
           stopsPerFrame: stops?.perFrame,
           onSelected: notifier.setReadingFrame,
         ),
-        _GeneticCodeControl(
-          table: settings.geneticCode,
-          onSelected: notifier.setGeneticCode,
-        ),
         if (data.hasPartitions)
           FilterChip(
-            label: const Text('Frame per partition'),
-            visualDensity: density,
+            label: const Text('Per partition'),
+            tooltip: 'Start the frame at each partition',
+            visualDensity: controlDensity(context),
             selected: settings.frameFromPartitions,
             onSelected: (_) => notifier.toggleFrameFromPartitions(),
           ),
+      ],
+    );
+  }
+}
+
+/// Stops only, and previous and next stop codon with the stop count.
+class AlignmentStopControls extends ConsumerWidget {
+  const AlignmentStopControls({
+    super.key,
+    required this.data,
+    this.onStepStop,
+  });
+
+  final AlignmentViewData data;
+
+  /// Moves to the next stop codon, or the previous one when false.
+  final ValueChanged<bool>? onStepStop;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AlignmentViewSettings settings =
+        ref.watch(alignmentViewSettingsProvider);
+    final AlignmentStopSummary? stops = ref
+        .watch(alignmentStopSummaryProvider(
+          (data: data, settings: settings.codonSettings),
+        ))
+        .value;
+    final VisualDensity density = controlDensity(context);
+    final ValueChanged<bool>? onStepStop = this.onStepStop;
+    return Wrap(
+      spacing: SeguiSpacing.sm,
+      runSpacing: SeguiSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
         FilterChip(
           label: const Text('Stops only'),
           visualDensity: density,
           selected: settings.stopsOnly,
-          onSelected: (_) => notifier.toggleStopsOnly(),
+          onSelected: (_) => ref
+              .read(alignmentViewSettingsProvider.notifier)
+              .toggleStopsOnly(),
         ),
         if (onStepStop != null)
           Row(
@@ -262,7 +345,7 @@ class AlignmentTranslationControls extends ConsumerWidget {
                 tooltip: 'Previous stop codon',
                 visualDensity: density,
                 icon: const Icon(Icons.chevron_left_rounded),
-                onPressed: () => onStepStop!(false),
+                onPressed: () => onStepStop(false),
               ),
               Text(
                 stops == null
@@ -274,17 +357,11 @@ class AlignmentTranslationControls extends ConsumerWidget {
                 tooltip: 'Next stop codon',
                 visualDensity: density,
                 icon: const Icon(Icons.chevron_right_rounded),
-                onPressed: () => onStepStop!(true),
+                onPressed: () => onStepStop(true),
               ),
             ],
           ),
-      ]);
-    }
-    return Wrap(
-      spacing: SeguiSpacing.sm,
-      runSpacing: SeguiSpacing.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: children,
+      ],
     );
   }
 }
@@ -332,23 +409,28 @@ class _ReadingFrameControl extends StatelessWidget {
 }
 
 /// NCBI genetic code picker.
-class _GeneticCodeControl extends StatelessWidget {
-  const _GeneticCodeControl({required this.table, required this.onSelected});
+class AlignmentGeneticCodeControl extends ConsumerWidget {
+  const AlignmentGeneticCodeControl({super.key, this.expand = false});
 
-  /// NCBI table number.
-  final String table;
-  final ValueChanged<String> onSelected;
+  /// Whether the picker fills the width, as in the settings sheet.
+  final bool expand;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String table = ref.watch(
+      alignmentViewSettingsProvider.select((s) => s.geneticCode),
+    );
     return ConstrainedBox(
-      constraints:
-          const BoxConstraints(maxWidth: SeguiContentWidth.geneticCodePicker),
+      constraints: BoxConstraints(
+        maxWidth:
+            expand ? double.infinity : SeguiContentWidth.geneticCodePicker,
+      ),
       child: DropdownButton<String>(
         value: table,
         isDense: true,
         isExpanded: true,
         underline: const SizedBox.shrink(),
+        padding: dropdownPadding,
         borderRadius: BorderRadius.circular(SeguiRadius.sm),
         items: [
           for (int i = 0; i < translationTable.length; i++)
@@ -361,7 +443,11 @@ class _GeneticCodeControl extends StatelessWidget {
             ),
         ],
         onChanged: (value) {
-          if (value != null) onSelected(value);
+          if (value != null) {
+            ref
+                .read(alignmentViewSettingsProvider.notifier)
+                .setGeneticCode(value);
+          }
         },
       ),
     );
@@ -407,6 +493,7 @@ class AlignmentOverviewModeControl extends ConsumerWidget {
       value: mode,
       isDense: true,
       underline: const SizedBox.shrink(),
+      padding: dropdownPadding,
       borderRadius: BorderRadius.circular(SeguiRadius.sm),
       items: [
         for (final AlignmentOverviewMode m in AlignmentOverviewMode.values)
@@ -648,6 +735,7 @@ class AlignmentWindowControls extends ConsumerWidget {
             value: settings.windowSize,
             isDense: true,
             underline: const SizedBox.shrink(),
+            padding: dropdownPadding,
             borderRadius: BorderRadius.circular(SeguiRadius.sm),
             // The custom entry opens a dialog, so the button keeps showing
             // the size in use.
@@ -783,7 +871,7 @@ class _AlignmentWindowSizeDialogState extends State<AlignmentWindowSizeDialog> {
 
 /// Display settings in a sheet on phones: color, windows, overview, go to
 /// site, and the legend.
-class AlignmentSettingsSheet extends StatelessWidget {
+class AlignmentSettingsSheet extends ConsumerWidget {
   const AlignmentSettingsSheet({
     super.key,
     required this.data,
@@ -814,8 +902,11 @@ class AlignmentSettingsSheet extends StatelessWidget {
   final ValueChanged<int> onGoToPartition;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
+    final bool isTranslated = ref.watch(
+      alignmentViewSettingsProvider.select((s) => s.translation.isOn),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -832,11 +923,23 @@ class AlignmentSettingsSheet extends StatelessWidget {
           child: AlignmentColorControls(expand: true),
         ),
         if (data.isDna)
-          SheetSection(
+          const SheetSection(
             label: 'Translate',
-            child: AlignmentTranslationControls(
+            child: AlignmentTranslationModeControl(isSheet: true),
+          ),
+        if (data.isDna && isTranslated) ...[
+          SheetSection(
+            label: 'Reading frame',
+            child: AlignmentReadingFrameControl(data: data),
+          ),
+          const SheetSection(
+            label: 'Genetic code',
+            child: AlignmentGeneticCodeControl(expand: true),
+          ),
+          SheetSection(
+            label: 'Stop codons',
+            child: AlignmentStopControls(
               data: data,
-              expand: true,
               onStepStop: onStepStop == null
                   ? null
                   : (forward) {
@@ -845,6 +948,7 @@ class AlignmentSettingsSheet extends StatelessWidget {
                     },
             ),
           ),
+        ],
         SheetSection(
           label: 'Window',
           child: AlignmentWindowControls(

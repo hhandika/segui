@@ -159,19 +159,26 @@ void main() {
       );
     }
 
+    // Picks a translation mode from the toolbar menu.
+    Future<void> translate(WidgetTester tester, String mode) async {
+      await tester.tap(find.byType(AlignmentTranslationModeControl));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(mode).last);
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('Protein alignments have no translation', (tester) async {
       await pump(
         tester,
         AlignmentViewData.fromSequences(['a'], [_seq('MKLW')], isDna: false),
       );
-      expect(find.byType(AlignmentTranslationControls), findsNothing);
+      expect(find.byType(AlignmentTranslationModeControl), findsNothing);
     });
 
     testWidgets('Amino acids show frames with their stops', (tester) async {
       final ProviderContainer container = await pump(tester, _codonData());
       expect(find.text('Frame 1 · 1'), findsNothing);
-      await tester.tap(find.text('Amino acids'));
-      await tester.pumpAndSettle();
+      await translate(tester, 'Amino acids');
       expect(
         container.read(alignmentViewSettingsProvider).translation,
         AlignmentTranslation.aminoAcids,
@@ -190,8 +197,7 @@ void main() {
 
     testWidgets('Next stop selects the stop codon', (tester) async {
       await pump(tester, _codonData());
-      await tester.tap(find.text('Color by AA'));
-      await tester.pumpAndSettle();
+      await translate(tester, 'Color by AA');
       await tester.tap(find.byTooltip('Next stop codon'));
       await tester.pumpAndSettle();
       expect(find.textContaining('taxon_1 · site 4'), findsOneWidget);
@@ -204,12 +210,10 @@ void main() {
 
     testWidgets('Stops only paints every mode', (tester) async {
       await pump(tester, _codonData());
-      await tester.tap(find.text('Amino acids'));
-      await tester.pumpAndSettle();
+      await translate(tester, 'Amino acids');
       await tester.tap(find.text('Stops only'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Color by AA'));
-      await tester.pumpAndSettle();
+      await translate(tester, 'Color by AA');
       expect(tester.takeException(), isNull);
     });
   });

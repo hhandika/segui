@@ -650,8 +650,14 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                               onPrevious: () =>
                                   _goToWindow(settings.window - 1),
                               onNext: () => _goToWindow(settings.window + 1),
-                              onStepStop: _stepStop,
                             ),
+                            if (isTranslated) ...[
+                              const SizedBox(height: SeguiSpacing.md),
+                              AlignmentTranslationToolbar(
+                                data: data,
+                                onStepStop: _stepStop,
+                              ),
+                            ],
                             const SizedBox(height: SeguiSpacing.lg),
                             overview,
                             const SizedBox(height: SeguiSpacing.sm),

@@ -300,6 +300,7 @@ class _PagedTableState<T> extends State<PagedTable<T>> {
               value: _pageSize,
               isDense: true,
               underline: const SizedBox.shrink(),
+              padding: dropdownPadding,
               style: style,
               items: [
                 for (final int size in SeguiTableLayout.pageSizes)

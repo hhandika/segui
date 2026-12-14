@@ -165,6 +165,7 @@ class AdaptiveChoice<T> extends StatelessWidget {
       value: selected < 0 ? null : selected,
       isDense: true,
       underline: const SizedBox.shrink(),
+      padding: dropdownPadding,
       borderRadius: BorderRadius.circular(SeguiRadius.sm),
       items: [
         for (int i = 0; i < choices.length; i++)

@@ -176,6 +176,7 @@ class WorkbenchSourcePicker extends ConsumerWidget {
               value: source,
               isDense: true,
               underline: const SizedBox.shrink(),
+              padding: dropdownPadding,
               style: Theme.of(context).textTheme.bodyMedium,
               items: [
                 for (final choice in choices)
