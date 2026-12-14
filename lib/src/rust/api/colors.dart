@@ -185,6 +185,10 @@ class ResidueColors {
   final int mono;
   final int identity;
   final int onIdentity;
+
+  /// Cell and letter of a stop codon in translated views.
+  final int stop;
+  final int onStop;
   final int accent;
   final int tertiary;
   final int selection;
@@ -202,6 +206,8 @@ class ResidueColors {
     required this.mono,
     required this.identity,
     required this.onIdentity,
+    required this.stop,
+    required this.onStop,
     required this.accent,
     required this.tertiary,
     required this.selection,
@@ -219,6 +225,8 @@ class ResidueColors {
       mono.hashCode ^
       identity.hashCode ^
       onIdentity.hashCode ^
+      stop.hashCode ^
+      onStop.hashCode ^
       accent.hashCode ^
       tertiary.hashCode ^
       selection.hashCode ^
@@ -238,6 +246,8 @@ class ResidueColors {
           mono == other.mono &&
           identity == other.identity &&
           onIdentity == other.onIdentity &&
+          stop == other.stop &&
+          onStop == other.onStop &&
           accent == other.accent &&
           tertiary == other.tertiary &&
           selection == other.selection &&

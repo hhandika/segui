@@ -75,12 +75,35 @@ enum AlignmentColorMode {
   final String label;
 }
 
+/// How codons of a DNA alignment are shown.
+enum AlignmentTranslation {
+  off('Bases'),
+  aminoAcids('Amino acids'),
+  colorByAmino('Color by AA');
+
+  const AlignmentTranslation(this.label);
+
+  final String label;
+
+  bool get isOn => this != off;
+}
+
+/// Amino acid code of a stop codon.
+const int stopCodon = 0x2A; // *
+
+/// Code of sites outside a whole codon.
+const int noCodon = 0x7E; // ~
+
+/// Phase of sites outside a whole codon.
+const int noCodonPhase = 3;
+
 /// What the overview above the grid shows.
 enum AlignmentOverviewMode {
   residues('Residues'),
   occupancy('Site occupancy'),
   variable('Variable sites'),
-  missing('Missing data');
+  missing('Missing data'),
+  stops('Stop codons');
 
   const AlignmentOverviewMode(this.label);
 
@@ -270,6 +293,44 @@ abstract class AlignmentResidues extends ChangeNotifier {
 
   /// Selected sequences in FASTA format, in alignment order.
   Future<String> fasta(Set<int> rows);
+
+  /// Translated block of [row] that holds [site] under [settings], or null
+  /// while it loads or when residues cannot be translated here.
+  CodonBlock? codonBlockAt(int row, int site, AlignmentCodonSettings settings);
+
+  /// Stop codons per row and in each frame, or null when not computed.
+  Future<AlignmentStopSummary?> stopSummary(AlignmentCodonSettings settings);
+
+  /// Stop codons in [bins] even runs of sites, or empty when not computed.
+  Future<Uint32List> stopProfile(AlignmentCodonSettings settings, int bins);
+
+  /// Nearest stop codon after (or, with [forward] false, before) [row] at
+  /// [site], going site by site and then row by row.
+  Future<AlignmentStop?> nextStop(
+    AlignmentCodonSettings settings,
+    int row,
+    int site, {
+    required bool forward,
+  });
+}
+
+/// Translated sites of one row from [start]: the amino acid of the codon
+/// over each site, and each site's position in its codon.
+class CodonBlock {
+  const CodonBlock(this.codes, this.phases, this.start);
+
+  final Uint8List codes;
+
+  /// Shared by every row of a tile.
+  final Uint8List phases;
+  final int start;
+
+  /// Exclusive last site.
+  int get end => start + codes.length;
+
+  int codeAt(int site) => codes[site - start];
+
+  int phaseAt(int site) => phases[site - start];
 }
 
 /// Residues held in Dart.
@@ -362,12 +423,53 @@ class MemoryResidues extends AlignmentResidues {
 
   @override
   Future<String> fasta(Set<int> rows) async => fastaOf(names, this.rows, rows);
+
+  // Translation runs only in Rust; rows held in Dart show bases.
+  @override
+  CodonBlock? codonBlockAt(
+    int row,
+    int site,
+    AlignmentCodonSettings settings,
+  ) =>
+      null;
+
+  @override
+  Future<AlignmentStopSummary?> stopSummary(
+    AlignmentCodonSettings settings,
+  ) async =>
+      null;
+
+  @override
+  Future<Uint32List> stopProfile(
+    AlignmentCodonSettings settings,
+    int bins,
+  ) async =>
+      Uint32List(0);
+
+  @override
+  Future<AlignmentStop?> nextStop(
+    AlignmentCodonSettings settings,
+    int row,
+    int site, {
+    required bool forward,
+  }) async =>
+      null;
 }
 
 /// Residues read from Rust in tiles of [tileRows] rows by [tileSites]
-/// sites, keeping the most recently used tiles.
+/// sites, keeping the most recently used tiles. Translated tiles are kept
+/// apart, for one codon layout at a time.
 class RustResidues extends AlignmentResidues {
-  RustResidues(this._handle, {required this.rows});
+  RustResidues(this._handle, {required this.rows}) {
+    _residues = TileCache<ResidueBlock>(
+      rows: rows,
+      tileRows: tileRows,
+      tileSites: tileSites,
+      maxTiles: maxTiles,
+      fetch: _fetchResidues,
+      onLoaded: notifyListeners,
+    );
+  }
 
   static const int tileRows = 32;
   static const int tileSites = 4096;
@@ -375,31 +477,70 @@ class RustResidues extends AlignmentResidues {
   /// Tiles kept, about 32 MiB at most.
   static const int maxTiles = 256;
 
+  /// Translated tiles kept, about 16 MiB at most.
+  static const int maxCodonTiles = 128;
+
   final AlignmentHandle _handle;
   final int rows;
-
-  // Each tile split into one block per row, most recently used last.
-  final LinkedHashMap<int, List<ResidueBlock>> _tiles = LinkedHashMap();
-  final Set<int> _loading = {};
-  final Set<int> _failed = {};
+  late final TileCache<ResidueBlock> _residues;
+  TileCache<CodonBlock>? _codons;
+  AlignmentCodonSettings? _codonSettings;
   bool _isDisposed = false;
 
   @override
   int get blockSites => tileSites;
 
   @override
-  ResidueBlock? blockAt(int row, int site) {
-    final int tileRow = row ~/ tileRows;
-    final int tileSite = site ~/ tileSites;
-    // Lengths fit in 32 bits, so tile columns fit in the low 20.
-    final int key = (tileRow << 20) | tileSite;
-    final List<ResidueBlock>? tile = _tiles.remove(key);
-    if (tile != null) {
-      _tiles[key] = tile;
-      return tile[row - tileRow * tileRows];
+  ResidueBlock? blockAt(int row, int site) => _residues.blockAt(row, site);
+
+  @override
+  CodonBlock? codonBlockAt(
+    int row,
+    int site,
+    AlignmentCodonSettings settings,
+  ) {
+    if (_isDisposed) return null;
+    if (settings != _codonSettings) {
+      // Tiles of another frame or code are dropped; loads still running
+      // for them land in the old cache and are ignored.
+      _codons?.dispose();
+      _codonSettings = settings;
+      _codons = TileCache<CodonBlock>(
+        rows: rows,
+        tileRows: tileRows,
+        tileSites: tileSites,
+        maxTiles: maxCodonTiles,
+        fetch: (rowStart, rowCount, siteStart) =>
+            _fetchCodons(settings, rowStart, rowCount, siteStart),
+        onLoaded: notifyListeners,
+      );
     }
-    _load(key, tileRow, tileSite);
-    return null;
+    return _codons!.blockAt(row, site);
+  }
+
+  @override
+  Future<AlignmentStopSummary?> stopSummary(AlignmentCodonSettings settings) {
+    return _handle.stopSummary(settings: settings);
+  }
+
+  @override
+  Future<Uint32List> stopProfile(AlignmentCodonSettings settings, int bins) {
+    return _handle.stopProfile(settings: settings, bins: bins);
+  }
+
+  @override
+  Future<AlignmentStop?> nextStop(
+    AlignmentCodonSettings settings,
+    int row,
+    int site, {
+    required bool forward,
+  }) {
+    return _handle.nextStop(
+      settings: settings,
+      row: row,
+      site: site,
+      forward: forward,
+    );
   }
 
   @override
@@ -443,8 +584,13 @@ class RustResidues extends AlignmentResidues {
   }
 
   @override
-  Future<AlignmentPartitions?> loadPartitions(String path) {
-    return _handle.loadPartitions(path: path);
+  Future<AlignmentPartitions?> loadPartitions(String path) async {
+    final AlignmentPartitions? found = await _handle.loadPartitions(path: path);
+    // Frames may start at the new partitions; translate again.
+    _codons?.dispose();
+    _codons = null;
+    _codonSettings = null;
+    return found;
   }
 
   @override
@@ -463,9 +609,103 @@ class RustResidues extends AlignmentResidues {
   @override
   void dispose() {
     _isDisposed = true;
-    _tiles.clear();
+    _residues.dispose();
+    _codons?.dispose();
     _handle.dispose();
     super.dispose();
+  }
+
+  Future<List<ResidueBlock>> _fetchResidues(
+    int rowStart,
+    int rowCount,
+    int siteStart,
+  ) async {
+    final Uint8List cells = await _handle.tile(
+      rowStart: rowStart,
+      rowCount: rowCount,
+      siteStart: siteStart,
+      siteCount: tileSites,
+    );
+    return [
+      for (int r = 0; r < rowCount; r++)
+        ResidueBlock(
+          Uint8List.sublistView(cells, r * tileSites, (r + 1) * tileSites),
+          siteStart,
+        ),
+    ];
+  }
+
+  Future<List<CodonBlock>> _fetchCodons(
+    AlignmentCodonSettings settings,
+    int rowStart,
+    int rowCount,
+    int siteStart,
+  ) async {
+    final AlignmentCodonTile tile = await _handle.codonTile(
+      rowStart: rowStart,
+      rowCount: rowCount,
+      siteStart: siteStart,
+      siteCount: tileSites,
+      settings: settings,
+    );
+    return [
+      for (int r = 0; r < rowCount; r++)
+        CodonBlock(
+          Uint8List.sublistView(tile.codes, r * tileSites, (r + 1) * tileSites),
+          tile.phases,
+          siteStart,
+        ),
+    ];
+  }
+}
+
+/// Blocks of [T] read in tiles of [tileRows] rows by [tileSites] sites,
+/// keeping the [maxTiles] most recently used. Calls [onLoaded] when a
+/// missing tile arrives.
+class TileCache<T> {
+  TileCache({
+    required this.rows,
+    required this.tileRows,
+    required this.tileSites,
+    required this.maxTiles,
+    required this.fetch,
+    required this.onLoaded,
+  });
+
+  final int rows;
+  final int tileRows;
+  final int tileSites;
+  final int maxTiles;
+
+  /// Reads one block per row of the tile at [rowStart] and [siteStart].
+  final Future<List<T>> Function(int rowStart, int rowCount, int siteStart)
+      fetch;
+  final VoidCallback onLoaded;
+
+  // Each tile split into one block per row, most recently used last.
+  final LinkedHashMap<int, List<T>> _tiles = LinkedHashMap();
+  final Set<int> _loading = {};
+  final Set<int> _failed = {};
+  bool _isDisposed = false;
+
+  /// Block of [row] that holds [site], or null while it loads.
+  T? blockAt(int row, int site) {
+    final int tileRow = row ~/ tileRows;
+    final int tileSite = site ~/ tileSites;
+    // Lengths fit in 32 bits, so tile columns fit in the low 20.
+    final int key = (tileRow << 20) | tileSite;
+    final List<T>? tile = _tiles.remove(key);
+    if (tile != null) {
+      _tiles[key] = tile;
+      return tile[row - tileRow * tileRows];
+    }
+    _load(key, tileRow, tileSite);
+    return null;
+  }
+
+  void dispose() {
+    _isDisposed = true;
+    _tiles.clear();
   }
 
   Future<void> _load(int key, int tileRow, int tileSite) async {
@@ -473,26 +713,15 @@ class RustResidues extends AlignmentResidues {
     _loading.add(key);
     final int rowStart = tileRow * tileRows;
     final int rowCount = (rows - rowStart).clamp(0, tileRows);
-    final int siteStart = tileSite * tileSites;
     try {
-      final Uint8List cells = await _handle.tile(
-        rowStart: rowStart,
-        rowCount: rowCount,
-        siteStart: siteStart,
-        siteCount: tileSites,
-      );
+      final List<T> blocks =
+          await fetch(rowStart, rowCount, tileSite * tileSites);
       if (_isDisposed) return;
-      _tiles[key] = [
-        for (int r = 0; r < rowCount; r++)
-          ResidueBlock(
-            Uint8List.sublistView(cells, r * tileSites, (r + 1) * tileSites),
-            siteStart,
-          ),
-      ];
+      _tiles[key] = blocks;
       while (_tiles.length > maxTiles) {
         _tiles.remove(_tiles.keys.first);
       }
-      notifyListeners();
+      onLoaded();
     } catch (_) {
       // Keep painting the rest; a tile that cannot be read stays blank.
       _failed.add(key);

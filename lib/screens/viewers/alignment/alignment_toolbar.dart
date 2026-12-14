@@ -7,6 +7,8 @@ import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_overview.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/services/providers/alignment_view.dart';
+import 'package:segui/services/types.dart'
+    show translationTable, translationTableMap;
 import 'package:segui/services/viewers/alignment.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/styles/decoration.dart';
@@ -136,11 +138,15 @@ class AlignmentToolbar extends StatelessWidget {
     required this.data,
     required this.onPrevious,
     required this.onNext,
+    this.onStepStop,
   });
 
   final AlignmentViewData data;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+
+  /// Moves to the next stop codon, or the previous one when false.
+  final ValueChanged<bool>? onStepStop;
 
   @override
   Widget build(BuildContext context) {
@@ -160,11 +166,204 @@ class AlignmentToolbar extends StatelessWidget {
             onNext: onNext,
           ),
         ),
+        if (data.isDna)
+          ViewerToolbarGroup(
+            label: 'Translate',
+            child: AlignmentTranslationControls(
+              data: data,
+              onStepStop: onStepStop,
+            ),
+          ),
         const ViewerToolbarGroup(
           label: 'Overview',
           child: AlignmentOverviewModeControl(),
         ),
       ],
+    );
+  }
+}
+
+/// Bases, amino acids, or bases colored by amino acid; with translation
+/// on, the reading frame with its stop codons, the genetic code, and stop
+/// codon tools.
+class AlignmentTranslationControls extends ConsumerWidget {
+  const AlignmentTranslationControls({
+    super.key,
+    required this.data,
+    this.onStepStop,
+    this.expand = false,
+  });
+
+  final AlignmentViewData data;
+
+  /// Moves to the next stop codon, or the previous one when false.
+  final ValueChanged<bool>? onStepStop;
+
+  /// Whether the modes fill the width, as in the settings sheet.
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AlignmentViewSettings settings =
+        ref.watch(alignmentViewSettingsProvider);
+    final AlignmentViewSettingsNotifier notifier =
+        ref.read(alignmentViewSettingsProvider.notifier);
+    final VisualDensity density = controlDensity(context);
+    final Widget modes = SegmentedButton<AlignmentTranslation>(
+      showSelectedIcon: false,
+      style: ButtonStyle(visualDensity: density),
+      segments: [
+        for (final AlignmentTranslation mode in AlignmentTranslation.values)
+          ButtonSegment(value: mode, label: Text(mode.label)),
+      ],
+      selected: {settings.translation},
+      onSelectionChanged: (modes) => notifier.setTranslation(modes.first),
+    );
+    final List<Widget> children = [
+      if (expand)
+        SizedBox(width: double.infinity, child: modes)
+      else
+        FittedBox(fit: BoxFit.scaleDown, child: modes),
+    ];
+    if (settings.translation.isOn) {
+      final AlignmentStopSummary? stops = ref
+          .watch(alignmentStopSummaryProvider(
+            (data: data, settings: settings.codonSettings),
+          ))
+          .value;
+      children.addAll([
+        _ReadingFrameControl(
+          frame: settings.readingFrame,
+          stopsPerFrame: stops?.perFrame,
+          onSelected: notifier.setReadingFrame,
+        ),
+        _GeneticCodeControl(
+          table: settings.geneticCode,
+          onSelected: notifier.setGeneticCode,
+        ),
+        if (data.hasPartitions)
+          FilterChip(
+            label: const Text('Frame per partition'),
+            visualDensity: density,
+            selected: settings.frameFromPartitions,
+            onSelected: (_) => notifier.toggleFrameFromPartitions(),
+          ),
+        FilterChip(
+          label: const Text('Stops only'),
+          visualDensity: density,
+          selected: settings.stopsOnly,
+          onSelected: (_) => notifier.toggleStopsOnly(),
+        ),
+        if (onStepStop != null)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Previous stop codon',
+                visualDensity: density,
+                icon: const Icon(Icons.chevron_left_rounded),
+                onPressed: () => onStepStop!(false),
+              ),
+              Text(
+                stops == null
+                    ? 'Stops'
+                    : '${_siteFormat.format(stops.total)} stops',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+              IconButton(
+                tooltip: 'Next stop codon',
+                visualDensity: density,
+                icon: const Icon(Icons.chevron_right_rounded),
+                onPressed: () => onStepStop!(true),
+              ),
+            ],
+          ),
+      ]);
+    }
+    return Wrap(
+      spacing: SeguiSpacing.sm,
+      runSpacing: SeguiSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: children,
+    );
+  }
+}
+
+/// Reading frame 1 to 3, each with its stop codons once counted.
+class _ReadingFrameControl extends StatelessWidget {
+  const _ReadingFrameControl({
+    required this.frame,
+    required this.stopsPerFrame,
+    required this.onSelected,
+  });
+
+  /// Zero-based frame.
+  final int frame;
+  final List<int>? stopsPerFrame;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<int>? stops = stopsPerFrame;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SegmentedButton<int>(
+        showSelectedIcon: false,
+        style: ButtonStyle(visualDensity: controlDensity(context)),
+        segments: [
+          for (int i = 0; i < 3; i++)
+            ButtonSegment(
+              value: i,
+              tooltip: stops == null || i >= stops.length
+                  ? 'Frame ${i + 1}'
+                  : 'Frame ${i + 1}: ${_siteFormat.format(stops[i])} stops',
+              label: Text(
+                stops == null || i >= stops.length
+                    ? 'Frame ${i + 1}'
+                    : 'Frame ${i + 1} · ${_siteFormat.format(stops[i])}',
+              ),
+            ),
+        ],
+        selected: {frame},
+        onSelectionChanged: (frames) => onSelected(frames.first),
+      ),
+    );
+  }
+}
+
+/// NCBI genetic code picker.
+class _GeneticCodeControl extends StatelessWidget {
+  const _GeneticCodeControl({required this.table, required this.onSelected});
+
+  /// NCBI table number.
+  final String table;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints:
+          const BoxConstraints(maxWidth: SeguiContentWidth.geneticCodePicker),
+      child: DropdownButton<String>(
+        value: table,
+        isDense: true,
+        isExpanded: true,
+        underline: const SizedBox.shrink(),
+        borderRadius: BorderRadius.circular(SeguiRadius.sm),
+        items: [
+          for (int i = 0; i < translationTable.length; i++)
+            DropdownMenuItem(
+              value: translationTableMap[i],
+              child: Text(
+                '${translationTableMap[i]}. ${translationTable[i]}',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        onChanged: (value) {
+          if (value != null) onSelected(value);
+        },
+      ),
     );
   }
 }
@@ -594,12 +793,16 @@ class AlignmentSettingsSheet extends StatelessWidget {
     required this.onGoToSite,
     required this.onGoToPartition,
     this.onLoadPartitions,
+    this.onStepStop,
   });
 
   final AlignmentViewData data;
   final TextEditingController siteController;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+
+  /// Moves to the next or previous stop codon, after the sheet closes.
+  final ValueChanged<bool>? onStepStop;
 
   /// Asks for a partition file, after the sheet closes.
   final VoidCallback? onLoadPartitions;
@@ -628,6 +831,20 @@ class AlignmentSettingsSheet extends StatelessWidget {
           label: 'Color',
           child: AlignmentColorControls(expand: true),
         ),
+        if (data.isDna)
+          SheetSection(
+            label: 'Translate',
+            child: AlignmentTranslationControls(
+              data: data,
+              expand: true,
+              onStepStop: onStepStop == null
+                  ? null
+                  : (forward) {
+                      Navigator.of(context).pop();
+                      onStepStop!(forward);
+                    },
+            ),
+          ),
         SheetSection(
           label: 'Window',
           child: AlignmentWindowControls(
@@ -670,6 +887,9 @@ class AlignmentSettingsSheet extends StatelessWidget {
             label: 'Legend',
             child: AlignmentLegend(
               isDna: data.isDna,
+              isTranslated: data.isDna &&
+                  ref.watch(alignmentViewSettingsProvider
+                      .select((s) => s.translation.isOn)),
               overviewMode: ref.watch(
                 alignmentViewSettingsProvider.select((s) => s.overviewMode),
               ),

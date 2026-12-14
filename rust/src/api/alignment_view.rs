@@ -9,9 +9,9 @@ use std::path::Path;
 
 use flutter_rust_bridge::frb;
 use rayon::prelude::*;
-use segul_core::core::align::view::{AlignmentView, PartitionTrack, WindowStat};
+use segul_core::core::align::view::{AlignmentView, CodonFrame, PartitionTrack, WindowStat};
 use segul_core::helper::partition::infer_partition_fmt;
-use segul_core::helper::types::{DataType, InputFmt};
+use segul_core::helper::types::{DataType, GeneticCodes, InputFmt};
 use segul_core::parser::partition::PartitionParser;
 
 /// Names and shape of an open alignment.
@@ -61,6 +61,41 @@ pub struct AlignmentPartitions {
     pub is_embedded: bool,
     /// Bands in site order.
     pub partitions: Vec<AlignmentPartition>,
+}
+
+/// How codons lie over the sites of a DNA alignment.
+pub struct AlignmentCodonSettings {
+    /// NCBI genetic code number, such as `1` or `2`.
+    pub table: String,
+    /// Reading frame: 0, 1, or 2 sites after each start.
+    pub frame: u32,
+    /// Whether frames start again at each partition.
+    pub use_partitions: bool,
+}
+
+/// Translated residues of a tile.
+pub struct AlignmentCodonTile {
+    /// Amino acid of the codon covering each site, row after row. `~` marks
+    /// sites outside a whole codon, `!` codons mixing gaps and bases, and 0
+    /// cells past a row's end.
+    pub codes: Vec<u8>,
+    /// Position of each site in its codon (0, 1, or 2), or 3 outside one.
+    pub phases: Vec<u8>,
+}
+
+/// Stop codons in one reading frame.
+pub struct AlignmentStopSummary {
+    /// Stops in each row.
+    pub per_row: Vec<u32>,
+    pub total: u32,
+    /// Stops in each of the three frames.
+    pub per_frame: Vec<u32>,
+}
+
+/// Where a stop codon is: a row and its codon's first site.
+pub struct AlignmentStop {
+    pub row: u32,
+    pub site: u32,
 }
 
 /// An open sequence file. Residues are read on request.
@@ -225,10 +260,92 @@ impl AlignmentHandle {
             .map(to_u32)
     }
 
+    /// Translated residues of a tile laid out like [`AlignmentHandle::tile`].
+    pub fn codon_tile(
+        &self,
+        row_start: u32,
+        row_count: u32,
+        site_start: u32,
+        site_count: u32,
+        settings: AlignmentCodonSettings,
+    ) -> anyhow::Result<AlignmentCodonTile> {
+        let frame = self.codon_frame(&settings)?;
+        let tile = self.view.codon_tile(
+            row_start as usize,
+            row_count as usize,
+            site_start as usize,
+            site_count as usize,
+            &frame,
+        );
+        Ok(AlignmentCodonTile {
+            codes: tile.codes,
+            phases: tile.phases,
+        })
+    }
+
+    /// Stop codons per row and in total, with totals for all three frames.
+    /// The first call for a genetic code scans the alignment once.
+    pub fn stop_summary(
+        &self,
+        settings: AlignmentCodonSettings,
+    ) -> anyhow::Result<AlignmentStopSummary> {
+        let summary = self.view.stop_summary(&self.codon_frame(&settings)?);
+        Ok(AlignmentStopSummary {
+            per_row: summary.per_row.into_iter().map(to_u32).collect(),
+            total: to_u32(summary.total),
+            per_frame: summary.per_frame.into_iter().map(to_u32).collect(),
+        })
+    }
+
+    /// Stop codons in `bins` even runs of sites, for the overview.
+    pub fn stop_profile(
+        &self,
+        settings: AlignmentCodonSettings,
+        bins: u32,
+    ) -> anyhow::Result<Vec<u32>> {
+        let frame = self.codon_frame(&settings)?;
+        let profile = self.view.stop_profile(&frame, bins as usize);
+        Ok(profile.into_iter().map(to_u32).collect())
+    }
+
+    /// Nearest stop codon after (or, with `forward` false, before) `row` at
+    /// `site`, going site by site and, within a codon, row by row.
+    pub fn next_stop(
+        &self,
+        settings: AlignmentCodonSettings,
+        row: u32,
+        site: u32,
+        forward: bool,
+    ) -> anyhow::Result<Option<AlignmentStop>> {
+        let frame = self.codon_frame(&settings)?;
+        let stop = self
+            .view
+            .next_stop(&frame, row as usize, site as usize, forward);
+        Ok(stop.map(|(row, site)| AlignmentStop {
+            row: to_u32(row),
+            site: to_u32(site),
+        }))
+    }
+
     /// Rows in FASTA format, in alignment order.
     pub fn fasta(&self, rows: Vec<u32>) -> String {
         let rows: Vec<usize> = rows.into_iter().map(|r| r as usize).collect();
         self.view.fasta(&rows)
+    }
+}
+
+impl AlignmentHandle {
+    // Codon layout for `settings`, starting frames at partitions when asked.
+    fn codon_frame(&self, settings: &AlignmentCodonSettings) -> anyhow::Result<CodonFrame> {
+        let code = settings
+            .table
+            .parse::<GeneticCodes>()
+            .map_err(|e| anyhow::anyhow!(e))?;
+        let anchors: Vec<usize> = match (&self.track, settings.use_partitions) {
+            (Some(track), true) => track.blocks.iter().map(|b| b.start).collect(),
+            _ => Vec::new(),
+        };
+        Ok(CodonFrame::new(code, settings.frame as usize, &anchors))
     }
 }
 
@@ -520,5 +637,44 @@ mod test {
     #[test]
     fn test_unknown_extension() {
         assert!(AlignmentHandle::open(String::from("seq.txt")).is_err());
+    }
+
+    fn codons(table: &str, frame: u32, use_partitions: bool) -> AlignmentCodonSettings {
+        AlignmentCodonSettings {
+            table: table.to_string(),
+            frame,
+            use_partitions,
+        }
+    }
+
+    #[test]
+    fn test_codon_tile_and_stops() {
+        let content = ">a\nATGTAACTG\n>b\nATGAAACTG\n";
+        let (handle, _file) = open("codons.fas", content);
+        let tile = handle
+            .codon_tile(0, 2, 0, 9, codons("1", 0, true))
+            .expect("Failed translating");
+        assert_eq!(tile.codes, b"MMM***LLLMMMKKKLLL".to_vec());
+        assert_eq!(tile.phases, vec![0, 1, 2, 0, 1, 2, 0, 1, 2]);
+        let summary = handle
+            .stop_summary(codons("1", 0, true))
+            .expect("Failed counting stops");
+        assert_eq!(summary.per_row, vec![1, 0]);
+        assert_eq!(summary.total, 1);
+        assert_eq!(summary.per_frame.len(), 3);
+        let stop = handle
+            .next_stop(codons("1", 0, true), 0, 0, true)
+            .expect("Failed finding stops")
+            .expect("Missing stop");
+        assert_eq!((stop.row, stop.site), (0, 3));
+        assert_eq!(
+            handle
+                .stop_profile(codons("1", 0, true), 3)
+                .expect("Failed profiling stops")
+                .iter()
+                .sum::<u32>(),
+            1
+        );
+        assert!(handle.codon_tile(0, 1, 0, 3, codons("7", 0, true)).is_err());
     }
 }

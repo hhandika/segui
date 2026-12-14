@@ -6,10 +6,18 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `to_partitions`, `to_stat`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `codon_frame`, `to_partitions`, `to_stat`, `to_u32`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AlignmentHandle>>
 abstract class AlignmentHandle implements RustOpaqueInterface {
+  /// Translated residues of a tile laid out like [`AlignmentHandle::tile`].
+  Future<AlignmentCodonTile> codonTile(
+      {required int rowStart,
+      required int rowCount,
+      required int siteStart,
+      required int siteCount,
+      required AlignmentCodonSettings settings});
+
   /// Rows in FASTA format, in alignment order.
   Future<String> fasta({required List<int> rows});
 
@@ -17,6 +25,14 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// replacing any found before. Returns none, keeping the old ones, when
   /// no partition falls within the alignment.
   Future<AlignmentPartitions?> loadPartitions({required String path});
+
+  /// Nearest stop codon after (or, with `forward` false, before) `row` at
+  /// `site`, going site by site and, within a codon, row by row.
+  Future<AlignmentStop?> nextStop(
+      {required AlignmentCodonSettings settings,
+      required int row,
+      required int site,
+      required bool forward});
 
   /// Share of cells with data in each taxon bin and site bin, bin row after
   /// bin row, for the missing-data overview. Bins are capped at the taxa
@@ -55,6 +71,15 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// sites, for the overview graphs. Counts are shared with `window_stats`.
   Future<List<AlignmentWindowStat>> siteProfile({required int bins});
 
+  /// Stop codons in `bins` even runs of sites, for the overview.
+  Future<Uint32List> stopProfile(
+      {required AlignmentCodonSettings settings, required int bins});
+
+  /// Stop codons per row and in total, with totals for all three frames.
+  /// The first call for a genetic code scans the alignment once.
+  Future<AlignmentStopSummary> stopSummary(
+      {required AlignmentCodonSettings settings});
+
   AlignmentSummary summary();
 
   /// Residues of `row_count` rows from `row_start`, `site_count` sites each
@@ -73,6 +98,63 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// their counts are kept, so later calls and other window sizes reuse them.
   Future<List<AlignmentWindowStat>> windowStats(
       {required int windowSize, required int first, required int count});
+}
+
+/// How codons lie over the sites of a DNA alignment.
+class AlignmentCodonSettings {
+  /// NCBI genetic code number, such as `1` or `2`.
+  final String table;
+
+  /// Reading frame: 0, 1, or 2 sites after each start.
+  final int frame;
+
+  /// Whether frames start again at each partition.
+  final bool usePartitions;
+
+  const AlignmentCodonSettings({
+    required this.table,
+    required this.frame,
+    required this.usePartitions,
+  });
+
+  @override
+  int get hashCode => table.hashCode ^ frame.hashCode ^ usePartitions.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlignmentCodonSettings &&
+          runtimeType == other.runtimeType &&
+          table == other.table &&
+          frame == other.frame &&
+          usePartitions == other.usePartitions;
+}
+
+/// Translated residues of a tile.
+class AlignmentCodonTile {
+  /// Amino acid of the codon covering each site, row after row. `~` marks
+  /// sites outside a whole codon, `!` codons mixing gaps and bases, and 0
+  /// cells past a row's end.
+  final Uint8List codes;
+
+  /// Position of each site in its codon (0, 1, or 2), or 3 outside one.
+  final Uint8List phases;
+
+  const AlignmentCodonTile({
+    required this.codes,
+    required this.phases,
+  });
+
+  @override
+  int get hashCode => codes.hashCode ^ phases.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlignmentCodonTile &&
+          runtimeType == other.runtimeType &&
+          codes == other.codes &&
+          phases == other.phases;
 }
 
 /// A band of sites in a concatenated alignment: one partition, or codon
@@ -147,6 +229,56 @@ class AlignmentPartitions {
           source == other.source &&
           isEmbedded == other.isEmbedded &&
           partitions == other.partitions;
+}
+
+/// Where a stop codon is: a row and its codon's first site.
+class AlignmentStop {
+  final int row;
+  final int site;
+
+  const AlignmentStop({
+    required this.row,
+    required this.site,
+  });
+
+  @override
+  int get hashCode => row.hashCode ^ site.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlignmentStop &&
+          runtimeType == other.runtimeType &&
+          row == other.row &&
+          site == other.site;
+}
+
+/// Stop codons in one reading frame.
+class AlignmentStopSummary {
+  /// Stops in each row.
+  final Uint32List perRow;
+  final int total;
+
+  /// Stops in each of the three frames.
+  final Uint32List perFrame;
+
+  const AlignmentStopSummary({
+    required this.perRow,
+    required this.total,
+    required this.perFrame,
+  });
+
+  @override
+  int get hashCode => perRow.hashCode ^ total.hashCode ^ perFrame.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlignmentStopSummary &&
+          runtimeType == other.runtimeType &&
+          perRow == other.perRow &&
+          total == other.total &&
+          perFrame == other.perFrame;
 }
 
 /// Names and shape of an open alignment.

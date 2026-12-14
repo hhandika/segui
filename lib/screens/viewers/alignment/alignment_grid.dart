@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/services/viewers/alignment.dart';
+import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
@@ -56,6 +57,9 @@ class AlignmentGrid extends StatelessWidget {
     required this.windowSize,
     required this.showWindowBoundaries,
     this.partitionStarts = const [],
+    this.translation = AlignmentTranslation.off,
+    this.codonSettings,
+    this.stopsOnly = false,
     required this.horizontalController,
     required this.verticalController,
     required this.hover,
@@ -83,6 +87,15 @@ class AlignmentGrid extends StatelessWidget {
   /// First sites of partitions, in order. When given, lines mark them in
   /// place of window boundaries.
   final List<int> partitionStarts;
+
+  /// How codons are shown; DNA only.
+  final AlignmentTranslation translation;
+
+  /// Codon layout used when [translation] is on.
+  final AlignmentCodonSettings? codonSettings;
+
+  /// Dims every codon but stops when [translation] is on.
+  final bool stopsOnly;
   final ScrollController horizontalController;
   final ScrollController verticalController;
   final ValueNotifier<AlignmentCell?> hover;
@@ -161,6 +174,9 @@ class AlignmentGrid extends StatelessWidget {
                           windowSize: windowSize,
                           showWindowBoundaries: showWindowBoundaries,
                           partitionStarts: partitionStarts,
+                          translation: _translation,
+                          codonSettings: codonSettings,
+                          stopsOnly: stopsOnly,
                           devicePixelRatio:
                               MediaQuery.devicePixelRatioOf(context),
                           style: _GridStyle.of(theme, data.isDna, colorMode),
@@ -177,6 +193,11 @@ class AlignmentGrid extends StatelessWidget {
       ),
     );
   }
+
+  // Translation shows only for DNA with a codon layout.
+  AlignmentTranslation get _translation => data.isDna && codonSettings != null
+      ? translation
+      : AlignmentTranslation.off;
 
   AlignmentCell? _cellAt(Offset position, double dx, double dy) {
     final int site = siteRange.start + ((position.dx + dx) / cellSize).floor();
@@ -262,6 +283,9 @@ class _PinchListenerState extends State<_PinchListener> {
 class _GridStyle {
   const _GridStyle({
     required this.palette,
+    required this.aminoPalette,
+    required this.stop,
+    required this.onStop,
     required this.identity,
     required this.identityText,
     required this.selection,
@@ -276,12 +300,20 @@ class _GridStyle {
     AlignmentColorMode mode,
   ) {
     final ColorScheme colors = theme.colorScheme;
+    final SeguiColors seguiColors = SeguiColors.fromTheme(theme);
     final ResiduePalette palette = switch (mode) {
       AlignmentColorMode.mono => ResiduePalette.mono(colors),
-      _ => SeguiColors.fromTheme(theme).residues(isDna: isDna),
+      _ => seguiColors.residues(isDna: isDna),
+    };
+    final ResiduePalette aminoPalette = switch (mode) {
+      AlignmentColorMode.mono => ResiduePalette.mono(colors),
+      _ => seguiColors.residues(isDna: false),
     };
     return _GridStyle(
       palette: palette,
+      aminoPalette: aminoPalette,
+      stop: colors.error,
+      onStop: colors.onError,
       identity: colors.surfaceContainer,
       identityText: colors.onSurfaceVariant,
       selection: colors.primary,
@@ -292,6 +324,13 @@ class _GridStyle {
   }
 
   final ResiduePalette palette;
+
+  /// Amino acid colors for translated DNA.
+  final ResiduePalette aminoPalette;
+
+  /// Stop codon cells and letters.
+  final Color stop;
+  final Color onStop;
 
   /// Residues that match the first row in [AlignmentColorMode.reference].
   final Color identity;
@@ -319,6 +358,9 @@ class _AlignmentGridViewport extends LeafRenderObjectWidget {
     required this.windowSize,
     required this.showWindowBoundaries,
     required this.partitionStarts,
+    required this.translation,
+    required this.codonSettings,
+    required this.stopsOnly,
     required this.devicePixelRatio,
     required this.style,
     required this.selection,
@@ -337,6 +379,9 @@ class _AlignmentGridViewport extends LeafRenderObjectWidget {
   final int windowSize;
   final bool showWindowBoundaries;
   final List<int> partitionStarts;
+  final AlignmentTranslation translation;
+  final AlignmentCodonSettings? codonSettings;
+  final bool stopsOnly;
   final double devicePixelRatio;
   final _GridStyle style;
   final ValueNotifier<AlignmentCell?> selection;
@@ -357,6 +402,9 @@ class _AlignmentGridViewport extends LeafRenderObjectWidget {
       windowSize: windowSize,
       showWindowBoundaries: showWindowBoundaries,
       partitionStarts: partitionStarts,
+      translation: translation,
+      codonSettings: codonSettings,
+      stopsOnly: stopsOnly,
       devicePixelRatio: devicePixelRatio,
       style: style,
       selection: selection,
@@ -382,6 +430,9 @@ class _AlignmentGridViewport extends LeafRenderObjectWidget {
       ..windowSize = windowSize
       ..showWindowBoundaries = showWindowBoundaries
       ..partitionStarts = partitionStarts
+      ..translation = translation
+      ..codonSettings = codonSettings
+      ..stopsOnly = stopsOnly
       ..devicePixelRatio = devicePixelRatio
       ..style = style
       ..selection = selection;
@@ -403,6 +454,9 @@ class _RenderAlignmentGrid extends RenderBox {
     required int windowSize,
     required bool showWindowBoundaries,
     required List<int> partitionStarts,
+    required AlignmentTranslation translation,
+    required AlignmentCodonSettings? codonSettings,
+    required bool stopsOnly,
     required double devicePixelRatio,
     required _GridStyle style,
     required ValueNotifier<AlignmentCell?> selection,
@@ -419,6 +473,9 @@ class _RenderAlignmentGrid extends RenderBox {
         _windowSize = windowSize,
         _showWindowBoundaries = showWindowBoundaries,
         _partitionStarts = partitionStarts,
+        _translation = translation,
+        _codonSettings = codonSettings,
+        _stopsOnly = stopsOnly,
         _devicePixelRatio = devicePixelRatio,
         _style = style,
         _selection = selection;
@@ -520,6 +577,27 @@ class _RenderAlignmentGrid extends RenderBox {
     markNeedsPaint();
   }
 
+  AlignmentTranslation _translation;
+  set translation(AlignmentTranslation value) {
+    if (value == _translation) return;
+    _translation = value;
+    markNeedsPaint();
+  }
+
+  AlignmentCodonSettings? _codonSettings;
+  set codonSettings(AlignmentCodonSettings? value) {
+    if (value == _codonSettings) return;
+    _codonSettings = value;
+    markNeedsPaint();
+  }
+
+  bool _stopsOnly;
+  set stopsOnly(bool value) {
+    if (value == _stopsOnly) return;
+    _stopsOnly = value;
+    markNeedsPaint();
+  }
+
   double _devicePixelRatio;
   set devicePixelRatio(double value) {
     if (value == _devicePixelRatio) return;
@@ -545,6 +623,9 @@ class _RenderAlignmentGrid extends RenderBox {
   _ResidueAtlas? _atlas;
   Float32List _transforms = Float32List(0);
   Float32List _rects = Float32List(0);
+  // Base letters drawn over amino acid colors.
+  Float32List _letterTransforms = Float32List(0);
+  Float32List _letterRects = Float32List(0);
 
   @override
   bool get isRepaintBoundary => true;
@@ -622,7 +703,12 @@ class _RenderAlignmentGrid extends RenderBox {
     canvas.clipRect(offset & size);
     canvas.translate(offset.dx, offset.dy);
     final _ResidueAtlas atlas = _atlasFor();
-    _paintCells(canvas, atlas, cols, visibleRows, dx, dy);
+    final AlignmentCodonSettings? codonSettings = _codonSettings;
+    if (_translation.isOn && codonSettings != null) {
+      _paintCodons(canvas, atlas, codonSettings, cols, visibleRows, dx, dy);
+    } else {
+      _paintCells(canvas, atlas, cols, visibleRows, dx, dy);
+    }
     _paintSelectedRows(canvas, visibleRows, dy);
     _paintWindowBoundaries(canvas, cols, dx);
     _paintSelection(canvas, dx, dy);
@@ -642,6 +728,15 @@ class _RenderAlignmentGrid extends RenderBox {
       showLetters: _showLetters &&
           _cellSize >= SeguiAlignmentLayout.letterMin &&
           _rowHeight >= SeguiAlignmentLayout.letterMin,
+      // A codon letter spans three cells, so it shows at smaller zooms.
+      showCodonLetters: _showLetters &&
+          _cellSize * 3 >= SeguiAlignmentLayout.letterMin &&
+          _rowHeight >= SeguiAlignmentLayout.letterMin,
+      translation: _translation,
+      stopsOnly: _stopsOnly,
+      aminoResidues: _style.aminoPalette,
+      stop: _style.stop,
+      onStop: _style.onStop,
       devicePixelRatio: _devicePixelRatio,
     );
     final _ResidueAtlas? cached = _atlas;
@@ -732,6 +827,133 @@ class _RenderAlignmentGrid extends RenderBox {
     );
   }
 
+  // Translated cells: each site stamps its third of its codon's tile, so
+  // codons stay whole across tiles, windows, and the viewport edge. Color
+  // by AA adds base letters in a second pass.
+  void _paintCodons(
+    Canvas canvas,
+    _ResidueAtlas atlas,
+    AlignmentCodonSettings settings,
+    VisibleRange cols,
+    VisibleRange visibleRows,
+    double dx,
+    double dy,
+  ) {
+    final int capacity = cols.length * visibleRows.length * 4;
+    if (capacity == 0) return;
+    final bool hasLetters = _translation == AlignmentTranslation.colorByAmino &&
+        atlas.key.showLetters;
+    if (_transforms.length < capacity) {
+      _transforms = Float32List(capacity);
+      _rects = Float32List(capacity);
+    }
+    if (hasLetters && _letterTransforms.length < capacity) {
+      _letterTransforms = Float32List(capacity);
+      _letterRects = Float32List(capacity);
+    }
+    final AlignmentResidues residues = _data.residues;
+    final int blockSites = residues.blockSites;
+    final Uint32List lengths = _data.lengths;
+    final int reference = _rowOrder.first;
+    final int referenceLength = lengths[reference];
+    final bool isReference = _colorMode == AlignmentColorMode.reference;
+    final Float32List sprites = atlas.sprites;
+    final double scale = 1 / _devicePixelRatio;
+    int n = 0;
+    int letters = 0;
+    void stamp(Float32List transforms, Float32List rects, int at, int sprite,
+        double x, double y) {
+      final int i = at * 4;
+      transforms[i] = scale;
+      transforms[i + 1] = 0;
+      transforms[i + 2] = x;
+      transforms[i + 3] = y;
+      final int s = sprite * 4;
+      rects[i] = sprites[s];
+      rects[i + 1] = sprites[s + 1];
+      rects[i + 2] = sprites[s + 2];
+      rects[i + 3] = sprites[s + 3];
+    }
+
+    for (int r = visibleRows.first; r < visibleRows.last; r++) {
+      final int row = _rowOrder[r];
+      final int length = lengths[row];
+      final double y = r * _rowHeight - dy;
+      CodonBlock? block;
+      CodonBlock? referenceBlock;
+      ResidueBlock? bases;
+      int c = cols.first;
+      while (c < cols.last) {
+        final int site = _siteRange.start + c;
+        if (site >= length) break;
+        if (block == null || site < block.start || site >= block.end) {
+          block = residues.codonBlockAt(row, site, settings);
+          if (block == null) {
+            c += blockSites - site % blockSites;
+            continue;
+          }
+        }
+        final int code = block.codeAt(site);
+        final int phase = block.phaseAt(site);
+        bool isSame = false;
+        if (isReference && r > 0 && site < referenceLength) {
+          if (referenceBlock == null ||
+              site < referenceBlock.start ||
+              site >= referenceBlock.end) {
+            referenceBlock = residues.codonBlockAt(reference, site, settings);
+          }
+          isSame = referenceBlock != null &&
+              code == referenceBlock.codeAt(site) &&
+              !isGapResidue(code) &&
+              code != noCodon;
+        }
+        final double x = c * _cellSize - dx;
+        stamp(_transforms, _rects, n, atlas.codonSprite(code, phase, isSame), x,
+            y);
+        n++;
+        if (hasLetters) {
+          if (bases == null || site < bases.start || site >= bases.end) {
+            bases = residues.blockAt(row, site);
+          }
+          if (bases != null) {
+            stamp(
+                _letterTransforms,
+                _letterRects,
+                letters,
+                atlas.letterSprite(bases[site], isStop: code == stopCodon),
+                x,
+                y);
+            letters++;
+          }
+        }
+        c++;
+      }
+    }
+    final Paint paint = Paint()..filterQuality = FilterQuality.low;
+    if (n > 0) {
+      canvas.drawRawAtlas(
+        atlas.image,
+        Float32List.sublistView(_transforms, 0, n * 4),
+        Float32List.sublistView(_rects, 0, n * 4),
+        null,
+        null,
+        null,
+        paint,
+      );
+    }
+    if (letters > 0) {
+      canvas.drawRawAtlas(
+        atlas.image,
+        Float32List.sublistView(_letterTransforms, 0, letters * 4),
+        Float32List.sublistView(_letterRects, 0, letters * 4),
+        null,
+        null,
+        null,
+        paint,
+      );
+    }
+  }
+
   void _paintSelectedRows(Canvas canvas, VisibleRange visibleRows, double dy) {
     if (_selectedRows.isEmpty) return;
     final Paint paint = Paint()..color = _style.rowTint;
@@ -816,6 +1038,12 @@ class _AtlasKey {
     required this.cellSize,
     required this.rowHeight,
     required this.showLetters,
+    required this.showCodonLetters,
+    required this.translation,
+    required this.stopsOnly,
+    required this.aminoResidues,
+    required this.stop,
+    required this.onStop,
     required this.devicePixelRatio,
   });
 
@@ -831,11 +1059,23 @@ class _AtlasKey {
   final double cellSize;
   final double rowHeight;
   final bool showLetters;
+  final bool showCodonLetters;
+  final AlignmentTranslation translation;
+  final bool stopsOnly;
+  final ResiduePalette aminoResidues;
+  final Color stop;
+  final Color onStop;
   final double devicePixelRatio;
 
   @override
   bool operator ==(Object other) =>
       other is _AtlasKey &&
+      other.showCodonLetters == showCodonLetters &&
+      other.translation == translation &&
+      other.stopsOnly == stopsOnly &&
+      other.aminoResidues == aminoResidues &&
+      other.stop == stop &&
+      other.onStop == onStop &&
       other.palette == palette &&
       other.residues == residues &&
       other.identity == identity &&
@@ -858,14 +1098,31 @@ class _AtlasKey {
         cellSize,
         rowHeight,
         showLetters,
+        Object.hash(
+          showCodonLetters,
+          translation,
+          stopsOnly,
+          aminoResidues,
+          stop,
+          onStop,
+        ),
         devicePixelRatio,
       );
 }
 
 /// One image holding a colored, lettered tile per printable ASCII residue,
-/// stamped onto the grid with [Canvas.drawRawAtlas].
+/// stamped onto the grid with [Canvas.drawRawAtlas]. With translation on,
+/// it also holds each amino acid as a codon tile three cells wide, cut into
+/// one sprite per cell, and for color by AA, letters on clear tiles.
 class _ResidueAtlas {
-  _ResidueAtlas._(this.key, this.image, this.lookup, this.sprites);
+  _ResidueAtlas._(
+    this.key,
+    this.image,
+    this.lookup,
+    this.sprites,
+    this._codonBase,
+    this._letterBase,
+  );
 
   /// Builds tiles at device resolution so letters stay sharp.
   factory _ResidueAtlas.build(_AtlasKey key, _GridStyle style) {
@@ -879,51 +1136,132 @@ class _ResidueAtlas {
         (key.cellSize < key.rowHeight ? key.cellSize : key.rowHeight) *
             ratio *
             0.7;
+    // Codon letters fit the row height, as their tile is three cells wide.
+    final double codonFontSize =
+        (key.cellSize * 3 < key.rowHeight ? key.cellSize * 3 : key.rowHeight) *
+            ratio *
+            0.7;
+    final bool isTranslated = key.translation.isOn;
+    final bool hasLetterSprites =
+        key.translation == AlignmentTranslation.colorByAmino;
+    final int codonBase = _roundUp(_spriteCount, _columns);
+    final int letterBase = codonBase + _roundUp(_codonCount * 3, _columns);
+    final int count = !isTranslated
+        ? _spriteCount
+        : hasLetterSprites
+            ? letterBase + _printable * 2
+            : codonBase + _codonCount * 3;
     final ui.PictureRecorder recorder = ui.PictureRecorder();
     final Canvas canvas = Canvas(recorder);
-    final Float32List sprites = Float32List(_spriteCount * 4);
+    final Float32List sprites = Float32List(count * 4);
     final Paint fill = Paint();
+
+    Offset origin(int sprite) =>
+        Offset((sprite % _columns) * w, (sprite ~/ _columns) * h);
+
+    void letter(String text, Color color, double size, Rect box) {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            color: color,
+            fontSize: size,
+            fontWeight: FontWeight.w500,
+            height: 1,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      painter.paint(
+        canvas,
+        Offset(
+          box.left + (box.width - painter.width) / 2,
+          box.top + (box.height - painter.height) / 2,
+        ),
+      );
+      painter.dispose();
+    }
+
+    for (int i = 0; i < count; i++) {
+      final Offset at = origin(i);
+      sprites[i * 4] = at.dx;
+      sprites[i * 4 + 1] = at.dy;
+      sprites[i * 4 + 2] = at.dx + w;
+      sprites[i * 4 + 3] = at.dy + h;
+    }
+
+    // Residues.
     for (int i = 0; i < _spriteCount; i++) {
       final bool isIdentity = i == identitySprite;
       final int code = isIdentity ? _dot : _firstCode + i;
-      final double left = (i % _columns) * w;
-      final double top = (i ~/ _columns) * h;
+      final Offset at = origin(i);
+      final Rect box = Rect.fromLTWH(at.dx, at.dy, w - inset, h - inset);
       fill.color = isIdentity ? style.identity : style.palette.colorOf(code);
-      canvas.drawRect(
-        Rect.fromLTWH(left, top, w - inset, h - inset),
-        fill,
-      );
+      canvas.drawRect(box, fill);
       if (key.showLetters) {
-        final TextPainter letter = TextPainter(
-          text: TextSpan(
-            text: String.fromCharCode(code),
-            style: TextStyle(
-              color: isIdentity ? style.identityText : style.palette.onResidue,
-              fontSize: fontSize,
-              fontWeight: FontWeight.w500,
-              height: 1,
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        letter.paint(
-          canvas,
-          Offset(
-            left + (w - inset - letter.width) / 2,
-            top + (h - inset - letter.height) / 2,
-          ),
+        letter(
+          String.fromCharCode(code),
+          isIdentity ? style.identityText : style.palette.onResidue,
+          fontSize,
+          box,
         );
-        letter.dispose();
       }
-      sprites[i * 4] = left;
-      sprites[i * 4 + 1] = top;
-      sprites[i * 4 + 2] = left + w;
-      sprites[i * 4 + 3] = top + h;
     }
+
+    // Codons: one tile three cells wide per amino acid, in one atlas row.
+    if (isTranslated) {
+      final bool isAmino = key.translation == AlignmentTranslation.aminoAcids;
+      for (int k = 0; k < _codonCount; k++) {
+        final bool isIdentity = k == _identityCodon;
+        final bool isEmpty = k == _emptyCodon;
+        final int code = isIdentity
+            ? _dot
+            : isEmpty
+                ? noCodon
+                : _firstCode + k;
+        final bool isStop = code == stopCodon;
+        final bool isDimmed = key.stopsOnly && !isStop && !isEmpty;
+        final Color cell = isStop
+            ? style.stop
+            : isEmpty
+                ? style.aminoPalette.gap
+                : isIdentity || isDimmed
+                    ? style.identity
+                    : style.aminoPalette.colorOf(code);
+        final Color text = isStop
+            ? style.onStop
+            : isIdentity || isDimmed
+                ? style.identityText
+                : style.aminoPalette.onResidue;
+        final Offset at = origin(codonBase + k * 3);
+        final Rect box = Rect.fromLTWH(at.dx, at.dy, w * 3 - inset, h - inset);
+        fill.color = cell;
+        canvas.drawRect(box, fill);
+        if (isAmino && key.showCodonLetters && !isEmpty) {
+          letter(String.fromCharCode(code), text, codonFontSize, box);
+        }
+      }
+    }
+
+    // Base letters on clear tiles, then the same on stop codons.
+    if (hasLetterSprites && key.showLetters) {
+      for (int i = 0; i < _printable * 2; i++) {
+        final bool isStop = i >= _printable;
+        final int code = _firstCode + i % _printable;
+        final Offset at = origin(letterBase + i);
+        letter(
+          String.fromCharCode(code),
+          isStop ? style.onStop : style.aminoPalette.onResidue,
+          fontSize,
+          Rect.fromLTWH(at.dx, at.dy, w - inset, h - inset),
+        );
+      }
+    }
+
     final ui.Picture picture = recorder.endRecording();
     final ui.Image image = picture.toImageSync(
       (_columns * w).ceil(),
-      ((_spriteCount + _columns - 1) ~/ _columns * h).ceil(),
+      ((count + _columns - 1) ~/ _columns * h).ceil(),
     );
     picture.dispose();
     final Int32List lookup = Int32List(256);
@@ -932,19 +1270,25 @@ class _ResidueAtlas {
           ? code - _firstCode
           : _questionSprite;
     }
-    return _ResidueAtlas._(key, image, lookup, sprites);
+    return _ResidueAtlas._(key, image, lookup, sprites, codonBase, letterBase);
   }
 
   static const int _firstCode = 0x21; // !
   static const int _lastCode = 0x7E; // ~
   static const int _dot = 0x2E; // .
-  static const int _columns = 16;
+  // A multiple of three, so a codon's three sprites share an atlas row.
+  static const int _columns = 48;
   static const int _printable = _lastCode - _firstCode + 1;
   static const int _questionSprite = 0x3F - _firstCode;
 
   /// Sprite for residues identical to the first row.
   static const int identitySprite = _printable;
   static const int _spriteCount = _printable + 1;
+
+  // Codon tiles: one per printable code, then identity, then no codon.
+  static const int _identityCodon = _printable;
+  static const int _emptyCodon = _printable + 1;
+  static const int _codonCount = _printable + 2;
 
   final _AtlasKey key;
   final ui.Image image;
@@ -954,6 +1298,36 @@ class _ResidueAtlas {
 
   /// Source rectangle of each sprite: left, top, right, bottom.
   final Float32List sprites;
+
+  final int _codonBase;
+  final int _letterBase;
+
+  /// Sprite of the cell at [phase] (0 to 2) of a codon coding [code], or
+  /// of a site outside any codon. [isSame] marks a codon equal to the
+  /// first row's.
+  int codonSprite(int code, int phase, bool isSame) {
+    final int codon;
+    if (code == noCodon || phase >= noCodonPhase) {
+      codon = _emptyCodon;
+      // A lone cell keeps its right gap.
+      phase = 2;
+    } else if (isSame) {
+      codon = _identityCodon;
+    } else {
+      codon = lookup[code];
+    }
+    return _codonBase + codon * 3 + phase;
+  }
+
+  /// Sprite of a base letter over its amino acid color.
+  int letterSprite(int code, {required bool isStop}) {
+    final int index = code >= _firstCode && code <= _lastCode
+        ? code - _firstCode
+        : _questionSprite;
+    return _letterBase + index + (isStop ? _printable : 0);
+  }
+
+  static int _roundUp(int value, int step) => (value + step - 1) ~/ step * step;
 
   void dispose() => image.dispose();
 }

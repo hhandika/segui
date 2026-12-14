@@ -106,6 +106,13 @@ final alignmentPartitionStatsProvider = FutureProvider.autoDispose
   },
 );
 
+/// Stop codons per row and frame for an alignment and codon layout.
+final alignmentStopSummaryProvider = FutureProvider.autoDispose.family<
+    AlignmentStopSummary?,
+    ({AlignmentViewData data, AlignmentCodonSettings settings})>(
+  (ref, args) => args.data.residues.stopSummary(args.settings),
+);
+
 /// What the side list of the alignment viewer shows.
 enum AlignmentSideListKind { windows, partitions }
 
@@ -130,6 +137,11 @@ class AlignmentViewSettings {
   const AlignmentViewSettings({
     this.cellSize = SeguiAlignmentLayout.cellDefault,
     this.colorMode = AlignmentColorMode.base,
+    this.translation = AlignmentTranslation.off,
+    this.readingFrame = 0,
+    this.geneticCode = '1',
+    this.frameFromPartitions = true,
+    this.stopsOnly = false,
     this.overviewMode = AlignmentOverviewMode.residues,
     this.showLetters = true,
     this.windowSize = const AlignmentWindowSize.auto(),
@@ -147,6 +159,21 @@ class AlignmentViewSettings {
 
   final double cellSize;
   final AlignmentColorMode colorMode;
+
+  /// How codons of DNA are shown.
+  final AlignmentTranslation translation;
+
+  /// Reading frame: 0, 1, or 2 sites after each start.
+  final int readingFrame;
+
+  /// NCBI genetic code number, such as `1`.
+  final String geneticCode;
+
+  /// Whether frames start again at each partition.
+  final bool frameFromPartitions;
+
+  /// Dims every codon but stops.
+  final bool stopsOnly;
   final AlignmentOverviewMode overviewMode;
   final bool showLetters;
 
@@ -177,6 +204,13 @@ class AlignmentViewSettings {
   final AlignmentFileSort fileSort;
   final bool fileSortAscending;
 
+  /// Codon layout for translating, sent to Rust.
+  AlignmentCodonSettings get codonSettings => AlignmentCodonSettings(
+        table: geneticCode,
+        frame: readingFrame,
+        usePartitions: frameFromPartitions,
+      );
+
   /// Sites per window in an alignment of [length] sites.
   int windowSizeFor(int length) => windowSize.resolve(length);
 
@@ -188,6 +222,11 @@ class AlignmentViewSettings {
   AlignmentViewSettings copyWith({
     double? cellSize,
     AlignmentColorMode? colorMode,
+    AlignmentTranslation? translation,
+    int? readingFrame,
+    String? geneticCode,
+    bool? frameFromPartitions,
+    bool? stopsOnly,
     AlignmentOverviewMode? overviewMode,
     bool? showLetters,
     AlignmentWindowSize? windowSize,
@@ -205,6 +244,11 @@ class AlignmentViewSettings {
     return AlignmentViewSettings(
       cellSize: cellSize ?? this.cellSize,
       colorMode: colorMode ?? this.colorMode,
+      translation: translation ?? this.translation,
+      readingFrame: readingFrame ?? this.readingFrame,
+      geneticCode: geneticCode ?? this.geneticCode,
+      frameFromPartitions: frameFromPartitions ?? this.frameFromPartitions,
+      stopsOnly: stopsOnly ?? this.stopsOnly,
       overviewMode: overviewMode ?? this.overviewMode,
       showLetters: showLetters ?? this.showLetters,
       windowSize: windowSize ?? this.windowSize,
@@ -235,7 +279,48 @@ class AlignmentViewSettingsNotifier extends Notifier<AlignmentViewSettings> {
     return AlignmentViewSettings(
       colorMode: _savedColorMode(),
       overviewMode: _savedOverviewMode(),
+      translation:
+          _saved(alignmentTranslationProvider, AlignmentTranslation.off),
+      geneticCode: _saved(alignmentGeneticCodeProvider, '1'),
     );
+  }
+
+  // A saved setting, or [fallback] without saved preferences, as in tests.
+  T _saved<T>(NotifierProvider<Notifier<T>, T> provider, T fallback) {
+    try {
+      return ref.read(provider);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  void setTranslation(AlignmentTranslation mode) {
+    state = state.copyWith(translation: mode);
+    _save(() => ref.read(alignmentTranslationProvider.notifier).set(mode));
+  }
+
+  void setReadingFrame(int frame) {
+    state = state.copyWith(readingFrame: frame % 3);
+  }
+
+  void setGeneticCode(String table) {
+    state = state.copyWith(geneticCode: table);
+    _save(() => ref.read(alignmentGeneticCodeProvider.notifier).set(table));
+  }
+
+  void toggleFrameFromPartitions() {
+    state = state.copyWith(frameFromPartitions: !state.frameFromPartitions);
+  }
+
+  void toggleStopsOnly() {
+    state = state.copyWith(stopsOnly: !state.stopsOnly);
+  }
+
+  // Saving fails without saved preferences, as in widget tests.
+  void _save(Future<void> Function() save) {
+    try {
+      save().catchError((Object _) {});
+    } catch (_) {}
   }
 
   void setCellSize(double size) {

@@ -238,6 +238,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlignTaxaData dco_decode_align_taxa_data(dynamic raw);
 
   @protected
+  AlignmentCodonSettings dco_decode_alignment_codon_settings(dynamic raw);
+
+  @protected
+  AlignmentCodonTile dco_decode_alignment_codon_tile(dynamic raw);
+
+  @protected
   AlignmentDistanceServices dco_decode_alignment_distance_services(dynamic raw);
 
   @protected
@@ -248,6 +254,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentServices dco_decode_alignment_services(dynamic raw);
+
+  @protected
+  AlignmentStop dco_decode_alignment_stop(dynamic raw);
+
+  @protected
+  AlignmentStopSummary dco_decode_alignment_stop_summary(dynamic raw);
 
   @protected
   AlignmentSummary dco_decode_alignment_summary(dynamic raw);
@@ -268,6 +280,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlignReportServices dco_decode_box_autoadd_align_report_services(dynamic raw);
 
   @protected
+  AlignmentCodonSettings dco_decode_box_autoadd_alignment_codon_settings(
+      dynamic raw);
+
+  @protected
   AlignmentDistanceServices dco_decode_box_autoadd_alignment_distance_services(
       dynamic raw);
 
@@ -276,6 +292,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentServices dco_decode_box_autoadd_alignment_services(dynamic raw);
+
+  @protected
+  AlignmentStop dco_decode_box_autoadd_alignment_stop(dynamic raw);
 
   @protected
   AlignmentTrimmingServices dco_decode_box_autoadd_alignment_trimming_services(
@@ -897,6 +916,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   AlignmentPartitions? dco_decode_opt_box_autoadd_alignment_partitions(
       dynamic raw);
+
+  @protected
+  AlignmentStop? dco_decode_opt_box_autoadd_alignment_stop(dynamic raw);
 
   @protected
   DistanceGroupsData? dco_decode_opt_box_autoadd_distance_groups_data(
@@ -1552,6 +1574,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlignTaxaData sse_decode_align_taxa_data(SseDeserializer deserializer);
 
   @protected
+  AlignmentCodonSettings sse_decode_alignment_codon_settings(
+      SseDeserializer deserializer);
+
+  @protected
+  AlignmentCodonTile sse_decode_alignment_codon_tile(
+      SseDeserializer deserializer);
+
+  @protected
   AlignmentDistanceServices sse_decode_alignment_distance_services(
       SseDeserializer deserializer);
 
@@ -1565,6 +1595,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentServices sse_decode_alignment_services(SseDeserializer deserializer);
+
+  @protected
+  AlignmentStop sse_decode_alignment_stop(SseDeserializer deserializer);
+
+  @protected
+  AlignmentStopSummary sse_decode_alignment_stop_summary(
+      SseDeserializer deserializer);
 
   @protected
   AlignmentSummary sse_decode_alignment_summary(SseDeserializer deserializer);
@@ -1588,6 +1625,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  AlignmentCodonSettings sse_decode_box_autoadd_alignment_codon_settings(
+      SseDeserializer deserializer);
+
+  @protected
   AlignmentDistanceServices sse_decode_box_autoadd_alignment_distance_services(
       SseDeserializer deserializer);
 
@@ -1597,6 +1638,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentServices sse_decode_box_autoadd_alignment_services(
+      SseDeserializer deserializer);
+
+  @protected
+  AlignmentStop sse_decode_box_autoadd_alignment_stop(
       SseDeserializer deserializer);
 
   @protected
@@ -2341,6 +2386,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  AlignmentStop? sse_decode_opt_box_autoadd_alignment_stop(
+      SseDeserializer deserializer);
+
+  @protected
   DistanceGroupsData? sse_decode_opt_box_autoadd_distance_groups_data(
       SseDeserializer deserializer);
 
@@ -3045,6 +3094,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_align_taxa_data(AlignTaxaData self, SseSerializer serializer);
 
   @protected
+  void sse_encode_alignment_codon_settings(
+      AlignmentCodonSettings self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_alignment_codon_tile(
+      AlignmentCodonTile self, SseSerializer serializer);
+
+  @protected
   void sse_encode_alignment_distance_services(
       AlignmentDistanceServices self, SseSerializer serializer);
 
@@ -3059,6 +3116,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_alignment_services(
       AlignmentServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_alignment_stop(AlignmentStop self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_alignment_stop_summary(
+      AlignmentStopSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_summary(
@@ -3084,6 +3148,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       AlignReportServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_alignment_codon_settings(
+      AlignmentCodonSettings self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_alignment_distance_services(
       AlignmentDistanceServices self, SseSerializer serializer);
 
@@ -3094,6 +3162,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_alignment_services(
       AlignmentServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_alignment_stop(
+      AlignmentStop self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_alignment_trimming_services(
@@ -3866,6 +3938,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_alignment_partitions(
       AlignmentPartitions? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_alignment_stop(
+      AlignmentStop? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_distance_groups_data(

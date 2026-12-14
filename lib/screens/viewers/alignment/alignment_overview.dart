@@ -28,6 +28,7 @@ class AlignmentOverview extends StatefulWidget {
     required this.verticalController,
     required this.onJump,
     this.mode = AlignmentOverviewMode.residues,
+    this.codonSettings,
     this.height = SeguiAlignmentLayout.overview,
   });
 
@@ -48,6 +49,9 @@ class AlignmentOverview extends StatefulWidget {
   final void Function(int site, int row) onJump;
 
   final AlignmentOverviewMode mode;
+
+  /// Codon layout behind the stop codon graph.
+  final AlignmentCodonSettings? codonSettings;
   final double height;
 
   @override
@@ -58,6 +62,8 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
   ui.Image? _image;
   // Site statistics behind the occupancy and variable-site graphs.
   List<AlignmentWindowStat> _profile = const [];
+  // Stop codons per run of sites, for the stop codon graph.
+  Uint32List _stops = Uint32List(0);
   SeguiColors? _colors;
   // Bumped per build, so a slower earlier sample is dropped.
   int _generation = 0;
@@ -78,7 +84,8 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
     if (!identical(oldWidget.data, widget.data) ||
         !identical(oldWidget.rowOrder, widget.rowOrder) ||
         !identical(oldWidget.selectedRows, widget.selectedRows) ||
-        oldWidget.mode != widget.mode) {
+        oldWidget.mode != widget.mode ||
+        oldWidget.codonSettings != widget.codonSettings) {
       _build();
     }
   }
@@ -93,8 +100,10 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
     final List<Color> series = SeguiColors.of(context).series;
-    final bool isGraph = widget.mode == AlignmentOverviewMode.occupancy ||
+    final bool isProfile = widget.mode == AlignmentOverviewMode.occupancy ||
         widget.mode == AlignmentOverviewMode.variable;
+    final bool isGraph =
+        isProfile || widget.mode == AlignmentOverviewMode.stops;
     return SizedBox(
       height: widget.height,
       width: double.infinity,
@@ -109,7 +118,10 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
               painter: _OverviewPainter(
                 image: isGraph ? null : _image,
                 mode: widget.mode,
-                profile: isGraph ? _profile : const [],
+                profile: isProfile ? _profile : const [],
+                stops:
+                    widget.mode == AlignmentOverviewMode.stops ? _stops : null,
+                stopColor: colors.error,
                 barColor: series[0],
                 accentBarColor: series[1],
                 data: widget.data,
@@ -152,7 +164,24 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
       case AlignmentOverviewMode.occupancy:
       case AlignmentOverviewMode.variable:
         await _buildProfile(generation);
+      case AlignmentOverviewMode.stops:
+        await _buildStops(generation);
     }
+  }
+
+  Future<void> _buildStops(int generation) async {
+    final AlignmentViewData data = widget.data;
+    final AlignmentCodonSettings? settings = widget.codonSettings;
+    if (data.length == 0 || settings == null || !data.isDna) {
+      // Called before a build, which draws the empty graph.
+      _stops = Uint32List(0);
+      return;
+    }
+    final int bins =
+        data.length < _maxImageWidth ? data.length : _maxImageWidth;
+    final Uint32List stops = await data.residues.stopProfile(settings, bins);
+    if (!mounted || generation != _generation) return;
+    setState(() => _stops = stops);
   }
 
   Future<void> _buildProfile(int generation) async {
@@ -258,6 +287,8 @@ class _OverviewPainter extends CustomPainter {
     required this.image,
     required this.mode,
     required this.profile,
+    required this.stops,
+    required this.stopColor,
     required this.barColor,
     required this.accentBarColor,
     required this.data,
@@ -276,6 +307,10 @@ class _OverviewPainter extends CustomPainter {
   final ui.Image? image;
   final AlignmentOverviewMode mode;
   final List<AlignmentWindowStat> profile;
+
+  /// Stop codons per run of sites, when the overview shows them.
+  final Uint32List? stops;
+  final Color stopColor;
   final Color barColor;
 
   /// Informative sites, drawn over the variable sites.
@@ -304,6 +339,7 @@ class _OverviewPainter extends CustomPainter {
       );
     }
     _paintProfile(canvas, size);
+    _paintStops(canvas, size);
     if (data.length == 0 || rowCount == 0) return;
     final Rect view = Rect.fromLTRB(
       _fraction(_firstSite(), data.length) * size.width,
@@ -363,6 +399,27 @@ class _OverviewPainter extends CustomPainter {
     }
   }
 
+  // Stop codon bars scaled to the run with the most.
+  void _paintStops(Canvas canvas, Size size) {
+    final Uint32List? stops = this.stops;
+    if (stops == null || stops.isEmpty) return;
+    final int most = stops.fold(0, (m, v) => v > m ? v : m);
+    if (most == 0) return;
+    final double barWidth = size.width / stops.length;
+    final Paint bar = Paint()..color = stopColor;
+    for (int i = 0; i < stops.length; i++) {
+      if (stops[i] == 0) continue;
+      // Any stop shows at least a sliver.
+      final double height =
+          (stops[i] / most * size.height).clamp(SeguiStroke.thick, size.height);
+      canvas.drawRect(
+        Rect.fromLTWH(i * barWidth, size.height - height,
+            barWidth < 1 ? 1 : barWidth, height),
+        bar,
+      );
+    }
+  }
+
   double _firstSite() =>
       siteRange.start + _offsetOf(horizontalController) / cellSize;
 
@@ -380,6 +437,8 @@ class _OverviewPainter extends CustomPainter {
     return oldDelegate.image != image ||
         oldDelegate.mode != mode ||
         !identical(oldDelegate.profile, profile) ||
+        !identical(oldDelegate.stops, stops) ||
+        oldDelegate.stopColor != stopColor ||
         oldDelegate.barColor != barColor ||
         oldDelegate.accentBarColor != accentBarColor ||
         oldDelegate.data != data ||
@@ -400,16 +459,22 @@ class AlignmentLegend extends StatelessWidget {
     super.key,
     required this.isDna,
     this.overviewMode = AlignmentOverviewMode.residues,
+    this.isTranslated = false,
   });
 
   final bool isDna;
   final AlignmentOverviewMode overviewMode;
 
+  /// Shows amino acid groups and stop codons for translated DNA.
+  final bool isTranslated;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final SeguiColors seguiColors = SeguiColors.fromTheme(theme);
-    final ResiduePalette palette = seguiColors.residues(isDna: isDna);
+    final ResiduePalette palette =
+        seguiColors.residues(isDna: isDna && !isTranslated);
+    final Color stop = theme.colorScheme.error;
     final List<(String, Color)> overview = switch (overviewMode) {
       AlignmentOverviewMode.residues ||
       AlignmentOverviewMode.missing =>
@@ -421,6 +486,7 @@ class AlignmentLegend extends StatelessWidget {
           ('Variable', seguiColors.series[0]),
           ('Informative', seguiColors.series[1]),
         ],
+      AlignmentOverviewMode.stops => [('Stop codons', stop)],
     };
     final bool isHeatmap = overviewMode == AlignmentOverviewMode.missing;
     // Group names come from SEGUL with the colors.
@@ -432,6 +498,7 @@ class AlignmentLegend extends StatelessWidget {
       children: [
         for (final (String label, int code) in entries)
           _LegendItem(label: label, color: palette.colorOf(code)),
+        if (isTranslated) _LegendItem(label: 'Stop', color: stop),
         _LegendItem(label: 'Gap', color: palette.gap),
         _LegendItem(label: 'Other', color: palette.fallback),
         if (overview.isNotEmpty || isHeatmap)

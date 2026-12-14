@@ -379,6 +379,16 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
         (isCompact
             ? SeguiAlignmentLayout.nameColumnCompact
             : SeguiAlignmentLayout.nameColumn);
+    final bool isTranslated = data.isDna && settings.translation.isOn;
+    final AlignmentCodonSettings codonSettings = settings.codonSettings;
+    final List<int>? stopCounts = isTranslated
+        ? ref
+            .watch(alignmentStopSummaryProvider(
+              (data: data, settings: codonSettings),
+            ))
+            .value
+            ?.perRow
+        : null;
     final AlignmentOverview overview = AlignmentOverview(
       data: data,
       rowOrder: order,
@@ -390,6 +400,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       verticalController: _vertical,
       onJump: (site, row) => _goToSite(site, row: row),
       mode: settings.overviewMode,
+      codonSettings: data.isDna ? codonSettings : null,
       height: isCompact
           ? SeguiAlignmentLayout.overviewCompact
           : SeguiAlignmentLayout.overview,
@@ -401,6 +412,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       horizontalController: _horizontal,
       hover: _hover,
       selection: _selection,
+      codonSettings: isTranslated ? codonSettings : null,
       isTouch: isCompact,
     );
     final WindowSidebar windowList = WindowSidebar(
@@ -467,6 +479,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                           rowHeight: settings.rowHeight,
                           width: nameWidth,
                           selection: _selection,
+                          stopCounts: stopCounts,
                           onRowTap: (row, {required extend, required toggle}) =>
                               _rowSelectionNotifier.tap(
                             row,
@@ -495,6 +508,9 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                           windowSize: settings.windowSizeFor(data.length),
                           showWindowBoundaries: true,
                           partitionStarts: data.partitionIndex.starts,
+                          translation: settings.translation,
+                          codonSettings: codonSettings,
+                          stopsOnly: settings.stopsOnly,
                           horizontalController: _horizontal,
                           verticalController: _vertical,
                           hover: _hover,
@@ -634,12 +650,14 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                               onPrevious: () =>
                                   _goToWindow(settings.window - 1),
                               onNext: () => _goToWindow(settings.window + 1),
+                              onStepStop: _stepStop,
                             ),
                             const SizedBox(height: SeguiSpacing.lg),
                             overview,
                             const SizedBox(height: SeguiSpacing.sm),
                             AlignmentLegend(
                               isDna: data.isDna,
+                              isTranslated: isTranslated,
                               overviewMode: settings.overviewMode,
                             ),
                           ],
@@ -707,6 +725,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
           onGoToSite: _goToText,
           onGoToPartition: _goToPartition,
           onLoadPartitions: widget.path == null ? null : _loadPartitions,
+          onStepStop: _stepStop,
         ),
       ),
     );
@@ -924,6 +943,37 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
         : _selection.value?.row ?? _order.first;
     _selection.value = AlignmentCell(dataRow, site);
     _scrollAfterLayout(site: site, row: row);
+  }
+
+  /// Selects the next stop codon after the selected cell, or the previous
+  /// one when [forward] is false.
+  Future<void> _stepStop(bool forward) async {
+    final AlignmentViewData data = widget.data;
+    final AlignmentCell? from = _selection.value;
+    final int row = from?.row ?? (forward ? 0 : data.rowCount - 1);
+    final int site = from?.site ?? (forward ? 0 : data.length - 1);
+    final AlignmentStop? stop = await data.residues.nextStop(
+      _settings.codonSettings,
+      row,
+      site,
+      forward: forward,
+    );
+    if (!mounted) return;
+    if (stop == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            forward
+                ? 'No stop codon after this.'
+                : 'No stop codon before this.',
+          ),
+        ),
+      );
+      return;
+    }
+    final int index = _order.indexOf(stop.row);
+    _selection.value = AlignmentCell(stop.row, stop.site);
+    _scrollAfterLayout(site: stop.site, row: index < 0 ? null : index);
   }
 
   /// Goes to a site, partition, `partition:site`, or taxon.
@@ -1168,10 +1218,14 @@ class AlignmentStatusBar extends StatelessWidget {
     required this.horizontalController,
     required this.hover,
     required this.selection,
+    this.codonSettings,
     this.isTouch = false,
   });
 
   final AlignmentViewData data;
+
+  /// Codon layout when translating, to name the codon under the pointer.
+  final AlignmentCodonSettings? codonSettings;
   final AlignmentSiteRange siteRange;
   final double cellSize;
   final ScrollController horizontalController;
@@ -1188,6 +1242,7 @@ class AlignmentStatusBar extends StatelessWidget {
       listenable: Listenable.merge(
         [hover, selection, horizontalController, data.residues],
       ),
+      // Codon tiles load through the same notifier as residues.
       builder: (context, _) => Text(
         _status(),
         maxLines: 1,
@@ -1208,6 +1263,7 @@ class AlignmentStatusBar extends StatelessWidget {
       return '${data.names[cell.row]} · site ${_siteFormat.format(cell.site + 1)}'
           ' · ${position == null ? 'gap' : 'ungapped ${_siteFormat.format(position)}'}'
           '${residue.isEmpty ? '' : ' · $residue'}'
+          '${_codonStatus(cell)}'
           '${_partitionStatus(cell.site)}';
     }
     final double offset =
@@ -1230,6 +1286,29 @@ class AlignmentStatusBar extends StatelessWidget {
     return 'Showing sites ${_siteFormat.format(siteRange.start + cols.first + 1)}–'
         '${_siteFormat.format(siteRange.start + cols.last)} of '
         '${_siteFormat.format(data.length)} · $zoomHint';
+  }
+
+  // Codon under [cell] and its amino acid, such as ` · TAA → stop`.
+  String _codonStatus(AlignmentCell cell) {
+    final AlignmentCodonSettings? settings = codonSettings;
+    if (settings == null) return '';
+    final CodonBlock? block =
+        data.residues.codonBlockAt(cell.row, cell.site, settings);
+    if (block == null || cell.site >= block.end) return '';
+    final int code = block.codeAt(cell.site);
+    final int phase = block.phaseAt(cell.site);
+    if (code == noCodon || phase >= noCodonPhase) return ' · no codon';
+    final int start = cell.site - phase;
+    final String bases = [
+      for (int s = start; s < start + 3; s++)
+        String.fromCharCode(data.residueAt(cell.row, s) ?? 0x20),
+    ].join().trim();
+    final String amino = switch (code) {
+      stopCodon => 'stop',
+      0x21 => 'broken codon',
+      _ => String.fromCharCode(code),
+    };
+    return ' · $bases → $amino';
   }
 
   // Partition at [site] and the site within it, such as

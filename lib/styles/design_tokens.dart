@@ -152,6 +152,9 @@ abstract final class SeguiContentWidth {
   /// Quick start pages with multi-column guide grids.
   static const double guide = 1100;
 
+  /// Genetic code picker in the alignment viewer.
+  static const double geneticCodePicker = 240;
+
   /// Statistic tiles, such as the file count on the data usage page.
   static const double statTile = 200;
 

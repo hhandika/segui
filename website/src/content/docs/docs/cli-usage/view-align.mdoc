@@ -53,6 +53,7 @@ From top to bottom, the viewer shows:
    - **Site occupancy**: the share of taxa with data at each site.
    - **Variable sites**: variable sites on top and parsimony-informative sites below, scaled to the most variable part.
    - **Missing data**: data and gaps of every taxon, shaded from the gap color (no data) to the mono color (all data).
+   - **Stop codons**: stop codons along the alignment in the current reading frame (DNA only).
 3. **Legend**: the residue colors, and a key to the overview graph. DNA shows A, C, G, and T. Amino acids show the Clustal X groups: hydrophobic, positive, negative, polar, aromatic, glycine, proline, and cysteine.
 4. **Taxon names and residue grid**: the names on the left, a ruler with site numbers on top, and the colored residues. Window boundaries are marked on the ruler.
 5. **Status bar**: the taxon, site, ungapped position, and residue under the cursor.
@@ -107,6 +108,22 @@ Press `F2` to cycle the color modes:
 - **Mono**: one color for residues and another for gaps.
 - **Diff to first**: residues that match the first sequence are shown as dots, so differences stand out.
 
+### Translating DNA
+
+Press `Ctrl+K` then `A` to cycle how DNA is shown:
+
+- **Bases**: nucleotides.
+- **Amino acids**: one amino acid letter across each codon's three sites.
+- **Color by AA**: the bases, colored by the amino acid of their codon.
+
+Press `Ctrl+K` then `R` to change the reading frame. The status bar then lists the stop codons in each frame, so the frame with the fewest stands out. Frames start again at each partition. Stop codons are red, `(` and `)` jump to the previous or next one, and the status bar shows the codon under the cursor, such as `codon TAA → * stop`. Codons that mix gaps and bases show `!`, a sign of a frameshift. With **Diff to first**, codons coding the same amino acid as the first sequence are shown as dots.
+
+Set the genetic code with `--table` (an NCBI table number) and the starting frame with `--reading-frame`:
+
+```bash
+segul view align --input mtdna.fasta --table 2 --reading-frame 2
+```
+
 ### Windows
 
 The viewer splits the alignment into windows of 1,000 sites by default. Use `--window` to pick 250, 500, 1000, or 2000 sites per window:
@@ -160,6 +177,9 @@ The key bindings follow Visual Studio Code. Press `F1` or `?` in the viewer to s
 | `F2` or `Ctrl+K` `C`      | `Ctrl+K` `C`              | Cycle color mode                              |
 | `F4` or `Ctrl+K` `L`      | `Ctrl+K` `L`              | Show or hide residue letters                  |
 | `F5` or `Ctrl+K` `O`      | `Ctrl+K` `O`              | Cycle overview mode                           |
+| `Ctrl+K` `A`              | `Ctrl+K` `A`              | Cycle bases, amino acids, and color by AA     |
+| `Ctrl+K` `R`              | `Ctrl+K` `R`              | Next reading frame                            |
+| `(` / `)`                 | `(` / `)`                 | Previous / next stop codon                    |
 | `Ctrl+B`                  | `Ctrl+B`                  | Show or hide the sidebar                      |
 | `Ctrl+K` `T`              | `Ctrl+K` `T`              | Switch the sidebar list                       |
 | `<` / `>`                 | `<` / `>`                 | Narrow / widen the taxon names                |
@@ -196,4 +216,6 @@ Some terminals use `Ctrl+=` or `Alt` shortcuts for their own features. If a shor
 | `--theme`              | Colors for a `dark` (default) or `light` terminal                      |
 | `--residue-colors`     | `clustal` (default) or `colorblind-safe` residue colors                |
 | `--window`             | Sites per window: `250`, `500`, `1000` (default), or `2000`            |
+| `--table`              | NCBI genetic code for translating, such as `1` (default) or `2`        |
+| `--reading-frame`      | Starting reading frame: `1` (default), `2`, or `3`                     |
 | `--log`                | Log file path. Default: `segul.log`                                    |

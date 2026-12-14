@@ -122,9 +122,14 @@ class AlignmentNames extends StatelessWidget {
     required this.width,
     required this.selection,
     required this.onRowTap,
+    this.stopCounts,
   });
 
   final List<String> names;
+
+  /// Stop codons in each loaded sequence, shown beside names that have
+  /// any, or null when not translating.
+  final List<int>? stopCounts;
 
   /// Loaded sequence shown on each row, top to bottom.
   final List<int> rowOrder;
@@ -159,6 +164,8 @@ class AlignmentNames extends StatelessWidget {
                 controller: controller,
                 selection: selection,
                 rowHeight: rowHeight,
+                stopCounts: stopCounts,
+                stopColor: colors.error,
                 highlight: colors.primary.withValues(alpha: 0.12),
                 selectedFill: colors.primary.withValues(alpha: 0.16),
                 selectedMark: colors.primary,
@@ -254,6 +261,8 @@ class _NamesPainter extends CustomPainter {
     required this.controller,
     required this.selection,
     required this.rowHeight,
+    required this.stopCounts,
+    required this.stopColor,
     required this.highlight,
     required this.selectedFill,
     required this.selectedMark,
@@ -268,6 +277,8 @@ class _NamesPainter extends CustomPainter {
   final ScrollController controller;
   final ValueNotifier<AlignmentCell?> selection;
   final double rowHeight;
+  final List<int>? stopCounts;
+  final Color stopColor;
   final Color highlight;
   final TextStyle textStyle;
 
@@ -303,12 +314,31 @@ class _NamesPainter extends CustomPainter {
           Paint()..color = highlight,
         );
       }
+      double nameWidth = maxWidth;
+      final List<int>? stops = stopCounts;
+      if (stops != null && row < stops.length && stops[row] > 0) {
+        final TextPainter badge = TextPainter(
+          text: TextSpan(
+            text: '${stops[row]}*',
+            style: style.copyWith(
+              color: stopColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+        )..layout();
+        final double x = size.width - SeguiSpacing.md - badge.width;
+        badge.paint(canvas, Offset(x, y + (rowHeight - badge.height) / 2));
+        nameWidth = (x - SeguiSpacing.xs - SeguiSpacing.md).clamp(0, maxWidth);
+        badge.dispose();
+      }
       final TextPainter label = TextPainter(
         text: TextSpan(text: names[row], style: style),
         textDirection: TextDirection.ltr,
         maxLines: 1,
         ellipsis: '…',
-      )..layout(maxWidth: maxWidth);
+      )..layout(maxWidth: nameWidth);
       label.paint(
         canvas,
         Offset(SeguiSpacing.md, y + (rowHeight - label.height) / 2),
@@ -327,6 +357,8 @@ class _NamesPainter extends CustomPainter {
         oldDelegate.controller != controller ||
         oldDelegate.selection != selection ||
         oldDelegate.rowHeight != rowHeight ||
+        !identical(oldDelegate.stopCounts, stopCounts) ||
+        oldDelegate.stopColor != stopColor ||
         oldDelegate.highlight != highlight ||
         oldDelegate.textStyle != textStyle;
   }

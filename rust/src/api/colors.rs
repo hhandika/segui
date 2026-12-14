@@ -83,6 +83,9 @@ pub struct ResidueColors {
     pub mono: u32,
     pub identity: u32,
     pub on_identity: u32,
+    /// Cell and letter of a stop codon in translated views.
+    pub stop: u32,
+    pub on_stop: u32,
     pub accent: u32,
     pub tertiary: u32,
     pub selection: u32,
@@ -217,6 +220,8 @@ pub fn residue_colors(scheme: String, dark: bool, is_dna: bool) -> anyhow::Resul
         mono: palette.mono.to_argb(),
         identity: palette.identity.to_argb(),
         on_identity: palette.on_identity.to_argb(),
+        stop: palette.stop.to_argb(),
+        on_stop: palette.on_stop.to_argb(),
         accent: palette.accent.to_argb(),
         tertiary: palette.tertiary.to_argb(),
         selection: palette.selection.to_argb(),

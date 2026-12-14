@@ -321,6 +321,48 @@ class AlignmentOverviewModeSetting extends Notifier<AlignmentOverviewMode> {
   }
 }
 
+final alignmentTranslationProvider =
+    NotifierProvider<AlignmentTranslationSetting, AlignmentTranslation>(
+  AlignmentTranslationSetting.new,
+);
+
+/// Remembers how the alignment viewer shows codons of DNA.
+class AlignmentTranslationSetting extends Notifier<AlignmentTranslation> {
+  static const String _key = 'alignmentTranslation';
+
+  @override
+  AlignmentTranslation build() {
+    final String? saved = ref.watch(settingProvider).getString(_key);
+    return AlignmentTranslation.values.firstWhere(
+      (mode) => mode.name == saved,
+      orElse: () => AlignmentTranslation.off,
+    );
+  }
+
+  Future<void> set(AlignmentTranslation mode) async {
+    state = mode;
+    await ref.read(settingProvider).setString(_key, mode.name);
+  }
+}
+
+final alignmentGeneticCodeProvider =
+    NotifierProvider<AlignmentGeneticCodeSetting, String>(
+  AlignmentGeneticCodeSetting.new,
+);
+
+/// Remembers the NCBI genetic code the alignment viewer translates with.
+class AlignmentGeneticCodeSetting extends Notifier<String> {
+  static const String _key = 'alignmentGeneticCode';
+
+  @override
+  String build() => ref.watch(settingProvider).getString(_key) ?? '1';
+
+  Future<void> set(String table) async {
+    state = table;
+    await ref.read(settingProvider).setString(_key, table);
+  }
+}
+
 final colorSettingsProvider = Provider<ColorPreferences>(
   (ref) => ColorPreferences(
     palette: ref.watch(chartPaletteProvider),
