@@ -10,6 +10,7 @@ import 'package:segui/services/io/file.dart';
 import 'package:segui/services/viewers/file_error.dart';
 import 'package:segui/services/viewers/inspector.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
+import 'package:segui/src/rust/api/maf_view.dart';
 import 'package:segui/src/rust/api/csv.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 
@@ -21,6 +22,7 @@ enum ViewerFormat {
   fasta('FASTA', FileContentKind.alignment),
   nexus('NEXUS', FileContentKind.alignment),
   phylip('PHYLIP', FileContentKind.alignment),
+  maf('MAF', FileContentKind.maf),
   tree('Tree', FileContentKind.tree),
   csv('Comma-separated table', FileContentKind.table),
   tsv('Tab-separated table', FileContentKind.table),
@@ -81,7 +83,7 @@ ViewerFormat? sniffViewerFormat(List<int> bytes) {
     if (isNexusPartitionHeader(text)) return ViewerFormat.text;
     return ViewerFormat.nexus;
   }
-  if (lower.startsWith('##maf')) return ViewerFormat.text;
+  if (lower.startsWith('##maf')) return ViewerFormat.maf;
   final List<String> lines = const LineSplitter().convert(text);
   if (text.startsWith('@') && lines.length >= 3 && lines[2].startsWith('+')) {
     return ViewerFormat.text;
@@ -143,6 +145,9 @@ typedef AlignmentCounter = Future<int> Function(
   AlignmentFileFormat format,
 );
 
+/// Counts the alignment blocks in the MAF file at [path].
+typedef MafBlockCounter = Future<int> Function(String path);
+
 /// Counts the trees in the file at [path].
 typedef TreeCounter = Future<int> Function(String path);
 
@@ -164,6 +169,15 @@ Future<int> _countAlignment(String path, AlignmentFileFormat format) async {
 
 Future<int> _countTrees(String path) => countTreeFile(path: path);
 
+Future<int> _countMafBlocks(String path) async {
+  final MafHandle handle = await MafHandle.open(path: path);
+  try {
+    return handle.summary().blockCount;
+  } finally {
+    handle.dispose();
+  }
+}
+
 Future<List<List<String>>> _readTable(
   String path,
   TableDelimiter delimiter,
@@ -178,11 +192,13 @@ class ViewerFormatValidator {
     this.countAlignment = _countAlignment,
     this.countTrees = _countTrees,
     this.readTable = _readTable,
+    this.countMafBlocks = _countMafBlocks,
   });
 
   final AlignmentCounter countAlignment;
   final TreeCounter countTrees;
   final DelimitedTableReader readTable;
+  final MafBlockCounter countMafBlocks;
 
   Future<ViewerFormatCheck> validate(File file, ViewerFormat format) async {
     final ViewerFormatCheck? access = await _checkAccess(file);
@@ -224,6 +240,12 @@ class ViewerFormatValidator {
         );
       }
       return const ViewerFormatCheck.valid();
+    }
+    if (format == ViewerFormat.maf) {
+      final int count = await countMafBlocks(file.path);
+      return count > 0
+          ? const ViewerFormatCheck.valid()
+          : _invalid(format, reason: 'No alignment blocks found.');
     }
     if (format == ViewerFormat.tree) {
       final int count = await countTrees(file.path);

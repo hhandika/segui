@@ -17,6 +17,7 @@ ViewerFormatValidator _validator({
   int sequences = 2,
   Object? alignmentError,
   int trees = 1,
+  int mafBlocks = 1,
   List<List<String>> rows = const [
     ['a', 'b'],
     ['1', '2'],
@@ -29,6 +30,7 @@ ViewerFormatValidator _validator({
     },
     countTrees: (path) async => trees,
     readTable: (path, delimiter) async => rows,
+    countMafBlocks: (path) async => mafBlocks,
   );
 }
 
@@ -65,7 +67,7 @@ void main() {
       expect(sniff('((a,b),c);\n'), ViewerFormat.tree);
       expect(sniff('<?xml version="1.0"?>\n<phyloxml>'), ViewerFormat.tree);
       expect(sniff('@r1\nACGT\n+\nIIII\n'), ViewerFormat.text);
-      expect(sniff('##maf version=1\n'), ViewerFormat.text);
+      expect(sniff('##maf version=1\n'), ViewerFormat.maf);
     });
 
     test('Leaves binary and plain text for the user to pick', () {
@@ -164,6 +166,17 @@ void main() {
         (await _validator(trees: 0).validate(file, ViewerFormat.tree)).title,
         'Not a tree file',
       );
+    });
+
+    test('A MAF file needs alignment blocks', () async {
+      final File file = write('genome.dat', '##maf version=1\n');
+      expect((await _validator().validate(file, ViewerFormat.maf)).isValid,
+          isTrue);
+      final ViewerFormatCheck check =
+          await _validator(mafBlocks: 0).validate(file, ViewerFormat.maf);
+      expect(check.title, 'Not a MAF file');
+      expect(check.reason, 'No alignment blocks found.');
+      expect(ViewerFormat.maf.kind, FileContentKind.maf);
     });
 
     test('A table needs more than one column', () async {

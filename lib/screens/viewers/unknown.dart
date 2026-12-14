@@ -132,7 +132,15 @@ class UnknownFileView extends ConsumerWidget {
 
 /// Formats offered by Open as, in groups.
 const List<(String, List<ViewerFormat>)> _openAsGroups = [
-  ('Sequences', [ViewerFormat.fasta, ViewerFormat.nexus, ViewerFormat.phylip]),
+  (
+    'Sequences',
+    [
+      ViewerFormat.fasta,
+      ViewerFormat.nexus,
+      ViewerFormat.phylip,
+      ViewerFormat.maf,
+    ]
+  ),
   ('Trees', [ViewerFormat.tree]),
   ('Tables', [ViewerFormat.csv, ViewerFormat.tsv]),
   ('Other', [ViewerFormat.text]),

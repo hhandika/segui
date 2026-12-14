@@ -14,6 +14,7 @@ import 'package:segui/services/viewers/csv.dart';
 import 'package:segui/services/viewers/distance_report.dart';
 import 'package:segui/services/viewers/read_report.dart';
 import 'package:segui/services/viewers/run_report.dart';
+import 'package:segui/src/rust/api/maf_view.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 
 /// Bytes read from the start of a NEXUS file to tell its blocks apart.
@@ -45,6 +46,7 @@ enum FileContentKind {
   treeReport('Tree report'),
   runReport('Run report'),
   tree('Tree'),
+  maf('Multiple alignment'),
   text('Text'),
   other('Other');
 
@@ -122,7 +124,8 @@ Future<String?> _readNexusHeader(File file) async {
 
 /// What [file] holds, read from its extension and, for NEXUS and text
 /// files, the start of its content. Gzipped trees open in the tree viewer
-/// and other gzipped text, such as reads, MAF, and BED, as text. Files with other extensions
+/// and MAF in their viewers, and other gzipped text, such as reads and
+/// BED, as text. Files with other extensions
 /// are [FileContentKind.other]; [fileOpeningOf] then reads their content.
 Future<FileContentKind> contentKindOf(File file) async {
   final String ext = file.fileExtension.toLowerCase();
@@ -141,12 +144,18 @@ Future<FileContentKind> contentKindOf(File file) async {
   }
   if (isGzipPath(file.path)) {
     if (isTreePath(file.path)) return FileContentKind.tree;
+    if (mafExtensions.contains(gzipInnerExtension(file.path))) {
+      return FileContentKind.maf;
+    }
     return gzipTextExtensions.contains(gzipInnerExtension(file.path))
         ? FileContentKind.text
         : FileContentKind.other;
   }
   if (tabularExtensions.contains(ext)) {
     return FileContentKind.table;
+  }
+  if (mafExtensions.contains(ext)) {
+    return FileContentKind.maf;
   }
   // Reads have no viewer of their own, so they show as text.
   if (fastqExtensions.contains(ext)) {
@@ -547,6 +556,17 @@ class FileInspector {
         } catch (_) {
           return const [];
         }
+      case FileContentKind.maf:
+        final MafHandle handle = await MafHandle.open(path: file.path);
+        final MafFileSummary summary = handle.summary();
+        handle.dispose();
+        return [
+          InspectionDetail('Blocks', _countFormat.format(summary.blockCount)),
+          InspectionDetail(
+              'Species', _countFormat.format(summary.species.length)),
+          if (summary.reference != null)
+            InspectionDetail('Reference', summary.reference!),
+        ];
       case FileContentKind.text:
         final int lines = await file
             .openRead()

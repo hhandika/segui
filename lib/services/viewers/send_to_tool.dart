@@ -242,6 +242,9 @@ List<ToolTargetGroup> toolTargetsFor(
     FileContentKind.tree => [
         const ToolTargetGroup('Tree tools', treeToolTargets),
       ],
+    FileContentKind.maf => [
+        const ToolTargetGroup('Genomic tools', _mafTargets),
+      ],
     FileContentKind.text => [
         ToolTargetGroup('Genomic tools', _genomicTextTargets(file)),
       ],
@@ -257,7 +260,7 @@ List<ToolTargetGroup> toolTargetsFor(
   ];
 }
 
-// Reads, MAF, and BED show in the text viewer, plain or gzipped.
+// Reads and BED show in the text viewer, plain or gzipped.
 List<ToolTarget> _genomicTextTargets(File file) {
   final String name = p.basename(file.path).toLowerCase();
   final String ext = isGzipPath(name)

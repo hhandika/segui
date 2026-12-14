@@ -9,6 +9,7 @@ import 'package:segui/screens/viewers/alignment/alignment_view.dart';
 import 'package:segui/screens/viewers/alignment_report.dart';
 import 'package:segui/screens/viewers/contig_report.dart';
 import 'package:segui/screens/viewers/distance_report.dart';
+import 'package:segui/screens/viewers/maf/maf_view.dart';
 import 'package:segui/screens/viewers/read_report.dart';
 import 'package:segui/screens/viewers/run_report.dart';
 import 'package:segui/screens/viewers/tabulated.dart';
@@ -76,6 +77,8 @@ class FileView extends StatelessWidget {
         return RunReportView(file: file);
       case FileContentKind.tree:
         return TreeFileView(file: file);
+      case FileContentKind.maf:
+        return MafFileView(file: file);
       case FileContentKind.other:
         return UnknownFileView(file: file, failedCheck: failedCheck);
     }

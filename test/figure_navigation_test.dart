@@ -881,7 +881,7 @@ void main() {
         [AlignmentOperationType.partition, AlignmentOperationType.split],
       );
       expect(
-        targets('genome.maf.gz', FileContentKind.text).map((t) => t.genomic),
+        targets('genome.maf.gz', FileContentKind.maf).map((t) => t.genomic),
         [GenomicOperationType.mafConversion, GenomicOperationType.mafSummary],
       );
       // Text, tables, and reports are view only.

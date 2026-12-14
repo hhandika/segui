@@ -231,6 +231,13 @@ abstract final class SeguiAlignmentLayout {
   static const double nameDivider = 8;
   static const double windowSidebar = 200;
 
+  /// Width of the MAF block list and the height of each of its rows.
+  static const double mafBlockList = 240;
+  static const double mafBlockTile = 84;
+
+  /// Tallest the MAF notes under the grid grow before they scroll.
+  static const double mafNotesMax = 96;
+
   /// List of files to switch between, beside the viewer.
   static const double fileList = 240;
 

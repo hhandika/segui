@@ -16,6 +16,7 @@ pub mod figure;
 pub mod figure_compose;
 pub mod file_sort;
 pub mod maf;
+pub mod maf_view;
 pub mod progress;
 pub mod reads;
 pub mod report;

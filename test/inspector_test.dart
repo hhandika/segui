@@ -177,7 +177,9 @@ void main() {
     );
     expect(await contentKindOf(write('reads.fq.gz', '')), FileContentKind.text);
     expect(await contentKindOf(write('genome.maf', '##maf\n')),
-        FileContentKind.text);
+        FileContentKind.maf);
+    expect(
+        await contentKindOf(write('genome.maf.gz', '')), FileContentKind.maf);
     expect(await contentKindOf(write('loci.bed.gz', '')), FileContentKind.text);
     expect(
         await contentKindOf(write('species.nwk.gz', '')), FileContentKind.tree);

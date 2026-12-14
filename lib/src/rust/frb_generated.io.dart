@@ -17,6 +17,7 @@ import 'api/figure.dart';
 import 'api/figure_compose.dart';
 import 'api/file_sort.dart';
 import 'api/maf.dart';
+import 'api/maf_view.dart';
 import 'api/progress.dart';
 import 'api/reads.dart';
 import 'api/report.dart';
@@ -54,6 +55,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       get rust_arc_decrement_strong_count_DownloadMonitorPtr => wire
           ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitorPtr;
 
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MafHandlePtr =>
+      wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandlePtr;
+
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RunMonitorPtr =>
       wire._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitorPtr;
 
@@ -88,6 +92,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   DownloadMonitor
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+          dynamic raw);
+
+  @protected
+  MafHandle
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
           dynamic raw);
 
   @protected
@@ -141,6 +150,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           dynamic raw);
 
   @protected
+  MafHandle
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+          dynamic raw);
+
+  @protected
   RunMonitor
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
           dynamic raw);
@@ -181,6 +195,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   DownloadMonitor
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+          dynamic raw);
+
+  @protected
+  MafHandle
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
           dynamic raw);
 
   @protected
@@ -762,6 +781,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<MafBlockSummary> dco_decode_list_maf_block_summary(dynamic raw);
+
+  @protected
+  List<MafContext> dco_decode_list_maf_context(dynamic raw);
+
+  @protected
+  List<MafEmptyRow> dco_decode_list_maf_empty_row(dynamic raw);
+
+  @protected
+  List<MafOverviewBin> dco_decode_list_maf_overview_bin(dynamic raw);
+
+  @protected
+  List<MafRow> dco_decode_list_maf_row(dynamic raw);
+
+  @protected
   List<PlatformInt64?> dco_decode_list_opt_box_autoadd_i_64(dynamic raw);
 
   @protected
@@ -917,7 +951,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WorkflowStepEditDto> dco_decode_list_workflow_step_edit_dto(dynamic raw);
 
   @protected
+  MafBlock dco_decode_maf_block(dynamic raw);
+
+  @protected
+  MafBlockSummary dco_decode_maf_block_summary(dynamic raw);
+
+  @protected
+  MafContext dco_decode_maf_context(dynamic raw);
+
+  @protected
   MafConversionServices dco_decode_maf_conversion_services(dynamic raw);
+
+  @protected
+  MafEmptyRow dco_decode_maf_empty_row(dynamic raw);
+
+  @protected
+  MafFileSummary dco_decode_maf_file_summary(dynamic raw);
+
+  @protected
+  MafOverview dco_decode_maf_overview(dynamic raw);
+
+  @protected
+  MafOverviewBin dco_decode_maf_overview_bin(dynamic raw);
+
+  @protected
+  MafRow dco_decode_maf_row(dynamic raw);
 
   @protected
   MafSummaryServices dco_decode_maf_summary_services(dynamic raw);
@@ -1437,6 +1495,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           SseDeserializer deserializer);
 
   @protected
+  MafHandle
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+          SseDeserializer deserializer);
+
+  @protected
   RunMonitor
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
           SseDeserializer deserializer);
@@ -1487,6 +1550,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
           SseDeserializer deserializer);
 
   @protected
+  MafHandle
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+          SseDeserializer deserializer);
+
+  @protected
   RunMonitor
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
           SseDeserializer deserializer);
@@ -1528,6 +1596,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   DownloadMonitor
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+          SseDeserializer deserializer);
+
+  @protected
+  MafHandle
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
           SseDeserializer deserializer);
 
   @protected
@@ -2214,6 +2287,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<MafBlockSummary> sse_decode_list_maf_block_summary(
+      SseDeserializer deserializer);
+
+  @protected
+  List<MafContext> sse_decode_list_maf_context(SseDeserializer deserializer);
+
+  @protected
+  List<MafEmptyRow> sse_decode_list_maf_empty_row(SseDeserializer deserializer);
+
+  @protected
+  List<MafOverviewBin> sse_decode_list_maf_overview_bin(
+      SseDeserializer deserializer);
+
+  @protected
+  List<MafRow> sse_decode_list_maf_row(SseDeserializer deserializer);
+
+  @protected
   List<PlatformInt64?> sse_decode_list_opt_box_autoadd_i_64(
       SseDeserializer deserializer);
 
@@ -2402,8 +2492,32 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  MafBlock sse_decode_maf_block(SseDeserializer deserializer);
+
+  @protected
+  MafBlockSummary sse_decode_maf_block_summary(SseDeserializer deserializer);
+
+  @protected
+  MafContext sse_decode_maf_context(SseDeserializer deserializer);
+
+  @protected
   MafConversionServices sse_decode_maf_conversion_services(
       SseDeserializer deserializer);
+
+  @protected
+  MafEmptyRow sse_decode_maf_empty_row(SseDeserializer deserializer);
+
+  @protected
+  MafFileSummary sse_decode_maf_file_summary(SseDeserializer deserializer);
+
+  @protected
+  MafOverview sse_decode_maf_overview(SseDeserializer deserializer);
+
+  @protected
+  MafOverviewBin sse_decode_maf_overview_bin(SseDeserializer deserializer);
+
+  @protected
+  MafRow sse_decode_maf_row(SseDeserializer deserializer);
 
   @protected
   MafSummaryServices sse_decode_maf_summary_services(
@@ -2977,6 +3091,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+          MafHandle self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
           RunMonitor self, SseSerializer serializer);
 
@@ -3027,6 +3146,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+          MafHandle self, SseSerializer serializer);
+
+  @protected
+  void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
           RunMonitor self, SseSerializer serializer);
 
@@ -3068,6 +3192,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
           DownloadMonitor self, SseSerializer serializer);
+
+  @protected
+  void
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+          MafHandle self, SseSerializer serializer);
 
   @protected
   void
@@ -3775,6 +3904,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<Uint8List> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_maf_block_summary(
+      List<MafBlockSummary> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_maf_context(
+      List<MafContext> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_maf_empty_row(
+      List<MafEmptyRow> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_maf_overview_bin(
+      List<MafOverviewBin> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_maf_row(List<MafRow> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_opt_box_autoadd_i_64(
       List<PlatformInt64?> self, SseSerializer serializer);
 
@@ -3975,8 +4123,35 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<WorkflowStepEditDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_maf_block(MafBlock self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_maf_block_summary(
+      MafBlockSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_maf_context(MafContext self, SseSerializer serializer);
+
+  @protected
   void sse_encode_maf_conversion_services(
       MafConversionServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_maf_empty_row(MafEmptyRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_maf_file_summary(
+      MafFileSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_maf_overview(MafOverview self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_maf_overview_bin(
+      MafOverviewBin self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_maf_row(MafRow self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_summary_services(
@@ -4688,6 +4863,38 @@ class RustLibWire implements BaseWire {
           'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitorPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandlePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle');
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandlePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+      rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandlePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle');
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

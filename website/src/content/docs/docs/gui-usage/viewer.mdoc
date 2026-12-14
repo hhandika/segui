@@ -26,19 +26,33 @@ You can also open files from a tool's `Input` or `Output` tab or from the `Workb
 | FASTA, NEXUS, PHYLIP | [Alignment viewer](/docs/gui-usage/viewer-alignment/) |
 | Newick, Extended Newick, NEXUS trees, PhyloXML, NeXML, also gzipped | [Tree viewer](/docs/gui-usage/viewer-tree/) |
 | `.csv`, `.tsv`, `.tab` | [Table viewer](/docs/gui-usage/viewer-table/) |
+| MAF, also gzipped | [Multiple alignments](#multiple-alignments) |
 | `report.json` of summary tasks | [Summary reports](/docs/gui-usage/viewer-summary-reports/) |
 | `report.json` of other tasks | [Run reports](/docs/gui-usage/viewer-run-reports/) |
-| Partition files, FASTQ, MAF, BED, `.txt`, logs, also gzipped | Text |
+| Partition files, FASTQ, BED, `.txt`, logs, also gzipped | Text |
 
 Legacy v1 summaries (`alignment-report.json`, `contig-report.json`, `distance-report.json`, `read-report.json`) also open. Archives are not listed.
 
 Large text files show their first 2 MB.
 
+## Multiple alignments
+
+MAF files from whole-genome aligners, such as LASTZ and Progressive Cactus, open as a list of alignment blocks. Each block's first sequence is its reference.
+
+- **Overview**: bars along the reference, or in file order when blocks sit on several references. Bars show the block score or the number of sequences. Click a bar to open its block.
+- **Block list**: each block's reference range, score, and how many sequences it holds.
+- **Grid**: the residues of the block, with the same colors and zoom as the alignment viewer. `Diff to first` compares each sequence with the reference. `Reference gaps` › `Hide` leaves out columns where the reference has a gap.
+- **Notes** under the grid: species missing from the block (`e` lines) and how sequences join the blocks around it (`i` lines).
+
+Use ↑ and ↓ to step through blocks. **Go to** takes a block, such as `#12`, or a reference position, such as `chr22:16050000`; a position between blocks opens the next block. The status bar shows the position of the base under the pointer on its own sequence.
+
+Gzipped MAF files open too, but stepping through blocks late in a large gzipped file is slower than in a plain one.
+
 ## Other extensions
 
 A file with an extension SEGUI does not know opens by its content: sequences in the alignment viewer and trees in the tree viewer. When the content shows no format, the page offers **Open as**:
 
-1. Pick FASTA, NEXUS, PHYLIP, Tree, a comma- or tab-separated table, or Text.
+1. Pick FASTA, NEXUS, PHYLIP, MAF, Tree, a comma- or tab-separated table, or Text.
 2. SEGUI checks the file first. If it does not read as that format, the sheet says why and stays open, so you can pick another.
 
 Files opened this way stay in the viewer: tools read formats from the extension, so rename the file to send it to a tool.

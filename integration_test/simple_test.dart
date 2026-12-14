@@ -21,6 +21,7 @@ import 'package:segui/services/tasks/sequences.dart';
 import 'package:segui/services/viewers/chart_figure.dart';
 import 'package:segui/services/viewers/file_open.dart';
 import 'package:segui/services/viewers/inspector.dart';
+import 'package:segui/services/viewers/maf.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/services/workflow/files.dart';
@@ -118,6 +119,41 @@ void main() {
     expect((await validator.validate(table, ViewerFormat.tsv)).isValid, isTrue);
     expect(
         (await validator.validate(table, ViewerFormat.csv)).isValid, isFalse);
+  });
+
+  test('MAF files open in the block browser', () async {
+    final directory = await Directory.systemTemp.createTemp('segui-maf-');
+    addTearDown(() => directory.delete(recursive: true));
+    final File maf = File(p.join(directory.path, 'genome.maf'));
+    await maf.writeAsString('##maf version=1\n'
+        'a score=10\n'
+        's hg38.chr1 100 4 + 1000 acGT\n'
+        's mm39.chr2 200 3 - 2000 AC-T\n'
+        'e rn7.chr3 50 30 + 3000 I\n'
+        '\n'
+        'a score=5\n'
+        's hg38.chr1 104 2 + 1000 GA\n');
+    expect(await contentKindOf(maf), FileContentKind.maf);
+    final MafViewFile file = await openMafFile(maf.path);
+    addTearDown(file.dispose);
+    expect(file.blockCount, 2);
+    expect(file.summary.reference, 'hg38.chr1');
+    expect(file.blockAt(1).start.toInt(), 104);
+    final MafBlockView block =
+        MafBlockView.of(await file.handle.block(index: 0));
+    addTearDown(block.dispose);
+    expect(block.data.names, ['hg38.chr1', 'mm39.chr2']);
+    expect(block.positionOf(0, 2), 103);
+    expect(block.block.emptyRows.single.species, 'rn7');
+    expect(
+      file.handle.findBlock(reference: 'hg38.chr1', position: BigInt.from(104)),
+      1,
+    );
+    const ViewerFormatValidator validator = ViewerFormatValidator();
+    final File renamed = File(p.join(directory.path, 'genome.dat'));
+    await maf.copy(renamed.path);
+    expect(
+        (await validator.validate(renamed, ViewerFormat.maf)).isValid, isTrue);
   });
 
   test('The tree viewer exports figures in every format', () async {

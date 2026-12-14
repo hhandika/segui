@@ -12,6 +12,8 @@ const String viewerGuideUrl = '${segulDocUrl}docs/gui-usage/viewer/';
 const String alignmentViewerGuideUrl =
     '${segulDocUrl}docs/gui-usage/viewer-alignment/';
 const String treeViewerGuideUrl = '${segulDocUrl}docs/gui-usage/viewer-tree/';
+const String mafViewerGuideUrl =
+    '${segulDocUrl}docs/gui-usage/viewer/#multiple-alignments';
 
 /// Renaming tree tips, with the regex syntax.
 const String treeRenameGuideUrl = '$treeViewerGuideUrl#rename-tips';
