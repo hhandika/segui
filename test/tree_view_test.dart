@@ -2422,16 +2422,24 @@ void main() {
 
     testWidgets('The toolbar groups controls under labels', (tester) async {
       await pumpExplorer(tester);
-      // Zoom moved to the status bar under the tree.
+      // Zoom sits in the toolbar, not under the tree.
+      expect(
+        find.descendant(
+          of: find.byType(TreeToolbar),
+          matching: find.byTooltip('Zoom in'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.descendant(
           of: find.byType(TreeStatusBar),
           matching: find.byTooltip('Zoom in'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       for (final String label in [
         'Scale',
+        'Zoom',
         'Size',
         'Layout',
         'Selection',
@@ -2551,6 +2559,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(TreeToolbar), findsNothing);
       expect(find.byType(TreeLayerBar), findsNothing);
+      // Zoom moves under the tree while the toolbar is hidden.
+      expect(
+        find.descendant(
+          of: find.byType(TreeStatusBar),
+          matching: find.byTooltip('Zoom in'),
+        ),
+        findsOneWidget,
+      );
       // The header row stays.
       expect(find.text('simple.nwk'), findsOneWidget);
       expect(find.byType(TreeFindField), findsOneWidget);

@@ -13,11 +13,13 @@ import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/services/providers/figure_composer.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/figure_compose.dart' as bridge;
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/src/rust/frb_generated.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const String _newick = '((A:0.1,B:0.2)90:0.3,(C:0.15,D:0.25)75:0.2,E:0.4);';
 
@@ -79,7 +81,12 @@ void main() {
       data: _chart(),
     );
 
-    final ProviderContainer container = ProviderContainer();
+    // The composer remembers its side panels in the preferences.
+    SharedPreferences.setMockInitialValues({});
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final ProviderContainer container = ProviderContainer(
+      overrides: [settingProvider.overrideWithValue(prefs)],
+    );
     final FigureComposer composer =
         container.read(figureComposerProvider.notifier);
     composer.setGrid(columns: 2);

@@ -113,16 +113,21 @@ class _TreeSidebarState extends State<TreeSidebar> {
   }
 }
 
-/// Details of the node at the cursor.
+/// Details of the node at the cursor, and zoom when the toolbar is not
+/// shown.
 class TreeStatusBar extends StatelessWidget {
   const TreeStatusBar({
     super.key,
     required this.controller,
     this.isTouch = false,
+    this.showZoom = false,
   });
 
   final TreeViewController controller;
   final bool isTouch;
+
+  /// Whether zoom sits here, as when the toolbar with it is hidden.
+  final bool showZoom;
 
   @override
   Widget build(BuildContext context) {
@@ -151,11 +156,12 @@ class TreeStatusBar extends StatelessWidget {
             ),
           ),
         ),
-        // Zoom sits under the tree, so it never covers tip names. Phones
-        // fold it to one button, leaving the status more room.
-        if (isTouch)
+        // Without the toolbar, zoom sits under the tree, so it never
+        // covers tip names. Phones fold it to one button, leaving the
+        // status more room.
+        if (showZoom && isTouch)
           TreeZoomToggle(controller: controller)
-        else
+        else if (showZoom)
           TreeZoomControls(controller: controller),
       ],
     );

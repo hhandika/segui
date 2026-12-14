@@ -4,9 +4,12 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
+import 'package:path/path.dart' as p;
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/src/rust/api/figure_compose.dart' as bridge;
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Most edits [FigureComposer.undo] goes back through.
 const int maxFigureUndo = 30;
@@ -28,6 +31,7 @@ class FigureComposerState {
     this.isNamed = false,
     this.isDirty = false,
     this.history = const [],
+    this.future = const [],
   });
 
   final FigureRecipe recipe;
@@ -49,6 +53,9 @@ class FigureComposerState {
   /// Earlier recipes, newest last.
   final List<FigureRecipe> history;
 
+  /// Recipes undone, to redo, newest last.
+  final List<FigureRecipe> future;
+
   FigurePage get currentPage => recipe.pages[page];
 
   FigurePanel? get selectedPanel {
@@ -66,6 +73,7 @@ class FigureComposerState {
     bool? isNamed,
     bool? isDirty,
     List<FigureRecipe>? history,
+    List<FigureRecipe>? future,
   }) {
     return FigureComposerState(
       recipe: recipe ?? this.recipe,
@@ -76,6 +84,7 @@ class FigureComposerState {
       isNamed: isNamed ?? this.isNamed,
       isDirty: isDirty ?? this.isDirty,
       history: history ?? this.history,
+      future: future ?? this.future,
     );
   }
 }
@@ -200,6 +209,13 @@ class FigureComposer extends Notifier<FigureComposerState> {
   void setLayout(FigureLayout layout) =>
       _edit(state.recipe.copyWith(layout: layout));
 
+  /// Changes the current page with [update], such as its margin.
+  void updatePage(FigurePage Function(FigurePage page) update) {
+    _edit(state.recipe.copyWith(
+      pages: _replacePage(state.page, update(state.currentPage)),
+    ));
+  }
+
   /// Changes the selected panel with [update].
   void updatePanel(FigurePanel Function(FigurePanel panel) update) {
     final int? index = state.selected;
@@ -269,18 +285,81 @@ class FigureComposer extends Notifier<FigureComposerState> {
     ));
   }
 
+  /// Points panel [index] of [page] at [source], such as a tree edited
+  /// again in its viewer.
+  void replacePanelSource(int page, int index, FigureSource source) {
+    final FigureRecipe recipe = state.recipe;
+    if (page >= recipe.pages.length) return;
+    final List<FigurePanel> panels = [...recipe.pages[page].panels];
+    if (index >= panels.length) return;
+    final String id = newFigureSourceId(source.kind, recipe.sources.keys);
+    panels[index] = panels[index].copyWith(source: id);
+    final List<FigurePage> pages = [...recipe.pages]..[page] =
+        recipe.pages[page].copyWith(panels: panels);
+    _edit(
+      recipe.copyWith(
+        sources: {...recipe.sources, id: source},
+        pages: pages,
+      ).pruned(),
+      page: page,
+      selected: index,
+    );
+  }
+
+  /// Points the panel of [target] at [source] when the panel still draws
+  /// the file of [target], unless it draws [source] already.
+  FigurePanelUpdate updateEditedPanel(
+    FigureEditTarget target,
+    FigureSource source,
+  ) {
+    if (!p.equals(target.path, source.path)) {
+      return FigurePanelUpdate.notEditing;
+    }
+    final List<FigurePage> pages = state.recipe.pages;
+    if (target.page >= pages.length ||
+        target.index >= pages[target.page].panels.length) {
+      return FigurePanelUpdate.missing;
+    }
+    final FigurePanel panel = pages[target.page].panels[target.index];
+    final FigureSource? current = state.recipe.sources[panel.source];
+    if (current == null || !p.equals(current.path, target.path)) {
+      return FigurePanelUpdate.missing;
+    }
+    if (current.sameAs(source)) return FigurePanelUpdate.unchanged;
+    replacePanelSource(target.page, target.index, source);
+    return FigurePanelUpdate.updated;
+  }
+
   bool get canUndo => state.history.isNotEmpty;
+
+  bool get canRedo => state.future.isNotEmpty;
 
   void undo() {
     if (state.history.isEmpty) return;
     final List<FigureRecipe> history = [...state.history];
     final FigureRecipe recipe = history.removeLast();
+    _restore(recipe, history: history, future: [...state.future, state.recipe]);
+  }
+
+  void redo() {
+    if (state.future.isEmpty) return;
+    final List<FigureRecipe> future = [...state.future];
+    final FigureRecipe recipe = future.removeLast();
+    _restore(recipe, history: [...state.history, state.recipe], future: future);
+  }
+
+  void _restore(
+    FigureRecipe recipe, {
+    required List<FigureRecipe> history,
+    required List<FigureRecipe> future,
+  }) {
     state = state.copyWith(
       recipe: recipe,
       page: state.page.clamp(0, recipe.pages.length - 1),
       selected: () => null,
       isDirty: true,
       history: history,
+      future: future,
     );
   }
 
@@ -298,11 +377,43 @@ class FigureComposer extends Notifier<FigureComposerState> {
       selected: selected == _keep ? null : () => selected as int?,
       isDirty: true,
       history: history,
+      future: const [],
     );
   }
 }
 
 const Object _keep = Object();
+
+/// What adding a file opened from a panel did.
+enum FigurePanelUpdate {
+  /// No panel waits for this file; it goes to the tray.
+  notEditing,
+
+  /// The panel now draws the file as edited.
+  updated,
+
+  /// The panel draws the file this way already.
+  unchanged,
+
+  /// The panel moved or went away; the file goes to the tray.
+  missing,
+}
+
+/// A panel opened in its viewer to edit, by the path of its source file.
+/// Adding that file to the composer again updates the panel instead of the
+/// tray.
+typedef FigureEditTarget = ({int page, int index, String path});
+
+final figureEditTargetProvider =
+    NotifierProvider<FigureEditTargetNotifier, FigureEditTarget?>(
+        FigureEditTargetNotifier.new);
+
+class FigureEditTargetNotifier extends Notifier<FigureEditTarget?> {
+  @override
+  FigureEditTarget? build() => null;
+
+  void set(FigureEditTarget? target) => state = target;
+}
 
 /// The recipe of the open figure as JSON, for the bridge.
 final figureRecipeJsonProvider = Provider<String>(
@@ -408,3 +519,124 @@ final savedFiguresProvider =
     FutureProvider.autoDispose<List<SavedFigure>>((ref) async {
   return const FigureLibrary().list();
 });
+
+/// Logical pixels per point at 100% zoom.
+const double figureActualScale = 96 / 72;
+
+/// Zoom steps of the composer page, as fractions of the actual size.
+const List<double> figureZoomSteps = [
+  0.25,
+  0.5,
+  0.75,
+  1,
+  1.25,
+  1.5,
+  2,
+  3,
+  4,
+];
+
+/// How the page fits the composer.
+enum FigureFit { window, width }
+
+/// Zoom of the composer page: fitted to the window or its width, or a
+/// fraction of the actual size.
+class FigureZoom {
+  const FigureZoom.fit(FigureFit this.fit) : scale = 1;
+  const FigureZoom.scale(this.scale) : fit = null;
+
+  final FigureFit? fit;
+
+  /// Fraction of the actual size when [fit] is null.
+  final double scale;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FigureZoom && other.fit == fit && other.scale == scale;
+
+  @override
+  int get hashCode => Object.hash(fit, scale);
+}
+
+final figureZoomProvider =
+    NotifierProvider<FigureZoomNotifier, FigureZoom>(FigureZoomNotifier.new);
+
+class FigureZoomNotifier extends Notifier<FigureZoom> {
+  @override
+  FigureZoom build() => const FigureZoom.fit(FigureFit.window);
+
+  void fit(FigureFit fit) => state = FigureZoom.fit(fit);
+
+  void set(double scale) => state = FigureZoom.scale(
+        scale.clamp(figureZoomSteps.first, figureZoomSteps.last),
+      );
+
+  /// Next step above [current], the fraction of the actual size shown now.
+  void zoomIn(double current) => set(figureZoomSteps.firstWhere(
+        (step) => step > current + 0.001,
+        orElse: () => figureZoomSteps.last,
+      ));
+
+  /// Next step below [current].
+  void zoomOut(double current) => set(figureZoomSteps.lastWhere(
+        (step) => step < current - 0.001,
+        orElse: () => figureZoomSteps.first,
+      ));
+}
+
+/// The fractions of the actual size that fit the current page to the
+/// window and to its width, as the page was last laid out.
+typedef FigureFitScales = ({double window, double width});
+
+final figureFitScalesProvider =
+    NotifierProvider<FigureFitScalesNotifier, FigureFitScales>(
+        FigureFitScalesNotifier.new);
+
+class FigureFitScalesNotifier extends Notifier<FigureFitScales> {
+  @override
+  FigureFitScales build() => (window: 1, width: 1);
+
+  void set(FigureFitScales scales) {
+    if (scales != state) state = scales;
+  }
+}
+
+/// The fraction of the actual size [zoom] shows, given the [fits].
+double figureZoomFraction(FigureZoom zoom, FigureFitScales fits) =>
+    switch (zoom.fit) {
+      FigureFit.window => fits.window,
+      FigureFit.width => fits.width,
+      null => zoom.scale,
+    };
+
+/// Whether the tray and settings show beside the page, remembered between
+/// launches. Null follows the window.
+typedef FigureSidePanels = ({bool? tray, bool? settings});
+
+final figureSidePanelsProvider =
+    NotifierProvider<FigureSidePanelsNotifier, FigureSidePanels>(
+        FigureSidePanelsNotifier.new);
+
+class FigureSidePanelsNotifier extends Notifier<FigureSidePanels> {
+  static const String _trayKey = 'figureComposerTray';
+  static const String _settingsKey = 'figureComposerSettings';
+
+  @override
+  FigureSidePanels build() {
+    final SharedPreferences prefs = ref.watch(settingProvider);
+    return (
+      tray: prefs.getBool(_trayKey),
+      settings: prefs.getBool(_settingsKey)
+    );
+  }
+
+  Future<void> setTray(bool isShown) async {
+    state = (tray: isShown, settings: state.settings);
+    await ref.read(settingProvider).setBool(_trayKey, isShown);
+  }
+
+  Future<void> setSettings(bool isShown) async {
+    state = (tray: state.tray, settings: isShown);
+    await ref.read(settingProvider).setBool(_settingsKey, isShown);
+  }
+}

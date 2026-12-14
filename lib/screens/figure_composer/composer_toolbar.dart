@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/dialogs.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
 import 'package:segui/screens/shared/color_vision.dart';
@@ -14,7 +15,8 @@ import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
-/// Pages, page settings, and view, in groups set apart by dividers.
+/// Two rows: the page settings toggle, zoom, and view on top, and the
+/// pages below.
 class FigureComposerToolbar extends StatelessWidget {
   const FigureComposerToolbar({
     super.key,
@@ -28,28 +30,47 @@ class FigureComposerToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ViewerToolbar(
+    // Tools on top, pages below; each row scrolls or wraps on its own.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.sm,
       children: [
-        const ViewerToolbarGroup(
-          isFirst: true,
-          label: 'Pages',
-          child: FigurePagesControl(),
+        ViewerToolbar(
+          key: const ValueKey('figure-tools-row'),
+          children: [
+            ViewerToolbarGroup(
+              isFirst: true,
+              label: 'Page',
+              child: IconButton(
+                key: const ValueKey('figure-page-settings-toggle'),
+                tooltip: isPageSettingsShown
+                    ? 'Hide page settings'
+                    : 'Show page settings',
+                visualDensity: controlDensity(context),
+                isSelected: isPageSettingsShown,
+                icon: const Icon(Icons.description_outlined),
+                selectedIcon: const Icon(Icons.description),
+                onPressed: onPageSettings,
+              ),
+            ),
+            const ViewerToolbarGroup(
+              label: 'Zoom',
+              child: FigureZoomControls(),
+            ),
+            const ViewerToolbarGroup(label: 'View', child: ColorVisionButton()),
+          ],
         ),
-        ViewerToolbarGroup(
-          label: 'Page',
-          child: IconButton(
-            key: const ValueKey('figure-page-settings-toggle'),
-            tooltip: isPageSettingsShown
-                ? 'Hide page settings'
-                : 'Show page settings',
-            visualDensity: controlDensity(context),
-            isSelected: isPageSettingsShown,
-            icon: const Icon(Icons.description_outlined),
-            selectedIcon: const Icon(Icons.description),
-            onPressed: onPageSettings,
-          ),
+        const Divider(height: SeguiStroke.thin),
+        const ViewerToolbar(
+          key: ValueKey('figure-pages-row'),
+          children: [
+            ViewerToolbarGroup(
+              isFirst: true,
+              label: 'Pages',
+              child: FigurePagesControl(),
+            ),
+          ],
         ),
-        const ViewerToolbarGroup(label: 'View', child: ColorVisionButton()),
       ],
     );
   }
@@ -83,14 +104,14 @@ class FigurePagesControl extends ConsumerWidget {
             tooltip: 'Remove page ${state.page + 1}',
             visualDensity: controlDensity(context),
             icon: const Icon(Icons.delete_outline),
-            onPressed: () => composer.removePage(state.page),
+            onPressed: () => removeFigurePage(context, ref, state.page),
           ),
       ],
     );
   }
 }
 
-/// Paper, orientation, and the width and height of a custom page.
+/// Paper, and the width and height of a custom page.
 class FigurePageSizeControl extends ConsumerWidget {
   const FigurePageSizeControl({super.key});
 
@@ -118,26 +139,6 @@ class FigurePageSizeControl extends ConsumerWidget {
           selected: {layout.pageSize},
           onSelectionChanged: (sizes) =>
               composer.setLayout(layout.withPageSize(sizes.first)),
-        ),
-        SegmentedButton<bool>(
-          key: const ValueKey('figure-orientation'),
-          showSelectedIcon: false,
-          style: style,
-          segments: const [
-            ButtonSegment(
-              value: false,
-              icon: Icon(Icons.crop_portrait_rounded),
-              tooltip: 'Portrait',
-            ),
-            ButtonSegment(
-              value: true,
-              icon: Icon(Icons.crop_landscape_rounded),
-              tooltip: 'Landscape',
-            ),
-          ],
-          selected: {layout.isLandscape},
-          onSelectionChanged: (values) =>
-              composer.setLayout(layout.withOrientation(values.first)),
         ),
         // Width and height wrap as one, so a narrow sheet keeps them on
         // the same line.
@@ -175,6 +176,41 @@ class FigurePageSizeControl extends ConsumerWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// Portrait or landscape pages.
+class FigureOrientationControl extends ConsumerWidget {
+  const FigureOrientationControl({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FigureLayout layout =
+        ref.watch(figureComposerProvider.select((s) => s.recipe.layout));
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SegmentedButton<bool>(
+        key: const ValueKey('figure-orientation'),
+        showSelectedIcon: false,
+        style: ButtonStyle(visualDensity: controlDensity(context)),
+        segments: const [
+          ButtonSegment(
+            value: false,
+            icon: Icon(Icons.crop_portrait_rounded),
+            label: Text('Portrait'),
+          ),
+          ButtonSegment(
+            value: true,
+            icon: Icon(Icons.crop_landscape_rounded),
+            label: Text('Landscape'),
+          ),
+        ],
+        selected: {layout.isLandscape},
+        onSelectionChanged: (values) =>
+            composer.setLayout(layout.withOrientation(values.first)),
+      ),
     );
   }
 }
@@ -273,7 +309,7 @@ class FigurePagesSheet extends ConsumerWidget {
           TextButton.icon(
             icon: const Icon(Icons.delete_outline),
             label: Text('Remove page ${state.page + 1}'),
-            onPressed: () => composer.removePage(state.page),
+            onPressed: () => removeFigurePage(context, ref, state.page),
           ),
         FilledButton.tonalIcon(
           icon: const Icon(Icons.add),

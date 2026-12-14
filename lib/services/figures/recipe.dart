@@ -37,7 +37,9 @@ enum FigurePanelLabels {
   none('None', 'none'),
   lowerParen('(a)', 'lower-paren'),
   lower('a', 'lower'),
-  upper('A', 'upper');
+  upper('A', 'upper'),
+  lowerRoman('i', 'lower-roman'),
+  upperRoman('I', 'upper-roman');
 
   const FigurePanelLabels(this.label, this.key);
 
@@ -48,6 +50,23 @@ enum FigurePanelLabels {
 
   static FigurePanelLabels fromKey(Object? key) =>
       values.firstWhere((v) => v.key == key, orElse: () => lowerParen);
+}
+
+/// Where panel titles go.
+enum FigurePanelTitle {
+  center('Above, centered', 'center'),
+  left('Above, left', 'left'),
+  afterLabel('After label', 'label');
+
+  const FigurePanelTitle(this.label, this.key);
+
+  final String label;
+
+  /// Name in the recipe.
+  final String key;
+
+  static FigurePanelTitle fromKey(Object? key) =>
+      values.firstWhere((v) => v.key == key, orElse: () => center);
 }
 
 /// Page settings of a composed figure. Lengths are millimeters, and text
@@ -63,6 +82,8 @@ class FigureLayout {
     this.rowGutterMm = 6,
     this.title,
     this.panelLabels = FigurePanelLabels.lowerParen,
+    this.labelSuffix,
+    this.panelTitle = FigurePanelTitle.center,
     this.labelSizePt = 10,
     this.captionSizePt = 8,
     this.isDark = false,
@@ -101,6 +122,8 @@ class FigureLayout {
       rowGutterMm: _number(json['row_gutter_mm'], 6),
       title: json['title'] as String?,
       panelLabels: FigurePanelLabels.fromKey(json['panel_labels']),
+      labelSuffix: json['label_suffix'] as String?,
+      panelTitle: FigurePanelTitle.fromKey(json['panel_title']),
       labelSizePt: _number(json['label_size_pt'], 10),
       captionSizePt: _number(json['caption_size_pt'], 8),
       isDark: json['theme'] == 'dark',
@@ -121,6 +144,10 @@ class FigureLayout {
   final double rowGutterMm;
   final String? title;
   final FigurePanelLabels panelLabels;
+
+  /// Text after every automatic label, such as `.` for `a.`.
+  final String? labelSuffix;
+  final FigurePanelTitle panelTitle;
   final double labelSizePt;
   final double captionSizePt;
   final bool isDark;
@@ -145,6 +172,8 @@ class FigureLayout {
     'row_gutter_mm',
     'title',
     'panel_labels',
+    'label_suffix',
+    'panel_title',
     'label_size_pt',
     'caption_size_pt',
     'theme',
@@ -222,6 +251,8 @@ class FigureLayout {
     double? rowGutterMm,
     String? Function()? title,
     FigurePanelLabels? panelLabels,
+    String? Function()? labelSuffix,
+    FigurePanelTitle? panelTitle,
     double? labelSizePt,
     double? captionSizePt,
     bool? isDark,
@@ -237,6 +268,8 @@ class FigureLayout {
       rowGutterMm: rowGutterMm ?? this.rowGutterMm,
       title: title == null ? this.title : title(),
       panelLabels: panelLabels ?? this.panelLabels,
+      labelSuffix: labelSuffix == null ? this.labelSuffix : labelSuffix(),
+      panelTitle: panelTitle ?? this.panelTitle,
       labelSizePt: labelSizePt ?? this.labelSizePt,
       captionSizePt: captionSizePt ?? this.captionSizePt,
       isDark: isDark ?? this.isDark,
@@ -263,17 +296,14 @@ class FigureLayout {
         'row_gutter_mm': rowGutterMm,
         'title': _textOrNull(title),
         'panel_labels': panelLabels.key,
+        // Spaces count in a suffix, so only an empty one is left out.
+        'label_suffix':
+            labelSuffix == null || labelSuffix!.isEmpty ? null : labelSuffix,
+        'panel_title': panelTitle.key,
         'label_size_pt': labelSizePt,
         'caption_size_pt': captionSizePt,
         'theme': isDark ? 'dark' : 'light',
-        'background': switch (background) {
-          final int color => {
-              'r': (color >> 16) & 0xFF,
-              'g': (color >> 8) & 0xFF,
-              'b': color & 0xFF,
-            },
-          null => null,
-        },
+        'background': _rgbJson(background),
       };
 }
 
@@ -286,6 +316,8 @@ class FigurePanel {
     this.rowSpan = 1,
     this.title,
     this.caption,
+    this.label,
+    this.hideLabel = false,
   });
 
   factory FigurePanel.fromJson(Map<String, dynamic> json) => FigurePanel(
@@ -294,6 +326,8 @@ class FigurePanel {
         rowSpan: _count(json['row_span']),
         title: json['title'] as String?,
         caption: json['caption'] as String?,
+        label: json['label'] as String?,
+        hideLabel: json['hide_label'] == true,
       );
 
   final String source;
@@ -304,18 +338,29 @@ class FigurePanel {
   final String? title;
   final String? caption;
 
+  /// Label in place of the automatic one, such as `A1`.
+  final String? label;
+
+  /// Leaves the panel without a label.
+  final bool hideLabel;
+
   FigurePanel copyWith({
+    String? source,
     int? colSpan,
     int? rowSpan,
     String? Function()? title,
     String? Function()? caption,
+    String? Function()? label,
+    bool? hideLabel,
   }) {
     return FigurePanel(
-      source: source,
+      source: source ?? this.source,
       colSpan: colSpan ?? this.colSpan,
       rowSpan: rowSpan ?? this.rowSpan,
       title: title == null ? this.title : title(),
       caption: caption == null ? this.caption : caption(),
+      label: label == null ? this.label : label(),
+      hideLabel: hideLabel ?? this.hideLabel,
     );
   }
 
@@ -325,20 +370,27 @@ class FigurePanel {
         'row_span': rowSpan,
         if (_textOrNull(title) case final String title) 'title': title,
         'caption': _textOrNull(caption),
+        if (_textOrNull(label) case final String label) 'label': label,
+        if (hideLabel) 'hide_label': true,
       };
 }
 
-/// A page: its grid and panels in reading order.
+/// A page: its grid, its own margin and background, and panels in
+/// reading order.
 class FigurePage {
   const FigurePage({
     this.columns = 2,
     this.rows = 2,
+    this.marginMm,
+    this.background,
     this.panels = const [],
   });
 
   factory FigurePage.fromJson(Map<String, dynamic> json) => FigurePage(
         columns: _count(json['columns']),
         rows: _count(json['rows']),
+        marginMm: (json['margin_mm'] as num?)?.toDouble(),
+        background: _rgbOrNull(json['background']),
         panels: [
           for (final Object? panel in (json['panels'] as List? ?? const []))
             FigurePanel.fromJson(panel as Map<String, dynamic>),
@@ -347,12 +399,32 @@ class FigurePage {
 
   final int columns;
   final int rows;
+
+  /// Margin of this page; null uses the figure's.
+  final double? marginMm;
+
+  /// Background of this page as `0xAARRGGBB`; null uses the figure's.
+  final int? background;
   final List<FigurePanel> panels;
 
-  FigurePage copyWith({int? columns, int? rows, List<FigurePanel>? panels}) {
+  /// The color this page is drawn on in [layout].
+  Color pageColor(FigureLayout layout) => switch (background) {
+        final int color => Color(color),
+        null => layout.pageColor,
+      };
+
+  FigurePage copyWith({
+    int? columns,
+    int? rows,
+    double? Function()? marginMm,
+    int? Function()? background,
+    List<FigurePanel>? panels,
+  }) {
     return FigurePage(
       columns: columns ?? this.columns,
       rows: rows ?? this.rows,
+      marginMm: marginMm == null ? this.marginMm : marginMm(),
+      background: background == null ? this.background : background(),
       panels: panels ?? this.panels,
     );
   }
@@ -360,6 +432,8 @@ class FigurePage {
   Map<String, dynamic> toJson() => {
         'columns': columns,
         'rows': rows,
+        if (marginMm case final double margin) 'margin_mm': margin,
+        if (_rgbJson(background) case final Map color) 'background': color,
         'panels': [for (final FigurePanel panel in panels) panel.toJson()],
       };
 }
@@ -491,6 +565,16 @@ String newFigureSourceId(String kind, Iterable<String> taken) {
   }
   return '$prefix-$index';
 }
+
+// `0xAARRGGBB` as a SEGUL color, `{"r": 0, "g": 0, "b": 0}`, or null.
+Map<String, int>? _rgbJson(int? color) => switch (color) {
+      final int color => {
+          'r': (color >> 16) & 0xFF,
+          'g': (color >> 8) & 0xFF,
+          'b': color & 0xFF,
+        },
+      null => null,
+    };
 
 // A SEGUL color, `{"r": 0, "g": 0, "b": 0}`, as `0xAARRGGBB`.
 int? _rgbOrNull(Object? value) {

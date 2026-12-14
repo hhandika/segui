@@ -12076,6 +12076,7 @@ impl SseDecode for crate::api::figure_compose::FigurePanelBox {
         let mut var_rowSpan = <u32>::sse_decode(deserializer);
         let mut var_xPt = <f64>::sse_decode(deserializer);
         let mut var_yPt = <f64>::sse_decode(deserializer);
+        let mut var_titleHeightPt = <f64>::sse_decode(deserializer);
         let mut var_widthPt = <f64>::sse_decode(deserializer);
         let mut var_heightPt = <f64>::sse_decode(deserializer);
         return crate::api::figure_compose::FigurePanelBox {
@@ -12087,6 +12088,7 @@ impl SseDecode for crate::api::figure_compose::FigurePanelBox {
             row_span: var_rowSpan,
             x_pt: var_xPt,
             y_pt: var_yPt,
+            title_height_pt: var_titleHeightPt,
             width_pt: var_widthPt,
             height_pt: var_heightPt,
         };
@@ -19112,6 +19114,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::figure_compose::FigurePanelBo
             self.row_span.into_into_dart().into_dart(),
             self.x_pt.into_into_dart().into_dart(),
             self.y_pt.into_into_dart().into_dart(),
+            self.title_height_pt.into_into_dart().into_dart(),
             self.width_pt.into_into_dart().into_dart(),
             self.height_pt.into_into_dart().into_dart(),
         ]
@@ -24020,6 +24023,7 @@ impl SseEncode for crate::api::figure_compose::FigurePanelBox {
         <u32>::sse_encode(self.row_span, serializer);
         <f64>::sse_encode(self.x_pt, serializer);
         <f64>::sse_encode(self.y_pt, serializer);
+        <f64>::sse_encode(self.title_height_pt, serializer);
         <f64>::sse_encode(self.width_pt, serializer);
         <f64>::sse_encode(self.height_pt, serializer);
     }

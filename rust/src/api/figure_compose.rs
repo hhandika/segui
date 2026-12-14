@@ -54,9 +54,12 @@ pub struct FigurePanelBox {
     pub col_span: u32,
     pub row_span: u32,
     pub x_pt: f64,
+    /// Top of the panel content, below its title.
     pub y_pt: f64,
+    /// Height of the title row above `y_pt`, or 0 without a title.
+    pub title_height_pt: f64,
     pub width_pt: f64,
-    /// Height of the panel with its caption.
+    /// Height of the panel with its title and caption.
     pub height_pt: f64,
 }
 
@@ -315,8 +318,14 @@ fn stamp(recipe: &mut FigureRecipe) {
 
 fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composition> {
     let theme = recipe.layout.theme;
-    let background = recipe.layout.background;
     recipe.to_composition(|_, source, b| {
+        // Trees take the background of their own page.
+        let background = recipe
+            .pages
+            .get(b.page)
+            .map_or(recipe.layout.background, |page| {
+                page.style.background(&recipe.layout)
+            });
         let path = match dir {
             Some(dir) if source.path.is_relative() => dir.join(&source.path),
             _ => source.path.clone(),
@@ -407,6 +416,7 @@ fn to_bridge_box(b: &PanelBox) -> FigurePanelBox {
         row_span: to_u32(b.row_span),
         x_pt: b.x_pt,
         y_pt: b.y_pt,
+        title_height_pt: b.title_height_pt,
         width_pt: b.width_pt,
         height_pt: b.cell_height_pt,
     }
@@ -559,7 +569,7 @@ mod tests {
         let written = export_figure(recipe, None, out, options, None).unwrap();
         assert_eq!(written.len(), 2);
         let typ = std::fs::read_to_string(&written[0]).unwrap();
-        assert!(typ.contains("#pagebreak()"));
+        assert_eq!(typ.matches("#page(fill:").count(), 2);
         assert!(typ.contains("\"Tree\""));
         // The recipe beside the figure reads back with the tree beside it.
         let back = read_figure_recipe(written[1].clone()).unwrap();

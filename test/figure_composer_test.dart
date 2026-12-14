@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as path;
+import 'package:segui/screens/figure_composer/page_canvas.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
@@ -154,6 +155,71 @@ void main() {
       expect(panel.copyWith(title: () => null).title, isNull);
     });
 
+    test('page styles, hidden labels, and title places read and write', () {
+      final FigureRecipe recipe = FigureRecipe.parse('''
+{
+  "schema": "segul-figure",
+  "version": 1,
+  "layout": {"panel_title": "label"},
+  "pages": [
+    {"columns": 1, "rows": 1, "margin_mm": 5,
+     "background": {"r": 0, "g": 0, "b": 0},
+     "panels": [{"source": "a", "hide_label": true}]},
+    {"columns": 1, "rows": 1, "panels": []}
+  ],
+  "sources": {"a": {"kind": "tree", "path": "a.nwk", "settings": {}}}
+}''');
+      expect(recipe.layout.panelTitle, FigurePanelTitle.afterLabel);
+      final FigurePage first = recipe.pages.first;
+      expect(first.marginMm, 5);
+      expect(first.background, 0xFF000000);
+      expect(first.pageColor(recipe.layout), const Color(0xFF000000));
+      expect(first.panels.single.hideLabel, isTrue);
+      expect(recipe.pages[1].pageColor(recipe.layout), const Color(0xFFFFFFFF));
+      final Map<String, dynamic> out = recipe.toJson();
+      expect((out['layout'] as Map)['panel_title'], 'label');
+      final List pages = out['pages'] as List;
+      expect((pages[0] as Map)['margin_mm'], 5);
+      expect((pages[0] as Map)['background'], {'r': 0, 'g': 0, 'b': 0});
+      expect((pages[1] as Map).containsKey('margin_mm'), isFalse);
+      expect((pages[1] as Map).containsKey('background'), isFalse);
+      final Map panel = ((pages[0] as Map)['panels'] as List).single as Map;
+      expect(panel['hide_label'], isTrue);
+      expect(FigureRecipe.parse(recipe.encode()).encode(), recipe.encode());
+    });
+
+    test('roman labels, suffixes, and own labels read and write', () {
+      final FigureRecipe recipe = FigureRecipe.parse('''
+{
+  "schema": "segul-figure",
+  "version": 1,
+  "layout": {"panel_labels": "upper-roman", "label_suffix": ". "},
+  "pages": [{"columns": 1, "rows": 1, "panels": [
+    {"source": "a", "label": "A1"}, {"source": "a", "label": "  "}
+  ]}],
+  "sources": {"a": {"kind": "tree", "path": "a.nwk", "settings": {}}}
+}''');
+      expect(recipe.layout.panelLabels, FigurePanelLabels.upperRoman);
+      expect(recipe.layout.labelSuffix, '. ');
+      expect(recipe.pages.single.panels.first.label, 'A1');
+      final Map<String, dynamic> out = recipe.toJson();
+      final Map layout = out['layout'] as Map;
+      expect(layout['panel_labels'], 'upper-roman');
+      // A suffix keeps its spaces.
+      expect(layout['label_suffix'], '. ');
+      final List panels = ((out['pages'] as List).single as Map)['panels'];
+      expect((panels[0] as Map)['label'], 'A1');
+      expect((panels[1] as Map).containsKey('label'), isFalse);
+      expect(
+        recipe.layout.copyWith(labelSuffix: () => '').toJson()['label_suffix'],
+        isNull,
+      );
+      expect(
+        FigurePanelLabels.fromKey('lower-roman'),
+        FigurePanelLabels.lowerRoman,
+      );
+    });
+
     test('new source ids skip used ones', () {
       expect(newFigureSourceId('tree', const []), 'tree-1');
       expect(newFigureSourceId('tree', const ['tree-1', 'tree-2']), 'tree-3');
@@ -212,6 +278,94 @@ void main() {
       composer().removePanel(0);
       expect(state().recipe.isEmpty, isTrue);
       expect(state().recipe.sources, isEmpty);
+    });
+
+    test('redo brings back what undo took, until the next edit', () {
+      composer().addSource(_source('tree', 'a.nwk'));
+      composer().setGrid(columns: 3);
+      composer().undo();
+      expect(state().currentPage.columns, 2);
+      expect(composer().canRedo, isTrue);
+      composer().redo();
+      expect(state().currentPage.columns, 3);
+      composer().undo();
+      composer().setGrid(rows: 4);
+      expect(composer().canRedo, isFalse);
+    });
+
+    test('pages take their own margin and background', () {
+      composer().updatePage((p) => p.copyWith(marginMm: () => 3));
+      composer().updatePage((p) => p.copyWith(background: () => 0xFF112233));
+      expect(state().currentPage.marginMm, 3);
+      expect(state().currentPage.background, 0xFF112233);
+      composer().updatePage((p) => p.copyWith(marginMm: () => null));
+      expect(state().currentPage.marginMm, isNull);
+    });
+
+    test('a panel edited in its viewer points at the new source', () {
+      composer().addSource(_source('tree', 'a.nwk'));
+      final FigureSource edited = FigureSource({
+        'kind': 'tree',
+        'path': 'data/a.nwk',
+        'name': 'a.nwk',
+        'settings': {'folded': true},
+      });
+      composer().replacePanelSource(0, 0, edited);
+      final String id = state().currentPage.panels.single.source;
+      expect(state().recipe.sources[id]!.json['settings'], {'folded': true});
+      // The old source is no longer used, so it goes.
+      expect(state().recipe.sources, hasLength(1));
+      expect(state().selected, 0);
+    });
+
+    test('only the panel still drawing the edited file updates', () {
+      final FigureSource tree = _source('tree', 'a.nwk');
+      composer().addSource(tree);
+      final FigureEditTarget target = (page: 0, index: 0, path: tree.path);
+      FigureSource edited(Object folded) => FigureSource({
+            ...tree.json,
+            'settings': {'folded': folded},
+          });
+      expect(composer().updateEditedPanel(target, tree),
+          FigurePanelUpdate.unchanged);
+      final int undoSteps = state().history.length;
+      expect(composer().updateEditedPanel(target, edited(true)),
+          FigurePanelUpdate.updated);
+      expect(state().history.length, undoSteps + 1);
+      // Adding the same edit again changes nothing.
+      expect(composer().updateEditedPanel(target, edited(true)),
+          FigurePanelUpdate.unchanged);
+      expect(state().history.length, undoSteps + 1);
+      expect(state().recipe.sources, hasLength(1));
+      // Another file is not this edit.
+      expect(
+        composer().updateEditedPanel(target, _source('tree', 'b.nwk')),
+        FigurePanelUpdate.notEditing,
+      );
+      // A panel that went away is never replaced.
+      composer().removePanel(0);
+      expect(composer().updateEditedPanel(target, edited(false)),
+          FigurePanelUpdate.missing);
+      expect(state().recipe.sources, isEmpty);
+      // Nor is a panel now drawing another file.
+      composer().addSource(_source('tree', 'b.nwk'));
+      expect(composer().updateEditedPanel(target, edited(false)),
+          FigurePanelUpdate.missing);
+    });
+
+    test('zoom steps up and down and fits', () {
+      final FigureZoomNotifier zoom =
+          container.read(figureZoomProvider.notifier);
+      expect(container.read(figureZoomProvider).fit, FigureFit.window);
+      zoom.zoomIn(0.8);
+      expect(container.read(figureZoomProvider), const FigureZoom.scale(1));
+      zoom.zoomOut(1);
+      expect(container.read(figureZoomProvider).scale, 0.75);
+      zoom.set(10);
+      expect(container.read(figureZoomProvider).scale, figureZoomSteps.last);
+      zoom.fit(FigureFit.width);
+      expect(container.read(figureZoomProvider).fit, FigureFit.width);
+      expect(figureZoomLabel(1.25), '125%');
     });
 
     test('grid sizes stay in range', () {

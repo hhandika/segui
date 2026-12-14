@@ -17,6 +17,60 @@ Future<bool> canDiscardFigure(BuildContext context, WidgetRef ref) async {
   return discard ?? false;
 }
 
+/// Removes [page] of the open figure, asking first when it has panels.
+Future<void> removeFigurePage(
+  BuildContext context,
+  WidgetRef ref,
+  int page,
+) async {
+  final FigureComposerState state = ref.read(figureComposerProvider);
+  if (page >= state.recipe.pages.length) return;
+  final int panels = state.recipe.pages[page].panels.length;
+  if (panels > 0) {
+    final bool? remove = await showDialog<bool>(
+      context: context,
+      builder: (context) => FigureRemovePageDialog(page: page, panels: panels),
+    );
+    if (remove != true) return;
+  }
+  ref.read(figureComposerProvider.notifier).removePage(page);
+}
+
+/// Asks before removing a page with panels.
+class FigureRemovePageDialog extends StatelessWidget {
+  const FigureRemovePageDialog({
+    super.key,
+    required this.page,
+    required this.panels,
+  });
+
+  /// Index of the page.
+  final int page;
+  final int panels;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Remove page ${page + 1}?'),
+      content: Text(
+        'Its $panels ${panels == 1 ? 'panel goes' : 'panels go'} too. '
+        'Undo brings them back.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('figure-remove-page-confirm'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Remove'),
+        ),
+      ],
+    );
+  }
+}
+
 /// Asks whether to drop the unsaved edits of the open figure.
 class FigureDiscardDialog extends StatelessWidget {
   const FigureDiscardDialog({super.key});

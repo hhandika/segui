@@ -149,10 +149,15 @@ class FigurePanelBox {
   final int colSpan;
   final int rowSpan;
   final double xPt;
+
+  /// Top of the panel content, below its title.
   final double yPt;
+
+  /// Height of the title row above `y_pt`, or 0 without a title.
+  final double titleHeightPt;
   final double widthPt;
 
-  /// Height of the panel with its caption.
+  /// Height of the panel with its title and caption.
   final double heightPt;
 
   const FigurePanelBox({
@@ -164,6 +169,7 @@ class FigurePanelBox {
     required this.rowSpan,
     required this.xPt,
     required this.yPt,
+    required this.titleHeightPt,
     required this.widthPt,
     required this.heightPt,
   });
@@ -178,6 +184,7 @@ class FigurePanelBox {
       rowSpan.hashCode ^
       xPt.hashCode ^
       yPt.hashCode ^
+      titleHeightPt.hashCode ^
       widthPt.hashCode ^
       heightPt.hashCode;
 
@@ -194,6 +201,7 @@ class FigurePanelBox {
           rowSpan == other.rowSpan &&
           xPt == other.xPt &&
           yPt == other.yPt &&
+          titleHeightPt == other.titleHeightPt &&
           widthPt == other.widthPt &&
           heightPt == other.heightPt;
 }

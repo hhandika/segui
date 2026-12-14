@@ -43,25 +43,41 @@ The tray is kept between launches. Save the figure to keep it too; saved figures
 
 ## Pages and panels
 
-The top panel holds the figure's name and summary, `Undo`, `Save`, the ⋮ menu (`Rename…`, `New figure`, `Open file…`, `Save as file…`), the tray and settings buttons, and `Export`. Select the name to rename the figure before or after saving. Below a divider:
+The top panel holds the figure's name with its edit button, which renames the figure before or after saving, and the figure's summary. Then come `Undo`, `Redo`, `Save`, the ⋮ menu (`Rename…`, `New figure`, `Open file…`, `Save as file…`), the tray and settings buttons, and `Export`. The tray and settings stay shown or hidden between launches. Below a divider, the toolbar has tools on top and pages below:
 
-- **Pages**: page tabs, add a page, or remove the current one. Drag a panel onto a tab to move it there.
 - **Page**: shows the page settings beside the page, or hides them.
+- **Zoom**: zoom out, the zoom level, and zoom in. The zoom level's menu fits the page to the window or to its width, shows the actual size, or picks a zoom from 25% to 400%.
 - **View**: `Colorblind view` previews the page as seen with a color vision deficiency. Exports keep their colors.
+- **Pages**: page tabs, add a page, or remove the current one. Removing a page with panels asks first. Drag a panel onto a tab to move it there.
+
+On narrow windows, each row scrolls sideways.
 
 The settings beside the page follow the selection. Select a panel to see its settings; select the empty page or the `Page` button to see the page settings.
 
-- **Panel**: `Title`, drawn above the panel, `Caption`, `Columns spanned`, `Rows spanned`, the panel's page, and `Remove panel`. Drag a panel to reorder it.
-- **Page**:
-  - **Page size**: A4, US Letter, or `Custom`, and portrait or landscape. A custom page takes a width and height in millimeters, which turn with the page.
-  - **Grid**: `Columns` and `Rows` of the current page. Panels fill it left to right, top to bottom; rows grow as needed.
+- **Panel**: `Title`, `Caption`, `Show label`, its own `Label` such as `A1` in place of the automatic one, `Columns spanned`, `Rows spanned`, the panel's page, `Edit in viewer`, and `Remove panel`. Double-click a panel to type its title on the page. Drag a panel to reorder it.
+- **Page**: settings of every page first, then of the current page.
+  - **Page size**: A4, US Letter, or `Custom`. A custom page takes a width and height in millimeters.
+  - **Orientation**: `Portrait` or `Landscape`. A custom page swaps its width and height.
   - **Spacing**: `Margin (mm)` and `Gap (mm)`.
-  - **Labels**: the figure `Title` and `Panel labels` ((a), a, A, or none).
-  - **Colors**: light, dark, or a custom page background.
+  - **Labels**: the figure `Title`, `Panel labels` ((a), a, A, i, I, or none), `Label suffix` added after every automatic label, such as `.` for `a.`, `Panel titles` (above, centered; above, left; or after the label, as in `(a) Species tree`), and the label and caption sizes.
+  - **Theme**: light, dark, or a custom background.
+  - **Page 1**: `Columns` and `Rows` of the grid of this page. Panels fill it left to right, top to bottom; rows grow as needed. Turn on `Override page settings` to give this page its own margin and background; turning it off returns the page to the settings of every page.
 
-On phones, the top panel is one row of buttons, each opening a sheet: the page button (`Page 1 of 2`) lists, adds, and removes pages; `Page settings` holds the page settings and `Colorblind view`; `Settings` shows the selected panel, or the page when none is selected. The figure's name and summary sit under the page.
+On phones, the top panel is one row of buttons, each opening a sheet: the page button (`Page 1 of 2`) lists, adds, and removes pages; `Page settings` holds the page settings, `Colorblind view`, and zoom; `Settings` shows the selected panel, or the page when none is selected. The figure's name, its edit button, and the summary sit under the page.
 
-Panel labels count across pages.
+Panel labels count across pages. Panels without a label do not take a letter; panels with their own label do, and show it as typed, without the suffix.
+
+`Edit in viewer` opens the panel's file in its viewer. Change the tree or chart there, then select `Add to composer` in `Export figure`: the panel updates instead of the tray, as often as you add it until you leave the viewer. Adding it unchanged leaves the panel as it is. Once the viewer closes, or if the panel was removed, the file goes to the tray. The viewer opens the file fresh, without the panel's earlier view settings.
+
+### Keyboard
+
+| Keys | Action |
+| --- | --- |
+| Delete or Backspace | Remove the selected panel |
+| Esc | Clear the selection |
+| Cmd/Ctrl + Z | Undo |
+| Cmd/Ctrl + Shift + Z, Cmd/Ctrl + Y | Redo |
+| Cmd/Ctrl + 0 | Fit the page to the window |
 
 ## Export
 

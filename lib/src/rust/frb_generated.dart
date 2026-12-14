@@ -9493,8 +9493,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FigurePanelBox dco_decode_figure_panel_box(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return FigurePanelBox(
       index: dco_decode_u_32(arr[0]),
       number: dco_decode_u_32(arr[1]),
@@ -9504,8 +9504,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rowSpan: dco_decode_u_32(arr[5]),
       xPt: dco_decode_f_64(arr[6]),
       yPt: dco_decode_f_64(arr[7]),
-      widthPt: dco_decode_f_64(arr[8]),
-      heightPt: dco_decode_f_64(arr[9]),
+      titleHeightPt: dco_decode_f_64(arr[8]),
+      widthPt: dco_decode_f_64(arr[9]),
+      heightPt: dco_decode_f_64(arr[10]),
     );
   }
 
@@ -14100,6 +14101,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_rowSpan = sse_decode_u_32(deserializer);
     var var_xPt = sse_decode_f_64(deserializer);
     var var_yPt = sse_decode_f_64(deserializer);
+    var var_titleHeightPt = sse_decode_f_64(deserializer);
     var var_widthPt = sse_decode_f_64(deserializer);
     var var_heightPt = sse_decode_f_64(deserializer);
     return FigurePanelBox(
@@ -14111,6 +14113,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         rowSpan: var_rowSpan,
         xPt: var_xPt,
         yPt: var_yPt,
+        titleHeightPt: var_titleHeightPt,
         widthPt: var_widthPt,
         heightPt: var_heightPt);
   }
@@ -19453,6 +19456,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.rowSpan, serializer);
     sse_encode_f_64(self.xPt, serializer);
     sse_encode_f_64(self.yPt, serializer);
+    sse_encode_f_64(self.titleHeightPt, serializer);
     sse_encode_f_64(self.widthPt, serializer);
     sse_encode_f_64(self.heightPt, serializer);
   }

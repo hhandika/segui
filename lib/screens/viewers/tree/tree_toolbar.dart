@@ -18,7 +18,7 @@ import 'package:segui/screens/viewers/tree/tree_sheets.dart';
 import 'package:segui/screens/viewers/tree/tree_status.dart';
 import 'package:segui/screens/viewers/tree/tree_style.dart';
 
-/// Labeled groups of display controls: scale, size, layout, style,
+/// Labeled groups of display controls: scale, zoom, size, layout, style,
 /// selection, and compare. Groups wrap onto more lines when narrow.
 class TreeToolbar extends StatelessWidget {
   const TreeToolbar({
@@ -64,6 +64,10 @@ class TreeToolbar extends StatelessWidget {
           isFirst: true,
           label: 'Scale',
           child: TreeScaleControl(controller: controller),
+        ),
+        ViewerToolbarGroup(
+          label: 'Zoom',
+          child: TreeZoomControls(controller: controller),
         ),
         ViewerToolbarGroup(
           label: 'Size',

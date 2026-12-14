@@ -4,6 +4,7 @@
 /// windows or in sheets on phones.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
@@ -17,6 +18,7 @@ import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/utils.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
@@ -34,24 +36,26 @@ class FigureComposerPage extends ConsumerStatefulWidget {
 }
 
 class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
-  // Whether the tray and settings show beside the page, or null to follow
-  // the window: settings on wide windows, the tray on large ones.
-  bool? _showTray;
-  bool? _showSettings;
-
   @override
   Widget build(BuildContext context) {
     final double width = MediaQuery.sizeOf(context).width;
     final bool isCompact = !isTabletScreen(context);
-    final bool showTray = !isCompact && (_showTray ?? width >= largeScreenSize);
-    final bool showSettings = !isCompact && (_showSettings ?? true);
+    // Whether the tray and settings show beside the page, remembered, or
+    // following the window: settings on wide windows, the tray on large.
+    final FigureSidePanels sides = ref.watch(figureSidePanelsProvider);
+    final FigureSidePanelsNotifier sidePanels =
+        ref.read(figureSidePanelsProvider.notifier);
+    final bool showTray =
+        !isCompact && (sides.tray ?? width >= largeScreenSize);
+    final bool showSettings = !isCompact && (sides.settings ?? true);
     final bool hasPanel = ref.watch(
       figureComposerProvider.select((s) => s.selectedPanel != null),
     );
     // Selecting a panel brings its settings back when they were hidden.
     ref.listen(figureComposerProvider.select((s) => s.selected), (_, next) {
-      if (next != null && _showSettings == false) {
-        setState(() => _showSettings = true);
+      if (next != null &&
+          ref.read(figureSidePanelsProvider).settings == false) {
+        ref.read(figureSidePanelsProvider.notifier).setSettings(true);
       }
     });
     final bool isPhone = isPhoneScreen(context);
@@ -72,61 +76,67 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
       ),
       backgroundColor: background,
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(
-            isPhone ? SeguiSpacing.sm : SeguiSpacing.xl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (isPhone)
-                FigureComposerPhoneHeader(
-                  onUndo: ref.read(figureComposerProvider.notifier).undo,
-                  onMenu: _onMenu,
-                  onExport: _export,
-                  onTray: _showTraySheet,
-                  onSettings: _showSettingsSheet,
-                )
-              else
-                FigureComposerTopPanel(
-                  header: FigureComposerHeader(
-                    isTrayShown: showTray,
-                    isSettingsShown: showSettings,
+        child: FigureComposerShortcuts(
+          child: Padding(
+            padding: EdgeInsets.all(
+              isPhone ? SeguiSpacing.sm : SeguiSpacing.xl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (isPhone)
+                  FigureComposerPhoneHeader(
                     onUndo: ref.read(figureComposerProvider.notifier).undo,
                     onMenu: _onMenu,
                     onExport: _export,
-                    onTray: isCompact
-                        ? _showTraySheet
-                        : () => setState(() => _showTray = !showTray),
-                    onSettings: isCompact
-                        ? _showSettingsSheet
-                        : () => setState(() => _showSettings = !showSettings),
-                  ),
-                  isPageSettingsShown: showSettings && !hasPanel,
-                  onPageSettings: isCompact
-                      ? _showPageSheet
-                      : () => _togglePageSettings(showSettings, hasPanel),
-                ),
-              SizedBox(
-                height: isPhone ? SeguiPanelGap.compact : SeguiPanelGap.regular,
-              ),
-              Expanded(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: SeguiPanelGap.regular,
-                  children: [
-                    if (showTray) const FigureTrayPanel(),
-                    const Expanded(
-                      child: OutlinedPanel(child: FigurePageCanvas()),
+                    onTray: _showTraySheet,
+                    onSettings: _showSettingsSheet,
+                  )
+                else
+                  FigureComposerTopPanel(
+                    header: FigureComposerHeader(
+                      isTrayShown: showTray,
+                      isSettingsShown: showSettings,
+                      onUndo: ref.read(figureComposerProvider.notifier).undo,
+                      onMenu: _onMenu,
+                      onExport: _export,
+                      onTray: isCompact
+                          ? _showTraySheet
+                          : () => sidePanels.setTray(!showTray),
+                      onSettings: isCompact
+                          ? _showSettingsSheet
+                          : () => sidePanels.setSettings(!showSettings),
                     ),
-                    if (showSettings) const FigureInspectorPanel(),
-                  ],
+                    isPageSettingsShown: showSettings && !hasPanel,
+                    onPageSettings: isCompact
+                        ? _showPageSheet
+                        : () => _togglePageSettings(showSettings, hasPanel),
+                  ),
+                SizedBox(
+                  height:
+                      isPhone ? SeguiPanelGap.compact : SeguiPanelGap.regular,
                 ),
-              ),
-              // Phones name the figure under the page, as the header has
-              // room only for buttons.
-              if (isPhone) const FigureStatusLine(),
-            ],
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: SeguiPanelGap.regular,
+                    children: [
+                      if (showTray) const FigureTrayPanel(),
+                      const Expanded(
+                        child: OutlinedPanel(child: FigurePageCanvas()),
+                      ),
+                      if (showSettings) const FigureInspectorPanel(),
+                    ],
+                  ),
+                ),
+                // Phones name the figure under the page, as the header has
+                // room only for buttons.
+                if (isPhone)
+                  FigureStatusLine(
+                    onRename: () => _onMenu(FigureComposerMenu.rename),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -150,11 +160,13 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
 
   // Page settings replace a selected panel's, or hide when already shown.
   void _togglePageSettings(bool isShown, bool hasPanel) {
+    final FigureSidePanelsNotifier sidePanels =
+        ref.read(figureSidePanelsProvider.notifier);
     if (hasPanel) {
       ref.read(figureComposerProvider.notifier).select(null);
-      setState(() => _showSettings = true);
+      sidePanels.setSettings(true);
     } else {
-      setState(() => _showSettings = !isShown);
+      sidePanels.setSettings(!isShown);
     }
   }
 
@@ -390,6 +402,14 @@ class FigureComposerHeader extends ConsumerWidget {
           icon: const Icon(Icons.undo),
           onPressed: state.history.isEmpty ? null : onUndo,
         ),
+        IconButton(
+          tooltip: 'Redo',
+          visualDensity: density,
+          icon: const Icon(Icons.redo),
+          onPressed: state.future.isEmpty
+              ? null
+              : ref.read(figureComposerProvider.notifier).redo,
+        ),
         if (!isPhone)
           IconButton(
             tooltip: 'Save',
@@ -592,66 +612,167 @@ class FigureComposerPhoneHeader extends ConsumerWidget {
   }
 }
 
-/// The figure's name, with a dot while it has unsaved edits. Tapping it
-/// renames the figure.
+/// The figure's name with a button that renames it.
 class FigureNameButton extends ConsumerWidget {
-  const FigureNameButton({super.key, required this.onPressed});
+  const FigureNameButton({
+    super.key,
+    required this.onPressed,
+    this.style,
+  });
 
   final VoidCallback onPressed;
 
+  /// Style of the name; titleSmall when null.
+  final TextStyle? style;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ({String name, bool isDirty}) figure = ref.watch(
-      figureComposerProvider.select((s) => (name: s.name, isDirty: s.isDirty)),
-    );
-    return Tooltip(
-      message: 'Rename',
-      child: InkWell(
-        key: const ValueKey('figure-name'),
-        borderRadius: BorderRadius.circular(SeguiRadius.sm),
-        onTap: onPressed,
-        child: Text(
-          figure.isDirty ? '${figure.name} •' : figure.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.titleSmall,
+    final String name = ref.watch(figureComposerProvider.select((s) => s.name));
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            name,
+            key: const ValueKey('figure-name'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style ?? Theme.of(context).textTheme.titleSmall,
+          ),
         ),
-      ),
+        IconButton(
+          key: const ValueKey('figure-rename'),
+          tooltip: 'Rename',
+          visualDensity: VisualDensity.compact,
+          iconSize: SeguiControlSize.iconSmall,
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: onPressed,
+        ),
+      ],
     );
   }
 }
 
 /// Name and summary of the figure under the page on phones.
 class FigureStatusLine extends ConsumerWidget {
-  const FigureStatusLine({super.key});
+  const FigureStatusLine({super.key, required this.onRename});
+
+  final VoidCallback onRename;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final FigureComposerState state = ref.watch(figureComposerProvider);
+    final FigureRecipe recipe =
+        ref.watch(figureComposerProvider.select((s) => s.recipe));
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        SeguiSpacing.md,
-        SeguiSpacing.xs,
-        SeguiSpacing.md,
-        0,
-      ),
-      child: Text.rich(
-        TextSpan(children: [
-          TextSpan(
-            text: state.isDirty ? '${state.name} •' : state.name,
-            style: theme.textTheme.labelMedium,
+      key: const ValueKey('figure-status'),
+      padding: const EdgeInsets.only(left: SeguiSpacing.md),
+      child: Row(
+        children: [
+          Flexible(
+            child: FigureNameButton(
+              onPressed: onRename,
+              style: theme.textTheme.labelMedium,
+            ),
           ),
-          TextSpan(text: '  ${figureSummary(state.recipe)}'),
-        ]),
-        key: const ValueKey('figure-status'),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.labelSmall!.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
+          Expanded(
+            child: Text(
+              figureSummary(recipe),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
       ),
     );
+  }
+}
+
+/// Keyboard shortcuts of the composer: Delete removes the selected panel,
+/// Escape clears the selection, the primary key with Z, Shift + Z, or Y
+/// undoes and redoes, and with 0 fits the page to the window. Text fields
+/// keep their own keys.
+class FigureComposerShortcuts extends ConsumerStatefulWidget {
+  const FigureComposerShortcuts({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<FigureComposerShortcuts> createState() =>
+      _FigureComposerShortcutsState();
+}
+
+class _FigureComposerShortcutsState
+    extends ConsumerState<FigureComposerShortcuts> {
+  final FocusNode _focus = FocusNode(debugLabel: 'figure-composer');
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // A click outside a text field brings the keys back to the composer;
+    // a text field clicked takes focus right after.
+    return Listener(
+      onPointerDown: (_) {
+        if (!_isEditingText()) _focus.requestFocus();
+      },
+      child: Focus(
+        focusNode: _focus,
+        autofocus: true,
+        onKeyEvent: (node, event) => _onKey(event),
+        child: widget.child,
+      ),
+    );
+  }
+
+  bool _isEditingText() {
+    final BuildContext? focused = FocusManager.instance.primaryFocus?.context;
+    return focused != null &&
+        (focused.widget is EditableText ||
+            focused.findAncestorWidgetOfExactType<EditableText>() != null);
+  }
+
+  KeyEventResult _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    if (_isEditingText()) return KeyEventResult.ignored;
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    final LogicalKeyboardKey key = event.logicalKey;
+    final bool isPrimary = PlatformKeys.isPrimaryPressed;
+    final bool isShift = HardwareKeyboard.instance.isShiftPressed;
+    if (isPrimary && key == LogicalKeyboardKey.keyZ) {
+      isShift ? composer.redo() : composer.undo();
+      return KeyEventResult.handled;
+    }
+    if (isPrimary && key == LogicalKeyboardKey.digit0) {
+      ref.read(figureZoomProvider.notifier).fit(FigureFit.window);
+      return KeyEventResult.handled;
+    }
+    if (isPrimary && key == LogicalKeyboardKey.keyY) {
+      composer.redo();
+      return KeyEventResult.handled;
+    }
+    final int? selected = ref.read(figureComposerProvider).selected;
+    if (key == LogicalKeyboardKey.escape && selected != null) {
+      composer.select(null);
+      return KeyEventResult.handled;
+    }
+    if ((key == LogicalKeyboardKey.delete ||
+            key == LogicalKeyboardKey.backspace) &&
+        selected != null &&
+        ref.read(figureComposerProvider).selectedPanel != null) {
+      composer.removePanel(selected);
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 }
 

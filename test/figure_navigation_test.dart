@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +10,7 @@ import 'package:segui/screens/figure_composer/composer_page.dart';
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
 import 'package:segui/screens/figure_composer/figure_tray.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
+import 'package:segui/screens/figure_composer/page_canvas.dart';
 import 'package:segui/screens/home/components/navigation.dart';
 import 'package:segui/screens/home/large_screen.dart';
 import 'package:segui/screens/home/more_page.dart';
@@ -23,6 +25,7 @@ import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/viewers/send_to_tool.dart';
+import 'package:segui/src/rust/api/figure_compose.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -178,11 +181,27 @@ void main() {
           ),
         );
 
-    testWidgets('groups pages, page settings, and view apart', (tester) async {
+    testWidgets('tools sit above the pages', (tester) async {
       await pump(tester, topPanel(), size: const Size(1200, 600));
-      for (final String label in ['Pages', 'Page', 'View']) {
+      for (final String label in ['Pages', 'Page', 'Zoom', 'View']) {
         expect(find.text(label), findsOneWidget);
       }
+      final Finder tools = find.byKey(const ValueKey('figure-tools-row'));
+      final Finder pages = find.byKey(const ValueKey('figure-pages-row'));
+      expect(
+        tester.getBottomLeft(tools).dy,
+        lessThanOrEqualTo(tester.getTopLeft(pages).dy),
+      );
+      for (final String label in ['Page', 'Zoom', 'View']) {
+        expect(find.descendant(of: tools, matching: find.text(label)),
+            findsOneWidget);
+      }
+      expect(find.descendant(of: pages, matching: find.text('Pages')),
+          findsOneWidget);
+      expect(
+        find.descendant(of: tools, matching: find.byType(FigureZoomControls)),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('viewer-toolbar-divider')),
           findsNWidgets(2));
       expect(find.byKey(const ValueKey('color-vision-button')), findsOneWidget);
@@ -195,10 +214,142 @@ void main() {
       expect(pageSettingsPresses, 1);
     });
 
-    testWidgets('tapping the name renames the figure', (tester) async {
+    testWidgets('the edit button beside the name renames the figure',
+        (tester) async {
       await pump(tester, topPanel(), size: const Size(1200, 600));
-      await tester.tap(find.byKey(const ValueKey('figure-name')));
+      container.read(figureComposerProvider.notifier).addSource(_tree);
+      await tester.pumpAndSettle();
+      // The name has no unsaved mark.
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('figure-name'))).data,
+        'Figure',
+      );
+      await tester.tap(find.byKey(const ValueKey('figure-rename')));
       expect(menus, [FigureComposerMenu.rename]);
+    });
+
+    testWidgets('removing a page with panels asks first', (tester) async {
+      await pump(tester, topPanel(), size: const Size(1200, 600));
+      final FigureComposer composer =
+          container.read(figureComposerProvider.notifier);
+      composer.addSource(_tree);
+      composer.addPage();
+      composer.showPage(0);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove page 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove page 1?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(container.read(figureComposerProvider).recipe.pages, hasLength(2));
+      await tester.tap(find.byTooltip('Remove page 1'));
+      await tester.pumpAndSettle();
+      await tester
+          .tap(find.byKey(const ValueKey('figure-remove-page-confirm')));
+      await tester.pumpAndSettle();
+      expect(container.read(figureComposerProvider).recipe.pages, hasLength(1));
+      // An empty page goes without asking.
+      composer.addPage();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Remove page 2'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(container.read(figureComposerProvider).recipe.pages, hasLength(1));
+    });
+
+    testWidgets('page settings list every page first, then this page',
+        (tester) async {
+      await pump(tester, withSettings(), size: const Size(1200, 1600));
+      final List<String> headings = [
+        'Page size',
+        'Orientation',
+        'Spacing',
+        'Labels',
+        'Theme',
+        'Page 1',
+      ];
+      // The page tab above also reads Page 1, so headings are looked up in
+      // the settings.
+      final Finder settings =
+          find.byKey(const ValueKey('figure-page-settings'));
+      Finder heading(String text) =>
+          find.descendant(of: settings, matching: find.text(text));
+      for (final String text in headings) {
+        expect(heading(text), findsOneWidget);
+      }
+      expect(find.text('Colors'), findsNothing);
+      // Headings run in that order down the panel.
+      final List<double> tops = [
+        for (final String text in headings) tester.getTopLeft(heading(text)).dy,
+      ];
+      expect(tops, [...tops]..sort());
+      // The grid sits with this page.
+      final Finder thisPage =
+          find.byKey(const ValueKey('figure-this-page-settings'));
+      expect(
+        find.descendant(of: thisPage, matching: find.byType(FigureGridControl)),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('figure-page-margin-0')), findsNothing);
+      await tester
+          .tap(find.byKey(const ValueKey('figure-page-override-switch')));
+      await tester.pumpAndSettle();
+      expect(container.read(figureComposerProvider).currentPage.marginMm, 12);
+      expect(
+          find.byKey(const ValueKey('figure-page-margin-0')), findsOneWidget);
+      await tester
+          .tap(find.byKey(const ValueKey('figure-page-override-switch')));
+      await tester.pumpAndSettle();
+      final FigurePage page =
+          container.read(figureComposerProvider).currentPage;
+      expect(page.marginMm, isNull);
+      expect(page.background, isNull);
+    });
+
+    testWidgets('panels can hide their label', (tester) async {
+      await pump(tester, withSettings(), size: const Size(1200, 900));
+      container.read(figureComposerProvider.notifier).addSource(_tree);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('panel-label-0-0')));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(figureComposerProvider).selectedPanel!.hideLabel,
+        isTrue,
+      );
+      expect(
+        find.byKey(const ValueKey('figure-edit-in-viewer')),
+        findsOneWidget,
+      );
+      // A hidden label has nothing to type.
+      expect(find.byKey(const ValueKey('panel-own-label-0-0')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('panel-label-0-0')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('panel-own-label-0-0')),
+        'A1',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(container.read(figureComposerProvider).selectedPanel!.label, 'A1');
+    });
+
+    testWidgets('labels take a suffix, hidden without labels', (tester) async {
+      await pump(tester, withSettings(), size: const Size(1200, 1400));
+      await tester.enterText(
+        find.byKey(const ValueKey('figure-label-suffix')),
+        '.',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      final FigureComposer composer =
+          container.read(figureComposerProvider.notifier);
+      FigureLayout layout() =>
+          container.read(figureComposerProvider).recipe.layout;
+      expect(layout().labelSuffix, '.');
+      composer
+          .setLayout(layout().copyWith(panelLabels: FigurePanelLabels.none));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('figure-label-suffix')), findsNothing);
     });
 
     testWidgets('settings show the page, or the selected panel',
@@ -230,6 +381,16 @@ void main() {
           find.byKey(const ValueKey('figure-page-settings')), findsOneWidget);
     });
 
+    testWidgets('narrow windows keep both toolbar rows without overflow',
+        (tester) async {
+      await pump(tester, topPanel(), size: const Size(600, 700));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('figure-tools-row')), findsOneWidget);
+      expect(find.byKey(const ValueKey('figure-pages-row')), findsOneWidget);
+      expect(find.byType(FigureZoomControls), findsOneWidget);
+      expect(find.byKey(const ValueKey('color-vision-button')), findsOneWidget);
+    });
+
     testWidgets('top panel clips to a rounded outline', (tester) async {
       await pump(tester, topPanel(), size: const Size(1200, 600));
       final Finder panel = find.byKey(const ValueKey('figure-top-panel'));
@@ -249,7 +410,7 @@ void main() {
       // A4 portrait becomes a custom page of the same size.
       expect(find.text('210'), findsOneWidget);
       expect(find.text('297'), findsOneWidget);
-      await tester.tap(find.byTooltip('Landscape'));
+      await tester.tap(find.text('Landscape'));
       await tester.pumpAndSettle();
       final FigureLayout layout =
           container.read(figureComposerProvider).recipe.layout;
@@ -268,7 +429,7 @@ void main() {
     });
 
     testWidgets('grid steppers change the current page', (tester) async {
-      await pump(tester, withSettings(), size: const Size(1200, 900));
+      await pump(tester, withSettings(), size: const Size(1200, 1600));
       await tester.tap(find.byTooltip('More columns'));
       await tester.pumpAndSettle();
       expect(container.read(figureComposerProvider).currentPage.columns, 3);
@@ -315,6 +476,22 @@ void main() {
       expect(find.text('Page 1 of 2'), findsOneWidget);
     });
 
+    testWidgets('phone page sheet holds zoom', (tester) async {
+      await pump(tester, phoneHeader(), size: const Size(360, 640));
+      await tester.tap(find.byTooltip('Page settings'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byType(FigureZoomControls),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.byType(FigureZoomControls), findsOneWidget);
+      await tester.tap(find.byTooltip('Zoom in'));
+      await tester.pumpAndSettle();
+      expect(container.read(figureZoomProvider).fit, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('phone page setup sheet holds size and grid', (tester) async {
       await pump(tester, phoneHeader(), size: const Size(390, 844));
       await tester.tap(find.byTooltip('Page settings'));
@@ -325,6 +502,141 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('figure-custom-width')), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Composer page canvas', () {
+    // The page is one panel box, drawn without Rust.
+    Future<void> pumpCanvas(WidgetTester tester) async {
+      container.dispose();
+      SharedPreferences.setMockInitialValues({});
+      final SharedPreferences preferences =
+          await SharedPreferences.getInstance();
+      container = ProviderContainer(overrides: [
+        settingProvider.overrideWithValue(preferences),
+        figurePageBoxesProvider.overrideWithValue((
+          pages: const [
+            FigurePageBoxes(widthPt: 595, heightPt: 842, panels: [
+              FigurePanelBox(
+                index: 0,
+                number: 0,
+                column: 0,
+                row: 0,
+                colSpan: 1,
+                rowSpan: 1,
+                xPt: 30,
+                yPt: 50,
+                titleHeightPt: 14,
+                widthPt: 500,
+                heightPt: 400,
+              ),
+            ]),
+          ],
+          error: null,
+        )),
+        figurePreviewProvider.overrideWith((ref) async => const []),
+        figureSourceStatusProvider.overrideWith((ref) async => const {}),
+      ]);
+      container.read(figureComposerProvider.notifier).addSource(_tree);
+      await pump(
+        tester,
+        const Scaffold(
+          body: FigureComposerShortcuts(
+            child: Column(
+              children: [
+                FigureZoomControls(),
+                Expanded(child: FigurePageCanvas()),
+              ],
+            ),
+          ),
+        ),
+        size: const Size(900, 900),
+      );
+    }
+
+    testWidgets('zoom menu fits the width and shows the actual size',
+        (tester) async {
+      await pumpCanvas(tester);
+      expect(find.byKey(const ValueKey('figure-zoom')), findsOneWidget);
+      // Fitted to the window, the zoom shows the fraction that fits.
+      final double fit = container.read(figureFitScalesProvider).window;
+      expect(fit, lessThan(1));
+      expect(find.text(figureZoomLabel(fit)), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('figure-zoom-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Actual size'));
+      await tester.pumpAndSettle();
+      expect(find.text('100%'), findsOneWidget);
+      await tester.tap(find.byTooltip('Zoom in'));
+      await tester.pumpAndSettle();
+      expect(find.text('125%'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('figure-zoom-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fit to width'));
+      await tester.pumpAndSettle();
+      expect(container.read(figureZoomProvider).fit, FigureFit.width);
+    });
+
+    testWidgets('double-tapping a panel edits its title on the page',
+        (tester) async {
+      await pumpCanvas(tester);
+      final Finder panel = find.byType(FigurePanelOverlay);
+      await tester.tap(panel);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(panel);
+      await tester.pumpAndSettle();
+      expect(
+          find.byKey(const ValueKey('figure-inline-title-0')), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Species tree');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(figureComposerProvider).currentPage.panels.single.title,
+        'Species tree',
+      );
+      expect(find.byType(FigureInlineTitle), findsNothing);
+    });
+
+    testWidgets('keys remove, deselect, undo, and redo', (tester) async {
+      await pumpCanvas(tester);
+      final FigureComposer composer =
+          container.read(figureComposerProvider.notifier);
+      expect(container.read(figureComposerProvider).selected, 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      expect(container.read(figureComposerProvider).selected, isNull);
+      composer.select(0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      expect(
+          container.read(figureComposerProvider).currentPage.panels, isEmpty);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(container.read(figureComposerProvider).currentPage.panels,
+          hasLength(1));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyY);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(
+          container.read(figureComposerProvider).currentPage.panels, isEmpty);
+    });
+  });
+
+  group('Composer side panels', () {
+    test('tray and settings visibility is remembered', () async {
+      final FigureSidePanelsNotifier sides =
+          container.read(figureSidePanelsProvider.notifier);
+      expect(container.read(figureSidePanelsProvider),
+          (tray: null, settings: null));
+      await sides.setTray(true);
+      await sides.setSettings(false);
+      final SharedPreferences preferences =
+          await SharedPreferences.getInstance();
+      final ProviderContainer later = ProviderContainer(
+        overrides: [settingProvider.overrideWithValue(preferences)],
+      );
+      addTearDown(later.dispose);
+      expect(
+          later.read(figureSidePanelsProvider), (tray: true, settings: false));
     });
   });
 

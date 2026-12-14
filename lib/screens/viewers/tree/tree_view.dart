@@ -626,7 +626,12 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     );
     final Widget status = _isDensity && _density != null
         ? TreeDensityStatus(controller: _density!)
-        : TreeStatusBar(controller: controller, isTouch: isCompact);
+        : TreeStatusBar(
+            controller: controller,
+            isTouch: isCompact,
+            // Zoom is in the toolbar while it shows.
+            showZoom: isCompact || !viewStyle.showSettings,
+          );
     // Switching needs the file, and more than one tree in it.
     final ValueChanged<bool>? onDensity =
         widget.path == null ? null : _setDensity;

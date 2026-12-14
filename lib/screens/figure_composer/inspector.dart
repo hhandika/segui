@@ -4,7 +4,9 @@ library;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
+import 'package:segui/screens/figure_composer/page_canvas.dart';
 import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_background.dart';
@@ -63,7 +65,7 @@ class FigureInspector extends ConsumerWidget {
 }
 
 /// Page settings in a sheet on phones and narrow windows, with the
-/// colorblind view.
+/// colorblind view and zoom.
 class FigurePageSetupSheet extends StatelessWidget {
   const FigurePageSetupSheet({super.key});
 
@@ -78,6 +80,11 @@ class FigurePageSetupSheet extends StatelessWidget {
           FigurePageSettings(),
           ViewerSectionHeading('View'),
           ColorVisionTile(),
+          ViewerSectionHeading('Zoom'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FigureZoomControls(),
+          ),
         ],
       ),
     );
@@ -91,20 +98,26 @@ class FigurePageSettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final int page = ref.watch(figureComposerProvider.select((s) => s.page));
-    return Column(
-      key: const ValueKey('figure-page-settings'),
+    return const Column(
+      key: ValueKey('figure-page-settings'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ViewerSectionHeading('Page size', isFirst: true),
-        const SizedBox(height: SeguiSpacing.sm),
-        const FigurePageSizeControl(),
-        const SizedBox(height: SeguiSpacing.sm),
-        ViewerSectionHeading('Grid of page ${page + 1}'),
-        const FigureGridControl(),
-        const FigureSpacingSettings(),
-        const FigureLabelSettings(),
-        const FigureColorSettings(),
+        ViewerSectionHeading(
+          'Page size',
+          isFirst: true,
+          description: 'All pages',
+        ),
+        SizedBox(height: SeguiSpacing.sm),
+        FigurePageSizeControl(),
+        SizedBox(height: SeguiSpacing.sm),
+        ViewerSectionHeading('Orientation'),
+        SizedBox(height: SeguiSpacing.sm),
+        FigureOrientationControl(),
+        SizedBox(height: SeguiSpacing.sm),
+        FigureSpacingSettings(),
+        FigureLabelSettings(),
+        FigureColorSettings(),
+        FigureOwnPageSettings(),
       ],
     );
   }
@@ -149,6 +162,24 @@ class FigurePanelSettings extends ConsumerWidget {
           onChanged: (text) =>
               composer.updatePanel((p) => p.copyWith(caption: () => text)),
         ),
+        SwitchListTile(
+          key: ValueKey('panel-label-${state.page}-$index'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Show label'),
+          value: !panel.hideLabel,
+          onChanged: (show) =>
+              composer.updatePanel((p) => p.copyWith(hideLabel: !show)),
+        ),
+        if (!panel.hideLabel)
+          FigureTextField(
+            key: ValueKey('panel-own-label-${state.page}-$index'),
+            label: 'Label',
+            hint: 'Automatic',
+            value: panel.label ?? '',
+            onChanged: (text) =>
+                composer.updatePanel((p) => p.copyWith(label: () => text)),
+          ),
         FigureStepper(
           label: 'Columns spanned',
           value: panel.colSpan,
@@ -186,13 +217,31 @@ class FigurePanelSettings extends ConsumerWidget {
             id: panel.source,
             isMissing: status == FigureSourceStatus.missing,
           ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            icon: const Icon(Icons.delete_outline),
-            label: const Text('Remove panel'),
-            onPressed: () => composer.removePanel(index),
-          ),
+        Wrap(
+          spacing: SeguiSpacing.sm,
+          runSpacing: SeguiSpacing.xs,
+          children: [
+            if (source != null)
+              TextButton.icon(
+                key: const ValueKey('figure-edit-in-viewer'),
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: const Text('Edit in viewer'),
+                onPressed: status == FigureSourceStatus.missing
+                    ? null
+                    : () => editFigurePanelInViewer(
+                          context,
+                          ref,
+                          page: state.page,
+                          index: index,
+                          source: source,
+                        ),
+              ),
+            TextButton.icon(
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Remove panel'),
+              onPressed: () => composer.removePanel(index),
+            ),
+          ],
         ),
       ],
     );
@@ -290,7 +339,71 @@ class FigureSpacingSettings extends ConsumerWidget {
   }
 }
 
-/// Figure title and panel labels.
+/// The current page alone: its grid, and a switch that overrides the
+/// margin and background of every page for it.
+class FigureOwnPageSettings extends ConsumerWidget {
+  const FigureOwnPageSettings({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FigureComposerState state = ref.watch(figureComposerProvider);
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    final FigurePage page = state.currentPage;
+    final bool isOverridden = page.marginMm != null || page.background != null;
+    return Column(
+      key: const ValueKey('figure-this-page-settings'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.sm,
+      children: [
+        ViewerSectionHeading(
+          'Page ${state.page + 1}',
+          description: 'This page only',
+        ),
+        const Text('Grid'),
+        const FigureGridControl(),
+        SwitchListTile(
+          key: const ValueKey('figure-page-override-switch'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Override page settings'),
+          value: isOverridden,
+          // Turning it on starts from the settings of every page; off
+          // drops this page's own.
+          onChanged: (on) => composer.updatePage(
+            (p) => p.copyWith(
+              marginMm: () => on ? state.recipe.layout.marginMm : null,
+              background: () => null,
+            ),
+          ),
+        ),
+        if (isOverridden) ...[
+          FigureNumberField(
+            key: ValueKey('figure-page-margin-${state.page}'),
+            label: 'Margin (mm)',
+            value: page.marginMm ?? state.recipe.layout.marginMm,
+            onChanged: (v) =>
+                composer.updatePage((p) => p.copyWith(marginMm: () => v)),
+          ),
+          FigureBackgroundSetting(
+            key: ValueKey('figure-own-background-${state.page}'),
+            keyPrefix: 'figure-own-background',
+            background:
+                page.background == null ? null : Color(page.background!),
+            onChanged: (color) => composer.updatePage(
+              (p) => p.copyWith(
+                // Keeps the override on when the background is cleared.
+                marginMm: () => p.marginMm ?? state.recipe.layout.marginMm,
+                background: () => color?.toARGB32(),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Figure title, panel labels, panel titles, and text sizes.
 class FigureLabelSettings extends ConsumerWidget {
   const FigureLabelSettings({super.key});
 
@@ -324,12 +437,63 @@ class FigureLabelSettings extends ConsumerWidget {
             }
           },
         ),
+        if (layout.panelLabels != FigurePanelLabels.none)
+          FigureTextField(
+            key: const ValueKey('figure-label-suffix'),
+            label: 'Label suffix',
+            hint: 'Such as . or )',
+            value: layout.labelSuffix ?? '',
+            onChanged: (text) => composer.setLayout(
+              layout.copyWith(labelSuffix: () => text.isEmpty ? null : text),
+            ),
+          ),
+        DropdownButtonFormField<FigurePanelTitle>(
+          key: ValueKey('panel-titles-${layout.panelTitle}'),
+          initialValue: layout.panelTitle,
+          decoration: const InputDecoration(labelText: 'Panel titles'),
+          items: [
+            for (final FigurePanelTitle place in FigurePanelTitle.values)
+              DropdownMenuItem(value: place, child: Text(place.label)),
+          ],
+          onChanged: (place) {
+            if (place != null) {
+              composer.setLayout(layout.copyWith(panelTitle: place));
+            }
+          },
+        ),
+        Row(
+          spacing: SeguiSpacing.md,
+          children: [
+            Expanded(
+              child: FigureNumberField(
+                key: const ValueKey('figure-label-size'),
+                label: 'Label size (pt)',
+                value: layout.labelSizePt,
+                min: 4,
+                max: 48,
+                onChanged: (v) =>
+                    composer.setLayout(layout.copyWith(labelSizePt: v)),
+              ),
+            ),
+            Expanded(
+              child: FigureNumberField(
+                key: const ValueKey('figure-caption-size'),
+                label: 'Caption size (pt)',
+                value: layout.captionSizePt,
+                min: 4,
+                max: 48,
+                onChanged: (v) =>
+                    composer.setLayout(layout.copyWith(captionSizePt: v)),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
 }
 
-/// Light or dark figure colors.
+/// Light or dark theme, or a custom background for every page.
 class FigureColorSettings extends ConsumerWidget {
   const FigureColorSettings({super.key});
 
@@ -342,7 +506,7 @@ class FigureColorSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiSpacing.md,
       children: [
-        const ViewerSectionHeading('Colors'),
+        const ViewerSectionHeading('Theme'),
         // A custom background sets the colors itself.
         if (layout.background == null)
           SegmentedButton<bool>(
@@ -416,11 +580,15 @@ class FigureTextField extends StatefulWidget {
     required this.label,
     required this.value,
     required this.onChanged,
+    this.hint,
   });
 
   final String label;
   final String value;
   final ValueChanged<String> onChanged;
+
+  /// Shown while the field is empty.
+  final String? hint;
 
   @override
   State<FigureTextField> createState() => _FigureTextFieldState();
@@ -449,7 +617,10 @@ class _FigureTextFieldState extends State<FigureTextField> {
   Widget build(BuildContext context) {
     return TextField(
       controller: _controller,
-      decoration: InputDecoration(labelText: widget.label),
+      decoration: InputDecoration(
+        labelText: widget.label,
+        hintText: widget.hint,
+      ),
       onSubmitted: (_) => _commit(),
       onTapOutside: (_) => _commit(),
     );
