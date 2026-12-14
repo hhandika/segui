@@ -341,12 +341,14 @@ abstract class AlignmentResidues extends ChangeNotifier {
   Future<Uint32List> stopProfile(AlignmentCodonSettings settings, int bins);
 
   /// Nearest stop codon after (or, with [forward] false, before) [row] at
-  /// [site], going site by site and then row by row.
+  /// [site], going site by site and then row by row. When [inclusive] is
+  /// true, a codon starting at `(row, site)` counts.
   Future<AlignmentStop?> nextStop(
     AlignmentCodonSettings settings,
     int row,
     int site, {
     required bool forward,
+    bool inclusive = false,
   });
 
   /// The alignment as it stands, with what can be undone and saved.
@@ -528,6 +530,7 @@ class MemoryResidues extends AlignmentResidues {
     int row,
     int site, {
     required bool forward,
+    bool inclusive = false,
   }) async =>
       null;
 
@@ -794,12 +797,14 @@ class RustResidues extends AlignmentResidues {
     int row,
     int site, {
     required bool forward,
+    bool inclusive = false,
   }) {
     return _handle.nextStop(
       settings: settings,
       row: row,
       site: site,
       forward: forward,
+      inclusive: inclusive,
     );
   }
 
@@ -846,10 +851,12 @@ class RustResidues extends AlignmentResidues {
   @override
   Future<AlignmentPartitions?> loadPartitions(String path) async {
     final AlignmentPartitions? found = await _handle.loadPartitions(path: path);
-    // Frames may start at the new partitions; translate again.
-    _codons?.dispose();
-    _codons = null;
-    _codonSettings = null;
+    if (found != null) {
+      // Frames may start at the new partitions; translate again.
+      _codons?.dispose();
+      _codons = null;
+      _codonSettings = null;
+    }
     return found;
   }
 

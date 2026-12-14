@@ -4,10 +4,10 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `block_summary`, `field`, `fields`, `index`, `is_gzip`, `number`, `parse_context`, `parse_empty_row`, `push_block`, `read_block`, `reader_at`, `species_of`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `BlockEntry`
+// These functions are ignored because they are not marked as `pub`: `to_block_summary`, `to_block`, `to_context`, `to_empty_row`, `to_overview_bin`, `to_overview`, `to_row`, `to_u32`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MafHandle>>
 abstract class MafHandle implements RustOpaqueInterface {
@@ -15,19 +15,34 @@ abstract class MafHandle implements RustOpaqueInterface {
   Future<MafBlock> block({required int index});
 
   /// Up to `count` block summaries from block `start`.
-  List<MafBlockSummary> blockSummaries(
-      {required int start, required int count});
+  List<MafBlockSummary> blockSummaries({
+    required int start,
+    required int count,
+  });
 
   /// The block holding `position` on the reference, or the nearest block
-  /// after it. With `reference`, only blocks on that sequence count.
+  /// after it. With `reference`, only blocks on that sequence count (exact
+  /// or short name after species dot).
   int? findBlock({String? reference, required BigInt position});
 
-  /// Indexes the blocks of a MAF file, plain or gzipped.
+  /// Returns whether `path` holds at least one valid MAF block without
+  /// indexing the whole file.
+  static Future<bool> hasBlock({required String path}) =>
+      RustLib.instance.api.crateApiMafViewMafHandleHasBlock(path: path);
+
+  /// Indexes the blocks of a MAF file, plain, gzipped, or BGZF-compressed.
   static Future<MafHandle> open({required String path}) =>
       RustLib.instance.api.crateApiMafViewMafHandleOpen(path: path);
 
   /// Blocks grouped into `bins` bars for the overview strip.
   MafOverview overview({required int bins});
+
+  /// Share of blocks in each species bin and overview bin that include
+  /// those species, row-major in `0.0..=1.0`.
+  Future<Float32List> speciesGrid({
+    required int speciesBins,
+    required int siteBins,
+  });
 
   MafFileSummary summary();
 }
@@ -222,18 +237,26 @@ class MafFileSummary {
   /// `hg38.chr22`.
   final String? reference;
 
+  /// All reference sequences in the order they first appear.
+  final List<String> references;
+
   /// Length of [reference], or zero when blocks have several references.
   final BigInt referenceLength;
 
   /// Reference bases covered by blocks.
   final BigInt alignedBases;
 
+  /// Highest number of sequences present in any single block.
+  final int maxSequences;
+
   const MafFileSummary({
     required this.blockCount,
     required this.species,
     this.reference,
+    required this.references,
     required this.referenceLength,
     required this.alignedBases,
+    required this.maxSequences,
   });
 
   @override
@@ -241,8 +264,10 @@ class MafFileSummary {
       blockCount.hashCode ^
       species.hashCode ^
       reference.hashCode ^
+      references.hashCode ^
       referenceLength.hashCode ^
-      alignedBases.hashCode;
+      alignedBases.hashCode ^
+      maxSequences.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -252,8 +277,10 @@ class MafFileSummary {
           blockCount == other.blockCount &&
           species == other.species &&
           reference == other.reference &&
+          references == other.references &&
           referenceLength == other.referenceLength &&
-          alignedBases == other.alignedBases;
+          alignedBases == other.alignedBases &&
+          maxSequences == other.maxSequences;
 }
 
 /// Blocks along the reference, or in file order when blocks have several
@@ -265,18 +292,27 @@ class MafOverview {
   /// blocks cover, when [is_by_position].
   final BigInt start;
   final BigInt end;
+  final double? minScore;
+  final double? maxScore;
   final List<MafOverviewBin> bins;
 
   const MafOverview({
     required this.isByPosition,
     required this.start,
     required this.end,
+    this.minScore,
+    this.maxScore,
     required this.bins,
   });
 
   @override
   int get hashCode =>
-      isByPosition.hashCode ^ start.hashCode ^ end.hashCode ^ bins.hashCode;
+      isByPosition.hashCode ^
+      start.hashCode ^
+      end.hashCode ^
+      minScore.hashCode ^
+      maxScore.hashCode ^
+      bins.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -286,6 +322,8 @@ class MafOverview {
           isByPosition == other.isByPosition &&
           start == other.start &&
           end == other.end &&
+          minScore == other.minScore &&
+          maxScore == other.maxScore &&
           bins == other.bins;
 }
 
@@ -294,22 +332,34 @@ class MafOverviewBin {
   /// First block in the bin, or the nearest one after an empty bin.
   final int firstBlock;
   final int blockCount;
+  final double? minScore;
   final double? maxScore;
   final int maxSequences;
+  final BigInt alignedBases;
+  final double gapFraction;
+  final int reverseBlocks;
 
   const MafOverviewBin({
     required this.firstBlock,
     required this.blockCount,
+    this.minScore,
     this.maxScore,
     required this.maxSequences,
+    required this.alignedBases,
+    required this.gapFraction,
+    required this.reverseBlocks,
   });
 
   @override
   int get hashCode =>
       firstBlock.hashCode ^
       blockCount.hashCode ^
+      minScore.hashCode ^
       maxScore.hashCode ^
-      maxSequences.hashCode;
+      maxSequences.hashCode ^
+      alignedBases.hashCode ^
+      gapFraction.hashCode ^
+      reverseBlocks.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -318,8 +368,12 @@ class MafOverviewBin {
           runtimeType == other.runtimeType &&
           firstBlock == other.firstBlock &&
           blockCount == other.blockCount &&
+          minScore == other.minScore &&
           maxScore == other.maxScore &&
-          maxSequences == other.maxSequences;
+          maxSequences == other.maxSequences &&
+          alignedBases == other.alignedBases &&
+          gapFraction == other.gapFraction &&
+          reverseBlocks == other.reverseBlocks;
 }
 
 /// One `s` line of a block.

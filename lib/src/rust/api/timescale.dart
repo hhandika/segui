@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `from_rank`, `from_theme_kind`, `from_unit`, `is_newer`, `new`, `to_info`, `to_rank`, `to_theme_kind`
@@ -23,16 +24,24 @@ Future<String> latestTimescaleRelease() =>
 
 /// Downloads the latest chart to `cache_dir` when it is newer than the
 /// bundled and downloaded charts, or always with `force`.
-Future<TimescaleUpdate> updateTimescale(
-        {required String cacheDir, required bool force}) =>
-    RustLib.instance.api
-        .crateApiTimescaleUpdateTimescale(cacheDir: cacheDir, force: force);
+Future<TimescaleUpdate> updateTimescale({
+  required String cacheDir,
+  required bool force,
+}) =>
+    RustLib.instance.api.crateApiTimescaleUpdateTimescale(
+      cacheDir: cacheDir,
+      force: force,
+    );
 
 /// Validates the chart file at `path` and uses it as the downloaded chart.
-TimescaleInfo importTimescale(
-        {required String path, required String cacheDir}) =>
-    RustLib.instance.api
-        .crateApiTimescaleImportTimescale(path: path, cacheDir: cacheDir);
+TimescaleInfo importTimescale({
+  required String path,
+  required String cacheDir,
+}) =>
+    RustLib.instance.api.crateApiTimescaleImportTimescale(
+      path: path,
+      cacheDir: cacheDir,
+    );
 
 /// Removes the downloaded chart, so the bundled one is used.
 void clearTimescale({required String cacheDir}) =>
@@ -52,24 +61,29 @@ String timescaleUnitLabel({required TimescaleAgeUnit unit}) =>
 
 /// `ranks` with `rank` added or removed, coarse to fine; empty picks the
 /// ranks to fit, as in `segul view tree`.
-List<TimescaleRank> toggleTimescaleRank(
-        {required List<TimescaleRank> ranks, required TimescaleRank rank}) =>
-    RustLib.instance.api
-        .crateApiTimescaleToggleTimescaleRank(ranks: ranks, rank: rank);
+List<TimescaleRank> toggleTimescaleRank({
+  required List<TimescaleRank> ranks,
+  required TimescaleRank rank,
+}) =>
+    RustLib.instance.api.crateApiTimescaleToggleTimescaleRank(
+      ranks: ranks,
+      rank: rank,
+    );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>>
 abstract class TimescaleChart implements RustOpaqueInterface {
   /// Band rows for tree positions `x_min..x_max`, `width` pixels wide.
   /// With no `ranks`, picks divisions whose intervals average at least
   /// `min_width` pixels. Rows come coarse to fine.
-  List<TimescaleBand> bands(
-      {required TimescaleThemeKind theme,
-      required List<TimescaleRank> ranks,
-      required TimescaleAges ages,
-      required double xMin,
-      required double xMax,
-      required double width,
-      required double minWidth});
+  List<TimescaleBand> bands({
+    required TimescaleThemeKind theme,
+    required List<TimescaleRank> ranks,
+    required TimescaleAges ages,
+    required double xMin,
+    required double xMax,
+    required double width,
+    required double minWidth,
+  });
 
   TimescaleInfo info();
 
@@ -77,16 +91,13 @@ abstract class TimescaleChart implements RustOpaqueInterface {
   /// downloaded to `cache_dir`. A broken download is ignored.
   static TimescaleChart load({required String bundledJson, String? cacheDir}) =>
       RustLib.instance.api.crateApiTimescaleTimescaleChartLoad(
-          bundledJson: bundledJson, cacheDir: cacheDir);
+        bundledJson: bundledJson,
+        cacheDir: cacheDir,
+      );
 }
 
 /// Units of node ages.
-enum TimescaleAgeUnit {
-  ma,
-  ka,
-  years,
-  ;
-}
+enum TimescaleAgeUnit { ma, ka, years }
 
 /// How tree ages map to the chart.
 class TimescaleAges {
@@ -256,11 +267,7 @@ class TimescaleInfo {
 }
 
 /// Where the chart in use came from.
-enum TimescaleOrigin {
-  bundled,
-  downloaded,
-  ;
-}
+enum TimescaleOrigin { bundled, downloaded }
 
 /// Chronostratigraphic ranks, coarse to fine.
 enum TimescaleRank {
@@ -273,7 +280,6 @@ enum TimescaleRank {
 
   /// Stage.
   age,
-  ;
 }
 
 /// Interval colors.
@@ -287,7 +293,6 @@ enum TimescaleThemeKind {
 
   /// Okabe-Ito colors.
   segul,
-  ;
 }
 
 /// Result of an update check.
@@ -297,10 +302,7 @@ class TimescaleUpdate {
   /// Whether a newer chart was downloaded.
   final bool isUpdated;
 
-  const TimescaleUpdate({
-    required this.release,
-    required this.isUpdated,
-  });
+  const TimescaleUpdate({required this.release, required this.isUpdated});
 
   @override
   int get hashCode => release.hashCode ^ isUpdated.hashCode;

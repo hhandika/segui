@@ -8,9 +8,11 @@ import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
 import 'package:segui/screens/viewers/alignment/alignment_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_view.dart';
 import 'package:segui/services/providers/alignment_view.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/viewers/alignment.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/styles/themes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Uint8List _seq(String residues) => Uint8List.fromList(residues.codeUnits);
 
@@ -71,20 +73,48 @@ class _CodonResidues extends MemoryResidues {
     int row,
     int site, {
     required bool forward,
+    bool inclusive = false,
   }) async {
-    return forward ? const AlignmentStop(row: 1, site: 3) : null;
+    final List<AlignmentStop> stops = [];
+    for (int r = 0; r < rows.length; r++) {
+      final String seq = String.fromCharCodes(rows[r]);
+      for (int s = settings.frame; s + 2 < seq.length; s += 3) {
+        if (_code[seq.substring(s, s + 3)] == '*') {
+          stops.add(AlignmentStop(row: r, site: s));
+        }
+      }
+    }
+    if (forward) {
+      for (final AlignmentStop stop in stops) {
+        final int cmp = stop.row != row
+            ? stop.row.compareTo(row)
+            : stop.site.compareTo(site);
+        if (inclusive ? cmp >= 0 : cmp > 0) return stop;
+      }
+      return null;
+    }
+    for (int i = stops.length - 1; i >= 0; i--) {
+      final AlignmentStop stop = stops[i];
+      final int cmp =
+          stop.row != row ? stop.row.compareTo(row) : stop.site.compareTo(site);
+      if (inclusive ? cmp <= 0 : cmp < 0) return stop;
+    }
+    return null;
   }
 }
 
-AlignmentViewData _codonData({List<int> stopsPerFrame = const [1, 4, 2]}) {
+AlignmentViewData _codonData({
+  List<String> rows = const ['ATGAAACTGTGG', 'ATGTAACTGTGG'],
+  List<int> stopsPerFrame = const [1, 4, 2],
+}) {
   final _CodonResidues residues = _CodonResidues(
-    ['ATGAAACTGTGG', 'ATGTAACTGTGG'],
+    rows,
     stopsPerFrame: stopsPerFrame,
   );
   return AlignmentViewData(
     names: residues.names,
-    lengths: Uint32List.fromList([12, 12]),
-    length: 12,
+    lengths: Uint32List.fromList([for (final String r in rows) r.length]),
+    length: rows.first.length,
     isAligned: true,
     isDna: true,
     residues: residues,
@@ -148,7 +178,11 @@ void main() {
       tester.view.physicalSize = const Size(1600, 1200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final SharedPreferences preferences =
+          await SharedPreferences.getInstance();
       await tester.pumpWidget(ProviderScope(
+        overrides: [settingProvider.overrideWithValue(preferences)],
         child: MaterialApp(
           theme: SeguiTheme.lightTheme(),
           home: Scaffold(
@@ -188,7 +222,7 @@ void main() {
       );
       expect(find.text('1 · 1'), findsOneWidget);
       expect(find.text('2 · 4'), findsOneWidget);
-      expect(find.text('1 stops'), findsOneWidget);
+      expect(find.text('1 stop'), findsOneWidget);
       expect(find.text('Stop'), findsOneWidget);
       final AlignmentGrid grid = tester.widget(find.byType(AlignmentGrid));
       expect(grid.translation, AlignmentTranslation.aminoAcids);
@@ -243,6 +277,82 @@ void main() {
       await tester.tap(find.text('Stops only'));
       await tester.pumpAndSettle();
       await translate(tester, 'Color by AA');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Next stop selects stop at first cell when nothing is selected',
+        (tester) async {
+      await pump(
+        tester,
+        _codonData(rows: const ['TAAAAACTGTGG', 'ATGTAACTGTGG']),
+      );
+      await translate(tester, 'Color by AA');
+      await tester.tap(find.byTooltip('Next stop codon'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('taxon_0 · site 1'), findsOneWidget);
+      expect(find.textContaining('TAA → stop'), findsOneWidget);
+    });
+
+    testWidgets('Unaligned short row status shows past end without NUL byte',
+        (tester) async {
+      final _CodonResidues residues = _CodonResidues(['ACGT', 'ACGTACGTAC']);
+      final AlignmentViewData data = AlignmentViewData(
+        names: residues.names,
+        lengths: Uint32List.fromList([4, 10]),
+        length: 10,
+        isAligned: false,
+        isDna: true,
+        residues: residues,
+      );
+      final ScrollController horizontal = ScrollController();
+      final ValueNotifier<AlignmentCell?> hover = ValueNotifier(null);
+      final ValueNotifier<AlignmentCell?> selection =
+          ValueNotifier(const AlignmentCell(0, 7));
+      addTearDown(() {
+        horizontal.dispose();
+        hover.dispose();
+        selection.dispose();
+      });
+      await tester.pumpWidget(MaterialApp(
+        theme: SeguiTheme.lightTheme(),
+        home: Scaffold(
+          body: AlignmentStatusBar(
+            data: data,
+            siteRange: const AlignmentSiteRange(0, 10),
+            cellSize: 16,
+            horizontalController: horizontal,
+            hover: hover,
+            selection: selection,
+            codonSettings: const AlignmentCodonSettings(
+              table: '1',
+              frame: 0,
+              usePartitions: false,
+            ),
+          ),
+        ),
+      ));
+      expect(
+          find.textContaining('taxon_0 · site 8 · past end'), findsOneWidget);
+      expect(find.textContaining('\u0000'), findsNothing);
+    });
+
+    testWidgets('Protein alignments hide stop codons overview', (tester) async {
+      await pump(
+        tester,
+        AlignmentViewData.fromSequences(['a'], [_seq('MKLW')], isDna: false),
+      );
+      await tester.tap(find.byType(AlignmentOverviewModeControl));
+      await tester.pumpAndSettle();
+      expect(find.text('Stop codons'), findsNothing);
+    });
+
+    testWidgets('Color by AA paints Diff to first cleanly', (tester) async {
+      await pump(tester, _codonData());
+      await translate(tester, 'Color by AA');
+      await tester.tap(find.text('Diff to first'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stops only'));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
   });

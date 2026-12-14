@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`
@@ -208,17 +209,13 @@ class AlignReportData {
 class AlignReportServices {
   final String path;
 
-  const AlignReportServices({
-    required this.path,
-  });
+  const AlignReportServices({required this.path});
 
   static Future<AlignReportServices> default_() =>
       RustLib.instance.api.crateApiAlignmentReportAlignReportServicesDefault();
 
-  Future<AlignReportData> load() =>
-      RustLib.instance.api.crateApiAlignmentReportAlignReportServicesLoad(
-        that: this,
-      );
+  Future<AlignReportData> load() => RustLib.instance.api
+      .crateApiAlignmentReportAlignReportServicesLoad(that: this);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<AlignReportServices> newInstance() =>

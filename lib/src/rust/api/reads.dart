@@ -4,7 +4,9 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
 import 'progress.dart';
 
 // These functions are ignored because they are not marked as `pub`: `find_input_files`, `from_report`, `match_input_fmt`, `match_mode`, `match_phred`, `match_qc_profile`
@@ -99,21 +101,23 @@ class RawReadServices {
   /// duplication in Complete mode, zero to count all, or SEGUL's default.
   /// `qc_profile` is "auto", "short-wgs", "amplicon", "long-ont", or "long-hifi".
   /// `monitor` reports progress and can cancel the run.
-  Future<ReadSummaryOutput> summarize(
-          {required String mode,
-          String? prefix,
-          String? phred,
-          int? dupSketchSize,
-          String? qcProfile,
-          required RunMonitor monitor}) =>
+  Future<ReadSummaryOutput> summarize({
+    required String mode,
+    String? prefix,
+    String? phred,
+    int? dupSketchSize,
+    String? qcProfile,
+    required RunMonitor monitor,
+  }) =>
       RustLib.instance.api.crateApiReadsRawReadServicesSummarize(
-          that: this,
-          mode: mode,
-          prefix: prefix,
-          phred: phred,
-          dupSketchSize: dupSketchSize,
-          qcProfile: qcProfile,
-          monitor: monitor);
+        that: this,
+        mode: mode,
+        prefix: prefix,
+        phred: phred,
+        dupSketchSize: dupSketchSize,
+        qcProfile: qcProfile,
+        monitor: monitor,
+      );
 
   @override
   int get hashCode => files.hashCode ^ fileFmt.hashCode ^ outputDir.hashCode;
@@ -803,10 +807,7 @@ class ReadQcRangeData {
   final ReadQcStatus status;
   final String range;
 
-  const ReadQcRangeData({
-    required this.status,
-    required this.range,
-  });
+  const ReadQcRangeData({required this.status, required this.range});
 
   @override
   int get hashCode => status.hashCode ^ range.hashCode;
@@ -821,12 +822,7 @@ class ReadQcRangeData {
 }
 
 /// Outcome of a quality check, from best to worst.
-enum ReadQcStatus {
-  pass,
-  warn,
-  fail,
-  ;
-}
+enum ReadQcStatus { pass, warn, fail }
 
 /// Per-relative-position statistics in columns (20 bins of 5% each).
 class ReadRelativePositionData {
@@ -932,17 +928,13 @@ class ReadReportData {
 class ReadReportServices {
   final String path;
 
-  const ReadReportServices({
-    required this.path,
-  });
+  const ReadReportServices({required this.path});
 
   static Future<ReadReportServices> default_() =>
       RustLib.instance.api.crateApiReadsReadReportServicesDefault();
 
   Future<ReadReportData> load() =>
-      RustLib.instance.api.crateApiReadsReadReportServicesLoad(
-        that: this,
-      );
+      RustLib.instance.api.crateApiReadsReadReportServicesLoad(that: this);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<ReadReportServices> newInstance() =>

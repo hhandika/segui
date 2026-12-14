@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'sequence.freezed.dart';
@@ -42,9 +43,7 @@ class AlignmentDistanceServices {
   /// Returns the path of the JSON report, which the app opens as the
   /// interactive distance report.
   Future<String> computeDistance() => RustLib.instance.api
-          .crateApiSequenceAlignmentDistanceServicesComputeDistance(
-        that: this,
-      );
+      .crateApiSequenceAlignmentDistanceServicesComputeDistance(that: this);
 
   static Future<AlignmentDistanceServices> default_() =>
       RustLib.instance.api.crateApiSequenceAlignmentDistanceServicesDefault();
@@ -54,9 +53,7 @@ class AlignmentDistanceServices {
       RustLib.instance.api.crateApiSequenceAlignmentDistanceServicesNew();
 
   Future<DistanceGroupPreview> previewGroups() => RustLib.instance.api
-          .crateApiSequenceAlignmentDistanceServicesPreviewGroups(
-        that: this,
-      );
+      .crateApiSequenceAlignmentDistanceServicesPreviewGroups(that: this);
 
   @override
   int get hashCode =>
@@ -101,15 +98,17 @@ class AlignmentServices {
     required this.outputDir,
   });
 
-  Future<void> concatAlignment(
-          {required String prefix,
-          required String outFmtStr,
-          required String partitionFmt}) =>
+  Future<void> concatAlignment({
+    required String prefix,
+    required String outFmtStr,
+    required String partitionFmt,
+  }) =>
       RustLib.instance.api.crateApiSequenceAlignmentServicesConcatAlignment(
-          that: this,
-          prefix: prefix,
-          outFmtStr: outFmtStr,
-          partitionFmt: partitionFmt);
+        that: this,
+        prefix: prefix,
+        outFmtStr: outFmtStr,
+        partitionFmt: partitionFmt,
+      );
 
   static Future<AlignmentServices> default_() =>
       RustLib.instance.api.crateApiSequenceAlignmentServicesDefault();
@@ -120,18 +119,28 @@ class AlignmentServices {
 
   /// Returns the path of the JSON report, which the app opens as the
   /// interactive alignment report.
-  Future<String> summarizeAlignment(
-          {required String outputPrefix, required BigInt interval}) =>
+  Future<String> summarizeAlignment({
+    required String outputPrefix,
+    required BigInt interval,
+  }) =>
       RustLib.instance.api.crateApiSequenceAlignmentServicesSummarizeAlignment(
-          that: this, outputPrefix: outputPrefix, interval: interval);
+        that: this,
+        outputPrefix: outputPrefix,
+        interval: interval,
+      );
 
   /// Write the combined summary plus a taxon summary for each locus.
   /// Returns the path of the JSON report.
-  Future<String> summarizeAlignmentPerLocus(
-          {String? outputPrefix, required BigInt interval}) =>
+  Future<String> summarizeAlignmentPerLocus({
+    String? outputPrefix,
+    required BigInt interval,
+  }) =>
       RustLib.instance.api
           .crateApiSequenceAlignmentServicesSummarizeAlignmentPerLocus(
-              that: this, outputPrefix: outputPrefix, interval: interval);
+        that: this,
+        outputPrefix: outputPrefix,
+        interval: interval,
+      );
 
   @override
   int get hashCode =>
@@ -175,10 +184,8 @@ class AlignmentTrimmingServices {
   static Future<AlignmentTrimmingServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceAlignmentTrimmingServicesNew();
 
-  Future<void> trim() =>
-      RustLib.instance.api.crateApiSequenceAlignmentTrimmingServicesTrim(
-        that: this,
-      );
+  Future<void> trim() => RustLib.instance.api
+      .crateApiSequenceAlignmentTrimmingServicesTrim(that: this);
 
   @override
   int get hashCode =>
@@ -206,10 +213,7 @@ class DistanceGroupCount {
   final String name;
   final BigInt count;
 
-  const DistanceGroupCount({
-    required this.name,
-    required this.count,
-  });
+  const DistanceGroupCount({required this.name, required this.count});
 
   @override
   int get hashCode => name.hashCode ^ count.hashCode;
@@ -266,12 +270,10 @@ sealed class DistanceGroupingParams with _$DistanceGroupingParams {
     required String delimiter,
     required BigInt fields,
   }) = DistanceGroupingParams_Delimiter;
-  const factory DistanceGroupingParams.regex(
-    String field0,
-  ) = DistanceGroupingParams_Regex;
-  const factory DistanceGroupingParams.mapFile(
-    String field0,
-  ) = DistanceGroupingParams_MapFile;
+  const factory DistanceGroupingParams.regex(String field0) =
+      DistanceGroupingParams_Regex;
+  const factory DistanceGroupingParams.mapFile(String field0) =
+      DistanceGroupingParams_MapFile;
   const factory DistanceGroupingParams.auto() = DistanceGroupingParams_Auto;
   const factory DistanceGroupingParams.none() = DistanceGroupingParams_None;
 }
@@ -280,30 +282,20 @@ sealed class DistanceGroupingParams with _$DistanceGroupingParams {
 sealed class FilteringParams with _$FilteringParams {
   const FilteringParams._();
 
-  const factory FilteringParams.minTax(
-    double field0,
-  ) = FilteringParams_MinTax;
-  const factory FilteringParams.alnLen(
-    BigInt field0,
-  ) = FilteringParams_AlnLen;
-  const factory FilteringParams.maxAlnLen(
-    BigInt field0,
-  ) = FilteringParams_MaxAlnLen;
-  const factory FilteringParams.parsInf(
-    BigInt field0,
-  ) = FilteringParams_ParsInf;
-  const factory FilteringParams.maxParsInf(
-    BigInt field0,
-  ) = FilteringParams_MaxParsInf;
-  const factory FilteringParams.percInf(
-    double field0,
-  ) = FilteringParams_PercInf;
-  const factory FilteringParams.missingData(
-    double field0,
-  ) = FilteringParams_MissingData;
-  const factory FilteringParams.taxonAll(
-    List<String> field0,
-  ) = FilteringParams_TaxonAll;
+  const factory FilteringParams.minTax(double field0) = FilteringParams_MinTax;
+  const factory FilteringParams.alnLen(BigInt field0) = FilteringParams_AlnLen;
+  const factory FilteringParams.maxAlnLen(BigInt field0) =
+      FilteringParams_MaxAlnLen;
+  const factory FilteringParams.parsInf(BigInt field0) =
+      FilteringParams_ParsInf;
+  const factory FilteringParams.maxParsInf(BigInt field0) =
+      FilteringParams_MaxParsInf;
+  const factory FilteringParams.percInf(double field0) =
+      FilteringParams_PercInf;
+  const factory FilteringParams.missingData(double field0) =
+      FilteringParams_MissingData;
+  const factory FilteringParams.taxonAll(List<String> field0) =
+      FilteringParams_TaxonAll;
   const factory FilteringParams.none() = FilteringParams_None;
 }
 
@@ -334,9 +326,7 @@ class FilteringServices {
       RustLib.instance.api.crateApiSequenceFilteringServicesDefault();
 
   Future<void> filter() =>
-      RustLib.instance.api.crateApiSequenceFilteringServicesFilter(
-        that: this,
-      );
+      RustLib.instance.api.crateApiSequenceFilteringServicesFilter(that: this);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<FilteringServices> newInstance() =>
@@ -390,10 +380,8 @@ class IDExtractionServices {
   static Future<IDExtractionServices> default_() =>
       RustLib.instance.api.crateApiSequenceIdExtractionServicesDefault();
 
-  Future<void> extractId() =>
-      RustLib.instance.api.crateApiSequenceIdExtractionServicesExtractId(
-        that: this,
-      );
+  Future<void> extractId() => RustLib.instance.api
+      .crateApiSequenceIdExtractionServicesExtractId(that: this);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<IDExtractionServices> newInstance() =>
@@ -438,10 +426,8 @@ class PartitionServices {
     required this.isUncheck,
   });
 
-  Future<void> convertPartition() =>
-      RustLib.instance.api.crateApiSequencePartitionServicesConvertPartition(
-        that: this,
-      );
+  Future<void> convertPartition() => RustLib.instance.api
+      .crateApiSequencePartitionServicesConvertPartition(that: this);
 
   static Future<PartitionServices> default_() =>
       RustLib.instance.api.crateApiSequencePartitionServicesDefault();
@@ -493,15 +479,15 @@ class SequenceAdditionServices {
     required this.isAddedOnly,
   });
 
-  Future<void> addSequence() =>
-      RustLib.instance.api.crateApiSequenceSequenceAdditionServicesAddSequence(
-        that: this,
-      );
+  Future<void> addSequence() => RustLib.instance.api
+      .crateApiSequenceSequenceAdditionServicesAddSequence(that: this);
 
   Future<void> addSequenceToSingleFile({required bool includeFilename}) =>
       RustLib.instance.api
           .crateApiSequenceSequenceAdditionServicesAddSequenceToSingleFile(
-              that: this, includeFilename: includeFilename);
+        that: this,
+        includeFilename: includeFilename,
+      );
 
   static Future<SequenceAdditionServices> default_() =>
       RustLib.instance.api.crateApiSequenceSequenceAdditionServicesDefault();
@@ -554,9 +540,7 @@ class SequenceConversionServices {
   });
 
   Future<void> convertSequence() => RustLib.instance.api
-          .crateApiSequenceSequenceConversionServicesConvertSequence(
-        that: this,
-      );
+      .crateApiSequenceSequenceConversionServicesConvertSequence(that: this);
 
   static Future<SequenceConversionServices> default_() =>
       RustLib.instance.api.crateApiSequenceSequenceConversionServicesDefault();
@@ -607,10 +591,8 @@ class SequenceExtraction {
   static Future<SequenceExtraction> default_() =>
       RustLib.instance.api.crateApiSequenceSequenceExtractionDefault();
 
-  Future<void> extract() =>
-      RustLib.instance.api.crateApiSequenceSequenceExtractionExtract(
-        that: this,
-      );
+  Future<void> extract() => RustLib.instance.api
+      .crateApiSequenceSequenceExtractionExtract(that: this);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<SequenceExtraction> newInstance() =>
@@ -642,15 +624,12 @@ class SequenceExtraction {
 sealed class SequenceExtractionParams with _$SequenceExtractionParams {
   const SequenceExtractionParams._();
 
-  const factory SequenceExtractionParams.id(
-    List<String> field0,
-  ) = SequenceExtractionParams_Id;
-  const factory SequenceExtractionParams.file(
-    String field0,
-  ) = SequenceExtractionParams_File;
-  const factory SequenceExtractionParams.regex(
-    String field0,
-  ) = SequenceExtractionParams_Regex;
+  const factory SequenceExtractionParams.id(List<String> field0) =
+      SequenceExtractionParams_Id;
+  const factory SequenceExtractionParams.file(String field0) =
+      SequenceExtractionParams_File;
+  const factory SequenceExtractionParams.regex(String field0) =
+      SequenceExtractionParams_Regex;
   const factory SequenceExtractionParams.none() = SequenceExtractionParams_None;
 }
 
@@ -658,15 +637,12 @@ sealed class SequenceExtractionParams with _$SequenceExtractionParams {
 sealed class SequenceFilteringParams with _$SequenceFilteringParams {
   const SequenceFilteringParams._();
 
-  const factory SequenceFilteringParams.minLength(
-    BigInt field0,
-  ) = SequenceFilteringParams_MinLength;
-  const factory SequenceFilteringParams.maxLength(
-    BigInt field0,
-  ) = SequenceFilteringParams_MaxLength;
-  const factory SequenceFilteringParams.maxGap(
-    double field0,
-  ) = SequenceFilteringParams_MaxGap;
+  const factory SequenceFilteringParams.minLength(BigInt field0) =
+      SequenceFilteringParams_MinLength;
+  const factory SequenceFilteringParams.maxLength(BigInt field0) =
+      SequenceFilteringParams_MaxLength;
+  const factory SequenceFilteringParams.maxGap(double field0) =
+      SequenceFilteringParams_MaxGap;
   const factory SequenceFilteringParams.none() = SequenceFilteringParams_None;
 }
 
@@ -691,9 +667,7 @@ class SequenceFilteringServices {
       RustLib.instance.api.crateApiSequenceSequenceFilteringServicesDefault();
 
   Future<void> filterSequence() => RustLib.instance.api
-          .crateApiSequenceSequenceFilteringServicesFilterSequence(
-        that: this,
-      );
+      .crateApiSequenceSequenceFilteringServicesFilterSequence(that: this);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<SequenceFilteringServices> newInstance() =>
@@ -747,10 +721,8 @@ class SequenceRemoval {
   static Future<SequenceRemoval> newInstance() =>
       RustLib.instance.api.crateApiSequenceSequenceRemovalNew();
 
-  Future<void> removeSequence() =>
-      RustLib.instance.api.crateApiSequenceSequenceRemovalRemoveSequence(
-        that: this,
-      );
+  Future<void> removeSequence() => RustLib.instance.api
+      .crateApiSequenceSequenceRemovalRemoveSequence(that: this);
 
   @override
   int get hashCode =>
@@ -800,10 +772,8 @@ class SequenceRenaming {
   static Future<SequenceRenaming> newInstance() =>
       RustLib.instance.api.crateApiSequenceSequenceRenamingNew();
 
-  Future<void> renameSequence() =>
-      RustLib.instance.api.crateApiSequenceSequenceRenamingRenameSequence(
-        that: this,
-      );
+  Future<void> renameSequence() => RustLib.instance.api
+      .crateApiSequenceSequenceRenamingRenameSequence(that: this);
 
   @override
   int get hashCode =>
@@ -831,16 +801,12 @@ class SequenceRenaming {
 sealed class SequenceRenamingParams with _$SequenceRenamingParams {
   const SequenceRenamingParams._();
 
-  const factory SequenceRenamingParams.renameId(
-    String field0,
-  ) = SequenceRenamingParams_RenameId;
-  const factory SequenceRenamingParams.removeStr(
-    String field0,
-  ) = SequenceRenamingParams_RemoveStr;
-  const factory SequenceRenamingParams.removeRegex(
-    String field0,
-    bool field1,
-  ) = SequenceRenamingParams_RemoveRegex;
+  const factory SequenceRenamingParams.renameId(String field0) =
+      SequenceRenamingParams_RenameId;
+  const factory SequenceRenamingParams.removeStr(String field0) =
+      SequenceRenamingParams_RemoveStr;
+  const factory SequenceRenamingParams.removeRegex(String field0, bool field1) =
+      SequenceRenamingParams_RemoveRegex;
   const factory SequenceRenamingParams.replaceStr(
     String field0,
     String field1,
@@ -875,10 +841,8 @@ class SequenceTransposeServices {
   static Future<SequenceTransposeServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceSequenceTransposeServicesNew();
 
-  Future<void> transpose() =>
-      RustLib.instance.api.crateApiSequenceSequenceTransposeServicesTranspose(
-        that: this,
-      );
+  Future<void> transpose() => RustLib.instance.api
+      .crateApiSequenceSequenceTransposeServicesTranspose(that: this);
 
   @override
   int get hashCode =>
@@ -930,10 +894,8 @@ class SplitAlignmentServices {
   static Future<SplitAlignmentServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceSplitAlignmentServicesNew();
 
-  Future<void> splitAlignment() =>
-      RustLib.instance.api.crateApiSequenceSplitAlignmentServicesSplitAlignment(
-        that: this,
-      );
+  Future<void> splitAlignment() => RustLib.instance.api
+      .crateApiSequenceSplitAlignmentServicesSplitAlignment(that: this);
 
   @override
   int get hashCode =>
@@ -989,10 +951,8 @@ class TranslationServices {
   static Future<TranslationServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceTranslationServicesNew();
 
-  Future<void> translateSequence() =>
-      RustLib.instance.api.crateApiSequenceTranslationServicesTranslateSequence(
-        that: this,
-      );
+  Future<void> translateSequence() => RustLib.instance.api
+      .crateApiSequenceTranslationServicesTranslateSequence(that: this);
 
   Future<void> translateSequenceAutoFrame() => RustLib.instance.api
           .crateApiSequenceTranslationServicesTranslateSequenceAutoFrame(
@@ -1027,12 +987,9 @@ class TranslationServices {
 sealed class TrimmingParams with _$TrimmingParams {
   const TrimmingParams._();
 
-  const factory TrimmingParams.missingData(
-    double field0,
-  ) = TrimmingParams_MissingData;
-  const factory TrimmingParams.parsInf(
-    BigInt field0,
-  ) = TrimmingParams_ParsInf;
+  const factory TrimmingParams.missingData(double field0) =
+      TrimmingParams_MissingData;
+  const factory TrimmingParams.parsInf(BigInt field0) = TrimmingParams_ParsInf;
   const factory TrimmingParams.none() = TrimmingParams_None;
 }
 
@@ -1058,10 +1015,8 @@ class UnalignmentServices {
   static Future<UnalignmentServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceUnalignmentServicesNew();
 
-  Future<void> unalign() =>
-      RustLib.instance.api.crateApiSequenceUnalignmentServicesUnalign(
-        that: this,
-      );
+  Future<void> unalign() => RustLib.instance.api
+      .crateApiSequenceUnalignmentServicesUnalign(that: this);
 
   @override
   int get hashCode =>

@@ -22,6 +22,7 @@ class AlignmentRuler extends StatelessWidget {
     required this.cellSize,
     this.selectedSites = const SiteSelection(),
     this.onSiteTap,
+    this.columnOf,
   });
 
   final ScrollController controller;
@@ -36,6 +37,10 @@ class AlignmentRuler extends StatelessWidget {
   final void Function(int site, {required bool extend, required bool toggle})?
       onSiteTap;
 
+  /// Maps a zero-based grid site to its zero-based underlying column number,
+  /// such as when reference gaps are hidden in a MAF block.
+  final int Function(int site)? columnOf;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -48,6 +53,7 @@ class AlignmentRuler extends StatelessWidget {
           siteRange: siteRange,
           cellSize: cellSize,
           selectedSites: selectedSites,
+          columnOf: columnOf,
           selectedColor: theme.colorScheme.primary.withValues(alpha: 0.24),
           color: theme.colorScheme.onSurfaceVariant,
           textStyle: theme.textTheme.labelSmall!.copyWith(
@@ -85,6 +91,7 @@ class _RulerPainter extends CustomPainter {
     required this.siteRange,
     required this.cellSize,
     required this.selectedSites,
+    this.columnOf,
     required this.selectedColor,
     required this.color,
     required this.textStyle,
@@ -94,6 +101,7 @@ class _RulerPainter extends CustomPainter {
   final AlignmentSiteRange siteRange;
   final double cellSize;
   final SiteSelection selectedSites;
+  final int Function(int site)? columnOf;
   final Color selectedColor;
   final Color color;
   final TextStyle textStyle;
@@ -138,8 +146,9 @@ class _RulerPainter extends CustomPainter {
         Offset(x, size.height),
         tick,
       );
+      final int labelSite = columnOf == null ? site : columnOf!(site - 1) + 1;
       final TextPainter label = TextPainter(
-        text: TextSpan(text: _format.format(site), style: textStyle),
+        text: TextSpan(text: _format.format(labelSite), style: textStyle),
         textDirection: TextDirection.ltr,
       )..layout();
       label.paint(canvas, Offset(x - label.width / 2, SeguiSpacing.xxs));
@@ -154,6 +163,7 @@ class _RulerPainter extends CustomPainter {
         oldDelegate.siteRange != siteRange ||
         oldDelegate.cellSize != cellSize ||
         oldDelegate.selectedSites != selectedSites ||
+        oldDelegate.columnOf != columnOf ||
         oldDelegate.selectedColor != selectedColor ||
         oldDelegate.color != color ||
         oldDelegate.textStyle != textStyle;

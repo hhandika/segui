@@ -443,6 +443,10 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
             ? SeguiAlignmentLayout.nameColumnCompact
             : SeguiAlignmentLayout.nameColumn);
     final bool isTranslated = data.isDna && settings.translation.isOn;
+    final AlignmentOverviewMode overviewMode =
+        !data.isDna && settings.overviewMode == AlignmentOverviewMode.stops
+            ? AlignmentOverviewMode.residues
+            : settings.overviewMode;
     final AlignmentCodonSettings codonSettings = settings.codonSettings;
     final List<int>? stopCounts = isTranslated && settings.stopsInNames
         ? ref
@@ -462,7 +466,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       horizontalController: _horizontal,
       verticalController: _vertical,
       onJump: (site, row) => _goToSite(site, row: row),
-      mode: settings.overviewMode,
+      mode: overviewMode,
       codonSettings: data.isDna ? codonSettings : null,
       height: isCompact
           ? SeguiAlignmentLayout.overviewCompact
@@ -750,7 +754,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                             AlignmentLegend(
                               isDna: data.isDna,
                               isTranslated: isTranslated,
-                              overviewMode: settings.overviewMode,
+                              overviewMode: overviewMode,
                             ),
                           ],
                         )
@@ -1273,15 +1277,29 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   Future<void> _stepStop(bool forward) async {
     final AlignmentViewData data = _data;
     final AlignmentCell? from = _selection.value;
-    final int row = from?.row ?? (forward ? 0 : data.rowCount - 1);
-    final int site = from?.site ?? (forward ? 0 : data.length - 1);
-    final AlignmentStop? stop = await data.residues.nextStop(
-      _settings.codonSettings,
-      row,
-      site,
-      forward: forward,
-    );
-    if (!mounted) return;
+    final Set<int>? visibleRows =
+        ref.read(alignmentRowSelectionProvider).showOnlySelected
+            ? _order.toSet()
+            : null;
+    int row = from?.row ?? (forward ? 0 : data.rowCount - 1);
+    int site = from?.site ?? (forward ? 0 : data.length - 1);
+    bool inclusive = from == null;
+    AlignmentStop? stop;
+    while (true) {
+      stop = await data.residues.nextStop(
+        _settings.codonSettings,
+        row,
+        site,
+        forward: forward,
+        inclusive: inclusive,
+      );
+      if (!mounted) return;
+      if (stop == null) break;
+      if (visibleRows == null || visibleRows.contains(stop.row)) break;
+      row = stop.row;
+      site = stop.site;
+      inclusive = false;
+    }
     if (stop == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -1580,13 +1598,15 @@ class AlignmentStatusBar extends StatelessWidget {
   String _status() {
     final AlignmentCell? cell = hover.value ?? selection.value;
     if (cell != null && cell.row < data.rowCount) {
-      final int? code = data.residueAt(cell.row, cell.site);
+      final bool pastEnd = cell.site >= data.lengths[cell.row];
+      final int? code = pastEnd ? null : data.residueAt(cell.row, cell.site);
       final String residue = code == null ? '' : String.fromCharCode(code);
-      final int? position = data.residues.ungappedPosition(cell.row, cell.site);
+      final int? position =
+          pastEnd ? null : data.residues.ungappedPosition(cell.row, cell.site);
       return '${data.names[cell.row]} · site ${_siteFormat.format(cell.site + 1)}'
-          ' · ${position == null ? 'gap' : 'ungapped ${_siteFormat.format(position)}'}'
+          ' · ${pastEnd ? 'past end' : position == null ? 'gap' : 'ungapped ${_siteFormat.format(position)}'}'
           '${residue.isEmpty ? '' : ' · $residue'}'
-          '${_codonStatus(cell)}'
+          '${pastEnd ? '' : _codonStatus(cell)}'
           '${_partitionStatus(cell.site)}';
     }
     final double offset =
@@ -1614,11 +1634,12 @@ class AlignmentStatusBar extends StatelessWidget {
   // Codon under [cell] and its amino acid, such as ` · TAA → stop`.
   String _codonStatus(AlignmentCell cell) {
     final AlignmentCodonSettings? settings = codonSettings;
-    if (settings == null) return '';
+    if (settings == null || cell.site >= data.lengths[cell.row]) return '';
     final CodonBlock? block =
         data.residues.codonBlockAt(cell.row, cell.site, settings);
     if (block == null || cell.site >= block.end) return '';
     final int code = block.codeAt(cell.site);
+    if (code == 0) return '';
     final int phase = block.phaseAt(cell.site);
     if (code == noCodon || phase >= noCodonPhase) return ' · no codon';
     final int start = cell.site - phase;

@@ -5,7 +5,9 @@
 
 import '../frb_generated.dart';
 import 'figure.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
 import 'tree_view.dart';
 
 // These functions are ignored because they are not marked as `pub`: `arcs`, `right_path`, `scene`, `statuses`, `tanglegram_scene`, `tip_ids`, `to_links`, `to_u32`
@@ -14,106 +16,133 @@ import 'tree_view.dart';
 
 /// Compares `left` and `right`, untangling both when asked. Untangling
 /// moves rows but keeps node numbers.
-Future<TreeCompareData> compareTrees(
-        {required TreeHandle left,
-        required TreeHandle right,
-        required TreeCompareOptions options}) =>
+Future<TreeCompareData> compareTrees({
+  required TreeHandle left,
+  required TreeHandle right,
+  required TreeCompareOptions options,
+}) =>
     RustLib.instance.api.crateApiTreeCompareCompareTrees(
-        left: left, right: right, options: options);
+      left: left,
+      right: right,
+      options: options,
+    );
 
 /// Lines in `links` that cross, after folding or rotating either tree.
-int countLinkCrossings(
-        {required TreeHandle left,
-        required TreeHandle right,
-        required List<TreeTipLink> links}) =>
+int countLinkCrossings({
+  required TreeHandle left,
+  required TreeHandle right,
+  required List<TreeTipLink> links,
+}) =>
     RustLib.instance.api.crateApiTreeCompareCountLinkCrossings(
-        left: left, right: right, links: links);
+      left: left,
+      right: right,
+      links: links,
+    );
 
 /// Height in rows of each node, or of the folded clade hiding it. Unknown
 /// nodes get -1.
 Float64List nodeYs({required TreeHandle handle, required List<int> nodes}) =>
-    RustLib.instance.api
-        .crateApiTreeCompareNodeYs(handle: handle, nodes: nodes);
+    RustLib.instance.api.crateApiTreeCompareNodeYs(
+      handle: handle,
+      nodes: nodes,
+    );
 
 /// Node of `to` to root on with the branch above `node` of `from`, so both
 /// trees share a root, or none when no branch of `to` splits off the same
 /// linked tips. `from_is_left` says which side `from` is in `links`.
-int? matchingRoot(
-        {required TreeHandle from,
-        required TreeHandle to,
-        required List<TreeTipLink> links,
-        required bool fromIsLeft,
-        required int node}) =>
+int? matchingRoot({
+  required TreeHandle from,
+  required TreeHandle to,
+  required List<TreeTipLink> links,
+  required bool fromIsLeft,
+  required int node,
+}) =>
     RustLib.instance.api.crateApiTreeCompareMatchingRoot(
-        from: from, to: to, links: links, fromIsLeft: fromIsLeft, node: node);
+      from: from,
+      to: to,
+      links: links,
+      fromIsLeft: fromIsLeft,
+      node: node,
+    );
 
 /// Indexes into `links` of the links whose tip in `handle` is `node` or
 /// below it. `is_left` says which side `handle` is in `links`.
-Uint32List linksBelow(
-        {required TreeHandle handle,
-        required List<TreeTipLink> links,
-        required bool isLeft,
-        required int node}) =>
+Uint32List linksBelow({
+  required TreeHandle handle,
+  required List<TreeTipLink> links,
+  required bool isLeft,
+  required int node,
+}) =>
     RustLib.instance.api.crateApiTreeCompareLinksBelow(
-        handle: handle, links: links, isLeft: isLeft, node: node);
+      handle: handle,
+      links: links,
+      isLeft: isLeft,
+      node: node,
+    );
 
 /// Exports both trees as shown, with lines between linked tips, as a
 /// figure at `path`. Each tree is drawn with its own rows, as
 /// [`TreeHandle::export_figure`] draws one. With `export_id`,
 /// [`crate::api::figure::cancel_figure_export`] stops it.
-Future<void> exportTanglegram(
-        {required TreeHandle left,
-        required TreeHandle right,
-        required TreeFigureRows leftRows,
-        required TreeFigureRows rightRows,
-        required List<TreeLinkPaint> links,
-        required String path,
-        required TreeFigureSettings settings,
-        required FigureOptions options,
-        int? exportId}) =>
+Future<void> exportTanglegram({
+  required TreeHandle left,
+  required TreeHandle right,
+  required TreeFigureRows leftRows,
+  required TreeFigureRows rightRows,
+  required List<TreeLinkPaint> links,
+  required String path,
+  required TreeFigureSettings settings,
+  required FigureOptions options,
+  int? exportId,
+}) =>
     RustLib.instance.api.crateApiTreeCompareExportTanglegram(
-        left: left,
-        right: right,
-        leftRows: leftRows,
-        rightRows: rightRows,
-        links: links,
-        path: path,
-        settings: settings,
-        options: options,
-        exportId: exportId);
+      left: left,
+      right: right,
+      leftRows: leftRows,
+      rightRows: rightRows,
+      links: links,
+      path: path,
+      settings: settings,
+      options: options,
+      exportId: exportId,
+    );
 
 /// Size of the figure [`export_tanglegram`] draws, sized to its content.
-Future<FigureSize> tanglegramSize(
-        {required TreeHandle left,
-        required TreeHandle right,
-        required TreeFigureRows leftRows,
-        required TreeFigureRows rightRows,
-        required List<TreeLinkPaint> links,
-        required TreeFigureSettings settings}) =>
+Future<FigureSize> tanglegramSize({
+  required TreeHandle left,
+  required TreeHandle right,
+  required TreeFigureRows leftRows,
+  required TreeFigureRows rightRows,
+  required List<TreeLinkPaint> links,
+  required TreeFigureSettings settings,
+}) =>
     RustLib.instance.api.crateApiTreeCompareTanglegramSize(
-        left: left,
-        right: right,
-        leftRows: leftRows,
-        rightRows: rightRows,
-        links: links,
-        settings: settings);
+      left: left,
+      right: right,
+      leftRows: leftRows,
+      rightRows: rightRows,
+      links: links,
+      settings: settings,
+    );
 
 /// Both trees and their lines as shown, as a figure source in JSON for the
 /// figure composer. The arguments match [`export_tanglegram`].
-Future<String> tanglegramFigureSource(
-        {required TreeHandle left,
-        required TreeHandle right,
-        required TreeFigureRows leftRows,
-        required TreeFigureRows rightRows,
-        required List<TreeLinkPaint> links,
-        required TreeFigureSettings settings}) =>
+Future<String> tanglegramFigureSource({
+  required TreeHandle left,
+  required TreeHandle right,
+  required TreeFigureRows leftRows,
+  required TreeFigureRows rightRows,
+  required List<TreeLinkPaint> links,
+  required TreeFigureSettings settings,
+}) =>
     RustLib.instance.api.crateApiTreeCompareTanglegramFigureSource(
-        left: left,
-        right: right,
-        leftRows: leftRows,
-        rightRows: rightRows,
-        links: links,
-        settings: settings);
+      left: left,
+      right: right,
+      leftRows: leftRows,
+      rightRows: rightRows,
+      links: links,
+      settings: settings,
+    );
 
 /// How a clade differs from the other tree.
 enum TreeCladeStatus {
@@ -122,7 +151,6 @@ enum TreeCladeStatus {
 
   /// The other tree groups these tips differently.
   conflict,
-  ;
 }
 
 /// How two trees compare.
@@ -212,10 +240,7 @@ class TreeCompareOptions {
   /// Rotate clades of both trees so lines between tips cross less.
   final bool untangle;
 
-  const TreeCompareOptions({
-    this.associationPath,
-    required this.untangle,
-  });
+  const TreeCompareOptions({this.associationPath, required this.untangle});
 
   @override
   int get hashCode => associationPath.hashCode ^ untangle.hashCode;
@@ -262,11 +287,7 @@ class TreeLinkPaint {
   final int right;
   final int? color;
 
-  const TreeLinkPaint({
-    required this.left,
-    required this.right,
-    this.color,
-  });
+  const TreeLinkPaint({required this.left, required this.right, this.color});
 
   @override
   int get hashCode => left.hashCode ^ right.hashCode ^ color.hashCode;
@@ -287,7 +308,6 @@ enum TreeLinkStatus {
 
   /// A tip sits in a clade that moved in the other tree.
   moved,
-  ;
 }
 
 /// A clade that differs from the other tree.
@@ -295,10 +315,7 @@ class TreeNodeStatus {
   final int node;
   final TreeCladeStatus status;
 
-  const TreeNodeStatus({
-    required this.node,
-    required this.status,
-  });
+  const TreeNodeStatus({required this.node, required this.status});
 
   @override
   int get hashCode => node.hashCode ^ status.hashCode;
@@ -317,10 +334,7 @@ class TreeTipLink {
   final int left;
   final int right;
 
-  const TreeTipLink({
-    required this.left,
-    required this.right,
-  });
+  const TreeTipLink({required this.left, required this.right});
 
   @override
   int get hashCode => left.hashCode ^ right.hashCode;

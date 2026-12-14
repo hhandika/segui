@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/viewers/maf.dart';
+import 'package:segui/src/rust/api/maf_view.dart';
 
 /// The open MAF file at a path, released when the viewer closes.
 final mafFileProvider =
@@ -19,28 +20,34 @@ final mafFileProvider =
   return opened;
 });
 
-/// Block of an open MAF file, read for the grid.
+/// Raw MAF block read from Rust once per `(file, index)`.
+typedef MafRawBlockKey = ({MafViewFile file, int index});
+
+final mafRawBlockProvider =
+    FutureProvider.autoDispose.family<MafBlock, MafRawBlockKey>(
+  (ref, key) => key.file.handle.block(index: key.index),
+);
+
+/// Block of an open MAF file, prepared for the grid. Derived synchronously
+/// from [mafRawBlockProvider] so toggling [hideReferenceGaps] never re-reads
+/// or re-decompresses the file.
 typedef MafBlockKey = ({MafViewFile file, int index, bool hideReferenceGaps});
 
 final mafBlockProvider =
-    FutureProvider.autoDispose.family<MafBlockView, MafBlockKey>(
-  (ref, key) async {
-    bool isDisposed = false;
-    MafBlockView? view;
-    ref.onDispose(() {
-      isDisposed = true;
-      view?.dispose();
-    });
-    final MafBlockView loaded = MafBlockView.of(
-      await key.file.handle.block(index: key.index),
-      hideReferenceGaps: key.hideReferenceGaps,
+    Provider.autoDispose.family<AsyncValue<MafBlockView>, MafBlockKey>(
+  (ref, key) {
+    final AsyncValue<MafBlock> raw = ref.watch(
+      mafRawBlockProvider((file: key.file, index: key.index)),
     );
-    if (isDisposed) {
-      loaded.dispose();
-    } else {
-      view = loaded;
-    }
-    return loaded;
+    MafBlockView? built;
+    ref.onDispose(() => built?.dispose());
+    return raw.whenData((block) {
+      built = MafBlockView.of(
+        block,
+        hideReferenceGaps: key.hideReferenceGaps,
+      );
+      return built!;
+    });
   },
 );
 
@@ -66,10 +73,15 @@ class MafViewSettings {
   }
 }
 
-/// What the overview bars measure.
+/// What the overview bars or heatmap measure.
 enum MafOverviewMeasure {
   score('Block score'),
-  species('Sequences');
+  species('Sequences'),
+  coverage('Aligned bases'),
+  density('Block density'),
+  gaps('Insertion ratio'),
+  inversions('Reverse strand'),
+  presence('Species presence');
 
   const MafOverviewMeasure(this.label);
 

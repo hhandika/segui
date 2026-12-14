@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -109,7 +110,7 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
   final ValueNotifier<AlignmentCell?> _hover = ValueNotifier(null);
   final ValueNotifier<AlignmentCell?> _selection = ValueNotifier(null);
   int _index = 0;
-  double _pinchStartSize = SeguiAlignmentLayout.cellDefault;
+  int? _pendingGoToPosition;
 
   MafViewFile get _file => widget.file;
 
@@ -136,6 +137,14 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
       index: _index,
       hideReferenceGaps: mafSettings.hideReferenceGaps,
     )));
+    if (_pendingGoToPosition != null && block.hasValue) {
+      final int targetPosition = _pendingGoToPosition!;
+      final MafBlockView view = block.requireValue;
+      _pendingGoToPosition = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _jumpToPositionInView(view, targetPosition);
+      });
+    }
     final Widget header = OutlinedPanel(
       padding: EdgeInsets.all(isCompact ? SeguiSpacing.md : SeguiSpacing.lg),
       child: Column(
@@ -197,7 +206,18 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
           ],
           Expanded(
             child: block.when(
-              data: (block) => _blockPanel(block, settings, isCompact),
+              data: (view) => MafBlockPanel(
+                file: _file,
+                index: _index,
+                view: view,
+                settings: settings,
+                hideReferenceGaps: mafSettings.hideReferenceGaps,
+                isCompact: isCompact,
+                horizontal: _horizontal,
+                vertical: _vertical,
+                hover: _hover,
+                selection: _selection,
+              ),
               loading: () => const FileLoadingIndicator(isWaiting: false),
               error: (error, _) => Center(
                 child: Padding(
@@ -214,10 +234,12 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
       bindings: {
         viewerSettingsShortcut:
             ref.read(alignmentViewSettingsProvider.notifier).toggleSettings,
-        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-            _select(_index - 1),
-        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-            _select(_index + 1),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () {
+          if (!_isEditingText()) _select(_index - 1);
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () {
+          if (!_isEditingText()) _select(_index + 1);
+        },
       },
       child: Focus(
         autofocus: true,
@@ -252,110 +274,59 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
     );
   }
 
-  Widget _blockPanel(
-    MafBlockView view,
-    AlignmentViewSettings settings,
-    bool isCompact,
-  ) {
-    final double nameWidth = settings.nameWidth ??
-        (isCompact
-            ? SeguiAlignmentLayout.nameColumnCompact
-            : SeguiAlignmentLayout.nameColumn);
-    final AlignmentViewData data = view.data;
-    final List<int> order = [for (int i = 0; i < data.rowCount; i++) i];
-    final AlignmentSiteRange range = AlignmentSiteRange(0, data.length);
-    final AlignmentViewSettingsNotifier notifier =
-        ref.read(alignmentViewSettingsProvider.notifier);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        MafBlockHeader(
-          block: _file.blockAt(_index),
-          speciesCount: _file.summary.species.length,
-          shownColumns: data.length,
-        ),
-        const Divider(height: SeguiStroke.thin),
-        Row(
-          children: [
-            SizedBox(width: nameWidth + SeguiAlignmentLayout.nameDivider),
-            Expanded(
-              child: AlignmentRuler(
-                controller: _horizontal,
-                siteRange: range,
-                cellSize: settings.cellSize,
-              ),
-            ),
-            const SizedBox(width: SeguiControlSize.scrollbarGutter),
-          ],
-        ),
-        const Divider(height: SeguiStroke.thin),
-        Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(
-                  bottom: SeguiControlSize.scrollbarGutter,
-                ),
-                child: AlignmentNames(
-                  names: data.names,
-                  rowOrder: order,
-                  selectedRows: const {},
-                  controller: _vertical,
-                  rowHeight: settings.rowHeight,
-                  width: nameWidth,
-                  selection: _selection,
-                  onRowTap: (_, {required extend, required toggle}) {},
-                ),
-              ),
-              AlignmentNameDivider(
-                onDrag: (dx) => notifier.setNameWidth(nameWidth + dx),
-                onReset: notifier.resetNameWidth,
-              ),
-              Expanded(
-                child: AlignmentGrid(
-                  data: data,
-                  rowOrder: order,
-                  selectedRows: const {},
-                  siteRange: range,
-                  cellSize: settings.cellSize,
-                  rowHeight: settings.rowHeight,
-                  colorMode: settings.colorMode,
-                  showLetters: settings.showLetters,
-                  windowSize: math.max(1, data.length),
-                  showWindowBoundaries: false,
-                  horizontalController: _horizontal,
-                  verticalController: _vertical,
-                  hover: _hover,
-                  selection: _selection,
-                  onZoom: (step) =>
-                      step > 0 ? notifier.zoomIn() : notifier.zoomOut(),
-                  onPinchStart: () => _pinchStartSize = settings.cellSize,
-                  onPinch: (scale) =>
-                      notifier.setCellSize(_pinchStartSize * scale),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (view.block.emptyRows.isNotEmpty ||
-            view.block.contexts.isNotEmpty) ...[
-          const Divider(height: SeguiStroke.thin),
-          MafBlockNotes(block: view.block),
-        ],
-      ],
-    );
+  bool _isEditingText() {
+    final BuildContext? focused = FocusManager.instance.primaryFocus?.context;
+    return focused != null &&
+        (focused.widget is EditableText ||
+            focused.findAncestorWidgetOfExactType<EditableText>() != null);
   }
 
-  void _select(int index) {
-    if (index < 0 || index >= _file.blockCount || index == _index) return;
-    setState(() => _index = index);
+  void _select(int index, {int? targetPosition}) {
+    if (index < 0 || index >= _file.blockCount) return;
+    if (index == _index) {
+      if (targetPosition != null) {
+        final AsyncValue<MafBlockView> block = ref.read(mafBlockProvider((
+          file: _file,
+          index: _index,
+          hideReferenceGaps:
+              ref.read(mafViewSettingsProvider).hideReferenceGaps,
+        )));
+        if (block.hasValue) {
+          _jumpToPositionInView(block.requireValue, targetPosition);
+        } else {
+          _pendingGoToPosition = targetPosition;
+        }
+      }
+      return;
+    }
+    setState(() {
+      _index = index;
+      _pendingGoToPosition = targetPosition;
+    });
     _hover.value = null;
     _selection.value = null;
-    for (final ScrollController c in [_horizontal, _vertical]) {
-      if (c.hasClients) c.jumpTo(0);
+    if (targetPosition == null) {
+      for (final ScrollController c in [_horizontal, _vertical]) {
+        if (c.hasClients) c.jumpTo(0);
+      }
     }
     _revealInList(index);
+  }
+
+  void _jumpToPositionInView(MafBlockView view, int oneBasedPosition) {
+    final int? site = view.siteOfPosition(oneBasedPosition);
+    if (site == null) return;
+    _selection.value = AlignmentCell(0, site);
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_horizontal.hasClients) return;
+      final double cellSize = ref.read(alignmentViewSettingsProvider).cellSize;
+      final ScrollPosition pos = _horizontal.position;
+      final double viewport =
+          pos.hasViewportDimension ? pos.viewportDimension : 0;
+      final double target = (site + 0.5) * cellSize - viewport / 2;
+      pos.jumpTo(target.clamp(pos.minScrollExtent, pos.maxScrollExtent));
+      if (_vertical.hasClients) _vertical.jumpTo(0);
+    });
   }
 
   // Scrolls the block list just enough to show block [index].
@@ -382,9 +353,7 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
       MafGoToBlock(:final index) => index < _file.blockCount ? index : null,
       MafGoToPosition(:final position, :final sequence) =>
         _file.handle.findBlock(
-          reference: sequence == null
-              ? null
-              : resolveMafSequence(sequence, _file.summary.reference),
+          reference: sequence,
           position: BigInt.from(position),
         ),
       null => null,
@@ -397,7 +366,141 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
       ));
       return;
     }
-    _select(index);
+    final int? targetPosition = switch (goTo) {
+      MafGoToPosition(:final position) => position + 1,
+      _ => null,
+    };
+    _select(index, targetPosition: targetPosition);
+  }
+}
+
+/// Residue grid, ruler, sequence names, and block notes for one MAF block.
+class MafBlockPanel extends ConsumerStatefulWidget {
+  const MafBlockPanel({
+    super.key,
+    required this.file,
+    required this.index,
+    required this.view,
+    required this.settings,
+    required this.hideReferenceGaps,
+    required this.isCompact,
+    required this.horizontal,
+    required this.vertical,
+    required this.hover,
+    required this.selection,
+  });
+
+  final MafViewFile file;
+  final int index;
+  final MafBlockView view;
+  final AlignmentViewSettings settings;
+  final bool hideReferenceGaps;
+  final bool isCompact;
+  final ScrollController horizontal;
+  final ScrollController vertical;
+  final ValueNotifier<AlignmentCell?> hover;
+  final ValueNotifier<AlignmentCell?> selection;
+
+  @override
+  ConsumerState<MafBlockPanel> createState() => _MafBlockPanelState();
+}
+
+class _MafBlockPanelState extends ConsumerState<MafBlockPanel> {
+  double _pinchStartSize = SeguiAlignmentLayout.cellDefault;
+
+  @override
+  Widget build(BuildContext context) {
+    final double nameWidth = widget.settings.nameWidth ??
+        (widget.isCompact
+            ? SeguiAlignmentLayout.nameColumnCompact
+            : SeguiAlignmentLayout.nameColumn);
+    final AlignmentViewData data = widget.view.data;
+    final List<int> order = widget.view.rowOrder;
+    final AlignmentSiteRange range = AlignmentSiteRange(0, data.length);
+    final AlignmentViewSettingsNotifier notifier =
+        ref.read(alignmentViewSettingsProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MafBlockHeader(
+          block: widget.file.blockAt(widget.index),
+          speciesCount: widget.file.summary.species.length,
+          shownColumns: data.length,
+        ),
+        const Divider(height: SeguiStroke.thin),
+        Row(
+          children: [
+            SizedBox(width: nameWidth + SeguiAlignmentLayout.nameDivider),
+            Expanded(
+              child: AlignmentRuler(
+                controller: widget.horizontal,
+                siteRange: range,
+                cellSize: widget.settings.cellSize,
+                columnOf:
+                    widget.hideReferenceGaps ? widget.view.columnOf : null,
+              ),
+            ),
+            const SizedBox(width: SeguiControlSize.scrollbarGutter),
+          ],
+        ),
+        const Divider(height: SeguiStroke.thin),
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(
+                  bottom: SeguiControlSize.scrollbarGutter,
+                ),
+                child: AlignmentNames(
+                  names: data.names,
+                  rowOrder: order,
+                  selectedRows: const {},
+                  controller: widget.vertical,
+                  rowHeight: widget.settings.rowHeight,
+                  width: nameWidth,
+                  selection: widget.selection,
+                  onRowTap: (_, {required extend, required toggle}) {},
+                ),
+              ),
+              AlignmentNameDivider(
+                onDrag: (dx) => notifier.setNameWidth(nameWidth + dx),
+                onReset: notifier.resetNameWidth,
+              ),
+              Expanded(
+                child: AlignmentGrid(
+                  data: data,
+                  rowOrder: order,
+                  selectedRows: const {},
+                  siteRange: range,
+                  cellSize: widget.settings.cellSize,
+                  rowHeight: widget.settings.rowHeight,
+                  colorMode: widget.settings.colorMode,
+                  showLetters: widget.settings.showLetters,
+                  windowSize: math.max(1, data.length),
+                  showWindowBoundaries: false,
+                  horizontalController: widget.horizontal,
+                  verticalController: widget.vertical,
+                  hover: widget.hover,
+                  selection: widget.selection,
+                  onZoom: (step) =>
+                      step > 0 ? notifier.zoomIn() : notifier.zoomOut(),
+                  onPinchStart: () =>
+                      _pinchStartSize = widget.settings.cellSize,
+                  onPinch: (scale) =>
+                      notifier.setCellSize(_pinchStartSize * scale),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (widget.view.block.emptyRows.isNotEmpty ||
+            widget.view.block.contexts.isNotEmpty) ...[
+          const Divider(height: SeguiStroke.thin),
+          MafBlockNotes(block: widget.view.block),
+        ],
+      ],
+    );
   }
 }
 
@@ -491,13 +594,20 @@ class MafHeaderBar extends ConsumerWidget {
   }
 }
 
-/// Block count, species, and reference of a MAF file, such as
-/// `1,284 blocks · 7 species · reference hg38.chr22`.
+/// Block count, species, aligned bases, and reference of a MAF file, such as
+/// `1,284 blocks · 7 species · 25.4 Mb aligned · reference hg38.chr22`.
 String mafFileLabel(MafFileSummary summary) {
   final int blocks = summary.blockCount;
   final int species = summary.species.length;
+  final int aligned = summary.alignedBases.toInt();
+  final int refLength = summary.referenceLength.toInt();
+  final String alignedPart = aligned > 0
+      ? ' · ${formatBases(aligned)} aligned'
+          '${summary.reference != null && refLength > 0 ? ' (${(aligned / refLength * 100).toStringAsFixed(1)}%)' : ''}'
+      : '';
   return '${_countFormat.format(blocks)} ${blocks == 1 ? 'block' : 'blocks'}'
       ' · ${_countFormat.format(species)} species'
+      '$alignedPart'
       '${summary.reference == null ? '' : ' · reference ${summary.reference}'}';
 }
 
@@ -571,6 +681,9 @@ class MafBlockHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final int columns = block.columns;
+    final String seqLabel = block.sequenceCount <= speciesCount
+        ? '${block.sequenceCount} of $speciesCount species'
+        : '${block.sequenceCount} sequences';
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: SeguiSpacing.lg,
@@ -589,7 +702,7 @@ class MafBlockHeader extends StatelessWidget {
             '${mafRangeLabel(block)} · score ${mafScoreLabel(block.score)} · '
             '${_countFormat.format(columns)} columns'
             '${shownColumns < columns ? ' (${_countFormat.format(shownColumns)} shown)' : ''}'
-            ' · ${block.sequenceCount} of $speciesCount sequences',
+            ' · $seqLabel',
             style: theme.textTheme.labelSmall!.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),

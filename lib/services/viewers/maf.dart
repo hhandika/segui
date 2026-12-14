@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -9,6 +10,7 @@ final NumberFormat _countFormat = NumberFormat('#,###');
 
 /// Block summaries read from Rust at a time for the block list.
 const int mafBlockPageSize = 200;
+const int _maxCachedPages = 32;
 
 /// An open MAF file: its block index stays in Rust, and blocks are read
 /// one at a time.
@@ -18,15 +20,20 @@ class MafViewFile {
   final String path;
   final MafHandle handle;
   final MafFileSummary summary;
-  final Map<int, List<MafBlockSummary>> _pages = {};
+  final LinkedHashMap<int, List<MafBlockSummary>> _pages = LinkedHashMap();
 
   int get blockCount => summary.blockCount;
 
-  final Map<int, MafOverview> _overviews = {};
+  (int bins, MafOverview overview)? _overviewCache;
 
   /// Blocks grouped into [bins] bars for the overview strip.
-  MafOverview overview(int bins) =>
-      _overviews.putIfAbsent(bins, () => handle.overview(bins: bins));
+  MafOverview overview(int bins) {
+    final (int, MafOverview)? cached = _overviewCache;
+    if (cached != null && cached.$1 == bins) return cached.$2;
+    final MafOverview built = handle.overview(bins: bins);
+    _overviewCache = (bins, built);
+    return built;
+  }
 
   /// Overview bar holding block [index] when the overview has [bins] bars.
   int binOf(int index, int bins) {
@@ -41,16 +48,22 @@ class MafViewFile {
     return (index * bins ~/ blockCount.clamp(1, 1 << 62)).clamp(0, bins - 1);
   }
 
-  /// Summary of block [index], read a page at a time.
+  /// Summary of block [index], read a page at a time with bounded LRU cache.
   MafBlockSummary blockAt(int index) {
     final int page = index ~/ mafBlockPageSize;
-    final List<MafBlockSummary> blocks = _pages.putIfAbsent(
-      page,
-      () => handle.blockSummaries(
-        start: page * mafBlockPageSize,
-        count: mafBlockPageSize,
-      ),
+    final List<MafBlockSummary>? cached = _pages.remove(page);
+    if (cached != null) {
+      _pages[page] = cached;
+      return cached[index - page * mafBlockPageSize];
+    }
+    final List<MafBlockSummary> blocks = handle.blockSummaries(
+      start: page * mafBlockPageSize,
+      count: mafBlockPageSize,
     );
+    _pages[page] = blocks;
+    if (_pages.length > _maxCachedPages) {
+      _pages.remove(_pages.keys.first);
+    }
     return blocks[index - page * mafBlockPageSize];
   }
 
@@ -65,9 +78,9 @@ Future<MafViewFile> openMafFile(String path) async {
 class MafBlockView {
   MafBlockView._(this.block, this.data, this._columns);
 
-  /// The grid shows [block]'s rows, upper-cased so soft-masked bases take
-  /// their colors. With [hideReferenceGaps], columns where the first
-  /// sequence has a gap are left out.
+  /// The grid shows [block]'s rows, preserving soft-masked lowercase bases.
+  /// With [hideReferenceGaps], columns where the first sequence has a gap are
+  /// left out.
   factory MafBlockView.of(MafBlock block, {bool hideReferenceGaps = false}) {
     final List<Uint8List> rows = [
       for (final MafRow row in block.rows) row.text
@@ -76,11 +89,18 @@ class MafBlockView {
       for (int c = 0; c < block.columns; c++)
         if (!hideReferenceGaps || rows.isEmpty || !_isGap(rows.first, c)) c,
     ];
+    Uint8List buildRow(Uint8List row) {
+      if (!hideReferenceGaps && row.length == block.columns) return row;
+      final Uint8List out = Uint8List(columns.length);
+      for (int i = 0; i < columns.length; i++) {
+        final int c = columns[i];
+        out[i] = c < row.length ? row[c] : 0x2D;
+      }
+      return out;
+    }
+
     final List<Uint8List> shown = [
-      for (final Uint8List row in rows)
-        Uint8List.fromList([
-          for (final int c in columns) c < row.length ? _upper(row[c]) : 0x2D,
-        ]),
+      for (final Uint8List row in rows) buildRow(row),
     ];
     return MafBlockView._(
       block,
@@ -97,6 +117,10 @@ class MafBlockView {
 
   // Block column of each grid site.
   final List<int> _columns;
+  final Map<int, Uint32List> _counts = {};
+
+  /// Cached display order `0..rowCount`, so rebuilds do not relayout the grid.
+  late final List<int> rowOrder = List<int>.generate(data.rowCount, (i) => i);
 
   /// Block column shown at grid [site].
   int columnOf(int site) => _columns[site];
@@ -109,20 +133,43 @@ class MafBlockView {
     if (column >= source.text.length || _isGap(source.text, column)) {
       return null;
     }
-    int bases = 0;
-    for (int c = 0; c < column; c++) {
-      if (!_isGap(source.text, c)) bases++;
+    return source.start.toInt() + _countsOf(row)[column];
+  }
+
+  /// Grid site holding one-based reference [oneBasedPosition], or null when
+  /// outside the reference row.
+  int? siteOfPosition(int oneBasedPosition) {
+    if (block.rows.isEmpty || _columns.isEmpty) return null;
+    final MafRow ref = block.rows.first;
+    final int rel = oneBasedPosition - ref.start.toInt();
+    if (rel < 1 || rel > ref.size.toInt()) return null;
+    final Uint32List counts = _countsOf(0);
+    final int col = lowerBoundOf(counts, rel);
+    if (col >= ref.text.length || counts[col] != rel || _isGap(ref.text, col)) {
+      return null;
     }
-    return source.start.toInt() + bases + 1;
+    final int site = lowerBoundOf(_columns, col);
+    if (site < _columns.length) return site;
+    return _columns.length - 1;
+  }
+
+  Uint32List _countsOf(int row) {
+    return _counts.putIfAbsent(row, () {
+      final Uint8List seq = block.rows[row].text;
+      final Uint32List counts = Uint32List(seq.length);
+      int seen = 0;
+      for (int i = 0; i < seq.length; i++) {
+        if (!_isGap(seq, i)) seen++;
+        counts[i] = seen;
+      }
+      return counts;
+    });
   }
 
   void dispose() => data.dispose();
 
   static bool _isGap(Uint8List row, int column) =>
       column < row.length && (row[column] == 0x2D || row[column] == 0x2E);
-
-  static int _upper(int code) =>
-      code >= 0x61 && code <= 0x7A ? code - 0x20 : code;
 }
 
 /// Where the go-to field sends the viewer.
@@ -177,14 +224,19 @@ String resolveMafSequence(String name, String? reference) {
 }
 
 /// Short description of a block's reference range, one-based and
-/// inclusive, such as `hg38.chr22:16,050,113–16,050,231 (+)`. Without
-/// [withReference], only the range, as in a list of blocks on one
-/// reference.
+/// inclusive, such as `hg38.chr22:16,050,113–16,050,231 (+)`, or
+/// `hg38.chr22:16,050,112 (0 bp) (+)` when empty. Without [withReference],
+/// only the range, as in a list of blocks on one reference.
 String mafRangeLabel(MafBlockSummary block, {bool withReference = true}) {
-  return '${withReference ? '${block.reference}:' : ''}'
+  final String prefix = withReference ? '${block.reference}:' : '';
+  final String strand = block.isReverse ? '−' : '+';
+  if (block.start >= block.end) {
+    return '$prefix${_countFormat.format(block.start.toInt())} (0 bp) ($strand)';
+  }
+  return '$prefix'
       '${_countFormat.format(block.start.toInt() + 1)}–'
       '${_countFormat.format(block.end.toInt())} '
-      '(${block.isReverse ? '−' : '+'})';
+      '($strand)';
 }
 
 /// A block score as written for people, such as `23,262` or `-4.5`.

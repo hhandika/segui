@@ -4,8 +4,10 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+
 import 'progress.dart';
 part 'tree.freezed.dart';
 
@@ -258,20 +260,14 @@ class TreeInferenceServices {
 sealed class TreeRenamingParams with _$TreeRenamingParams {
   const TreeRenamingParams._();
 
-  const factory TreeRenamingParams.renameId(
-    String field0,
-  ) = TreeRenamingParams_RenameId;
-  const factory TreeRenamingParams.removeStr(
-    String field0,
-  ) = TreeRenamingParams_RemoveStr;
-  const factory TreeRenamingParams.removeRegex(
-    String field0,
-    bool field1,
-  ) = TreeRenamingParams_RemoveRegex;
-  const factory TreeRenamingParams.replaceStr(
-    String field0,
-    String field1,
-  ) = TreeRenamingParams_ReplaceStr;
+  const factory TreeRenamingParams.renameId(String field0) =
+      TreeRenamingParams_RenameId;
+  const factory TreeRenamingParams.removeStr(String field0) =
+      TreeRenamingParams_RemoveStr;
+  const factory TreeRenamingParams.removeRegex(String field0, bool field1) =
+      TreeRenamingParams_RemoveRegex;
+  const factory TreeRenamingParams.replaceStr(String field0, String field1) =
+      TreeRenamingParams_ReplaceStr;
   const factory TreeRenamingParams.replaceRegex(
     String field0,
     String field1,
@@ -301,8 +297,9 @@ class TreeRenamingServices {
   });
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
-  static Future<TreeRenamingServices> newInstance(
-          {required TreeRenamingParams params}) =>
+  static Future<TreeRenamingServices> newInstance({
+    required TreeRenamingParams params,
+  }) =>
       RustLib.instance.api.crateApiTreeTreeRenamingServicesNew(params: params);
 
   /// Rename tree tips. `monitor` reports progress and can cancel the run.

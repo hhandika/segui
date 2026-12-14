@@ -342,18 +342,20 @@ impl AlignmentHandle {
     }
 
     /// Nearest stop codon after (or, with `forward` false, before) `row` at
-    /// `site`, going site by site and, within a codon, row by row.
+    /// `site`, going site by site and, within a codon, row by row. When
+    /// `inclusive` is true, a codon starting at `(row, site)` counts.
     pub fn next_stop(
         &self,
         settings: AlignmentCodonSettings,
         row: u32,
         site: u32,
         forward: bool,
+        inclusive: bool,
     ) -> anyhow::Result<Option<AlignmentStop>> {
         let frame = self.codon_frame(&settings)?;
         let stop = self
             .view
-            .next_stop(&frame, row as usize, site as usize, forward);
+            .find_stop(&frame, row as usize, site as usize, forward, inclusive);
         Ok(stop.map(|(row, site)| AlignmentStop {
             row: to_u32(row),
             site: to_u32(site),
@@ -485,10 +487,16 @@ impl AlignmentHandle {
             .table
             .parse::<GeneticCodes>()
             .map_err(|e| anyhow::anyhow!(e))?;
-        let anchors: Vec<usize> = match (&self.track, settings.use_partitions) {
-            (Some(track), true) => track.blocks.iter().map(|b| b.start).collect(),
-            _ => Vec::new(),
-        };
+        let length = self.view.length();
+        let mut anchors = Vec::new();
+        if let (Some(track), true) = (&self.track, settings.use_partitions) {
+            for block in &track.blocks {
+                anchors.push(block.start);
+                if block.end < length {
+                    anchors.push(block.end);
+                }
+            }
+        }
         Ok(CodonFrame::new(code, settings.frame as usize, &anchors))
     }
 
@@ -831,10 +839,15 @@ mod test {
         assert_eq!(summary.total, 1);
         assert_eq!(summary.per_frame.len(), 3);
         let stop = handle
-            .next_stop(codons("1", 0, true), 0, 0, true)
+            .next_stop(codons("1", 0, true), 0, 0, true, false)
             .expect("Failed finding stops")
             .expect("Missing stop");
         assert_eq!((stop.row, stop.site), (0, 3));
+        let inclusive_stop = handle
+            .next_stop(codons("1", 0, true), 0, 3, true, true)
+            .expect("Failed finding inclusive stops")
+            .expect("Missing inclusive stop");
+        assert_eq!((inclusive_stop.row, inclusive_stop.site), (0, 3));
         assert_eq!(
             handle
                 .stop_profile(codons("1", 0, true), 3)

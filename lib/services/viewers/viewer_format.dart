@@ -170,12 +170,7 @@ Future<int> _countAlignment(String path, AlignmentFileFormat format) async {
 Future<int> _countTrees(String path) => countTreeFile(path: path);
 
 Future<int> _countMafBlocks(String path) async {
-  final MafHandle handle = await MafHandle.open(path: path);
-  try {
-    return handle.summary().blockCount;
-  } finally {
-    handle.dispose();
-  }
+  return await MafHandle.hasBlock(path: path) ? 1 : 0;
 }
 
 Future<List<List<String>>> _readTable(

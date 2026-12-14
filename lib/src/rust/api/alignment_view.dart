@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `codon_frame`, `edited`, `follow_edits`, `input_fmt`, `open_with`, `state`, `to_partitions`, `to_stat`, `to_u32`
@@ -11,12 +12,13 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AlignmentHandle>>
 abstract class AlignmentHandle implements RustOpaqueInterface {
   /// Translated residues of a tile laid out like [`AlignmentHandle::tile`].
-  Future<AlignmentCodonTile> codonTile(
-      {required int rowStart,
-      required int rowCount,
-      required int siteStart,
-      required int siteCount,
-      required AlignmentCodonSettings settings});
+  Future<AlignmentCodonTile> codonTile({
+    required int rowStart,
+    required int rowCount,
+    required int siteStart,
+    required int siteCount,
+    required AlignmentCodonSettings settings,
+  });
 
   /// Deletes `rows`; at least one must stay.
   /// Editing and saving.
@@ -24,8 +26,9 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
 
   /// Deletes `ranges` of sites from every row; at least one must stay.
   /// Editing and saving.
-  Future<AlignmentEditState> deleteSites(
-      {required List<AlignmentSiteSpan> ranges});
+  Future<AlignmentEditState> deleteSites({
+    required List<AlignmentSiteSpan> ranges,
+  });
 
   /// The alignment as it stands, with what can be undone and saved.
   /// Editing and saving.
@@ -42,32 +45,43 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// Moves `rows` together by `delta` places, keeping their order. They
   /// land at `first + delta`, kept within the alignment.
   /// Editing and saving.
-  Future<AlignmentEditState> moveRows(
-      {required List<int> rows, required int delta});
+  Future<AlignmentEditState> moveRows({
+    required List<int> rows,
+    required int delta,
+  });
 
   /// Nearest stop codon after (or, with `forward` false, before) `row` at
-  /// `site`, going site by site and, within a codon, row by row.
-  Future<AlignmentStop?> nextStop(
-      {required AlignmentCodonSettings settings,
-      required int row,
-      required int site,
-      required bool forward});
+  /// `site`, going site by site and, within a codon, row by row. When
+  /// `inclusive` is true, a codon starting at `(row, site)` counts.
+  Future<AlignmentStop?> nextStop({
+    required AlignmentCodonSettings settings,
+    required int row,
+    required int site,
+    required bool forward,
+    required bool inclusive,
+  });
 
   /// Share of cells with data in each taxon bin and site bin, bin row after
   /// bin row, for the missing-data overview. Bins are capped at the taxa
   /// and sites there are.
-  Future<Float32List> occupancyGrid(
-      {required int rowBins, required int siteBins});
+  Future<Float32List> occupancyGrid({
+    required int rowBins,
+    required int siteBins,
+  });
 
   /// Opens FASTA, NEXUS, or PHYLIP, inferring the format from the extension.
   static Future<AlignmentHandle> open({required String path}) =>
       RustLib.instance.api.crateApiAlignmentViewAlignmentHandleOpen(path: path);
 
   /// Opens a sequence file in [format], whatever its extension.
-  static Future<AlignmentHandle> openAs(
-          {required String path, required AlignmentFileFormat format}) =>
+  static Future<AlignmentHandle> openAs({
+    required String path,
+    required AlignmentFileFormat format,
+  }) =>
       RustLib.instance.api.crateApiAlignmentViewAlignmentHandleOpenAs(
-          path: path, format: format);
+        path: path,
+        format: format,
+      );
 
   /// Name of the partition holding `site`, naming the exact codon subset.
   String? partitionAt({required int site});
@@ -85,16 +99,20 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
 
   /// Gap and variable-site shares of sites `start..end`, such as one
   /// partition.
-  Future<AlignmentWindowStat> rangeStats(
-      {required int start, required int end});
+  Future<AlignmentWindowStat> rangeStats({
+    required int start,
+    required int end,
+  });
 
   /// Editing and saving.
   Future<AlignmentEditState> redo();
 
   /// Renames `row`; names must not be blank or already used.
   /// Editing and saving.
-  Future<AlignmentEditState> renameRow(
-      {required int row, required String name});
+  Future<AlignmentEditState> renameRow({
+    required int row,
+    required String name,
+  });
 
   /// Residues of `rows` at `width` evenly spaced sites, row after row, for
   /// the overview. Cells past a row's end are zero.
@@ -111,31 +129,38 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// `partition_format` (such as `charset`, which needs NEXUS, `nexus`,
   /// or `raxml`) when given and the alignment has them.
   /// Editing and saving.
-  Future<void> saveAs(
-      {required String path, required String format, String? partitionFormat});
+  Future<void> saveAs({
+    required String path,
+    required String format,
+    String? partitionFormat,
+  });
 
   /// Statistics of the whole alignment split into `bins` even runs of
   /// sites, for the overview graphs. Counts are shared with `window_stats`.
   Future<List<AlignmentWindowStat>> siteProfile({required int bins});
 
   /// Stop codons in `bins` even runs of sites, for the overview.
-  Future<Uint32List> stopProfile(
-      {required AlignmentCodonSettings settings, required int bins});
+  Future<Uint32List> stopProfile({
+    required AlignmentCodonSettings settings,
+    required int bins,
+  });
 
   /// Stop codons per row and in total, with totals for all three frames.
   /// The first call for a genetic code scans the alignment once.
-  Future<AlignmentStopSummary> stopSummary(
-      {required AlignmentCodonSettings settings});
+  Future<AlignmentStopSummary> stopSummary({
+    required AlignmentCodonSettings settings,
+  });
 
   AlignmentSummary summary();
 
   /// Residues of `row_count` rows from `row_start`, `site_count` sites each
   /// from `site_start`, row after row. Cells past a row's end are zero.
-  Future<Uint8List> tile(
-      {required int rowStart,
-      required int rowCount,
-      required int siteStart,
-      required int siteCount});
+  Future<Uint8List> tile({
+    required int rowStart,
+    required int rowCount,
+    required int siteStart,
+    required int siteCount,
+  });
 
   /// Deletes sites that are gaps or missing data in every row.
   /// Editing and saving.
@@ -150,8 +175,11 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// Gap and variable-site shares of up to `count` windows of `window_size`
   /// sites, from window `first`. Only the sites of those windows are read;
   /// their counts are kept, so later calls and other window sizes reuse them.
-  Future<List<AlignmentWindowStat>> windowStats(
-      {required int windowSize, required int first, required int count});
+  Future<List<AlignmentWindowStat>> windowStats({
+    required int windowSize,
+    required int first,
+    required int count,
+  });
 }
 
 /// How codons lie over the sites of a DNA alignment.
@@ -194,10 +222,7 @@ class AlignmentCodonTile {
   /// Position of each site in its codon (0, 1, or 2), or 3 outside one.
   final Uint8List phases;
 
-  const AlignmentCodonTile({
-    required this.codes,
-    required this.phases,
-  });
+  const AlignmentCodonTile({required this.codes, required this.phases});
 
   @override
   int get hashCode => codes.hashCode ^ phases.hashCode;
@@ -258,12 +283,7 @@ class AlignmentEditState {
 }
 
 /// Sequence file formats the viewer reads when the extension does not say.
-enum AlignmentFileFormat {
-  fasta,
-  nexus,
-  phylip,
-  ;
-}
+enum AlignmentFileFormat { fasta, nexus, phylip }
 
 /// A band of sites in a concatenated alignment: one partition, or codon
 /// position subsets of a gene that interleave.
@@ -344,10 +364,7 @@ class AlignmentSiteSpan {
   final int start;
   final int end;
 
-  const AlignmentSiteSpan({
-    required this.start,
-    required this.end,
-  });
+  const AlignmentSiteSpan({required this.start, required this.end});
 
   @override
   int get hashCode => start.hashCode ^ end.hashCode;
@@ -366,10 +383,7 @@ class AlignmentStop {
   final int row;
   final int site;
 
-  const AlignmentStop({
-    required this.row,
-    required this.site,
-  });
+  const AlignmentStop({required this.row, required this.site});
 
   @override
   int get hashCode => row.hashCode ^ site.hashCode;

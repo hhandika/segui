@@ -40,6 +40,7 @@ class MafBlockList extends StatelessWidget {
         itemBuilder: (context, index) => MafBlockTile(
           block: file.blockAt(index),
           speciesCount: file.summary.species.length,
+          maxSequences: file.summary.maxSequences,
           showReference: file.summary.reference == null,
           isSelected: index == current,
           onTap: () => onSelected(index),
@@ -54,6 +55,7 @@ class MafBlockTile extends StatelessWidget {
     super.key,
     required this.block,
     required this.speciesCount,
+    this.maxSequences = 0,
     this.showReference = true,
     required this.isSelected,
     required this.onTap,
@@ -61,6 +63,10 @@ class MafBlockTile extends StatelessWidget {
 
   final MafBlockSummary block;
   final int speciesCount;
+
+  /// Highest sequence count across the file, for scaling bars when blocks
+  /// hold paralogs (`sequenceCount > speciesCount`).
+  final int maxSequences;
 
   /// Whether the range names its reference, for files whose blocks sit on
   /// several.
@@ -76,6 +82,10 @@ class MafBlockTile extends StatelessWidget {
       color: colors.onSurfaceVariant,
     );
     final int number = block.index + 1;
+    final int denom = maxSequences > speciesCount ? maxSequences : speciesCount;
+    final String seqLabel = block.sequenceCount <= speciesCount
+        ? '${block.sequenceCount} of $speciesCount species'
+        : '${block.sequenceCount} sequences';
     // Inset row marked on its left when selected, matching the window list.
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -110,17 +120,16 @@ class MafBlockTile extends StatelessWidget {
                     style: detail,
                   ),
                   Text(
-                    'Score ${mafScoreLabel(block.score)} · '
-                    '${block.sequenceCount} of $speciesCount sequences',
+                    'Score ${mafScoreLabel(block.score)} · $seqLabel',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: detail,
                   ),
                   const SizedBox(height: SeguiSpacing.xs),
                   LinearProgressIndicator(
-                    value: speciesCount == 0
+                    value: denom == 0
                         ? 0
-                        : block.sequenceCount / speciesCount,
+                        : (block.sequenceCount / denom).clamp(0.0, 1.0),
                     minHeight: SeguiStroke.thick,
                     borderRadius: BorderRadius.circular(SeguiRadius.xs),
                     color: colors.tertiary,

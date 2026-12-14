@@ -347,6 +347,35 @@ class _GridStyle {
   /// Wash over selected sequences.
   final Color rowTint;
   final Brightness brightness;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _GridStyle &&
+          other.palette == palette &&
+          other.aminoPalette == aminoPalette &&
+          other.stop == stop &&
+          other.onStop == onStop &&
+          other.identity == identity &&
+          other.identityText == identityText &&
+          other.selection == selection &&
+          other.boundary == boundary &&
+          other.rowTint == rowTint &&
+          other.brightness == brightness;
+
+  @override
+  int get hashCode => Object.hash(
+        palette,
+        aminoPalette,
+        stop,
+        onStop,
+        identity,
+        identityText,
+        selection,
+        boundary,
+        rowTint,
+        brightness,
+      );
 }
 
 class _AlignmentGridViewport extends LeafRenderObjectWidget {
@@ -626,6 +655,7 @@ class _RenderAlignmentGrid extends RenderBox {
 
   _GridStyle _style;
   set style(_GridStyle value) {
+    if (value == _style) return;
     _style = value;
     markNeedsPaint();
   }
@@ -817,8 +847,9 @@ class _RenderAlignmentGrid extends RenderBox {
             referenceBlock = residues.blockAt(reference, site);
           }
           isSame = referenceBlock != null &&
-              code == referenceBlock[site] &&
-              !isGapResidue(code);
+              _upper(code) == _upper(referenceBlock[site]) &&
+              !isGapResidue(code) &&
+              code != 0x2E;
         }
         final int sprite = isSame ? _ResidueAtlas.identitySprite : lookup[code];
         final int i = n * 4;
@@ -936,11 +967,20 @@ class _RenderAlignmentGrid extends RenderBox {
             bases = residues.blockAt(row, site);
           }
           if (bases != null) {
+            final bool isMuted = isSame ||
+                (_stopsOnly &&
+                    code != stopCodon &&
+                    code != noCodon &&
+                    phase < noCodonPhase);
             stamp(
                 _letterTransforms,
                 _letterRects,
                 letters,
-                atlas.letterSprite(bases[site], isStop: code == stopCodon),
+                atlas.letterSprite(
+                  bases[site],
+                  isStop: code == stopCodon,
+                  isMuted: isMuted,
+                ),
                 x,
                 y);
             letters++;
@@ -1150,6 +1190,8 @@ class _ResidueAtlas {
     this.key,
     this.image,
     this.lookup,
+    this._codonLookup,
+    this._letterLookup,
     this.sprites,
     this._codonBase,
     this._letterBase,
@@ -1174,13 +1216,15 @@ class _ResidueAtlas {
             0.7;
     final bool isTranslated = key.translation.isOn;
     final bool hasLetterSprites =
-        key.translation == AlignmentTranslation.colorByAmino;
-    final int codonBase = _roundUp(_spriteCount, _columns);
-    final int letterBase = codonBase + _roundUp(_codonCount * 3, _columns);
+        key.translation == AlignmentTranslation.colorByAmino && key.showLetters;
+    final int baseCount = isTranslated ? 0 : _spriteCount;
+    final int codonBase = _roundUp(baseCount, _columns);
+    final int letterBase =
+        codonBase + (isTranslated ? _roundUp(_codonCount * 3, _columns) : 0);
     final int count = !isTranslated
         ? _spriteCount
         : hasLetterSprites
-            ? letterBase + _printable * 2
+            ? letterBase + _letterGlyphCount * 3
             : codonBase + _codonCount * 3;
     final ui.PictureRecorder recorder = ui.PictureRecorder();
     final Canvas canvas = Canvas(recorder);
@@ -1221,21 +1265,23 @@ class _ResidueAtlas {
       sprites[i * 4 + 3] = at.dy + h;
     }
 
-    // Residues.
-    for (int i = 0; i < _spriteCount; i++) {
-      final bool isIdentity = i == identitySprite;
-      final int code = isIdentity ? _dot : _firstCode + i;
-      final Offset at = origin(i);
-      final Rect box = Rect.fromLTWH(at.dx, at.dy, w - inset, h - inset);
-      fill.color = isIdentity ? style.identity : style.palette.colorOf(code);
-      canvas.drawRect(box, fill);
-      if (key.showLetters) {
-        letter(
-          String.fromCharCode(code),
-          isIdentity ? style.identityText : style.palette.onResidue,
-          fontSize,
-          box,
-        );
+    // Residues (only needed when translation is off).
+    if (!isTranslated) {
+      for (int i = 0; i < _spriteCount; i++) {
+        final bool isIdentity = i == identitySprite;
+        final int code = isIdentity ? _dot : _firstCode + i;
+        final Offset at = origin(i);
+        final Rect box = Rect.fromLTWH(at.dx, at.dy, w - inset, h - inset);
+        fill.color = isIdentity ? style.identity : style.palette.colorOf(code);
+        canvas.drawRect(box, fill);
+        if (key.showLetters) {
+          letter(
+            String.fromCharCode(code),
+            isIdentity ? style.identityText : style.palette.onResidue,
+            fontSize,
+            box,
+          );
+        }
       }
     }
 
@@ -1249,7 +1295,7 @@ class _ResidueAtlas {
             ? _dot
             : isEmpty
                 ? noCodon
-                : _firstCode + k;
+                : _codonGlyphs.codeUnitAt(k);
         final bool isStop = code == stopCodon;
         final bool isDimmed = key.stopsOnly && !isStop && !isEmpty;
         final Color cell = isStop
@@ -1274,18 +1320,25 @@ class _ResidueAtlas {
       }
     }
 
-    // Base letters on clear tiles, then the same on stop codons.
-    if (hasLetterSprites && key.showLetters) {
-      for (int i = 0; i < _printable * 2; i++) {
-        final bool isStop = i >= _printable;
-        final int code = _firstCode + i % _printable;
-        final Offset at = origin(letterBase + i);
-        letter(
-          String.fromCharCode(code),
-          isStop ? style.onStop : style.aminoPalette.onResidue,
-          fontSize,
-          Rect.fromLTWH(at.dx, at.dy, w - inset, h - inset),
-        );
+    // Base letters on clear tiles: normal, stop, and muted banks.
+    if (hasLetterSprites) {
+      for (int bank = 0; bank < 3; bank++) {
+        final Color textColor = switch (bank) {
+          1 => style.onStop,
+          2 => style.identityText,
+          _ => style.aminoPalette.onResidue,
+        };
+        final int bankStart = letterBase + bank * _letterGlyphCount;
+        for (int i = 0; i < _letterGlyphCount; i++) {
+          final int code = _letterGlyphs.codeUnitAt(i);
+          final Offset at = origin(bankStart + i);
+          letter(
+            String.fromCharCode(code),
+            textColor,
+            fontSize,
+            Rect.fromLTWH(at.dx, at.dy, w - inset, h - inset),
+          );
+        }
       }
     }
 
@@ -1301,7 +1354,28 @@ class _ResidueAtlas {
           ? code - _firstCode
           : _questionSprite;
     }
-    return _ResidueAtlas._(key, image, lookup, sprites, codonBase, letterBase);
+    final int codonFallback = _codonGlyphs.indexOf('?');
+    final Int32List codonLookup = Int32List(256)
+      ..fillRange(0, 256, codonFallback);
+    for (int i = 0; i < _codonGlyphs.length; i++) {
+      codonLookup[_codonGlyphs.codeUnitAt(i)] = i;
+    }
+    final int letterFallback = _letterGlyphs.indexOf('?');
+    final Int32List letterLookup = Int32List(256)
+      ..fillRange(0, 256, letterFallback);
+    for (int i = 0; i < _letterGlyphs.length; i++) {
+      letterLookup[_letterGlyphs.codeUnitAt(i)] = i;
+    }
+    return _ResidueAtlas._(
+      key,
+      image,
+      lookup,
+      codonLookup,
+      letterLookup,
+      sprites,
+      codonBase,
+      letterBase,
+    );
   }
 
   static const int _firstCode = 0x21; // !
@@ -1316,16 +1390,23 @@ class _ResidueAtlas {
   static const int identitySprite = _printable;
   static const int _spriteCount = _printable + 1;
 
-  // Codon tiles: one per printable code, then identity, then no codon.
-  static const int _identityCodon = _printable;
-  static const int _emptyCodon = _printable + 1;
-  static const int _codonCount = _printable + 2;
+  // Compact active glyphs for translated codons and color-by-AA letters.
+  static const String _codonGlyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ*-?!.~';
+  static const int _identityCodon = _codonGlyphs.length;
+  static const int _emptyCodon = _codonGlyphs.length + 1;
+  static const int _codonCount = _codonGlyphs.length + 2;
+
+  static const String _letterGlyphs =
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-?.!*~';
+  static const int _letterGlyphCount = _letterGlyphs.length;
 
   final _AtlasKey key;
   final ui.Image image;
 
   /// Sprite index for each residue code.
   final Int32List lookup;
+  final Int32List _codonLookup;
+  final Int32List _letterLookup;
 
   /// Source rectangle of each sprite: left, top, right, bottom.
   final Float32List sprites;
@@ -1345,20 +1426,25 @@ class _ResidueAtlas {
     } else if (isSame) {
       codon = _identityCodon;
     } else {
-      codon = lookup[code];
+      codon = _codonLookup[code];
     }
     return _codonBase + codon * 3 + phase;
   }
 
   /// Sprite of a base letter over its amino acid color.
-  int letterSprite(int code, {required bool isStop}) {
-    final int index = code >= _firstCode && code <= _lastCode
-        ? code - _firstCode
-        : _questionSprite;
-    return _letterBase + index + (isStop ? _printable : 0);
+  int letterSprite(int code, {required bool isStop, bool isMuted = false}) {
+    final int index = _letterLookup[code];
+    final int bank = isStop
+        ? 1
+        : isMuted
+            ? 2
+            : 0;
+    return _letterBase + bank * _letterGlyphCount + index;
   }
 
   static int _roundUp(int value, int step) => (value + step - 1) ~/ step * step;
 
   void dispose() => image.dispose();
 }
+
+int _upper(int code) => code >= 0x61 && code <= 0x7A ? code - 0x20 : code;

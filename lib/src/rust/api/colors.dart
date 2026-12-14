@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 List<PaletteOption> paletteOptions() =>
@@ -19,10 +20,16 @@ List<ColorOption> cvdOptions() =>
     RustLib.instance.api.crateApiColorsCvdOptions();
 
 /// The first `n` colors of a palette, with line colors for `background`.
-PaletteColors paletteColors(
-        {required String name, required int n, required int background}) =>
-    RustLib.instance.api
-        .crateApiColorsPaletteColors(name: name, n: n, background: background);
+PaletteColors paletteColors({
+  required String name,
+  required int n,
+  required int background,
+}) =>
+    RustLib.instance.api.crateApiColorsPaletteColors(
+      name: name,
+      n: n,
+      background: background,
+    );
 
 /// Black, grays, and white, then nine hues in light, mid, and deep shades.
 List<SwatchGroupData> swatchGroups() =>
@@ -35,20 +42,32 @@ Uint32List colormapStops({required String name, required int n}) =>
 StatusColorsData statusColors({required int background}) =>
     RustLib.instance.api.crateApiColorsStatusColors(background: background);
 
-ResidueColors residueColors(
-        {required String scheme, required bool dark, required bool isDna}) =>
-    RustLib.instance.api
-        .crateApiColorsResidueColors(scheme: scheme, dark: dark, isDna: isDna);
+ResidueColors residueColors({
+  required String scheme,
+  required bool dark,
+  required bool isDna,
+}) =>
+    RustLib.instance.api.crateApiColorsResidueColors(
+      scheme: scheme,
+      dark: dark,
+      isDna: isDna,
+    );
 
 /// WCAG 2.2 contrast ratio, from 1 to 21. Alpha is ignored.
 double contrastRatio({required int a, required int b}) =>
     RustLib.instance.api.crateApiColorsContrastRatio(a: a, b: b);
 
 /// `color` darkened or lightened until it reaches `min` against `background`.
-int ensureContrast(
-        {required int color, required int background, required double min}) =>
+int ensureContrast({
+  required int color,
+  required int background,
+  required double min,
+}) =>
     RustLib.instance.api.crateApiColorsEnsureContrast(
-        color: color, background: background, min: min);
+      color: color,
+      background: background,
+      min: min,
+    );
 
 /// Black or white, whichever reads better on `background`.
 int bestTextOn({required int background}) =>
@@ -70,10 +89,7 @@ class ColorOption {
   /// Name shown to the user.
   final String label;
 
-  const ColorOption({
-    required this.name,
-    required this.label,
-  });
+  const ColorOption({required this.name, required this.label});
 
   @override
   int get hashCode => name.hashCode ^ label.hashCode;
@@ -121,10 +137,7 @@ class PaletteColors {
   /// points, and outlines (WCAG 2.2 SC 1.4.11).
   final Uint32List line;
 
-  const PaletteColors({
-    required this.fill,
-    required this.line,
-  });
+  const PaletteColors({required this.fill, required this.line});
 
   @override
   int get hashCode => fill.hashCode ^ line.hashCode;

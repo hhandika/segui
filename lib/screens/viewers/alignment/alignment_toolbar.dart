@@ -211,9 +211,9 @@ class AlignmentToolbar extends ConsumerWidget {
           onNext: onNext,
         ),
       ),
-      const ViewerToolbarGroup(
+      ViewerToolbarGroup(
         label: 'Overview',
-        child: AlignmentOverviewModeControl(),
+        child: AlignmentOverviewModeControl(isDna: data.isDna),
       ),
     ];
     final List<Widget> secondRow = [
@@ -417,7 +417,8 @@ class AlignmentStopControls extends ConsumerWidget {
               Text(
                 stops == null
                     ? 'Stops'
-                    : '${_siteFormat.format(stops.total)} stops',
+                    : '${_siteFormat.format(stops.total)} '
+                        '${stops.total == 1 ? 'stop' : 'stops'}',
                 style: Theme.of(context).textTheme.labelMedium,
               ),
               IconButton(
@@ -524,22 +525,37 @@ class AlignmentGeneticCodeControl extends ConsumerWidget {
 /// Picks what the overview shows: a sheet of choices on phones, a menu
 /// elsewhere.
 class AlignmentOverviewModeControl extends ConsumerWidget {
-  const AlignmentOverviewModeControl({super.key, this.isSheet = false});
+  const AlignmentOverviewModeControl({
+    super.key,
+    this.isSheet = false,
+    this.isDna = true,
+  });
 
   /// Whether the modes list as radio buttons, as in the settings sheet.
   final bool isSheet;
 
+  /// Whether stop-codon overview is shown.
+  final bool isDna;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AlignmentOverviewMode mode =
+    final AlignmentOverviewMode rawMode =
         ref.watch(alignmentViewSettingsProvider.select((s) => s.overviewMode));
+    final AlignmentOverviewMode mode =
+        !isDna && rawMode == AlignmentOverviewMode.stops
+            ? AlignmentOverviewMode.residues
+            : rawMode;
+    final List<AlignmentOverviewMode> modes = [
+      for (final AlignmentOverviewMode m in AlignmentOverviewMode.values)
+        if (isDna || m != AlignmentOverviewMode.stops) m,
+    ];
     final AlignmentViewSettingsNotifier notifier =
         ref.read(alignmentViewSettingsProvider.notifier);
     if (isSheet) {
       return SheetRadioChoice<AlignmentOverviewMode>(
         value: mode,
         choices: [
-          for (final AlignmentOverviewMode m in AlignmentOverviewMode.values)
+          for (final AlignmentOverviewMode m in modes)
             (value: m, label: m.label),
         ],
         onSelected: notifier.setOverviewMode,
@@ -550,7 +566,7 @@ class AlignmentOverviewModeControl extends ConsumerWidget {
         title: 'Overview',
         value: mode,
         choices: [
-          for (final AlignmentOverviewMode m in AlignmentOverviewMode.values)
+          for (final AlignmentOverviewMode m in modes)
             (value: m, label: m.label),
         ],
         onSelected: notifier.setOverviewMode,
@@ -563,7 +579,7 @@ class AlignmentOverviewModeControl extends ConsumerWidget {
       padding: dropdownPadding,
       borderRadius: BorderRadius.circular(SeguiRadius.sm),
       items: [
-        for (final AlignmentOverviewMode m in AlignmentOverviewMode.values)
+        for (final AlignmentOverviewMode m in modes)
           DropdownMenuItem(value: m, child: Text(m.label)),
       ],
       onChanged: (m) {
@@ -1026,9 +1042,9 @@ class AlignmentSettingsSheet extends ConsumerWidget {
             isSheet: true,
           ),
         ),
-        const SheetSection(
+        SheetSection(
           label: 'Overview',
-          child: AlignmentOverviewModeControl(isSheet: true),
+          child: AlignmentOverviewModeControl(isSheet: true, isDna: data.isDna),
         ),
         AlignmentGoToField(
           controller: siteController,
@@ -1059,18 +1075,25 @@ class AlignmentSettingsSheet extends ConsumerWidget {
           child: AlignmentModeToggle(expand: true),
         ),
         Consumer(
-          builder: (context, ref, _) => SheetSection(
-            label: 'Legend',
-            child: AlignmentLegend(
-              isDna: data.isDna,
-              isTranslated: data.isDna &&
-                  ref.watch(alignmentViewSettingsProvider
-                      .select((s) => s.translation.isOn)),
-              overviewMode: ref.watch(
-                alignmentViewSettingsProvider.select((s) => s.overviewMode),
+          builder: (context, ref, _) {
+            final AlignmentOverviewMode rawMode = ref.watch(
+              alignmentViewSettingsProvider.select((s) => s.overviewMode),
+            );
+            final AlignmentOverviewMode overviewMode =
+                !data.isDna && rawMode == AlignmentOverviewMode.stops
+                    ? AlignmentOverviewMode.residues
+                    : rawMode;
+            return SheetSection(
+              label: 'Legend',
+              child: AlignmentLegend(
+                isDna: data.isDna,
+                isTranslated: data.isDna &&
+                    ref.watch(alignmentViewSettingsProvider
+                        .select((s) => s.translation.isOn)),
+                overviewMode: overviewMode,
               ),
-            ),
-          ),
+            );
+          },
         ),
       ],
     );

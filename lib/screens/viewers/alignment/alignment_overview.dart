@@ -474,8 +474,12 @@ class AlignmentLegend extends StatelessWidget {
     final SeguiColors seguiColors = SeguiColors.fromTheme(theme);
     final ResiduePalette palette =
         seguiColors.residues(isDna: isDna && !isTranslated);
+    final AlignmentOverviewMode overview =
+        !isDna && overviewMode == AlignmentOverviewMode.stops
+            ? AlignmentOverviewMode.residues
+            : overviewMode;
     final Color stop = theme.colorScheme.error;
-    final List<(String, Color)> overview = switch (overviewMode) {
+    final List<(String, Color)> overviewEntries = switch (overview) {
       AlignmentOverviewMode.residues ||
       AlignmentOverviewMode.missing =>
         const [],
@@ -488,7 +492,7 @@ class AlignmentLegend extends StatelessWidget {
         ],
       AlignmentOverviewMode.stops => [('Stop codons', stop)],
     };
-    final bool isHeatmap = overviewMode == AlignmentOverviewMode.missing;
+    final bool isHeatmap = overview == AlignmentOverviewMode.missing;
     // Group names come from SEGUL with the colors.
     final List<(String, int)> entries = palette.groups;
     return Wrap(
@@ -501,12 +505,12 @@ class AlignmentLegend extends StatelessWidget {
         if (isTranslated) _LegendItem(label: 'Stop', color: stop),
         _LegendItem(label: 'Gap', color: palette.gap),
         _LegendItem(label: 'Other', color: palette.fallback),
-        if (overview.isNotEmpty || isHeatmap)
+        if (overviewEntries.isNotEmpty || isHeatmap)
           const SizedBox(
             height: SeguiAlignmentLayout.legendRow,
             child: VerticalDivider(width: SeguiStroke.thin),
           ),
-        for (final (String label, Color color) in overview)
+        for (final (String label, Color color) in overviewEntries)
           _LegendItem(label: label, color: color),
         if (isHeatmap) const _HeatmapScale(),
       ],

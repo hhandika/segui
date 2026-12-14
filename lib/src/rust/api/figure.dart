@@ -4,6 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'figure.freezed.dart';
@@ -13,12 +14,16 @@ part 'figure.freezed.dart';
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Writes `chart` as a figure to `path`.
-Future<void> exportChart(
-        {required String path,
-        required FigureChart chart,
-        required FigureOptions options}) =>
-    RustLib.instance.api
-        .crateApiFigureExportChart(path: path, chart: chart, options: options);
+Future<void> exportChart({
+  required String path,
+  required FigureChart chart,
+  required FigureOptions options,
+}) =>
+    RustLib.instance.api.crateApiFigureExportChart(
+      path: path,
+      chart: chart,
+      options: options,
+    );
 
 /// Stops the figure export started with `export_id` at its next step,
 /// without writing its files. Does nothing once the export ended.
@@ -86,7 +91,6 @@ enum FigureChartKind {
 
   /// Lines over numeric x values.
   line,
-  ;
 }
 
 /// File formats figures are exported in.
@@ -97,7 +101,6 @@ enum FigureFormat {
 
   /// Typst source, to edit and compile with Typst.
   typst,
-  ;
 }
 
 /// How to export a figure.
@@ -231,11 +234,7 @@ class FigureSize {
 }
 
 /// Figure colors: dark text on white, or light text on black.
-enum FigureTheme {
-  light,
-  dark,
-  ;
-}
+enum FigureTheme { light, dark }
 
 /// Band behind a chart between two y values. The color's alpha sets its
 /// opacity.
@@ -246,11 +245,7 @@ class FigureZone {
   /// Color as `0xAARRGGBB`.
   final int color;
 
-  const FigureZone({
-    required this.from,
-    required this.to,
-    required this.color,
-  });
+  const FigureZone({required this.from, required this.to, required this.color});
 
   @override
   int get hashCode => from.hashCode ^ to.hashCode ^ color.hashCode;
@@ -266,12 +261,7 @@ class FigureZone {
 }
 
 /// Axis below a tree figure.
-enum TreeFigureAxis {
-  none,
-  scaleBar,
-  ruler,
-  ;
-}
+enum TreeFigureAxis { none, scaleBar, ruler }
 
 /// Legend of a tree figure, as the viewer shows it.
 class TreeFigureLegend {
@@ -324,21 +314,10 @@ class TreeFigureLegend {
 }
 
 /// What the legend sits on: a filled card, an outline, or nothing.
-enum TreeFigureLegendBackground {
-  card,
-  outline,
-  none,
-  ;
-}
+enum TreeFigureLegendBackground { card, outline, none }
 
 /// Corner of the tree drawing that holds the legend.
-enum TreeFigureLegendCorner {
-  bottomLeft,
-  bottomRight,
-  topLeft,
-  topRight,
-  ;
-}
+enum TreeFigureLegendCorner { bottomLeft, bottomRight, topLeft, topRight }
 
 @freezed
 sealed class TreeFigureLegendEntry with _$TreeFigureLegendEntry {
@@ -360,9 +339,8 @@ sealed class TreeFigureLegendEntry with _$TreeFigureLegendEntry {
   }) = TreeFigureLegendEntry_Colors;
 
   /// Node bars.
-  const factory TreeFigureLegendEntry.bars({
-    required String label,
-  }) = TreeFigureLegendEntry_Bars;
+  const factory TreeFigureLegendEntry.bars({required String label}) =
+      TreeFigureLegendEntry_Bars;
 
   /// A name and its value, such as `Collapsed` and `< 50`.
   const factory TreeFigureLegendEntry.note({
@@ -376,8 +354,7 @@ enum TreeFigureScaleBarAlign {
   /// Figures recorded before the setting drew it here.
   left,
   center,
-  right,
-  ;
+  right;
 
   static Future<TreeFigureScaleBarAlign> default_() =>
       RustLib.instance.api.crateApiFigureTreeFigureScaleBarAlignDefault();

@@ -114,7 +114,8 @@ class ResiduePalette {
 
   Color colorOf(int code) {
     if (code == _gapCode || code == _missingCode) return gap;
-    return colors[code] ?? fallback;
+    final int upper = code >= 0x61 && code <= 0x7A ? code - 0x20 : code;
+    return colors[upper] ?? fallback;
   }
 
   // Equal when every color matches, so drawings made with one palette can
