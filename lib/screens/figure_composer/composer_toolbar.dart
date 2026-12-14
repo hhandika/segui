@@ -141,39 +141,43 @@ class FigurePageSizeControl extends ConsumerWidget {
               composer.setLayout(layout.withPageSize(sizes.first)),
         ),
         // Width and height wrap as one, so a narrow sheet keeps them on
-        // the same line.
+        // the same line. Their labels float above the border, so they get
+        // room from the row above.
         if (layout.pageSize == FigurePageSize.custom)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: SeguiSpacing.sm,
-            children: [
-              SizedBox(
-                width: SeguiControlSize.figureSizeField,
-                child: FigureNumberField(
-                  key: const ValueKey('figure-custom-width'),
-                  label: 'Width (mm)',
-                  value: layout.customWidthMm,
-                  min: figureMinPageMm,
-                  max: figureMaxPageMm,
-                  isDense: true,
-                  onChanged: (width) =>
-                      composer.setLayout(layout.withCustomSize(widthMm: width)),
+          Padding(
+            padding: const EdgeInsets.only(top: SeguiSpacing.sm),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: SeguiSpacing.sm,
+              children: [
+                SizedBox(
+                  width: SeguiControlSize.figureSizeField,
+                  child: FigureNumberField(
+                    key: const ValueKey('figure-custom-width'),
+                    label: 'Width (mm)',
+                    value: layout.customWidthMm,
+                    min: figureMinPageMm,
+                    max: figureMaxPageMm,
+                    isDense: true,
+                    onChanged: (width) => composer
+                        .setLayout(layout.withCustomSize(widthMm: width)),
+                  ),
                 ),
-              ),
-              SizedBox(
-                width: SeguiControlSize.figureSizeField,
-                child: FigureNumberField(
-                  key: const ValueKey('figure-custom-height'),
-                  label: 'Height (mm)',
-                  value: layout.customHeightMm,
-                  min: figureMinPageMm,
-                  max: figureMaxPageMm,
-                  isDense: true,
-                  onChanged: (height) => composer
-                      .setLayout(layout.withCustomSize(heightMm: height)),
+                SizedBox(
+                  width: SeguiControlSize.figureSizeField,
+                  child: FigureNumberField(
+                    key: const ValueKey('figure-custom-height'),
+                    label: 'Height (mm)',
+                    value: layout.customHeightMm,
+                    min: figureMinPageMm,
+                    max: figureMaxPageMm,
+                    isDense: true,
+                    onChanged: (height) => composer
+                        .setLayout(layout.withCustomSize(heightMm: height)),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
       ],
     );

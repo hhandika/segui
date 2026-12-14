@@ -630,6 +630,8 @@ class FigureNameButton extends ConsumerWidget {
     final String name = ref.watch(figureComposerProvider.select((s) => s.name));
     return Row(
       mainAxisSize: MainAxisSize.min,
+      // Room between the name and the rename button.
+      spacing: SeguiSpacing.sm,
       children: [
         Flexible(
           child: Text(
