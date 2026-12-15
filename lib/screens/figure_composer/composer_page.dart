@@ -97,7 +97,6 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
                     header: FigureComposerHeader(
                       isTrayShown: showTray,
                       isSettingsShown: showSettings,
-                      onUndo: ref.read(figureComposerProvider.notifier).undo,
                       onMenu: _onMenu,
                       onExport: _export,
                       onTray: isCompact
@@ -346,14 +345,13 @@ class FigureComposerTopPanel extends StatelessWidget {
   }
 }
 
-/// Name and summary of the figure, with undo, file actions, the tray and
+/// Name and summary of the figure, with file actions, the tray and
 /// settings, and export.
 class FigureComposerHeader extends ConsumerWidget {
   const FigureComposerHeader({
     super.key,
     required this.isTrayShown,
     required this.isSettingsShown,
-    required this.onUndo,
     required this.onMenu,
     required this.onExport,
     required this.onTray,
@@ -363,7 +361,6 @@ class FigureComposerHeader extends ConsumerWidget {
   /// Whether the tray and settings show beside the page.
   final bool isTrayShown;
   final bool isSettingsShown;
-  final VoidCallback onUndo;
   final ValueChanged<FigureComposerMenu> onMenu;
   final VoidCallback onExport;
   final VoidCallback onTray;
@@ -395,20 +392,6 @@ class FigureComposerHeader extends ConsumerWidget {
               ),
             ],
           ),
-        ),
-        IconButton(
-          tooltip: 'Undo',
-          visualDensity: density,
-          icon: const Icon(Icons.undo),
-          onPressed: state.history.isEmpty ? null : onUndo,
-        ),
-        IconButton(
-          tooltip: 'Redo',
-          visualDensity: density,
-          icon: const Icon(Icons.redo),
-          onPressed: state.future.isEmpty
-              ? null
-              : ref.read(figureComposerProvider.notifier).redo,
         ),
         if (!isPhone)
           IconButton(
@@ -783,14 +766,20 @@ class _FigureComposerShortcutsState
 String figureSummary(FigureRecipe recipe) {
   final int pages = recipe.pages.length;
   final int panels = recipe.pages.fold(0, (n, page) => n + page.panels.length);
-  final FigureLayout layout = recipe.layout;
-  final String size = layout.pageSize == FigurePageSize.custom
-      ? '${_mm(layout.customWidthMm)} × ${_mm(layout.customHeightMm)} mm'
-      : '${layout.pageSize.label} '
-          '${layout.isLandscape ? 'landscape' : 'portrait'}';
+  final Set<String> sizes = {
+    for (final FigurePage page in recipe.pages)
+      _sizeLabel(recipe.layoutOf(page)),
+  };
+  final String size = sizes.length == 1 ? sizes.first : 'mixed sizes';
   return '$pages ${pages == 1 ? 'page' : 'pages'} · '
       '$panels ${panels == 1 ? 'panel' : 'panels'} · $size';
 }
+
+String _sizeLabel(FigureLayout layout) =>
+    layout.pageSize == FigurePageSize.custom
+        ? '${_mm(layout.customWidthMm)} × ${_mm(layout.customHeightMm)} mm'
+        : '${layout.pageSize.label} '
+            '${layout.isLandscape ? 'landscape' : 'portrait'}';
 
 String _mm(double value) =>
     value == value.roundToDouble() ? '${value.round()}' : '$value';

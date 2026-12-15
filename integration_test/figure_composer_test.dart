@@ -97,6 +97,30 @@ void main() {
     return container;
   }
 
+  test('A page with its own settings draws at its own size', () async {
+    final ProviderContainer container = await compose();
+    addTearDown(container.dispose);
+    final FigureComposer composer =
+        container.read(figureComposerProvider.notifier);
+    composer.setAppliesToAllPages(false);
+    composer.setLayout(
+      container
+          .read(figureComposerProvider)
+          .currentLayout
+          .copyWith(landscape: true, isDark: true, columnGutterMm: 10),
+    );
+    final String recipe = container.read(figureRecipeJsonProvider);
+    final List<bridge.FigurePageBoxes> boxes =
+        bridge.figureRecipeBoxes(recipe: recipe);
+    expect(boxes.first.widthPt, lessThan(boxes.first.heightPt));
+    expect(boxes.last.widthPt, greaterThan(boxes.last.heightPt));
+    final List<Uint8List> pages =
+        await bridge.renderFigurePreview(recipe: recipe, scale: 1);
+    // PNG width and height sit at bytes 16 and 20.
+    final ByteData png = ByteData.sublistView(pages.last);
+    expect(png.getUint32(16), greaterThan(png.getUint32(20)));
+  });
+
   test('Previews and exports a two-page figure with its recipe', () async {
     final ProviderContainer container = await compose();
     addTearDown(container.dispose);

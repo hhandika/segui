@@ -1,5 +1,5 @@
 /// Controls in the composer's top panel: pages, the page settings toggle,
-/// and the colorblind view.
+/// undo and redo, and the colorblind view.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,8 +15,8 @@ import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
-/// Two rows: the page settings toggle, zoom, and view on top, and the
-/// pages below.
+/// Two rows: the page settings toggle, zoom, undo and redo, and view on
+/// top, and the pages below.
 class FigureComposerToolbar extends StatelessWidget {
   const FigureComposerToolbar({
     super.key,
@@ -57,6 +57,7 @@ class FigureComposerToolbar extends StatelessWidget {
               label: 'Zoom',
               child: FigureZoomControls(),
             ),
+            const ViewerToolbarGroup(child: FigureUndoControls()),
             const ViewerToolbarGroup(label: 'View', child: ColorVisionButton()),
           ],
         ),
@@ -70,6 +71,38 @@ class FigureComposerToolbar extends StatelessWidget {
               child: FigurePagesControl(),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Undo and redo buttons.
+class FigureUndoControls extends ConsumerWidget {
+  const FigureUndoControls({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (bool canUndo, bool canRedo) = ref.watch(
+      figureComposerProvider
+          .select((s) => (s.history.isNotEmpty, s.future.isNotEmpty)),
+    );
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    final VisualDensity density = controlDensity(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Undo',
+          visualDensity: density,
+          icon: const Icon(Icons.undo),
+          onPressed: canUndo ? composer.undo : null,
+        ),
+        IconButton(
+          tooltip: 'Redo',
+          visualDensity: density,
+          icon: const Icon(Icons.redo),
+          onPressed: canRedo ? composer.redo : null,
         ),
       ],
     );
@@ -118,7 +151,7 @@ class FigurePageSizeControl extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final FigureLayout layout =
-        ref.watch(figureComposerProvider.select((s) => s.recipe.layout));
+        ref.watch(figureComposerProvider.select((s) => s.currentLayout));
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     final ButtonStyle style = ButtonStyle(
       visualDensity: controlDensity(context),
@@ -191,7 +224,7 @@ class FigureOrientationControl extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final FigureLayout layout =
-        ref.watch(figureComposerProvider.select((s) => s.recipe.layout));
+        ref.watch(figureComposerProvider.select((s) => s.currentLayout));
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     return Align(
       alignment: Alignment.centerLeft,
@@ -219,7 +252,7 @@ class FigureOrientationControl extends ConsumerWidget {
   }
 }
 
-/// Columns and rows of the current page.
+/// Columns and rows of the page grid.
 class FigureGridControl extends ConsumerWidget {
   const FigureGridControl({super.key});
 

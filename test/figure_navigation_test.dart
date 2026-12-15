@@ -159,7 +159,6 @@ void main() {
             header: FigureComposerHeader(
               isTrayShown: false,
               isSettingsShown: true,
-              onUndo: () {},
               onMenu: menus.add,
               onExport: () {},
               onTray: () {},
@@ -206,7 +205,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('viewer-toolbar-divider')),
-          findsNWidgets(2));
+          findsNWidgets(3));
       expect(find.byKey(const ValueKey('color-vision-button')), findsOneWidget);
       expect(find.text('Page 1'), findsOneWidget);
       expect(find.textContaining('A4 portrait'), findsOneWidget);
@@ -215,6 +214,25 @@ void main() {
       await tester
           .tap(find.byKey(const ValueKey('figure-page-settings-toggle')));
       expect(pageSettingsPresses, 1);
+    });
+
+    testWidgets('undo and redo sit before the view', (tester) async {
+      await pump(tester, topPanel(), size: const Size(1200, 600));
+      final Finder undo = find.byTooltip('Undo');
+      final Finder redo = find.byTooltip('Redo');
+      double left(Finder finder) => tester.getTopLeft(finder).dx;
+      expect(left(undo), greaterThan(left(find.byType(FigureZoomControls))));
+      expect(left(redo), greaterThan(left(undo)));
+      expect(left(find.text('View')), greaterThan(left(redo)));
+      int pages() => container.read(figureComposerProvider).recipe.pages.length;
+      container.read(figureComposerProvider.notifier).addPage();
+      await tester.pumpAndSettle();
+      await tester.tap(undo);
+      await tester.pumpAndSettle();
+      expect(pages(), 1);
+      await tester.tap(redo);
+      await tester.pumpAndSettle();
+      expect(pages(), 2);
     });
 
     testWidgets('the edit button beside the name renames the figure',
@@ -260,53 +278,99 @@ void main() {
       expect(container.read(figureComposerProvider).recipe.pages, hasLength(1));
     });
 
-    testWidgets('page settings list every page first, then this page',
-        (tester) async {
+    Finder inTabs(String text) => find.descendant(
+          of: find.byKey(const ValueKey('figure-settings-tabs')),
+          matching: find.text(text),
+        );
+
+    FigureComposerState figure() => container.read(figureComposerProvider);
+
+    FigureLayout layoutAt(int index) =>
+        figure().recipe.layoutOf(figure().recipe.pages[index]);
+
+    testWidgets('page settings hold every setting in one tab', (tester) async {
       await pump(tester, withSettings(), size: const Size(1200, 1600));
-      final List<String> headings = [
-        'Page size',
-        'Orientation',
-        'Spacing',
-        'Labels',
-        'Theme',
-        'Page 1',
-      ];
-      // The page tab above also reads Page 1, so headings are looked up in
-      // the settings.
-      final Finder settings =
-          find.byKey(const ValueKey('figure-page-settings'));
-      Finder heading(String text) =>
-          find.descendant(of: settings, matching: find.text(text));
-      for (final String text in headings) {
-        expect(heading(text), findsOneWidget);
-      }
-      expect(find.text('Colors'), findsNothing);
-      // Headings run in that order down the panel.
       final List<double> tops = [
-        for (final String text in headings) tester.getTopLeft(heading(text)).dy,
+        for (final String text in [
+          'Page size',
+          'Orientation',
+          'Grid',
+          'Spacing',
+          'Labels',
+          'Theme',
+        ])
+          tester.getTopLeft(find.text(text)).dy,
       ];
       expect(tops, [...tops]..sort());
-      // The grid sits with this page.
-      final Finder thisPage =
-          find.byKey(const ValueKey('figure-this-page-settings'));
-      expect(
-        find.descendant(of: thisPage, matching: find.byType(FigureGridControl)),
-        findsOneWidget,
-      );
-      expect(find.byKey(const ValueKey('figure-page-margin-0')), findsNothing);
-      await tester
-          .tap(find.byKey(const ValueKey('figure-page-override-switch')));
+      // One page has no others to apply to.
+      expect(find.byType(FigureApplyToAllSwitch), findsNothing);
+      container.read(figureComposerProvider.notifier).addPage();
       await tester.pumpAndSettle();
-      expect(container.read(figureComposerProvider).currentPage.marginMm, 12);
-      expect(
-          find.byKey(const ValueKey('figure-page-margin-0')), findsOneWidget);
-      await tester
-          .tap(find.byKey(const ValueKey('figure-page-override-switch')));
+      expect(find.byType(FigureApplyToAllSwitch), findsOneWidget);
+      expect(inTabs('Page 2'), findsOneWidget);
+    });
+
+    testWidgets('settings change every page or the current one',
+        (tester) async {
+      await pump(tester, withSettings(), size: const Size(1200, 1600));
+      container.read(figureComposerProvider.notifier).addPage();
       await tester.pumpAndSettle();
-      final FigurePage page =
-          container.read(figureComposerProvider).currentPage;
-      expect(page.marginMm, isNull);
-      expect(page.background, isNull);
+      await tester.tap(find.text('Landscape'));
+      await tester.tap(find.byTooltip('More columns'));
+      await tester.pumpAndSettle();
+      for (final int page in [0, 1]) {
+        expect(layoutAt(page).isLandscape, isTrue);
+        expect(figure().recipe.pages[page].columns, 3);
+      }
+      final Finder toggle = find.byKey(const ValueKey('figure-apply-to-all'));
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+      await tester.tap(find.text('Portrait'));
+      await tester.pump();
+      await tester.tap(find.text('Dark'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Fewer columns'));
+      await tester.pumpAndSettle();
+      expect(layoutAt(0).isLandscape, isTrue);
+      expect(layoutAt(0).isDark, isFalse);
+      expect(figure().recipe.pages.first.columns, 3);
+      expect(layoutAt(1).isLandscape, isFalse);
+      expect(layoutAt(1).isDark, isTrue);
+      expect(figure().currentPage.columns, 2);
+      expect(find.textContaining('mixed sizes'), findsOneWidget);
+      // Turning it on gives every page this page's settings, as one edit.
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(figure().recipe.isUniform, isTrue);
+      expect(layoutAt(0).isDark, isTrue);
+      expect(figure().recipe.pages.first.columns, 2);
+      container.read(figureComposerProvider.notifier).undo();
+      await tester.pumpAndSettle();
+      expect(layoutAt(0).isDark, isFalse);
+      expect(layoutAt(1).isDark, isTrue);
+      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    });
+
+    testWidgets('the panel tab returns to the panel left', (tester) async {
+      await pump(tester, withSettings(), size: const Size(1200, 1600));
+      // An empty page has no panel to show.
+      await tester.tap(inTabs('Panel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FigurePanelSettings), findsNothing);
+      container.read(figureComposerProvider.notifier)
+        ..addSource(_tree)
+        ..addSource(_tree);
+      await tester.pumpAndSettle();
+      expect(figure().selected, 1);
+      await tester.tap(inTabs('Page 1'));
+      await tester.pumpAndSettle();
+      expect(figure().selected, isNull);
+      expect(find.byType(FigurePageSettings), findsOneWidget);
+      await tester.tap(inTabs('Panel'));
+      await tester.pumpAndSettle();
+      expect(figure().selected, 1);
+      expect(find.byType(FigurePanelSettings), findsOneWidget);
     });
 
     testWidgets('panels can hide their label', (tester) async {

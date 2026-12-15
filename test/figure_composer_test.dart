@@ -74,6 +74,39 @@ void main() {
       expect(FigureRecipe.parse(recipe.encode()).encode(), recipe.encode());
     });
 
+    test('a page keeps its own settings', () {
+      const FigureLayout shared = FigureLayout(
+        title: 'Figure',
+        labelSuffix: '.',
+        background: 0xFF000000,
+      );
+      const FigureRecipe recipe = FigureRecipe(layout: shared, pages: [
+        FigurePage(),
+        FigurePage(layout: FigureLayout(landscape: true, marginMm: 3)),
+      ]);
+      final FigureRecipe read = FigureRecipe.parse(recipe.encode());
+      expect(read.pages.first.layout, isNull);
+      final FigureLayout own = read.layoutOf(read.pages.last);
+      expect(own.landscape, isTrue);
+      expect(own.marginMm, 3);
+      expect(own.labelSuffix ?? '', isEmpty);
+      expect(own.background, isNull);
+      expect(own.title, 'Figure');
+      expect(read.encode(), recipe.encode());
+    });
+
+    test('a page with only its own margin follows the rest', () {
+      final FigureRecipe read = FigureRecipe.fromJson({
+        'layout': const FigureLayout(background: 0xFF000000).toJson(),
+        'pages': [
+          {'columns': 1, 'rows': 1, 'margin_mm': 2, 'panels': <Object>[]},
+        ],
+      });
+      final FigureLayout own = read.layoutOf(read.pages.single);
+      expect(own.marginMm, 2);
+      expect(own.background, 0xFF000000);
+    });
+
     test('page background reads, writes, and clears', () {
       const FigureLayout plain = FigureLayout();
       expect(plain.toJson()['background'], isNull);
@@ -171,11 +204,12 @@ void main() {
 }''');
       expect(recipe.layout.panelTitle, FigurePanelTitle.afterLabel);
       final FigurePage first = recipe.pages.first;
-      expect(first.marginMm, 5);
-      expect(first.background, 0xFF000000);
-      expect(first.pageColor(recipe.layout), const Color(0xFF000000));
+      final FigureLayout own = recipe.layoutOf(first);
+      expect(own.marginMm, 5);
+      expect(own.background, 0xFF000000);
+      expect(own.pageColor, const Color(0xFF000000));
       expect(first.panels.single.hideLabel, isTrue);
-      expect(recipe.pages[1].pageColor(recipe.layout), const Color(0xFFFFFFFF));
+      expect(recipe.pages[1].layout, isNull);
       final Map<String, dynamic> out = recipe.toJson();
       expect((out['layout'] as Map)['panel_title'], 'label');
       final List pages = out['pages'] as List;
@@ -293,13 +327,36 @@ void main() {
       expect(composer().canRedo, isFalse);
     });
 
-    test('pages take their own margin and background', () {
-      composer().updatePage((p) => p.copyWith(marginMm: () => 3));
-      composer().updatePage((p) => p.copyWith(background: () => 0xFF112233));
-      expect(state().currentPage.marginMm, 3);
-      expect(state().currentPage.background, 0xFF112233);
-      composer().updatePage((p) => p.copyWith(marginMm: () => null));
-      expect(state().currentPage.marginMm, isNull);
+    test('pages edited one at a time keep their own settings', () {
+      composer().addPage();
+      composer().setAppliesToAllPages(false);
+      composer().setLayout(
+        state().currentLayout.copyWith(marginMm: 3, title: () => 'Figure'),
+      );
+      expect(state().currentLayout.marginMm, 3);
+      expect(state().recipe.layout.marginMm, 12);
+      // The title belongs to the figure.
+      expect(state().recipe.layout.title, 'Figure');
+      // Going back to the shared settings leaves none of its own.
+      composer().setLayout(state().currentLayout.copyWith(marginMm: 12));
+      expect(state().currentPage.layout, isNull);
+    });
+
+    test('the only page left gives the figure its settings', () {
+      composer().addPage();
+      composer().setAppliesToAllPages(false);
+      composer().setLayout(state().currentLayout.copyWith(marginMm: 3));
+      composer().removePage(0);
+      expect(state().recipe.layout.marginMm, 3);
+      expect(state().recipe.isUniform, isTrue);
+    });
+
+    test('a panel moved to a new page keeps the grid of every page', () {
+      composer().setGrid(columns: 3);
+      composer().addSource(_source('tree', 'a.nwk'));
+      composer().movePanelToPage(0, 1);
+      expect(state().currentPage.columns, 3);
+      expect(state().appliesToAllPages, isTrue);
     });
 
     test('a panel edited in its viewer points at the new source', () {

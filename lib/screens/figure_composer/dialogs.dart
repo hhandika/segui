@@ -29,7 +29,7 @@ Future<void> removeFigurePage(
   if (panels > 0) {
     final bool? remove = await showDialog<bool>(
       context: context,
-      builder: (context) => FigureRemovePageDialog(page: page, panels: panels),
+      builder: (context) => FigureRemovePageDialog(page: page),
     );
     if (remove != true) return;
   }
@@ -41,20 +41,17 @@ class FigureRemovePageDialog extends StatelessWidget {
   const FigureRemovePageDialog({
     super.key,
     required this.page,
-    required this.panels,
   });
 
   /// Index of the page.
   final int page;
-  final int panels;
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text('Remove page ${page + 1}?'),
-      content: Text(
-        'Its $panels ${panels == 1 ? 'panel goes' : 'panels go'} too. '
-        'Undo brings them back.',
+      content: const Text(
+        'This removes all panels on the page. Use Undo to bring them back.',
       ),
       actions: [
         TextButton(

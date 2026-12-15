@@ -30,6 +30,7 @@ class FigureComposerState {
     this.name = 'Figure',
     this.isNamed = false,
     this.isDirty = false,
+    this.isPageSeparate = false,
     this.history = const [],
     this.future = const [],
   });
@@ -50,6 +51,9 @@ class FigureComposerState {
   final bool isNamed;
   final bool isDirty;
 
+  /// Whether the pages were set to be edited one at a time.
+  final bool isPageSeparate;
+
   /// Earlier recipes, newest last.
   final List<FigureRecipe> history;
 
@@ -57,6 +61,13 @@ class FigureComposerState {
   final List<FigureRecipe> future;
 
   FigurePage get currentPage => recipe.pages[page];
+
+  /// The settings the current page is drawn with.
+  FigureLayout get currentLayout => recipe.layoutOf(currentPage);
+
+  /// Whether page settings change every page. Pages that differ are edited
+  /// one at a time.
+  bool get appliesToAllPages => !isPageSeparate && recipe.isUniform;
 
   FigurePanel? get selectedPanel {
     final int? index = selected;
@@ -72,6 +83,7 @@ class FigureComposerState {
     String? name,
     bool? isNamed,
     bool? isDirty,
+    bool? isPageSeparate,
     List<FigureRecipe>? history,
     List<FigureRecipe>? future,
   }) {
@@ -83,6 +95,7 @@ class FigureComposerState {
       name: name ?? this.name,
       isNamed: isNamed ?? this.isNamed,
       isDirty: isDirty ?? this.isDirty,
+      isPageSeparate: isPageSeparate ?? this.isPageSeparate,
       history: history ?? this.history,
       future: future ?? this.future,
     );
@@ -94,6 +107,9 @@ final figureComposerProvider =
 
 /// Edits the figure open in the composer.
 class FigureComposer extends Notifier<FigureComposerState> {
+  // Panel selected last, to return to.
+  ({int page, int index})? _lastPanel;
+
   @override
   FigureComposerState build() => const FigureComposerState();
 
@@ -166,7 +182,22 @@ class FigureComposer extends Notifier<FigureComposerState> {
     );
   }
 
-  void select(int? index) => state = state.copyWith(selected: () => index);
+  void select(int? index) {
+    if (state.selected case final int last) {
+      _lastPanel = (page: state.page, index: last);
+    }
+    state = state.copyWith(selected: () => index);
+  }
+
+  /// Selects the panel selected last on this page, or its first one.
+  void selectLastPanel() {
+    final int panels = state.currentPage.panels.length;
+    if (panels == 0 || state.selectedPanel != null) return;
+    final ({int page, int index})? last = _lastPanel;
+    final bool isHere =
+        last != null && last.page == state.page && last.index < panels;
+    select(isHere ? last.index : 0);
+  }
 
   void showPage(int page) {
     if (page < 0 || page >= state.recipe.pages.length) return;
@@ -186,34 +217,58 @@ class FigureComposer extends Notifier<FigureComposerState> {
   void removePage(int page) {
     final List<FigurePage> pages = [...state.recipe.pages]..removeAt(page);
     if (pages.isEmpty) pages.add(const FigurePage());
+    FigureRecipe recipe = state.recipe.copyWith(pages: pages);
+    // The settings of the only page left become the figure's.
+    if (pages.length == 1) recipe = _withSharedPage(recipe, pages.first);
     _edit(
-      state.recipe.copyWith(pages: pages).pruned(),
+      recipe.pruned(),
       page: state.page.clamp(0, pages.length - 1),
       selected: null,
     );
   }
 
+  /// Changes the grid of every page, or of the current one when pages are
+  /// edited one at a time.
   void setGrid({int? columns, int? rows}) {
-    final FigurePage page = state.currentPage;
-    _edit(state.recipe.copyWith(
-      pages: _replacePage(
-        state.page,
-        page.copyWith(
+    FigurePage resize(FigurePage page) => page.copyWith(
           columns: columns?.clamp(1, 6),
           rows: rows?.clamp(1, 8),
+        );
+    _edit(state.recipe.copyWith(
+      pages: state.appliesToAllPages
+          ? [for (final FigurePage page in state.recipe.pages) resize(page)]
+          : _replacePage(state.page, resize(state.currentPage)),
+    ));
+  }
+
+  /// Changes the settings of every page, or of the current one when pages
+  /// are edited one at a time. The title always belongs to the figure.
+  void setLayout(FigureLayout layout) {
+    final FigureRecipe recipe = state.recipe;
+    if (state.appliesToAllPages) {
+      _edit(recipe.copyWith(layout: layout));
+      return;
+    }
+    final FigureLayout shared =
+        recipe.layout.copyWith(title: () => layout.title);
+    _edit(recipe.copyWith(
+      layout: shared,
+      pages: _replacePage(
+        state.page,
+        state.currentPage.copyWith(
+          layout: () => layout.sameAs(shared) ? null : layout,
         ),
       ),
     ));
   }
 
-  void setLayout(FigureLayout layout) =>
-      _edit(state.recipe.copyWith(layout: layout));
-
-  /// Changes the current page with [update], such as its margin.
-  void updatePage(FigurePage Function(FigurePage page) update) {
-    _edit(state.recipe.copyWith(
-      pages: _replacePage(state.page, update(state.currentPage)),
-    ));
+  /// Turning this on gives every page the settings and grid of the current
+  /// one, as one edit. Off, changes stay on the current page.
+  void setAppliesToAllPages(bool isOn) {
+    if (isOn && !state.recipe.isUniform) {
+      _edit(_withSharedPage(state.recipe, state.currentPage));
+    }
+    state = state.copyWith(isPageSeparate: !isOn);
   }
 
   /// Changes the selected panel with [update].
@@ -269,7 +324,10 @@ class FigureComposer extends Notifier<FigureComposerState> {
   void movePanelToPage(int index, int page) {
     if (page == state.page || page < 0) return;
     final List<FigurePage> pages = [...state.recipe.pages];
-    if (page >= pages.length) pages.add(const FigurePage());
+    if (page >= pages.length) {
+      final FigurePage current = state.currentPage;
+      pages.add(FigurePage(columns: current.columns, rows: current.rows));
+    }
     final List<FigurePanel> from = [...pages[state.page].panels];
     final FigurePanel panel = from.removeAt(index);
     pages[state.page] = pages[state.page].copyWith(panels: from);
@@ -360,6 +418,21 @@ class FigureComposer extends Notifier<FigureComposerState> {
       isDirty: true,
       history: history,
       future: future,
+    );
+  }
+
+  // [recipe] with every page set like [page].
+  FigureRecipe _withSharedPage(FigureRecipe recipe, FigurePage page) {
+    return recipe.copyWith(
+      layout: recipe.layoutOf(page),
+      pages: [
+        for (final FigurePage other in recipe.pages)
+          other.copyWith(
+            columns: page.columns,
+            rows: page.rows,
+            layout: () => null,
+          ),
+      ],
     );
   }
 

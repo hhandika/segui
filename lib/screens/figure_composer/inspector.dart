@@ -1,4 +1,4 @@
-/// Settings of the selected panel, or of the pages when none is selected.
+/// Settings of the pages and of the selected panel, each in its own tab.
 library;
 
 import 'package:flutter/services.dart';
@@ -15,6 +15,7 @@ import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
+import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// Settings beside the page on wide windows.
@@ -35,32 +36,60 @@ class FigureInspectorPanel extends StatelessWidget {
 }
 
 /// Settings in a bottom sheet on phones, or a dialog on narrow windows.
-class FigureInspectorSheet extends ConsumerWidget {
+class FigureInspectorSheet extends StatelessWidget {
   const FigureInspectorSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final bool hasPanel = ref.watch(
-      figureComposerProvider.select((s) => s.selectedPanel != null),
-    );
-    return SheetContent(
-      title: hasPanel ? 'Panel' : 'Page',
+  Widget build(BuildContext context) {
+    return const SheetContent(
+      title: 'Settings',
       hasDone: true,
-      child: const FigureInspector(),
+      child: FigureInspector(),
     );
   }
 }
 
-/// Settings of the selected panel, or of the pages when none is selected.
+/// Tabs for the page and the selected panel, with the settings of the one
+/// shown below.
 class FigureInspector extends ConsumerWidget {
   const FigureInspector({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bool hasPanel = ref.watch(
-      figureComposerProvider.select((s) => s.selectedPanel != null),
+    final (int page, bool hasPanel, bool canSelect) = ref.watch(
+      figureComposerProvider.select((s) => (
+            s.page,
+            s.selectedPanel != null,
+            s.currentPage.panels.isNotEmpty,
+          )),
     );
-    return hasPanel ? const FigurePanelSettings() : const FigurePageSettings();
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.md,
+      children: [
+        SegmentedButton<bool>(
+          key: const ValueKey('figure-settings-tabs'),
+          showSelectedIcon: false,
+          style: ButtonStyle(visualDensity: controlDensity(context)),
+          segments: [
+            ButtonSegment(value: false, label: Text('Page ${page + 1}')),
+            ButtonSegment(
+              value: true,
+              enabled: canSelect,
+              label: const Text('Panel'),
+            ),
+          ],
+          selected: {hasPanel},
+          onSelectionChanged: (tabs) =>
+              tabs.first ? composer.selectLastPanel() : composer.select(null),
+        ),
+        if (hasPanel)
+          const FigurePanelSettings()
+        else
+          const FigurePageSettings(),
+      ],
+    );
   }
 }
 
@@ -91,34 +120,56 @@ class FigurePageSetupSheet extends StatelessWidget {
   }
 }
 
-/// Page size, the grid of the current page, then spacing, labels, and
-/// colors of every page.
+/// Size, grid, spacing, labels, and colors of every page, or of the
+/// current one alone.
 class FigurePageSettings extends ConsumerWidget {
   const FigurePageSettings({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return const Column(
-      key: ValueKey('figure-page-settings'),
+    final bool hasPages = ref.watch(
+      figureComposerProvider.select((s) => s.recipe.pages.length > 1),
+    );
+    return Column(
+      key: const ValueKey('figure-page-settings'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ViewerSectionHeading(
-          'Page size',
-          isFirst: true,
-          description: 'All pages',
-        ),
-        SizedBox(height: SeguiSpacing.sm),
-        FigurePageSizeControl(),
-        SizedBox(height: SeguiSpacing.sm),
-        ViewerSectionHeading('Orientation'),
-        SizedBox(height: SeguiSpacing.sm),
-        FigureOrientationControl(),
-        SizedBox(height: SeguiSpacing.sm),
-        FigureSpacingSettings(),
-        FigureLabelSettings(),
-        FigureColorSettings(),
-        FigureOwnPageSettings(),
+        if (hasPages) const FigureApplyToAllSwitch(),
+        const ViewerSectionHeading('Page size', isFirst: true),
+        const SizedBox(height: SeguiSpacing.sm),
+        const FigurePageSizeControl(),
+        const SizedBox(height: SeguiSpacing.sm),
+        const ViewerSectionHeading('Orientation'),
+        const SizedBox(height: SeguiSpacing.sm),
+        const FigureOrientationControl(),
+        const SizedBox(height: SeguiSpacing.sm),
+        const ViewerSectionHeading('Grid'),
+        const FigureGridControl(),
+        const FigureSpacingSettings(),
+        const FigureLabelSettings(),
+        const FigureColorSettings(),
       ],
+    );
+  }
+}
+
+/// Whether page settings change every page or the current one. Turning it
+/// on gives every page the settings of the current one.
+class FigureApplyToAllSwitch extends ConsumerWidget {
+  const FigureApplyToAllSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool isOn = ref.watch(
+      figureComposerProvider.select((s) => s.appliesToAllPages),
+    );
+    return SwitchListTile(
+      key: const ValueKey('figure-apply-to-all'),
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: const Text('Apply to all pages'),
+      value: isOn,
+      onChanged: ref.read(figureComposerProvider.notifier).setAppliesToAllPages,
     );
   }
 }
@@ -305,7 +356,7 @@ class FigureSpacingSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final FigureLayout layout =
-        ref.watch(figureComposerProvider.select((s) => s.recipe.layout));
+        ref.watch(figureComposerProvider.select((s) => s.currentLayout));
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -339,70 +390,6 @@ class FigureSpacingSettings extends ConsumerWidget {
   }
 }
 
-/// The current page alone: its grid, and a switch that overrides the
-/// margin and background of every page for it.
-class FigureOwnPageSettings extends ConsumerWidget {
-  const FigureOwnPageSettings({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final FigureComposerState state = ref.watch(figureComposerProvider);
-    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
-    final FigurePage page = state.currentPage;
-    final bool isOverridden = page.marginMm != null || page.background != null;
-    return Column(
-      key: const ValueKey('figure-this-page-settings'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.sm,
-      children: [
-        ViewerSectionHeading(
-          'Page ${state.page + 1}',
-          description: 'This page only',
-        ),
-        const Text('Grid'),
-        const FigureGridControl(),
-        SwitchListTile(
-          key: const ValueKey('figure-page-override-switch'),
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          title: const Text('Override page settings'),
-          value: isOverridden,
-          // Turning it on starts from the settings of every page; off
-          // drops this page's own.
-          onChanged: (on) => composer.updatePage(
-            (p) => p.copyWith(
-              marginMm: () => on ? state.recipe.layout.marginMm : null,
-              background: () => null,
-            ),
-          ),
-        ),
-        if (isOverridden) ...[
-          FigureNumberField(
-            key: ValueKey('figure-page-margin-${state.page}'),
-            label: 'Margin (mm)',
-            value: page.marginMm ?? state.recipe.layout.marginMm,
-            onChanged: (v) =>
-                composer.updatePage((p) => p.copyWith(marginMm: () => v)),
-          ),
-          FigureBackgroundSetting(
-            key: ValueKey('figure-own-background-${state.page}'),
-            keyPrefix: 'figure-own-background',
-            background:
-                page.background == null ? null : Color(page.background!),
-            onChanged: (color) => composer.updatePage(
-              (p) => p.copyWith(
-                // Keeps the override on when the background is cleared.
-                marginMm: () => p.marginMm ?? state.recipe.layout.marginMm,
-                background: () => color?.toARGB32(),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
 /// Figure title, panel labels, panel titles, and text sizes.
 class FigureLabelSettings extends ConsumerWidget {
   const FigureLabelSettings({super.key});
@@ -410,19 +397,24 @@ class FigureLabelSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final FigureLayout layout =
-        ref.watch(figureComposerProvider.select((s) => s.recipe.layout));
+        ref.watch(figureComposerProvider.select((s) => s.currentLayout));
+    final bool isFirstPage =
+        ref.watch(figureComposerProvider.select((s) => s.page == 0));
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiSpacing.md,
       children: [
         const ViewerSectionHeading('Labels'),
-        FigureTextField(
-          label: 'Title',
-          value: layout.title ?? '',
-          onChanged: (text) =>
-              composer.setLayout(layout.copyWith(title: () => text)),
-        ),
+        // The figure title is drawn on the first page only.
+        if (isFirstPage)
+          FigureTextField(
+            key: const ValueKey('figure-title'),
+            label: 'Figure title',
+            value: layout.title ?? '',
+            onChanged: (text) =>
+                composer.setLayout(layout.copyWith(title: () => text)),
+          ),
         DropdownButtonFormField<FigurePanelLabels>(
           key: ValueKey('labels-${layout.panelLabels}'),
           initialValue: layout.panelLabels,
@@ -493,14 +485,14 @@ class FigureLabelSettings extends ConsumerWidget {
   }
 }
 
-/// Light or dark theme, or a custom background for every page.
+/// Light or dark theme, or a custom background.
 class FigureColorSettings extends ConsumerWidget {
   const FigureColorSettings({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final FigureLayout layout =
-        ref.watch(figureComposerProvider.select((s) => s.recipe.layout));
+        ref.watch(figureComposerProvider.select((s) => s.currentLayout));
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

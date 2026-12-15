@@ -174,7 +174,7 @@ class FigurePageSurface extends ConsumerWidget {
     final FigureComposerState state = ref.watch(figureComposerProvider);
     final ColorScheme colors = Theme.of(context).colorScheme;
     final List<FigurePanel> panels = state.currentPage.panels;
-    final Color pageColor = state.currentPage.pageColor(state.recipe.layout);
+    final Color pageColor = state.currentLayout.pageColor;
     final Uint8List? image = this.image;
     return DragTarget<FigureTrayDrag>(
       onAcceptWithDetails: (details) => ref

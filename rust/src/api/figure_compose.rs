@@ -140,14 +140,17 @@ pub fn chart_figure_source(
 #[frb(sync)]
 pub fn figure_recipe_boxes(recipe: String) -> anyhow::Result<Vec<FigurePageBoxes>> {
     let recipe = FigureRecipe::from_json(&recipe)?;
-    let (width_pt, height_pt) = recipe.layout.page_size_pt();
     Ok(recipe
         .panel_boxes()?
         .into_iter()
-        .map(|boxes| FigurePageBoxes {
-            width_pt,
-            height_pt,
-            panels: boxes.iter().map(to_bridge_box).collect(),
+        .zip(&recipe.pages)
+        .map(|(boxes, page)| {
+            let (width_pt, height_pt) = recipe.layout.for_page(&page.style).page_size_pt();
+            FigurePageBoxes {
+                width_pt,
+                height_pt,
+                panels: boxes.iter().map(to_bridge_box).collect(),
+            }
         })
         .collect())
 }
@@ -366,15 +369,15 @@ fn stamp(recipe: &mut FigureRecipe) {
 }
 
 fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composition> {
-    let theme = recipe.layout.theme;
     recipe.to_composition(|_, source, b| {
-        // Trees take the background of their own page.
-        let background = recipe
-            .pages
-            .get(b.page)
-            .map_or(recipe.layout.background, |page| {
-                page.style.background(&recipe.layout)
-            });
+        // Trees take the theme and background of their own page.
+        let (theme, background) = recipe.pages.get(b.page).map_or(
+            (recipe.layout.theme, recipe.layout.background),
+            |page| {
+                let layout = recipe.layout.for_page(&page.style);
+                (layout.theme, layout.background)
+            },
+        );
         let path = match dir {
             Some(dir) if source.path.is_relative() => dir.join(&source.path),
             _ => source.path.clone(),

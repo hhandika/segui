@@ -278,6 +278,41 @@ class FigureLayout {
     );
   }
 
+  /// The settings of a page with this layout of its own. The title and
+  /// [extra] stay with the figure.
+  Map<String, dynamic> toPageJson() => {
+        for (final MapEntry<String, dynamic> e in toJson().entries)
+          if (_layoutKeys.contains(e.key) &&
+              e.key != 'title' &&
+              e.value != null)
+            e.key: e.value,
+        // Empty, so the page does not take the suffix of the figure.
+        'label_suffix': labelSuffix ?? '',
+      };
+
+  /// The layout of a page read from [page], over the figure's [layout], or
+  /// null when the page has no settings of its own.
+  static FigureLayout? fromPageJson(
+    Map<String, dynamic> page,
+    Map<String, dynamic> layout,
+  ) {
+    final Map<String, dynamic> own = {
+      for (final String key in _layoutKeys)
+        if (key != 'title' && page[key] != null) key: page[key],
+    };
+    if (own.isEmpty) return null;
+    return FigureLayout.fromJson({
+      ...layout,
+      // A theme of the page replaces the background of the figure.
+      if (own.containsKey('theme')) 'background': null,
+      ...own,
+    });
+  }
+
+  /// Whether [other] draws pages the same way.
+  bool sameAs(FigureLayout other) =>
+      jsonEncode(toPageJson()) == jsonEncode(other.toPageJson());
+
   Map<String, dynamic> toJson() => {
         ...extra,
         'page': switch (pageSize) {
@@ -375,22 +410,24 @@ class FigurePanel {
       };
 }
 
-/// A page: its grid, its own margin and background, and panels in
-/// reading order.
+/// A page: its grid, its own layout, and panels in reading order.
 class FigurePage {
   const FigurePage({
     this.columns = 2,
     this.rows = 2,
-    this.marginMm,
-    this.background,
+    this.layout,
     this.panels = const [],
   });
 
-  factory FigurePage.fromJson(Map<String, dynamic> json) => FigurePage(
+  /// Reads a page of a figure with [layout], as JSON.
+  factory FigurePage.fromJson(
+    Map<String, dynamic> json, {
+    Map<String, dynamic> layout = const {},
+  }) =>
+      FigurePage(
         columns: _count(json['columns']),
         rows: _count(json['rows']),
-        marginMm: (json['margin_mm'] as num?)?.toDouble(),
-        background: _rgbOrNull(json['background']),
+        layout: FigureLayout.fromPageJson(json, layout),
         panels: [
           for (final Object? panel in (json['panels'] as List? ?? const []))
             FigurePanel.fromJson(panel as Map<String, dynamic>),
@@ -400,31 +437,20 @@ class FigurePage {
   final int columns;
   final int rows;
 
-  /// Margin of this page; null uses the figure's.
-  final double? marginMm;
-
-  /// Background of this page as `0xAARRGGBB`; null uses the figure's.
-  final int? background;
+  /// Settings of this page alone; null uses the figure's.
+  final FigureLayout? layout;
   final List<FigurePanel> panels;
-
-  /// The color this page is drawn on in [layout].
-  Color pageColor(FigureLayout layout) => switch (background) {
-        final int color => Color(color),
-        null => layout.pageColor,
-      };
 
   FigurePage copyWith({
     int? columns,
     int? rows,
-    double? Function()? marginMm,
-    int? Function()? background,
+    FigureLayout? Function()? layout,
     List<FigurePanel>? panels,
   }) {
     return FigurePage(
       columns: columns ?? this.columns,
       rows: rows ?? this.rows,
-      marginMm: marginMm == null ? this.marginMm : marginMm(),
-      background: background == null ? this.background : background(),
+      layout: layout == null ? this.layout : layout(),
       panels: panels ?? this.panels,
     );
   }
@@ -432,8 +458,7 @@ class FigurePage {
   Map<String, dynamic> toJson() => {
         'columns': columns,
         'rows': rows,
-        if (marginMm case final double margin) 'margin_mm': margin,
-        if (_rgbJson(background) case final Map color) 'background': color,
+        ...?layout?.toPageJson(),
         'panels': [for (final FigurePanel panel in panels) panel.toJson()],
       };
 }
@@ -485,13 +510,13 @@ class FigureRecipe {
   factory FigureRecipe.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic> sources =
         (json['sources'] as Map<String, dynamic>?) ?? const {};
+    final Map<String, dynamic> layout =
+        (json['layout'] as Map<String, dynamic>?) ?? const {};
     return FigureRecipe(
-      layout: FigureLayout.fromJson(
-        (json['layout'] as Map<String, dynamic>?) ?? const {},
-      ),
+      layout: FigureLayout.fromJson(layout),
       pages: [
         for (final Object? page in (json['pages'] as List? ?? const []))
-          FigurePage.fromJson(page as Map<String, dynamic>),
+          FigurePage.fromJson(page as Map<String, dynamic>, layout: layout),
       ],
       sources: {
         for (final MapEntry<String, dynamic> e in sources.entries)
@@ -512,6 +537,18 @@ class FigureRecipe {
   /// Fields this version keeps as they are: schema, version, generator,
   /// and export settings.
   final Map<String, dynamic> extra;
+
+  /// The settings [page] is drawn with, with the title of the figure.
+  FigureLayout layoutOf(FigurePage page) =>
+      page.layout?.copyWith(title: () => layout.title) ?? layout;
+
+  /// Whether every page has the same settings and grid.
+  bool get isUniform => pages.every(
+        (page) =>
+            page.layout == null &&
+            page.columns == pages.first.columns &&
+            page.rows == pages.first.rows,
+      );
 
   int get panelCount =>
       pages.fold(0, (count, page) => count + page.panels.length);
