@@ -135,6 +135,7 @@ export default defineConfig({
             },
           ],
         },
+        { label: "Releases", slug: "docs/releases" },
         { label: "Support", slug: "docs/support" },
         { label: "Terms and Conditions", slug: "docs/terms" },
         { label: "Privacy Policy", slug: "docs/privacy" },

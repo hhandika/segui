@@ -431,6 +431,22 @@ class DocsManager:
             [sys.executable, str(script), str(segul_bench_path)]
         )
 
+    def releases(
+        self,
+        segul_path: Path | None = None,
+        pysegul_path: Path | None = None,
+    ) -> None:
+        """Sync SEGUI, SEGUL, and PySEGUL changelogs into docs."""
+        script = (
+            self.repo_root / "scripts" / "docs" / "sync_changelogs.py"
+        )
+        cmd = [sys.executable, str(script)]
+        if segul_path is not None:
+            cmd.extend(["--segul", str(segul_path)])
+        if pysegul_path is not None:
+            cmd.extend(["--pysegul", str(pysegul_path)])
+        self.runner.run(cmd)
+
     def _website_dir(self) -> Path:
         return self.repo_root / WEBSITE_DIR_NAME
 
@@ -727,6 +743,23 @@ class SeguiCli:
             type=Path,
             help="Path to a local segul-bench checkout.",
         )
+        releases = actions.add_parser(
+            "releases",
+            parents=[common],
+            help="Sync SEGUI, SEGUL, and PySEGUL changelogs into docs.",
+        )
+        releases.add_argument(
+            "--segul",
+            type=Path,
+            default=None,
+            help="Optional path to SEGUL repo or CHANGELOG.md.",
+        )
+        releases.add_argument(
+            "--pysegul",
+            type=Path,
+            default=None,
+            help="Optional path to PySEGUL repo or CHANGELOG.md.",
+        )
 
     def _add_assets_parser(
         self,
@@ -851,6 +884,11 @@ class SeguiCli:
             manager.upgrade()
         elif args.action == "benchmark":
             manager.benchmark(args.segul_bench_path)
+        elif args.action == "releases":
+            manager.releases(
+                segul_path=args.segul,
+                pysegul_path=args.pysegul,
+            )
         else:
             raise ScriptError(f"Unknown docs action: {args.action}")
 

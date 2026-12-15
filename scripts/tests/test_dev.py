@@ -319,6 +319,36 @@ class ManagersAndCliTest(unittest.TestCase):
                 ],
             )
 
+    def test_docs_releases_runs_sync_script(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            runner = RecordingRunner(repo_root=root)
+            docs = dev.DocsManager(runner=runner, repo_root=root)
+            docs.releases(
+                segul_path=root / "segul",
+                pysegul_path=root / "pysegul",
+            )
+
+            expected_script = str(
+                root / "scripts" / "docs" / "sync_changelogs.py"
+            )
+            self.assertEqual(
+                runner.recorded,
+                [
+                    (
+                        [
+                            sys.executable,
+                            expected_script,
+                            "--segul",
+                            str(root / "segul"),
+                            "--pysegul",
+                            str(root / "pysegul"),
+                        ],
+                        root,
+                    )
+                ],
+            )
+
     def test_cli_accepts_dry_run_before_or_after_subcommand(self) -> None:
         cli = dev.SeguiCli(repo_root=dev.REPO_ROOT)
         self.assertEqual(cli.run(["--dry-run", "frb", "check", "--test"]), 0)
@@ -327,6 +357,7 @@ class ManagersAndCliTest(unittest.TestCase):
         self.assertEqual(cli.run(["--dry-run", "check", "--docs"]), 0)
         self.assertEqual(cli.run(["--dry-run", "flutter", "codegen"]), 0)
         self.assertEqual(cli.run(["--dry-run", "docs", "build"]), 0)
+        self.assertEqual(cli.run(["--dry-run", "docs", "releases"]), 0)
         self.assertEqual(cli.run(["--dry-run", "assets", "launcher"]), 0)
 
 

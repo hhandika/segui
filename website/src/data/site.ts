@@ -534,24 +534,24 @@ export const classroom = {
     },
   ],
 };
-/// Latest release news on the landing page. The screenshot is SEGUI v1.2.0
+/// Latest release news on the landing page. The screenshot is SEGUI
 /// on an Android emulator, after a complete read summary of the raw reads in
 /// the segul2-bench repository.
 export const latestRelease = {
-  version: "v0.25.0",
+  version: "v1.0.0",
   summary:
-    "Terminal viewers, charts, and a much faster read summary. The redesigned SEGUI v1.2.0 is out on Google Play, the Microsoft Store, the Snap Store, and the App Store for iPhone, iPad, and Mac.",
-  href: "/docs/intro/#segul-v0250",
+    "Phylogenetic trees, interactive viewers, reproducible workflows, and an MCP server across SEGUL v1.0.0, SEGUI v2.0.0, and PySEGUL v1.0.0.",
+  href: "/docs/intro/#whats-new",
   highlights: [
-    { title: "Terminal alignment viewer", href: "/docs/cli-usage/view-align/" },
-    { title: "Summary charts and reports", href: "/docs/cli-usage/view-summary/" },
-    { title: "Richer read summary", href: "/docs/cli-usage/read-summary/" },
-    { title: "SEGUI v1.2.0", href: "/docs/installation/install_gui/" },
+    { title: "Tree tools & viewer", href: "/docs/cli-usage/view-tree/" },
+    { title: "Reproducible workflows", href: "/docs/advance-guides/reproducibility/" },
+    { title: "AI agent MCP server", href: "/docs/agent-usage/intro/" },
+    { title: "Release notes", href: "/docs/releases/" },
   ],
   screenshot: {
     src: readQualityScreenshot,
     alt: "SEGUI on Android showing per-base read quality for a Bunomys sample",
-    caption: "Read quality in SEGUI v1.2.0 on Android, from 921 MB of raw reads.",
+    caption: "Read quality in SEGUI on Android, from 921 MB of raw reads.",
   },
 };
 

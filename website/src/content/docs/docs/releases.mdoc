@@ -1,0 +1,674 @@
+---
+title: Releases
+description: Release notes and changelogs for SEGUI, SEGUL, and PySEGUL.
+tableOfContents: false
+---
+
+Release notes for **SEGUI** (GUI), **SEGUL** (CLI and Rust), and **PySEGUL** (Python).
+
+{% tabs %}
+{% tabitem label="SEGUI" %}
+
+## v2.0.0
+
+### New Features
+
+- Search and download sequences, reads, and assemblies directly from GenBank and ENA as tool inputs.
+- New Trees tool group for tree format conversion, tip renaming, tree inference, summary tree annotation, and pairwise tree distances.
+- Interactive tree viewer with multiple layouts, rerooting, clade rotation, weak-branch collapsing, node support symbols, HPD node bars, geologic timescales, and tip styling.
+- Export trees and summary report charts as publication-ready figures.
+- Interactive workflow runner to replay saved workflows on new samples or batch-run across folders, pause between steps, retry failures, and compare results.
+- Contig summary reports with charts and tables, and multi-sample comparison in read summary reports.
+
+### Improvements
+
+- Partition tracks, navigation, and search suggestions in the alignment viewer.
+- Geologic timescale settings for checking updates or choosing a custom chart.
+- Storage usage overview by data type with a searchable file tree and multi-select.
+- Resizable report table columns, cleaner adapter reporting in read summaries, and updated suggested workflows.
+
+### Bug Fixes
+
+- Fix sequence ID renaming when using a CSV or TSV mapping file.
+- Fix the run button staying disabled after filling required fields.
+- Fix settings and navigation layout overflow on narrow screens.
+
+## v1.2.1 - 2026-11-11
+
+### Improvements
+
+- Add progress bar for file copying and archive extraction in the mobile app.
+
+### Bug Fixes
+
+- Fix a bug where OS navigation buttons were covering the viewers.
+
+## v1.2.0 - 2026-11-10
+
+### New Features
+
+- Redesigned interface: a searchable tool catalog, suggested workflows, new icons and colors, and layouts for phones, tablets, and large screens.
+- New tools: genetic distance, alignment trimming and unaligning, MAF conversion and summary, and sequence addition, filtering, and transposition.
+- Input from folders and archives (`.zip`, `.tar.gz`), with faster loading on mobile and files shared from other apps.
+- Workbench with a file inspector, run parameters, and next steps that pass output to the next tool.
+- Export output as `.zip` or `.tar.gz` archives.
+- Alignment viewer for large alignments, with file switching, color modes, zoom, an overview strip, and sequence selection.
+- Interactive reports for read summaries, alignment summaries, and genetic distances, with charts, sortable tables, and heatmaps.
+
+### Improvements
+
+- Updated SEGUL and other dependencies, with native assets builds and Windows arm64 downloads.
+- New documentation website with visual guides for each feature.
+- CSV tables sort by any column, page through rows, and show bars behind numbers.
+- New **Settings › Colors** page for chart, heatmap, table, and alignment colors. Charts default to ColorBrewer Dark2 and meet WCAG 2.2 AA contrast.
+
+### Bug Fixes
+
+- Fix Android launch issues.
+
+## v1.1.3 - 2026-08-31
+
+### Bug Fixes
+
+- Fix issue with trailing whitespaces in the sequence IDs.
+- Fix menu drawer keeps opening after toggling the hamburger menu.
+- Fix window size buttons.
+
+## v1.1.2 - 2024-05-18
+
+- Improve number formatting for tabular data.
+
+## v1.1.1
+
+- Fix empty window help text not displayed properly.
+
+## v1.1.0 - 2024-05-13
+
+### New Features
+
+- Now support viewing large tabular data.
+
+### Bug Fixes
+
+- Fix help text not displayed properly.
+- Improve help text description.
+
+## v1.0.1 - 2024-05-13
+
+- Fix contig summary could not find the contig files
+- Fix quick action button label improperly displayed
+
+## v1.0.0 - 2024-05-10
+
+- First stable release
+
+{% /tabitem %}
+{% tabitem label="SEGUL" %}
+
+## v1.0.0
+
+### New Features
+
+- Phylogenetic tree inference, summary tree annotation, pairwise tree distances, tip renaming, and weak-branch collapsing.
+- Interactive terminal tree viewer with side-by-side tree comparison and geologic timescales.
+- Interactive terminal MAF alignment viewer.
+- Alignment viewer updates: partition navigation, live DNA translation, interactive editing with undo/redo, and overview graphs.
+- Summary viewer updates: contig and tree report support, plus cohort views and quality checks for read reports.
+- Reproducible JSON reports across all tasks, with optional file checksums, analysis replay, batch workflow runs, and Methods text export.
+- Expanded read summary metrics, automatic paired-end matching, cohort summaries, and technology-specific quality profiles.
+- Contig summary JSON reports and expanded CSV statistics.
+- Support for combined summaries and plots in per-locus alignment summaries.
+- Expanded partition support for merged, multi-range, and strided codon partitions, plus automatic format detection.
+- Local MCP server for running SEGUL tasks from AI assistants.
+
+### Performance
+
+- Faster sequence, alignment, and contig processing on large and multi-locus datasets.
+- Faster sequence ID mapping by reading IDs without loading full sequences.
+
+### Breaking Changes
+
+- Standardize alignment summary CSV column names and write per-locus tables to a subfolder.
+- Default read summaries to complete mode, rename the previous default mode to basic, and rename the summary CSV output.
+- Preserve strided codon ranges and subset names when parsing partitions.
+
+### Bug Fixes
+
+- Fix alignment summary issues with invalid intervals and per-locus taxon ordering.
+- Fix read summary quality score rounding, compressed FASTQ sample naming, and non-ACGTN base counts.
+- Fix contig summary handling of empty files, single-contig length SD, and chart labels.
+- Fix automatic reading frame detection for sequences ending in a stop codon.
+- Fix alignment splitting order and bounds checking for merged and strided partitions.
+
+### Other Changes
+
+- Add a Windows PowerShell installer.
+- Remove bundled GPU support from the CLI to halve the binary size.
+
+## v0.25.0 - 2026-11-09
+
+### New Features
+
+- Interactive terminal alignment viewer for DNA and amino acid alignments.
+- Interactive terminal viewer for alignment, distance, and read summary reports.
+- Export PNG and SVG charts directly from summary commands.
+- JSON reports for alignment summaries and genetic distances.
+- Expanded read summary metrics, automatic quality-offset detection (including long-read quality scores), and complete-mode QC checks.
+- Automatic detection of compressed FASTQ files and clearer error reporting for malformed records.
+
+### Performance
+
+- Parallel read summaries run 10–28× faster in complete mode while keeping memory around 214 MB across 25 files.
+
+### Bug Fixes
+
+- Fix missing input file error messages on Windows.
+
+## v0.24.0 - 2026-10-21
+
+### New Features
+
+- Compute pairwise genetic distances with locus summaries and optional within- and between-group mean distances.
+- Generate per-file and per-species MAF summary statistics.
+- Expand MAF conversion with BED-based locus extraction, strand-aware reverse complementing, block and species filtering, and gzipped input support.
+- Transpose locus alignments into per-sample sequence files.
+- Add a one-line installer for Linux and macOS.
+
+### Breaking Changes
+
+- Update MAF conversion subcommand and options for consistency, including NEXUS output support.
+- Simplify MAF sample names by default, skip unmatched BED blocks by default, and scan input directories non-recursively.
+
+### Performance
+
+- Cut peak memory usage roughly 3× for NEXUS reading, over 2× for interleaved NEXUS and PHYLIP writing, and by more than half when concatenating large alignments.
+- Faster alignment conversion (~5×), contig summaries (5–10×), concatenation, and FASTA/PHYLIP parsing.
+
+### Bug Fixes
+
+- Make taxon ordering deterministic across runs when concatenating alignments or collecting IDs.
+- Fix MAF and BED parsing issues with line endings, chromosome matching, multi-block loci, and negative scores.
+
+### Other Changes
+
+- Split the Rust library into a separate `segul-core` crate with optional features.
+- Update dependencies to resolve security advisories.
+
+## v0.23.2 - 2026-01-30
+
+- Add Windows ARM64 support.
+
+## v0.23.1 - 2026-01-30
+
+- Fix ARM support for Linux.
+
+## v0.23.0 - 2026-01-30
+
+### New Features
+
+- Convert alignments to unaligned sequences.
+- Add sequence to an existing sequence files/alignments.
+- Trim alignments.
+- New options for filtering alignments:
+  - Minimum or maximum sequence length.
+  - Minimum or maximum of parsimony informative sites
+  - Minimum taxon counts
+  - Based on user-defined list of sequence IDs.
+
+### Breaking Changes
+
+- Filtering argument changes for better consistency.
+- Remove `--ntax` option from alignment filtering because by default SEGUL automatically and fastly counts the number of unique taxa across all input alignments.
+
+### Bug Fixes
+
+- Fix max-gap filtering issues.
+- Fix concatenation leading to missing data when sequence IDs in FASTA files contain trailing whitespace.
+
+### Other Changes
+
+- Migrate to Rust 2024 edition.
+- Update dependencies.
+
+## v0.22.1 - 2024-08-08
+
+- Sequence filtering now does not enforce input is an alignment.
+
+## v0.22.0 - 2024-08-05
+
+### New Features
+
+- Filter sequences based on gaps or sequence length.
+- Add a proportion of missing data parameter to the alignment filtering.
+
+### Breaking Changes
+
+- Rename classes and methods to improve clarity and consistency.
+- Remove unnecessary mutability for conversion modules.
+- Partition conversion moved to align module.
+- Output directory and output format arguments for extraction are now required in the new instance of the extraction struct.
+
+## v0.21.3 - 2024-05-14
+
+- Try to fix ARM CI issues.
+
+## v0.21.2 - 2024-05-14
+
+- Fix auto detect sequence format issue does not match the GUI input.
+
+## v0.21.1 - 2024-05-06
+
+- Fix extra commas in the alignment summary CSV output.
+- Fix missing proportion of missing data in alignment summary.
+- Fix issues when inputting list of IDs for sequence extraction and removal. Now, require equal sign and semi-colon to separate the IDs.
+- Fix spacing and incorrect symbol issues in the terminal output.
+
+## v0.21.0
+
+- Alignment summary now is written to file.
+- Read summary with `complete` option now writes per read position results to compressed zip file.
+- Prefix option for read, contig summary, and ID extraction.
+- More consistent CSV header names for all summary statistics, and sequence ID map.
+
+## v0.20.2 - 2024-02-05
+
+- Fix CI issues.
+
+## v0.20.1 - 2024-02-05
+
+- Fix empty result when summarizing a single contig file.
+- Fix CI issues.
+
+## v0.20.0 - 2024-01-20
+
+- ID parsing result is now in a directory consistent with other subcommands.
+
+## v0.19.2 - 2023-07-09
+
+- Fix CI issues.
+
+## v0.19.1 - 2023-07-08
+
+- Fix CI issue when building windows binary.
+
+## v0.19.0 - 2023-07-08
+
+### New Features
+
+- Directory input auto detect sequence format based on the file extension.
+- New summary statistics for raw reads and contigs.
+- New command line structure.
+
+### Bug Fixes
+
+- Fix translation table errors.
+- Update deprecated dependencies.
+- Fix extract output issues.
+
+## v0.18.1 - 2022-09-21
+
+- Fix colored terminal dependency deprecation issues.
+- Fix inconsistent header alignment when printing summary statistics to the terminal.
+
+## v0.18.0 - 2022-08-03
+
+### New Features
+
+- Add an option to generate sequence statistics for each locus.
+- More taxon statistics: proportion of missing data, nucleotide counts, GC content and AT content.
+- Add message when choosing "no" folder exists.
+
+### Bug Fixes
+
+- Fix compiling issues.
+- Fix command conflicts when using the option `remove-re-all`.
+
+## v0.17.0 - 2022-07-01
+
+### New Features
+
+- Add a feature to remove sequence based on user-defined IDs.
+- Add regular expression support to rename sequence IDs.
+- Add string replacement option to rename sequence IDs.
+- Add option to filter based on the present of all user-defined taxa.
+- Replace site counts with character counts in the taxon summary.
+- Add integration tests.
+
+### Bug Fixes
+
+- Fix error messages when finding empty matrix.
+- Fix missing character counts in amino acid alignment summary.
+- Fix input and output format character cases.
+- Fix conflict with percent when filtering alignments.
+- Fix command conflict errors.
+- Make output name consistent with subcommand name for statistics function.
+
+## v0.16.3 - 2022-03-10
+
+- Fix output option show up when it does not use by the partition subcommand.
+- Fix unclear error messages when failing to infer partition based on the file extension.
+
+## v0.16.2 - 2022-03-09
+
+- Fix version number errors.
+
+## v0.16.1 - 2022-03-09
+
+- Fix conflicting short commands.
+
+## v0.16.0 - 2022-03-09
+
+- New feature to convert partition formats.
+- Now, can parse codon partition.
+- Check partition format in the sequence file when splitting alignments.
+- Fix incorrect data type in raxml partition when the input is amino acid sequences.
+- Clearer command help output (now use clap v3).
+
+## v0.15.0 - 2022-03-07
+
+- Add an overwriting flag to all subcommands to allow overwriting existing output files or directories.
+- Fix typos in error messages.
+- Check sequences for duplicate IDs are the same. Let users know in the error messages.
+
+## v0.14.0 - 2022-03-05
+
+- Add support for RaXML partition that does not contain datatype.
+- Add an option to prefix output filename when splitting alignments.
+- Replace dot with underscore in the partition locus name.
+- Print partition information when splitting alignments.
+
+## v0.13.1 - 2022-03-02
+
+- Fix issues including empty sequences in split alignments.
+- Fix unmatched number of character counts in nexus and phylip output when splitting alignments.
+
+## v0.13.0 - 2022-03-02
+
+- Fix errors in the nexus output datatype for amino acid sequence.
+- Add a feature to split alignment given partition information.
+
+## v0.12.0 - 2022-02-14
+
+- Add taxon summary to the summary stats feature.
+- Summary stats now write the csv output files to a directory.
+- Allow to add prefix for summary stats csv output files.
+- Fix spaces issue in showing filtering parameters in the log output.
+
+## v0.11.2 - 2022-02-10
+
+- Fix confusing input name in the terminal output.
+- Improve fasta parsing performance.
+- Fix issues when the app keeps processing when no alignments left after filtering.
+
+## v0.11.1 - 2021-12-29
+
+- Fix file count formatting for sequence extraction terminal output.
+- Fix outdated error messages.
+
+## v0.11.0 - 2021-12-28
+
+- Add feature to map sample distribution across a collection of alignments.
+- Dir and file exist prompts now show the file names.
+- Simplify input option. Wildcard option is now a part of input option.
+- Print output format.
+
+## v0.10.1 - 2021-12-22
+
+- Fix spinner messages.
+- Fix dry-run terminal output.
+
+## v0.10.0 - 2021-12-21
+
+- Add feature to batch renaming sequence IDs.
+
+## v0.9.1 - 2021-11-29
+
+- Fix missing file extension issues when converting multiple sequences
+
+## v0.9.0 - 2021-11-29
+
+- Add a DNA to Amino Acid translation feature.
+
+## v0.8.6 - 2021-11-03
+
+- Fix inconsistent DNA character ordering when using a single input for summary statistics.
+
+## v0.8.5 - 2021-10-31
+
+- Fix missing wildcard options for filter and id subcommands.
+
+## v0.8.4 - 2021-09-15
+
+- Fix errors in displaying proportion of parsimony informative sites for a single file input.
+
+## v0.8.3 - 2021-09-03
+
+- Minor performance improvement for sequence extraction.
+- Fix multiple newlines after spinners when using ID subcommands.
+
+## v0.8.2 - 2021-08-24
+
+- Fix wrong help messages in the extract command arguments.
+- Shows output directory in the stdout after extracting sequences.
+
+## v0.8.1 - 2021-08-23
+
+- Fix issues missing summary subcommands.
+
+## v0.8.0 - 2021-08-22
+
+- Add new feature to extract sequence file based on user-defined IDs.
+
+## v0.7.1 - 2021-08-12
+
+- Fix version unmatched version numbers.
+
+## v0.7.0 - 2021-08-11
+
+- Add spinner for converting a single file.
+- Output names for concatenating filtered sequences is now default to the directory name with parameters as suffixes.
+- Allow "ignore" in the summary data types.
+- Fix issues on specifying a directory for summary stats.
+- Help info now shows the type of values required for the arguments.
+- Fix typos in panic messages.
+
+## v0.6.6 - 2021-08-08
+
+- Try to fix Windows CI issues.
+
+## v0.6.5 - 2021-08-08
+
+- Fix CI issues
+
+## v0.6.4 - 2021-08-08
+
+- Update release rules.
+
+## v0.6.3 - 2021-08-08
+
+- CI release changes.
+
+## v0.6.2 - 2021-08-08
+
+- Clearer terminal messages.
+
+## v0.6.1 - 2021-08-08
+
+- Fix CI token access.
+
+## v0.6.0 - 2021-08-08
+
+- Add support for percent parsimony informative.
+
+## v0.5.0 - 2021-08-05
+
+- Allow to specify both the directory and file name for concatenating alignments.
+- Clearer prompt messages.
+- More consistent letter cases and spacing for spinner.
+- Concat filtered alignment now default to nexus. No need to specify.
+
+## v0.4.0 - 2021-08-04
+
+- Avoid overwriting existing files or directory. Now, ask user to remove or abort.
+- Concatenate results now in a directory.
+- Better error handling
+- Fix stack overflow when getting unique ids.
+
+## v0.3.16 - 2021-08-03
+
+- Change panic implementation to C-style abort.
+- Fix issues with too many redundant error messages when panic occurs in multi-threading tasks.
+
+## v0.3.15 - 2021-08-02
+
+- Print data type in the input information.
+
+## v0.3.14 - 2021-08-02
+
+- Fix another CI issue.
+
+## v0.3.13 - 2021-08-02
+
+- Update release steps.
+
+## v0.3.12 - 2021-08-02
+
+- CI fix with newer container.
+
+## v0.3.11 - 2021-08-02
+
+- Add support for older linux.
+
+## v0.3.10 - 2021-08-02
+
+- Change CI implementation.
+
+## v0.3.9 - 2021-08-02
+
+- Fix CI errors.
+
+## v0.3.8 - 2021-08-02
+
+- More consistent error messages for the filter subcommand.
+
+## v0.3.7 - 2021-08-02
+
+- Better error handling.
+
+## v0.3.6 - 2021-08-02
+
+- Fix issues when concatenating filtered alignments. Now, enforce users to input required arguments.
+
+## v0.3.5 - 2021-08-01
+
+- Change option "format" to "input-format" for consistency with "output-format".
+- Fix missing a new line after spinner message in converting sequences in a directory.
+
+## v0.3.4 - 2021-08-01
+
+- Fix wildcard issues on windows.
+
+## v0.3.3
+
+- Fix issue with summary printing.
+
+## v0.3.2 - 2021-07-31
+
+- Fix error prematurely writing a log file.
+
+## v0.3.1 - 2021-07-30
+
+- Fix welcome screen showing up when checking the app version.
+
+## v0.3.0 - 2021-07-30
+
+- Add new features: alignment filtering, id finding, and summary statistics.
+- More consistent terminal output.
+- Add sequence checking for fasta input.
+- Faster parser.
+- Improvement in memory allocation.
+
+## v0.2.0 - 2021-06-24
+
+- Add support for interleaved outputs.
+
+## v0.1.1
+
+- Faster fasta concat.
+
+## v0.1.0
+
+- First release.
+
+{% /tabitem %}
+{% tabitem label="PySEGUL" %}
+
+## v1.0.0
+
+### New Features
+
+- Reproducible JSON reports across all tasks with optional file checksums, plus helpers to verify, rerun, and export workflows and Methods text.
+- Sequence sorting option for alignment concatenation.
+- Expanded read summary quality metrics, paired-end and cohort summaries, and technology-specific quality profiles.
+- Prebuilt wheels for Windows ARM64 and all supported Python versions on Windows and macOS.
+
+### Breaking Changes
+
+- Require Python 3.10 or later.
+- Rename the previous default read summary mode to basic (keeping `default` as an alias).
+
+## v0.5.0 - 2026-11-16
+
+### New Features
+
+- Compute pairwise genetic distances with optional group mean distances.
+- Alignment trimming, unaligning, expanded alignment filtering, and per-locus alignment summaries.
+- MAF conversion and summary statistics.
+- Sequence addition, filtering, transposition, renaming (with dry-run), and extraction from an ID file.
+- Export PNG, SVG, and PDF charts from summary and distance tasks, and load JSON summary reports as Python dictionaries.
+
+### Improvements
+
+- Ship type stubs and docstrings for editor autocomplete and inline help.
+- Align default options with the SEGUL CLI and return output paths and counts from summary, distance, and MAF conversion tasks.
+- Add quality-offset and duplication-sketch options to read summaries.
+- Publish full Python API documentation on the SEGUL website.
+
+### Bug Fixes
+
+- Fix inverted partition-checking behavior when splitting alignments and converting partitions.
+- Fix unique sequence ID files being written twice when mapping IDs.
+
+### Breaking Changes
+
+- Require Python 3.9 or later.
+- Raise `ValueError` instead of panic errors on invalid options and summary errors.
+- Require output prefix and partition format at initialization when concatenating filtered alignments.
+- Remove internal helper methods in favor of the standard `from_files()` and `from_dir()` entry points.
+
+## v0.4.1 - 2024-06-27
+
+- Fix CI issues.
+
+## v0.4.0 - 2024-06-27
+
+- Add sequence features.
+
+## v0.3.0 - 2024-06-20
+
+- Add utility module.
+
+## v0.2.1 - 2024-06-19
+
+- Fix concatenated output files missing file extensions.
+
+## v0.2.0 - 2024-06-19
+
+- Add alignment and genomic features.
+
+## v0.1.0 - 2024-06-19
+
+- Initial release with alignment concatenation.
+
+{% /tabitem %}
+{% /tabs %}
