@@ -43,19 +43,21 @@ The tray is kept between launches. Save the figure to keep it too; saved figures
 
 ## Pages and panels
 
-The top panel holds the figure's name with its edit button, which renames the figure before or after saving, and the figure's summary. Then come `Save`, the ⋮ menu (`Rename…`, `New figure`, `Open file…`, `Save as file…`), the tray and settings buttons, and `Export`. The tray and settings stay shown or hidden between launches. Below a divider, the toolbar has tools on top and pages below:
+The top panel holds the figure's name with its edit button, which renames the figure before or after saving, and the figure's summary. Then come `Save`, the ⋮ menu (`Rename…`, `New figure`, `Open file…`, `Save as file…`), the tray button, and `Export`. The `Colorblind view` button above previews the page as seen with a color vision deficiency; exports keep their colors. The tray and settings stay shown or hidden between launches. Below a divider, the toolbar has tools on top and pages below:
 
-- **Page**: shows the page settings beside the page, or hides them.
+- **Settings**: shows the settings beside the page, or hides them.
+- **Add**: adds text, a line, a square, or an image to the page.
 - **Zoom**: zoom out, the zoom level, and zoom in. The zoom level's menu fits the page to the window or to its width, shows the actual size, or picks a zoom from 25% to 400%.
 - **Undo** and **Redo**: step back and forward through your edits.
-- **View**: `Colorblind view` previews the page as seen with a color vision deficiency. Exports keep their colors.
-- **Pages**: page tabs, add a page, or remove the current one. Removing a page with panels asks first. Drag a panel onto a tab to move it there.
+- **Pages**: page tabs, add a page, or remove the current one. Removing a page that is not empty asks first. Drag a panel onto a tab to move it there.
 
 On narrow windows, each row scrolls sideways.
 
-The settings beside the page have two tabs: the current page, such as `Page 1`, and `Panel`. Selecting a panel opens its tab; selecting the empty page or the `Page` button goes back to the page settings.
+The settings beside the page have two tabs: the current page, such as `Page 1`, and `Panel`. Selecting a panel opens its tab; selecting the empty page goes back to the page settings. A third tab shows while text, a line, a square, or an image is selected.
 
-- **Panel**: `Title`, `Caption`, `Show label`, its own `Label` such as `A1` in place of the automatic one, `Columns spanned`, `Rows spanned`, the panel's page, `Edit in viewer`, and `Remove panel`. Double-click a panel to type its title on the page. Drag a panel to reorder it.
+- **Panel**: `Title`, `Caption`, `Show label`, its own `Label` such as `A1` in place of the automatic one, `Columns spanned`, `Rows spanned`, the panel's page, `Border`, `Edit in viewer`, and `Remove panel`. Double-click a panel to type its title on the page. Drag a panel to reorder it.
+  - **Border**: frames the panel with its title and caption. Set its width, style (solid, dashed, or dotted), color, corner radius, and padding.
+  - **Apply to all panels**: shown with two or more panels. On, every panel on every page takes this panel's border, and later border changes and new panels follow. Off, border changes stay on the selected panel.
 - **Page**: settings of every page, or of the current one.
   - **Apply to all pages**: shown with two or more pages. On, changes reach every page. Off, they stay on the current page. Turning it on gives every page the settings and grid of the current one; `Undo` brings them back.
   - **Page size**: A4, US Letter, or `Custom`. A custom page takes a width and height in millimeters.
@@ -65,17 +67,37 @@ The settings beside the page have two tabs: the current page, such as `Page 1`, 
   - **Labels**: the `Figure title`, set and drawn on the first page, `Panel labels` ((a), a, A, i, I, or none), `Label suffix` added after every automatic label, such as `.` for `a.`, `Panel titles` (above, centered; above, left; or after the label, as in `(a) Species tree`), and the label and caption sizes.
   - **Theme**: light, dark, or a custom background.
 
-On phones, the top panel is one row of buttons, each opening a sheet: the page button (`Page 1 of 2`) lists, adds, and removes pages; `Page settings` holds the page settings, `Colorblind view`, and zoom; `Settings` has the same tabs as above. The figure's name, its edit button, and the summary sit under the page.
+On phones, the top panel is one row of buttons, each opening a sheet: the page button (`Page 1 of 2`) lists, adds, and removes pages; `Page settings` holds the page settings and zoom; the tray also holds the buttons that add text, lines, squares, and images; `Settings` has the same tabs as above. The figure's name, its edit button, and the summary sit under the page.
 
 Panel labels count across pages. Panels without a label do not take a letter; panels with their own label do, and show it as typed, without the suffix.
 
-`Edit in viewer` opens the panel's file in its viewer. Change the tree or chart there, then select `Add to composer` in `Export figure`: the panel updates instead of the tray, as often as you add it until you leave the viewer. Adding it unchanged leaves the panel as it is. Once the viewer closes, or if the panel was removed, the file goes to the tray. The viewer opens the file fresh, without the panel's earlier view settings. For compared trees, it opens the left tree; compare again before adding.
+`Edit in viewer` opens the panel's file in its viewer. Change the tree or chart there, then select `Add to composer` in `Export figure`: the panel updates instead of the tray, as often as you add it until you leave the viewer. Adding it unchanged leaves the panel as it is. Once the viewer closes, or if the panel was removed, the file goes to the tray. The viewer opens the file fresh, without the panel's earlier view settings. Compared trees open side by side again.
+
+## Text, lines, squares, and images
+
+These sit freely over the panels and take no panel label. Select one under `Add`, and it appears in the middle of the page.
+
+- **Move**: drag it, or use the arrow keys. On phones, tap it first, then drag.
+- **Resize**: drag its handles, or an end of a line. Hold Shift to turn a line in steps of 45° or to keep a square square.
+- **Edit text**: double-click the text, or use its settings.
+
+Squares without a fill are selected by their border, so the panel inside stays in reach.
+
+| Item | Settings |
+| --- | --- |
+| Text | Text, size, bold, italic, alignment, color |
+| Line | Thickness, style, color, arrow at start or end |
+| Square | Border width, style, and color, corner radius, fill and its opacity |
+| Image | `Replace image`, `Keep proportions`, border, alt text |
+
+Every item also has its position and size in millimeters, `Bring to front`, `Send to back`, `Duplicate`, and a button that removes it. Images can be PNG, JPEG, GIF, WebP, or SVG files.
 
 ### Keyboard
 
 | Keys | Action |
 | --- | --- |
-| Delete or Backspace | Remove the selected panel |
+| Delete or Backspace | Remove the selected panel or item |
+| Arrow keys | Move the selected item by 1 mm, or 5 mm with Shift |
 | Esc | Clear the selection |
 | Cmd/Ctrl + Z | Undo |
 | Cmd/Ctrl + Shift + Z, Cmd/Ctrl + Y | Redo |
@@ -87,7 +109,7 @@ Panel labels count across pages. Panels without a label do not take a letter; pa
 | --- | --- |
 | PDF | One file, one page per figure page |
 | SVG, PNG | One file per page: `name-1.svg`, `name-2.svg`, … |
-| Typst | Editable source |
+| Typst | Editable source, with images in `name-images` beside it |
 
 A figure recipe, `name.segul-figure.json`, is saved beside every export.
 
@@ -104,8 +126,9 @@ A recipe (`*.segul-figure.json`) records everything needed to redraw a figure:
 - the source file of each panel, with its SHA-256, and both files of compared trees;
 - tree view settings: root, order, folds, collapse, support, tip names, and style;
 - chart data and settings;
+- text, lines, squares, panel borders, and the files of images;
 - page layout and export options.
 
 Paths next to the recipe are stored relative to it, so a folder with data and recipe can move together.
 
-When a recipe opens, each source is checked. A panel whose file changed or is missing shows a warning in the panel settings. Select `Relink file` to pick the file again.
+When a recipe opens, each source is checked. A panel or image whose file changed or is missing shows a warning in its settings. Select `Relink file` to pick the file again. Of two compared trees, it replaces the one that changed.
