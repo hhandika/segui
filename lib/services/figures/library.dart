@@ -2,7 +2,9 @@
 library;
 
 import 'dart:io';
+import 'dart:ui' show Size;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:file_selector/file_selector.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
@@ -162,6 +164,64 @@ String safeFigureName(String name) {
   return safe.isEmpty ? 'Figure' : safe;
 }
 
+/// Image files a figure can hold.
+const List<String> figureImageExtensions = [
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'svg',
+];
+
+/// Asks for an image to place on a page. Returns its source and size in
+/// pixels, or null when none is picked. Throws when the file is no image.
+Future<({FigureSource source, Size size})?> pickFigureImage() async {
+  final String? picked = await _pickImagePath();
+  if (picked == null) return null;
+  final bridge.FigureImageSource image = await bridge.imageFigureSource(
+    path: Platform.isAndroid || Platform.isIOS
+        ? await _keepImage(picked)
+        : picked,
+  );
+  return (
+    source: FigureSource.parse(image.source),
+    size: Size(image.widthPx, image.heightPx),
+  );
+}
+
+Future<String?> _pickImagePath() async {
+  if (Platform.isAndroid) {
+    final List<PlatformFile> picked =
+        await FilePicker.pickFiles(type: FileType.any);
+    return picked.isEmpty ? null : picked.first.path;
+  }
+  final XFile? file = await openFile(acceptedTypeGroups: const [
+    XTypeGroup(
+      label: 'Images',
+      extensions: figureImageExtensions,
+      uniformTypeIdentifiers: ['public.image'],
+    ),
+  ]);
+  return file?.path;
+}
+
+// Copies a picked image beside the saved figures, as phones delete picked
+// files later. Returns the path of the copy.
+Future<String> _keepImage(String path) async {
+  final Directory root = await const FigureLibrary().directory();
+  final Directory dir = Directory(p.join(root.path, 'images'));
+  await dir.create(recursive: true);
+  final String stem = p.basenameWithoutExtension(path);
+  final String extension = p.extension(path);
+  String target = p.join(dir.path, p.basename(path));
+  for (int i = 1; await File(target).exists(); i++) {
+    target = p.join(dir.path, '$stem-$i$extension');
+  }
+  await File(path).copy(target);
+  return target;
+}
+
 /// Asks for a figure recipe to open. Returns its path, or null.
 Future<String?> pickFigureRecipeToOpen() async {
   final XFile? file = await openFile(acceptedTypeGroups: const [
@@ -188,14 +248,39 @@ Future<String?> pickFigureRecipeSaveLocation(String name) async {
       : '${p.withoutExtension(location.path)}.$figureRecipeExtension';
 }
 
-/// [source] pointed at a file the user picks, such as after it moved.
+/// [source] pointed at a file the user picks, such as after it moved. Of
+/// two trees, the one that changed or went missing is replaced.
 /// Returns null when none is picked.
 Future<FigureSource?> relinkFigureSource(FigureSource source) async {
-  final String current = source.path;
+  final FigureTreeComparison? comparison = source.comparison;
+  final bool isRight = comparison != null &&
+      await _isFileAsRecorded(source.path, source.sha256) &&
+      !await _isFileAsRecorded(comparison.rightPath, comparison.rightSha256);
+  final String current = isRight ? comparison.rightPath : source.path;
   final XFile? file = await openFile(
     initialDirectory: current.isEmpty ? null : p.dirname(current),
   );
   if (file == null) return null;
   final String sha = await bridge.figureFileSha256(path: file.path);
-  return FigureSource({...source.json, 'path': file.path, 'sha256': sha});
+  if (isRight) return source.withRightTree(file.path, sha256: sha);
+  final FigureSource relinked =
+      FigureSource({...source.json, 'path': file.path, 'sha256': sha});
+  // The right tree is found from the left one's folder, so it stays where
+  // it was unless it moved along.
+  if (comparison == null ||
+      await File(relinked.comparison!.rightPath).exists()) {
+    return relinked;
+  }
+  return relinked.withRightTree(
+    comparison.rightPath,
+    sha256: comparison.rightSha256,
+  );
+}
+
+// Whether the file at [path] exists with the checksum recorded, if any.
+Future<bool> _isFileAsRecorded(String path, String? sha256) async {
+  if (!await File(path).exists()) return false;
+  if (sha256 == null) return true;
+  final String found = await bridge.figureFileSha256(path: path);
+  return found.toLowerCase() == sha256.toLowerCase();
 }

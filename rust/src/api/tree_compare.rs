@@ -268,7 +268,9 @@ pub fn tanglegram_size(
 }
 
 /// Both trees and their lines as shown, as a figure source in JSON for the
-/// figure composer. The arguments match [`export_tanglegram`].
+/// figure composer. The arguments match [`export_tanglegram`], with the
+/// options the trees were compared with, to compare them again.
+#[allow(clippy::too_many_arguments)]
 pub fn tanglegram_figure_source(
     left: &TreeHandle,
     right: &TreeHandle,
@@ -276,6 +278,7 @@ pub fn tanglegram_figure_source(
     right_rows: TreeFigureRows,
     links: Vec<TreeLinkPaint>,
     settings: TreeFigureSettings,
+    options: TreeCompareOptions,
 ) -> anyhow::Result<String> {
     let left_path = left.path();
     let right_path = right.path();
@@ -308,6 +311,8 @@ pub fn tanglegram_figure_source(
                 })
             })
             .collect(),
+        association_path: options.association_path.map(PathBuf::from),
+        untangle: options.untangle,
     };
     let mut source = RecipeSource::new(TANGLEGRAM_SOURCE, left_path);
     source.sha256 = cached_sha256(left_path).ok();
@@ -331,6 +336,17 @@ pub(crate) struct TanglegramSourceSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub right_sha256: Option<String>,
     pub links: Vec<TanglegramSourceLink>,
+    /// The table that linked the tips; none links tips with the same name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub association_path: Option<PathBuf>,
+    /// Whether the trees were untangled.
+    #[serde(default = "default_untangle")]
+    pub untangle: bool,
+}
+
+// Trees are untangled unless turned off.
+fn default_untangle() -> bool {
+    true
 }
 
 /// A line between tips, named as in their files.

@@ -1,13 +1,18 @@
 /// The page being composed: the Typst-drawn page with a panel overlay to
-/// select, reorder, and drop tray items on.
+/// select, reorder, and drop tray items on, and the free items above it.
 library;
 
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/figure_tray.dart';
+import 'package:segui/screens/figure_composer/item_overlay.dart';
 import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
 import 'package:segui/styles/decoration.dart';
@@ -72,73 +77,277 @@ class FigurePageCanvas extends ConsumerWidget {
         (preview.hasError && preview.error is FigurePreviewException
             ? preview.error.toString()
             : null);
-    final double pageWidth = boxes?.widthPt ?? _defaultPageWidth;
-    final double pageHeight = boxes?.heightPt ?? _defaultPageHeight;
-    final FigureZoom zoom = ref.watch(figureZoomProvider);
     return Column(
       children: [
         Expanded(
-          child: LayoutBuilder(builder: (context, constraints) {
-            const double pad = SeguiSpacing.xxl;
-            final double fitWidth =
-                (constraints.maxWidth - 2 * pad) / pageWidth;
-            final double fitHeight =
-                (constraints.maxHeight - 2 * pad) / pageHeight;
-            _reportFits(
-              ref,
-              (
-                window: (fitWidth < fitHeight ? fitWidth : fitHeight) /
-                    figureActualScale,
-                width: fitWidth / figureActualScale,
-              ),
-            );
-            final double scale = switch (zoom.fit) {
-              FigureFit.window => fitWidth < fitHeight ? fitWidth : fitHeight,
-              FigureFit.width => fitWidth,
-              null => zoom.scale * figureActualScale,
-            }
-                .clamp(0.05, 8.0);
-            final Widget page = SizedBox(
-              width: pageWidth * scale,
-              height: pageHeight * scale,
-              child: FigurePageSurface(
-                image: image,
-                boxes: boxes?.panels ?? const [],
-                scale: scale,
-                isDrawing: preview.isLoading,
-              ),
-            );
-            // A page larger than the window scrolls; a fitted one zooms by
-            // pinching. Each zoom starts from an unmoved view.
-            final Widget view = zoom.fit == FigureFit.window
-                ? InteractiveViewer(
-                    key: ValueKey(zoom),
-                    maxScale: 6,
-                    boundaryMargin: const EdgeInsets.all(pad),
-                    child: Center(child: page),
-                  )
-                : SingleChildScrollView(
-                    key: ValueKey(zoom),
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: constraints.maxWidth,
-                          minHeight: constraints.maxHeight,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(pad),
-                          child: Center(child: page),
-                        ),
-                      ),
-                    ),
-                  );
-            return view;
-          }),
+          child: FigurePageViewport(
+            pageSize: Size(
+              boxes?.widthPt ?? _defaultPageWidth,
+              boxes?.heightPt ?? _defaultPageHeight,
+            ),
+            pageBuilder: (context, scale) => FigurePageSurface(
+              image: image,
+              boxes: boxes?.panels ?? const [],
+              scale: scale,
+              isDrawing: preview.isLoading,
+            ),
+          ),
         ),
         if (error != null) FigureErrorBanner(message: error),
       ],
     );
+  }
+}
+
+/// Scrolls a page larger than the window. Ctrl or Cmd with the wheel, or a
+/// pinch, zooms around the pointer.
+class FigurePageViewport extends ConsumerStatefulWidget {
+  const FigurePageViewport({
+    super.key,
+    required this.pageSize,
+    required this.pageBuilder,
+  });
+
+  /// Size of the page in points.
+  final Size pageSize;
+
+  /// Builds the page at a scale in logical pixels per point.
+  final Widget Function(BuildContext context, double scale) pageBuilder;
+
+  @override
+  ConsumerState<FigurePageViewport> createState() => _FigurePageViewportState();
+}
+
+class _FigurePageViewportState extends ConsumerState<FigurePageViewport> {
+  static const double _pad = SeguiSpacing.xxl;
+
+  final ScrollController _horizontal = ScrollController();
+  final ScrollController _vertical = ScrollController();
+
+  /// Scale and window of the last layout.
+  double? _shownScale;
+  Size _shownWindow = Size.zero;
+
+  /// Where a zoom holds the page: the point under [_from] in the last layout
+  /// moves to [_to] in the next. Null holds the middle of the window.
+  Offset? _from;
+  Offset? _to;
+
+  /// Fingers on the page.
+  final Map<int, Offset> _touches = {};
+  double _pinchDistance = 0;
+
+  bool _isTrackpadZooming = false;
+  double _trackpadScale = 1;
+
+  bool get _isPinching => _touches.length == 2;
+
+  @override
+  void dispose() {
+    _horizontal.dispose();
+    _vertical.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final FigureZoom zoom = ref.watch(figureZoomProvider);
+    // Two fingers zoom instead of scrolling.
+    final ScrollPhysics? physics = _isPinching || _isTrackpadZooming
+        ? const NeverScrollableScrollPhysics()
+        : null;
+    return LayoutBuilder(builder: (context, constraints) {
+      final Size window = constraints.biggest;
+      final double fitWidth = (window.width - 2 * _pad) / widget.pageSize.width;
+      final double fitHeight =
+          (window.height - 2 * _pad) / widget.pageSize.height;
+      final double fitWindow = math.min(fitWidth, fitHeight);
+      _reportFits(
+        ref,
+        (
+          window: fitWindow / figureActualScale,
+          width: fitWidth / figureActualScale,
+        ),
+      );
+      final double scale = switch (zoom.fit) {
+        FigureFit.window => fitWindow,
+        FigureFit.width => fitWidth,
+        null => zoom.scale * figureActualScale,
+      }
+          .clamp(0.05, 8.0);
+      _holdPage(scale, window);
+      return SingleChildScrollView(
+        controller: _vertical,
+        physics: physics,
+        child: SingleChildScrollView(
+          controller: _horizontal,
+          physics: physics,
+          scrollDirection: Axis.horizontal,
+          // Inside the scroll views, so a zoom claims the wheel before they
+          // scroll.
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerSignal: _onSignal,
+            onPointerDown: _onDown,
+            onPointerMove: _onMove,
+            onPointerUp: _onUp,
+            onPointerCancel: _onUp,
+            onPointerPanZoomStart: _onTrackpadStart,
+            onPointerPanZoomUpdate: _onTrackpadUpdate,
+            onPointerPanZoomEnd: _onTrackpadEnd,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minWidth: window.width,
+                minHeight: window.height,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(_pad),
+                child: Center(
+                  child: SizedBox(
+                    width: widget.pageSize.width * scale,
+                    height: widget.pageSize.height * scale,
+                    child: widget.pageBuilder(context, scale),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  // Moves the scroll positions before they are laid out at the new scale, so
+  // the held point never jumps.
+  void _holdPage(double scale, Size window) {
+    final double? shown = _shownScale;
+    final Size shownWindow = _shownWindow;
+    final Offset from = _from ?? shownWindow.center(Offset.zero);
+    final Offset to = _to ?? window.center(Offset.zero);
+    _shownScale = scale;
+    _shownWindow = window;
+    _from = null;
+    _to = null;
+    if (shown == null || (shown == scale && from == to)) return;
+    void hold(
+      ScrollController controller, {
+      required double page,
+      required double oldWindow,
+      required double newWindow,
+      required double from,
+      required double to,
+    }) {
+      if (!controller.hasClients) return;
+      double start(double scale, double window) =>
+          math.max(_pad, (window - page * scale) / 2);
+      final double point =
+          (controller.offset + from - start(shown, oldWindow)) / shown;
+      final double end =
+          math.max(0, page * scale + 2 * _pad - newWindow).toDouble();
+      controller.position.correctPixels(
+        (start(scale, newWindow) + point * scale - to).clamp(0, end),
+      );
+    }
+
+    hold(
+      _horizontal,
+      page: widget.pageSize.width,
+      oldWindow: shownWindow.width,
+      newWindow: window.width,
+      from: from.dx,
+      to: to.dx,
+    );
+    hold(
+      _vertical,
+      page: widget.pageSize.height,
+      oldWindow: shownWindow.height,
+      newWindow: window.height,
+      from: from.dy,
+      to: to.dy,
+    );
+  }
+
+  // Zooms by [factor] and moves the point at [from] to [to], both on screen.
+  void _zoomBy(double factor, {required Offset from, required Offset to}) {
+    final RenderBox box = context.findRenderObject()! as RenderBox;
+    setState(() {
+      // The first of several moves before a layout says where they started.
+      _from ??= box.globalToLocal(from);
+      _to = box.globalToLocal(to);
+    });
+    if (factor == 1) return;
+    ref
+        .read(figureZoomProvider.notifier)
+        .zoomBy(factor, ref.read(figureFitScalesProvider));
+  }
+
+  void _onSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || !PlatformKeys.isPrimaryPressed) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
+      final double delta = (event as PointerScrollEvent).scrollDelta.dy;
+      if (delta == 0) return;
+      _zoomBy(
+        math.exp(-delta / 200),
+        from: event.position,
+        to: event.position,
+      );
+    });
+  }
+
+  void _onDown(PointerDownEvent event) {
+    if (event.kind != PointerDeviceKind.touch) return;
+    setState(() => _touches[event.pointer] = event.position);
+    if (_isPinching) _pinchDistance = _pinchSpan().$1;
+  }
+
+  void _onMove(PointerMoveEvent event) {
+    if (!_touches.containsKey(event.pointer)) return;
+    if (!_isPinching) {
+      _touches[event.pointer] = event.position;
+      return;
+    }
+    final Offset from = _pinchSpan().$2;
+    _touches[event.pointer] = event.position;
+    final (double distance, Offset to) = _pinchSpan();
+    final double factor =
+        _pinchDistance > 0 && distance > 0 ? distance / _pinchDistance : 1;
+    _pinchDistance = distance;
+    _zoomBy(factor, from: from, to: to);
+  }
+
+  void _onUp(PointerEvent event) {
+    if (!_touches.containsKey(event.pointer)) return;
+    setState(() => _touches.remove(event.pointer));
+    if (_isPinching) _pinchDistance = _pinchSpan().$1;
+  }
+
+  // Distance between two fingers, and the point between them.
+  (double, Offset) _pinchSpan() {
+    final List<Offset> touches = _touches.values.toList();
+    return (
+      (touches[0] - touches[1]).distance,
+      (touches[0] + touches[1]) / 2,
+    );
+  }
+
+  void _onTrackpadStart(PointerPanZoomStartEvent event) {
+    _trackpadScale = 1;
+    if (PlatformKeys.isPrimaryPressed) {
+      setState(() => _isTrackpadZooming = true);
+    }
+  }
+
+  void _onTrackpadUpdate(PointerPanZoomUpdateEvent event) {
+    double factor = event.scale / _trackpadScale;
+    _trackpadScale = event.scale;
+    // Ctrl or Cmd turns a two-finger scroll into a zoom, as with the wheel.
+    if (_isTrackpadZooming) factor *= math.exp(event.panDelta.dy / 200);
+    if (factor == 1) return;
+    _zoomBy(factor, from: event.position, to: event.position);
+  }
+
+  void _onTrackpadEnd(PointerPanZoomEndEvent event) {
+    if (_isTrackpadZooming) setState(() => _isTrackpadZooming = false);
   }
 }
 
@@ -208,7 +417,7 @@ class FigurePageSurface extends ConsumerWidget {
                     ),
                   ),
                 ),
-              if (panels.isEmpty)
+              if (state.currentPage.isEmpty)
                 FigureEmptyPageHint(
                   isDark: ThemeData.estimateBrightnessForColor(pageColor) ==
                       Brightness.dark,
@@ -229,6 +438,14 @@ class FigurePageSurface extends ConsumerWidget {
                       titleHeight: box.titleHeightPt * scale,
                     ),
                   ),
+              Positioned.fill(
+                // Another page or figure starts without a drag or edit.
+                child: FigureItemLayer(
+                  key: ValueKey('figure-items-${state.page}'),
+                  scale: scale,
+                  showAll: image == null,
+                ),
+              ),
               if (isDrawing)
                 const Positioned(
                   top: SeguiSpacing.sm,
@@ -411,11 +628,14 @@ class FigureInlineTitle extends StatefulWidget {
 class _FigureInlineTitleState extends State<FigureInlineTitle> {
   late final TextEditingController _controller =
       TextEditingController(text: widget.title);
+  // The composer holds the focus, which autofocus would leave there.
+  final FocusNode _focus = FocusNode()..requestFocus();
   bool _isDone = false;
 
   @override
   void dispose() {
     _controller.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -431,7 +651,7 @@ class _FigureInlineTitleState extends State<FigureInlineTitle> {
         },
         child: TextField(
           controller: _controller,
-          autofocus: true,
+          focusNode: _focus,
           style: theme.textTheme.bodySmall,
           decoration: const InputDecoration(
             isDense: true,
@@ -452,7 +672,7 @@ class _FigureInlineTitleState extends State<FigureInlineTitle> {
   }
 }
 
-/// Shown on a page without panels.
+/// Shown on an empty page.
 class FigureEmptyPageHint extends StatelessWidget {
   const FigureEmptyPageHint({super.key, required this.isDark});
 

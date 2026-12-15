@@ -106,26 +106,3 @@ class ColorVisionButton extends ConsumerWidget {
     );
   }
 }
-
-/// A list tile that opens [ColorVisionSheet] and names the current view.
-class ColorVisionTile extends ConsumerWidget {
-  const ColorVisionTile({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final String? cvd = ref.watch(colorVisionProvider);
-    final List<(String, String)> kinds =
-        ref.watch(colorChoicesProvider(Theme.of(context).brightness)).cvdKinds;
-    final String current = cvd == null
-        ? 'Typical vision'
-        : kinds.firstWhere((k) => k.$1 == cvd, orElse: () => (cvd, cvd)).$2;
-    return ListTile(
-      key: const ValueKey('color-vision-tile'),
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(cvd == null ? Icons.visibility_outlined : Icons.visibility),
-      title: const Text(colorVisionLabel),
-      subtitle: Text(current),
-      onTap: () => showColorVisionSheet(context),
-    );
-  }
-}

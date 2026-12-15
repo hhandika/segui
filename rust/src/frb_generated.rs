@@ -47,7 +47,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1170148878;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -260494061;
 
 // Section: executor
 
@@ -8408,6 +8408,41 @@ fn wire__crate__api__sequence__id_extraction_services_new_impl(
         },
     )
 }
+fn wire__crate__api__figure_compose__image_figure_source_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "image_figure_source",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::figure_compose::image_figure_source(api_path)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__timescale__import_timescale_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -11164,6 +11199,8 @@ fn wire__crate__api__tree_compare__tanglegram_figure_source_impl(
                 <Vec<crate::api::tree_compare::TreeLinkPaint>>::sse_decode(&mut deserializer);
             let api_settings =
                 <crate::api::figure::TreeFigureSettings>::sse_decode(&mut deserializer);
+            let api_options =
+                <crate::api::tree_compare::TreeCompareOptions>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
@@ -11197,6 +11234,7 @@ fn wire__crate__api__tree_compare__tanglegram_figure_source_impl(
                             api_right_rows,
                             api_links,
                             api_settings,
+                            api_options,
                         )?;
                         std::result::Result::Ok(output_ok)
                     })(),
@@ -13745,6 +13783,20 @@ impl SseDecode for crate::api::figure::FigureFormat {
             2 => crate::api::figure::FigureFormat::Png,
             3 => crate::api::figure::FigureFormat::Typst,
             _ => unreachable!("Invalid variant for FigureFormat: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::figure_compose::FigureImageSource {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_source = <String>::sse_decode(deserializer);
+        let mut var_widthPx = <f64>::sse_decode(deserializer);
+        let mut var_heightPx = <f64>::sse_decode(deserializer);
+        return crate::api::figure_compose::FigureImageSource {
+            source: var_source,
+            width_px: var_widthPx,
+            height_px: var_heightPx,
         };
     }
 }
@@ -19347,198 +19399,204 @@ fn pde_ffi_dispatcher_primary_impl(
             rust_vec_len,
             data_len,
         ),
-        184 => wire__crate__api__common__init_logger_impl(port, ptr, rust_vec_len, data_len),
-        185 => wire__crate__api__timescale__latest_timescale_release_impl(
+        183 => wire__crate__api__figure_compose__image_figure_source_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        187 => wire__crate__api__maf__maf_conversion_services_convert_impl(
+        185 => wire__crate__api__common__init_logger_impl(port, ptr, rust_vec_len, data_len),
+        186 => wire__crate__api__timescale__latest_timescale_release_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        188 => wire__crate__api__maf__maf_conversion_services_default_impl(
+        188 => wire__crate__api__maf__maf_conversion_services_convert_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        189 => wire__crate__api__maf__maf_conversion_services_new_impl(
+        189 => wire__crate__api__maf__maf_conversion_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        190 => wire__crate__api__maf__maf_summary_services_default_impl(
+        190 => wire__crate__api__maf__maf_conversion_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        191 => {
+        191 => wire__crate__api__maf__maf_summary_services_default_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        192 => {
             wire__crate__api__maf__maf_summary_services_new_impl(port, ptr, rust_vec_len, data_len)
         }
-        192 => wire__crate__api__maf__maf_summary_services_summarize_impl(
+        193 => wire__crate__api__maf__maf_summary_services_summarize_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        198 => wire__crate__api__sequence__partition_services_convert_partition_impl(
+        199 => wire__crate__api__sequence__partition_services_convert_partition_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        199 => wire__crate__api__sequence__partition_services_default_impl(
+        200 => wire__crate__api__sequence__partition_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        200 => wire__crate__api__sequence__partition_services_new_impl(
+        201 => wire__crate__api__sequence__partition_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        201 => wire__crate__api__reads__raw_read_services_default_impl(
+        202 => wire__crate__api__reads__raw_read_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        202 => {
+        203 => {
             wire__crate__api__reads__raw_read_services_new_impl(port, ptr, rust_vec_len, data_len)
         }
-        203 => wire__crate__api__reads__raw_read_services_summarize_impl(
+        204 => wire__crate__api__reads__raw_read_services_summarize_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        204 => wire__crate__api__csv__read_delimited_table_impl(port, ptr, rust_vec_len, data_len),
-        205 => {
+        205 => wire__crate__api__csv__read_delimited_table_impl(port, ptr, rust_vec_len, data_len),
+        206 => {
             wire__crate__api__csv__read_delimited_table_as_impl(port, ptr, rust_vec_len, data_len)
         }
-        206 => wire__crate__api__figure_compose__read_figure_recipe_impl(
+        207 => wire__crate__api__figure_compose__read_figure_recipe_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        207 => wire__crate__api__reads__read_report_services_default_impl(
+        208 => wire__crate__api__reads__read_report_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        208 => wire__crate__api__reads__read_report_services_load_impl(
+        209 => wire__crate__api__reads__read_report_services_load_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        209 => wire__crate__api__reads__read_report_services_new_impl(
+        210 => wire__crate__api__reads__read_report_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        210 => wire__crate__api__figure_compose__render_figure_preview_impl(
+        211 => wire__crate__api__figure_compose__render_figure_preview_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        213 => wire__crate__api__report__run_report_services_collect_workflow_step_files_impl(
+        214 => wire__crate__api__report__run_report_services_collect_workflow_step_files_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        214 => wire__crate__api__report__run_report_services_discover_workflow_samples_impl(
+        215 => wire__crate__api__report__run_report_services_discover_workflow_samples_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        215 => wire__crate__api__report__run_report_services_export_methods_impl(
+        216 => wire__crate__api__report__run_report_services_export_methods_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        216 => wire__crate__api__report__run_report_services_export_workflow_impl(
+        217 => wire__crate__api__report__run_report_services_export_workflow_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        217 => wire__crate__api__report__run_report_services_export_workflow_from_reports_impl(
+        218 => wire__crate__api__report__run_report_services_export_workflow_from_reports_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        218 => wire__crate__api__report__run_report_services_inspect_impl(
+        219 => wire__crate__api__report__run_report_services_inspect_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        219 => wire__crate__api__report__run_report_services_load_rerun_spec_impl(
+        220 => wire__crate__api__report__run_report_services_load_rerun_spec_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        220 => wire__crate__api__report__run_report_services_load_workflow_impl(
+        221 => wire__crate__api__report__run_report_services_load_workflow_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        221 => wire__crate__api__report__run_report_services_rerun_impl(
+        222 => wire__crate__api__report__run_report_services_rerun_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        222 => wire__crate__api__report__run_report_services_run_workflow_step_impl(
+        223 => wire__crate__api__report__run_report_services_run_workflow_step_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        223 => wire__crate__api__report__run_report_services_save_workflow_impl(
+        224 => wire__crate__api__report__run_report_services_save_workflow_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        224 => wire__crate__api__report__run_report_services_verify_impl(
+        225 => wire__crate__api__report__run_report_services_verify_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        225 => wire__crate__api__report__run_report_services_write_workflow_batch_summary_impl(
+        226 => wire__crate__api__report__run_report_services_write_workflow_batch_summary_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        226 => wire__crate__api__sequence__sequence_addition_services_add_sequence_impl(
+        227 => wire__crate__api__sequence__sequence_addition_services_add_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        227 => {
+        228 => {
             wire__crate__api__sequence__sequence_addition_services_add_sequence_to_single_file_impl(
                 port,
                 ptr,
@@ -19546,314 +19604,314 @@ fn pde_ffi_dispatcher_primary_impl(
                 data_len,
             )
         }
-        228 => wire__crate__api__sequence__sequence_addition_services_default_impl(
+        229 => wire__crate__api__sequence__sequence_addition_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        229 => wire__crate__api__sequence__sequence_addition_services_new_impl(
+        230 => wire__crate__api__sequence__sequence_addition_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        230 => wire__crate__api__sequence__sequence_conversion_services_convert_sequence_impl(
+        231 => wire__crate__api__sequence__sequence_conversion_services_convert_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        231 => wire__crate__api__sequence__sequence_conversion_services_default_impl(
+        232 => wire__crate__api__sequence__sequence_conversion_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        232 => wire__crate__api__sequence__sequence_conversion_services_new_impl(
+        233 => wire__crate__api__sequence__sequence_conversion_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        233 => wire__crate__api__sequence__sequence_extraction_default_impl(
+        234 => wire__crate__api__sequence__sequence_extraction_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        234 => wire__crate__api__sequence__sequence_extraction_extract_impl(
+        235 => wire__crate__api__sequence__sequence_extraction_extract_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        235 => wire__crate__api__sequence__sequence_extraction_new_impl(
+        236 => wire__crate__api__sequence__sequence_extraction_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        236 => wire__crate__api__sequence__sequence_filtering_services_default_impl(
+        237 => wire__crate__api__sequence__sequence_filtering_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        237 => wire__crate__api__sequence__sequence_filtering_services_filter_sequence_impl(
+        238 => wire__crate__api__sequence__sequence_filtering_services_filter_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        238 => wire__crate__api__sequence__sequence_filtering_services_new_impl(
+        239 => wire__crate__api__sequence__sequence_filtering_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        239 => wire__crate__api__sequence__sequence_removal_default_impl(
+        240 => wire__crate__api__sequence__sequence_removal_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        240 => {
+        241 => {
             wire__crate__api__sequence__sequence_removal_new_impl(port, ptr, rust_vec_len, data_len)
         }
-        241 => wire__crate__api__sequence__sequence_removal_remove_sequence_impl(
+        242 => wire__crate__api__sequence__sequence_removal_remove_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        242 => wire__crate__api__sequence__sequence_renaming_default_impl(
+        243 => wire__crate__api__sequence__sequence_renaming_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        243 => wire__crate__api__sequence__sequence_renaming_new_impl(
+        244 => wire__crate__api__sequence__sequence_renaming_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        244 => wire__crate__api__sequence__sequence_renaming_rename_sequence_impl(
+        245 => wire__crate__api__sequence__sequence_renaming_rename_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        245 => wire__crate__api__sequence__sequence_transpose_services_default_impl(
+        246 => wire__crate__api__sequence__sequence_transpose_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        246 => wire__crate__api__sequence__sequence_transpose_services_new_impl(
+        247 => wire__crate__api__sequence__sequence_transpose_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        247 => wire__crate__api__sequence__sequence_transpose_services_transpose_impl(
+        248 => wire__crate__api__sequence__sequence_transpose_services_transpose_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        248 => wire__crate__api__report__set_report_config_impl(port, ptr, rust_vec_len, data_len),
-        249 => {
+        249 => wire__crate__api__report__set_report_config_impl(port, ptr, rust_vec_len, data_len),
+        250 => {
             wire__crate__api__sequence__show_dna_uppercase_impl(port, ptr, rust_vec_len, data_len)
         }
-        251 => wire__crate__api__sequence__split_alignment_services_default_impl(
+        252 => wire__crate__api__sequence__split_alignment_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        252 => wire__crate__api__sequence__split_alignment_services_new_impl(
+        253 => wire__crate__api__sequence__split_alignment_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        253 => wire__crate__api__sequence__split_alignment_services_split_alignment_impl(
+        254 => wire__crate__api__sequence__split_alignment_services_split_alignment_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        256 => wire__crate__api__tree_compare__tanglegram_figure_source_impl(
+        257 => wire__crate__api__tree_compare__tanglegram_figure_source_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        257 => {
+        258 => {
             wire__crate__api__tree_compare__tanglegram_size_impl(port, ptr, rust_vec_len, data_len)
         }
-        258 => wire__crate__api__progress__task_progress_default_impl(
+        259 => wire__crate__api__progress__task_progress_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        265 => wire__crate__api__sequence__translation_services_default_impl(
+        266 => wire__crate__api__sequence__translation_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        266 => wire__crate__api__sequence__translation_services_new_impl(
+        267 => wire__crate__api__sequence__translation_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        267 => wire__crate__api__sequence__translation_services_translate_sequence_impl(
+        268 => wire__crate__api__sequence__translation_services_translate_sequence_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        268 => wire__crate__api__sequence__translation_services_translate_sequence_auto_frame_impl(
+        269 => wire__crate__api__sequence__translation_services_translate_sequence_auto_frame_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        269 => wire__crate__api__tree__tree_conversion_services_convert_impl(
+        270 => wire__crate__api__tree__tree_conversion_services_convert_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        270 => wire__crate__api__tree__tree_conversion_services_default_impl(
+        271 => wire__crate__api__tree__tree_conversion_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        271 => wire__crate__api__tree__tree_conversion_services_new_impl(
+        272 => wire__crate__api__tree__tree_conversion_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        272 => wire__crate__api__tree__tree_distance_services_compute_impl(
+        273 => wire__crate__api__tree__tree_distance_services_compute_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        273 => wire__crate__api__tree__tree_distance_services_default_impl(
+        274 => wire__crate__api__tree__tree_distance_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        274 => wire__crate__api__tree__tree_distance_services_new_impl(
+        275 => wire__crate__api__tree__tree_distance_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        275 => wire__crate__api__figure__tree_figure_scale_bar_align_default_impl(
+        276 => wire__crate__api__figure__tree_figure_scale_bar_align_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        276 => wire__crate__api__tree__tree_inference_services_default_impl(
+        277 => wire__crate__api__tree__tree_inference_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        277 => wire__crate__api__tree__tree_inference_services_infer_impl(
+        278 => wire__crate__api__tree__tree_inference_services_infer_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        278 => wire__crate__api__tree__tree_inference_services_new_impl(
+        279 => wire__crate__api__tree__tree_inference_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        279 => wire__crate__api__tree__tree_renaming_services_new_impl(
+        280 => wire__crate__api__tree__tree_renaming_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        280 => wire__crate__api__tree__tree_renaming_services_rename_impl(
+        281 => wire__crate__api__tree__tree_renaming_services_rename_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        281 => wire__crate__api__tree_report__tree_report_services_default_impl(
+        282 => wire__crate__api__tree_report__tree_report_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        282 => wire__crate__api__tree_report__tree_report_services_load_impl(
+        283 => wire__crate__api__tree_report__tree_report_services_load_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        283 => wire__crate__api__tree_report__tree_report_services_new_impl(
+        284 => wire__crate__api__tree_report__tree_report_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        284 => wire__crate__api__tree__tree_summary_services_default_impl(
+        285 => wire__crate__api__tree__tree_summary_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        285 => wire__crate__api__tree__tree_summary_services_new_impl(
+        286 => wire__crate__api__tree__tree_summary_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        286 => wire__crate__api__tree__tree_summary_services_summarize_impl(
+        287 => wire__crate__api__tree__tree_summary_services_summarize_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        287 => wire__crate__api__sequence__unalignment_services_default_impl(
+        288 => wire__crate__api__sequence__unalignment_services_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        288 => wire__crate__api__sequence__unalignment_services_new_impl(
+        289 => wire__crate__api__sequence__unalignment_services_new_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        289 => wire__crate__api__sequence__unalignment_services_unalign_impl(
+        290 => wire__crate__api__sequence__unalignment_services_unalign_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        290 => {
+        291 => {
             wire__crate__api__timescale__update_timescale_impl(port, ptr, rust_vec_len, data_len)
         }
-        292 => wire__crate__api__figure_compose__write_figure_recipe_impl(
+        293 => wire__crate__api__figure_compose__write_figure_recipe_impl(
             port,
             ptr,
             rust_vec_len,
@@ -20101,27 +20159,27 @@ fn pde_ffi_dispatcher_sync_impl(
         173 => {
             wire__crate__api__file_sort__file_list_services_order_impl(ptr, rust_vec_len, data_len)
         }
-        183 => wire__crate__api__timescale__import_timescale_impl(ptr, rust_vec_len, data_len),
-        186 => wire__crate__api__tree_compare__links_below_impl(ptr, rust_vec_len, data_len),
-        193 => wire__crate__api__tree_compare__matching_root_impl(ptr, rust_vec_len, data_len),
-        194 => {
+        184 => wire__crate__api__timescale__import_timescale_impl(ptr, rust_vec_len, data_len),
+        187 => wire__crate__api__tree_compare__links_below_impl(ptr, rust_vec_len, data_len),
+        194 => wire__crate__api__tree_compare__matching_root_impl(ptr, rust_vec_len, data_len),
+        195 => {
             wire__crate__api__figure_compose__new_figure_recipe_impl(ptr, rust_vec_len, data_len)
         }
-        195 => wire__crate__api__tree_compare__node_ys_impl(ptr, rust_vec_len, data_len),
-        196 => wire__crate__api__colors__palette_colors_impl(ptr, rust_vec_len, data_len),
-        197 => wire__crate__api__colors__palette_options_impl(ptr, rust_vec_len, data_len),
-        211 => wire__crate__api__colors__residue_colors_impl(ptr, rust_vec_len, data_len),
-        212 => wire__crate__api__colors__residue_scheme_options_impl(ptr, rust_vec_len, data_len),
-        250 => wire__crate__api__colors__simulate_cvd_impl(ptr, rust_vec_len, data_len),
-        254 => wire__crate__api__colors__status_colors_impl(ptr, rust_vec_len, data_len),
-        255 => wire__crate__api__colors__swatch_groups_impl(ptr, rust_vec_len, data_len),
-        259 => wire__crate__api__timescale__timescale_file_info_impl(ptr, rust_vec_len, data_len),
-        260 => wire__crate__api__timescale__timescale_rank_label_impl(ptr, rust_vec_len, data_len),
-        261 => wire__crate__api__timescale__timescale_theme_label_impl(ptr, rust_vec_len, data_len),
-        262 => wire__crate__api__timescale__timescale_unit_label_impl(ptr, rust_vec_len, data_len),
-        263 => wire__crate__api__tree_view__tip_format_error_impl(ptr, rust_vec_len, data_len),
-        264 => wire__crate__api__timescale__toggle_timescale_rank_impl(ptr, rust_vec_len, data_len),
-        291 => {
+        196 => wire__crate__api__tree_compare__node_ys_impl(ptr, rust_vec_len, data_len),
+        197 => wire__crate__api__colors__palette_colors_impl(ptr, rust_vec_len, data_len),
+        198 => wire__crate__api__colors__palette_options_impl(ptr, rust_vec_len, data_len),
+        212 => wire__crate__api__colors__residue_colors_impl(ptr, rust_vec_len, data_len),
+        213 => wire__crate__api__colors__residue_scheme_options_impl(ptr, rust_vec_len, data_len),
+        251 => wire__crate__api__colors__simulate_cvd_impl(ptr, rust_vec_len, data_len),
+        255 => wire__crate__api__colors__status_colors_impl(ptr, rust_vec_len, data_len),
+        256 => wire__crate__api__colors__swatch_groups_impl(ptr, rust_vec_len, data_len),
+        260 => wire__crate__api__timescale__timescale_file_info_impl(ptr, rust_vec_len, data_len),
+        261 => wire__crate__api__timescale__timescale_rank_label_impl(ptr, rust_vec_len, data_len),
+        262 => wire__crate__api__timescale__timescale_theme_label_impl(ptr, rust_vec_len, data_len),
+        263 => wire__crate__api__timescale__timescale_unit_label_impl(ptr, rust_vec_len, data_len),
+        264 => wire__crate__api__tree_view__tip_format_error_impl(ptr, rust_vec_len, data_len),
+        265 => wire__crate__api__timescale__toggle_timescale_rank_impl(ptr, rust_vec_len, data_len),
+        292 => {
             wire__crate__api__timescale__validate_timescale_file_impl(ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -21406,6 +21464,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::figure::FigureFormat>
     for crate::api::figure::FigureFormat
 {
     fn into_into_dart(self) -> crate::api::figure::FigureFormat {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::figure_compose::FigureImageSource {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.source.into_into_dart().into_dart(),
+            self.width_px.into_into_dart().into_dart(),
+            self.height_px.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::figure_compose::FigureImageSource
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::figure_compose::FigureImageSource>
+    for crate::api::figure_compose::FigureImageSource
+{
+    fn into_into_dart(self) -> crate::api::figure_compose::FigureImageSource {
         self
     }
 }
@@ -26704,6 +26784,15 @@ impl SseEncode for crate::api::figure::FigureFormat {
             },
             serializer,
         );
+    }
+}
+
+impl SseEncode for crate::api::figure_compose::FigureImageSource {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.source, serializer);
+        <f64>::sse_encode(self.width_px, serializer);
+        <f64>::sse_encode(self.height_px, serializer);
     }
 }
 

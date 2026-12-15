@@ -8,6 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/composer_page.dart';
 import 'package:segui/screens/viewers/common.dart';
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
+    show AnyhowException;
+import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
@@ -25,8 +28,35 @@ Future<void> openFigureComposer(NavigatorState navigator) {
   );
 }
 
-/// Opens the file of panel [index] on [page] in its viewer. Adding that
-/// file to the composer again updates the panel.
+/// Asks for an image and adds it to the current page, or draws it in the
+/// selected image item when [isReplacing]. Returns whether one was added.
+Future<bool> pickImageForFigure(
+  BuildContext context,
+  WidgetRef ref, {
+  bool isReplacing = false,
+}) async {
+  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  // The button may go away while the file is picked.
+  final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+  try {
+    final image = await pickFigureImage();
+    if (image == null) return false;
+    isReplacing
+        ? composer.replaceImage(image.source, image.size)
+        : composer.addImage(image.source, image.size);
+    return true;
+  } on Object catch (e) {
+    final String message = e is AnyhowException ? e.message : '$e';
+    messenger.showSnackBar(
+      SnackBar(content: Text('Failed adding the image: $message')),
+    );
+    return false;
+  }
+}
+
+/// Opens the file of panel [index] on [page] in its viewer, with both
+/// trees compared when the panel draws two. Adding that file to the
+/// composer again updates the panel.
 Future<void> editFigurePanelInViewer(
   BuildContext context,
   WidgetRef ref, {
@@ -37,7 +67,12 @@ Future<void> editFigurePanelInViewer(
   // The panel settings may close while the viewer is open, so the target
   // is cleared through the container rather than this widget's ref.
   final ProviderContainer container = ProviderScope.containerOf(context);
-  final FigureEditTarget target = (page: page, index: index, path: source.path);
+  final FigureEditTarget target = FigureEditTarget(
+    page: page,
+    index: index,
+    path: source.path,
+    comparison: source.comparison,
+  );
   container.read(figureEditTargetProvider.notifier).set(target);
   try {
     await openFileView(context, File(source.path));

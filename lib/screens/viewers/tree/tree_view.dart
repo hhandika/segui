@@ -28,6 +28,8 @@ import 'package:segui/screens/viewers/tree/tree_shape.dart';
 import 'package:segui/screens/viewers/tree/tree_support.dart';
 import 'package:segui/screens/viewers/tree/tree_timescale.dart';
 import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
@@ -61,7 +63,9 @@ class TreeFileView extends ConsumerStatefulWidget {
 }
 
 class _TreeFileViewState extends ConsumerState<TreeFileView> {
-  int _index = 0;
+  // The second tree of a figure panel opened from the composer.
+  late final FigureTreeComparison? _comparison = _editedComparison();
+  late int _index = _comparison?.leftIndex ?? 0;
   // Kept here so the tree list stays open while stepping between trees.
   bool _showSidebar = false;
   // Whether a tree has been shown, so trees are counted only then.
@@ -111,10 +115,18 @@ class _TreeFileViewState extends ConsumerState<TreeFileView> {
             onOpenTree: (index) => setState(() => _index = index),
             showSidebar: _showSidebar,
             onToggleSidebar: () => setState(() => _showSidebar = !_showSidebar),
+            comparison: _comparison,
           ),
         ),
       )),
     );
+  }
+
+  FigureTreeComparison? _editedComparison() {
+    final FigureEditTarget? target = ref.read(figureEditTargetProvider);
+    return target != null && p.equals(target.path, widget.file.path)
+        ? target.comparison
+        : null;
   }
 }
 
@@ -127,6 +139,7 @@ class TreeViewBody extends ConsumerStatefulWidget {
     required this.onOpenTree,
     this.showSidebar = false,
     this.onToggleSidebar,
+    this.comparison,
   });
 
   final String path;
@@ -135,6 +148,9 @@ class TreeViewBody extends ConsumerStatefulWidget {
   final ValueChanged<int> onOpenTree;
   final bool showSidebar;
   final VoidCallback? onToggleSidebar;
+
+  /// A second tree compared with this one from the start.
+  final FigureTreeComparison? comparison;
 
   @override
   ConsumerState<TreeViewBody> createState() => _TreeViewBodyState();
@@ -195,6 +211,7 @@ class _TreeViewBodyState extends ConsumerState<TreeViewBody> {
       showSidebar: widget.showSidebar,
       onToggleSidebar: widget.onToggleSidebar,
       isLoading: _isSlow,
+      comparison: widget.comparison,
     );
   }
 }
@@ -212,6 +229,9 @@ class TreeExplorer extends ConsumerStatefulWidget {
     this.isLoading = false,
     this.path,
     this.densityLoader = loadTreeDensity,
+    this.comparison,
+    this.compareLoader = loadTreeView,
+    this.compareSource,
   });
 
   final String fileName;
@@ -221,6 +241,13 @@ class TreeExplorer extends ConsumerStatefulWidget {
 
   /// Reads the density tree of the file.
   final TreeDensityLoader densityLoader;
+
+  /// A second tree compared with this one once, when the view opens.
+  final FigureTreeComparison? comparison;
+
+  /// Opens the second tree, and compares the two; faked in tests.
+  final Future<TreeViewData> Function(String path, int index) compareLoader;
+  final TreeCompareSource? compareSource;
   final TreeViewData data;
 
   /// Trees in the file, or null while counting.
@@ -269,6 +296,19 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   void initState() {
     super.initState();
     _controller.addListener(_onChanged);
+    if (widget.comparison case final FigureTreeComparison comparison) {
+      // Messages need the first frame.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _compareWith(
+            comparison.rightPath,
+            index: comparison.rightIndex,
+            tipLinks: comparison.tipLinks,
+            untangle: comparison.untangle,
+          );
+        }
+      });
+    }
   }
 
   // A controller for the open tree, with the chosen decimals and clade
@@ -1494,11 +1534,21 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   Future<void> _startCompare() async {
     final TreeCompareFiles? files = await showTreeCompareSheet(context);
     if (files == null || !mounted) return;
-    final String path = files.tree;
-    final String? links = files.tipLinks;
+    await _compareWith(files.tree, tipLinks: files.tipLinks);
+  }
+
+  // Compares the open tree with tree [index] of the file at [path].
+  Future<void> _compareWith(
+    String path, {
+    int index = 0,
+    String? tipLinks,
+    bool untangle = true,
+  }) async {
+    final TreeViewController primary = _controller;
     try {
-      final TreeViewData data = await loadTreeView(path, 0);
-      if (!mounted) {
+      final TreeViewData data = await widget.compareLoader(path, index);
+      // Another tree may have opened meanwhile.
+      if (!mounted || !identical(primary, _controller)) {
         data.source.dispose();
         return;
       }
@@ -1507,7 +1557,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         primary: _controller,
         secondary: secondary,
         secondaryName: p.basename(path),
-        associationPath: links,
+        associationPath: tipLinks,
+        untangle: untangle,
+        source: widget.compareSource,
       )..addListener(_onCompareChanged);
       if (!mounted) {
         compare.dispose();
@@ -1524,7 +1576,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(content: Text('Could not open the tree: $e')));
+          SnackBar(content: Text('Could not open ${p.basename(path)}: $e')));
     }
   }
 

@@ -1,4 +1,5 @@
-/// Settings of the pages and of the selected panel, each in its own tab.
+/// Settings of the pages and of the selected panel or item, each in its
+/// own tab.
 library;
 
 import 'package:flutter/services.dart';
@@ -6,8 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
+import 'package:segui/screens/figure_composer/item_settings.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
-import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
@@ -49,52 +50,69 @@ class FigureInspectorSheet extends StatelessWidget {
   }
 }
 
-/// Tabs for the page and the selected panel, with the settings of the one
-/// shown below.
+/// What the settings are about.
+enum FigureSettingsTab { page, panel, item }
+
+/// Tabs for the page and the selected panel or item, with the settings of
+/// the one shown below.
 class FigureInspector extends ConsumerWidget {
   const FigureInspector({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (int page, bool hasPanel, bool canSelect) = ref.watch(
+    final (int page, bool hasPanel, bool canSelect, String? item) = ref.watch(
       figureComposerProvider.select((s) => (
             s.page,
             s.selectedPanel != null,
             s.currentPage.panels.isNotEmpty,
+            s.currentItem?.label,
           )),
     );
+    final FigureSettingsTab tab = item != null
+        ? FigureSettingsTab.item
+        : hasPanel
+            ? FigureSettingsTab.panel
+            : FigureSettingsTab.page;
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiSpacing.md,
       children: [
-        SegmentedButton<bool>(
+        SegmentedButton<FigureSettingsTab>(
           key: const ValueKey('figure-settings-tabs'),
           showSelectedIcon: false,
           style: ButtonStyle(visualDensity: controlDensity(context)),
           segments: [
-            ButtonSegment(value: false, label: Text('Page ${page + 1}')),
             ButtonSegment(
-              value: true,
+              value: FigureSettingsTab.page,
+              label: Text('Page ${page + 1}'),
+            ),
+            ButtonSegment(
+              value: FigureSettingsTab.panel,
               enabled: canSelect,
               label: const Text('Panel'),
             ),
+            if (item != null)
+              ButtonSegment(value: FigureSettingsTab.item, label: Text(item)),
           ],
-          selected: {hasPanel},
-          onSelectionChanged: (tabs) =>
-              tabs.first ? composer.selectLastPanel() : composer.select(null),
+          selected: {tab},
+          onSelectionChanged: (tabs) => switch (tabs.first) {
+            FigureSettingsTab.page => composer.select(null),
+            FigureSettingsTab.panel => composer.selectLastPanel(),
+            FigureSettingsTab.item => null,
+          },
         ),
-        if (hasPanel)
-          const FigurePanelSettings()
-        else
-          const FigurePageSettings(),
+        switch (tab) {
+          FigureSettingsTab.page => const FigurePageSettings(),
+          FigureSettingsTab.panel => const FigurePanelSettings(),
+          FigureSettingsTab.item => const FigureItemSettings(),
+        },
       ],
     );
   }
 }
 
-/// Page settings in a sheet on phones and narrow windows, with the
-/// colorblind view and zoom.
+/// Page settings in a sheet on phones, with zoom.
 class FigurePageSetupSheet extends StatelessWidget {
   const FigurePageSetupSheet({super.key});
 
@@ -107,8 +125,6 @@ class FigurePageSetupSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FigurePageSettings(),
-          ViewerSectionHeading('View'),
-          ColorVisionTile(),
           ViewerSectionHeading('Zoom'),
           Align(
             alignment: Alignment.centerLeft,
@@ -249,6 +265,7 @@ class FigurePanelSettings extends ConsumerWidget {
         ),
         DropdownButtonFormField<int>(
           key: ValueKey('panel-page-${state.page}-$index'),
+          isExpanded: true,
           initialValue: state.page,
           decoration: const InputDecoration(labelText: 'Page'),
           items: [
@@ -261,6 +278,10 @@ class FigurePanelSettings extends ConsumerWidget {
           onChanged: (page) {
             if (page != null) composer.movePanelToPage(index, page);
           },
+        ),
+        FigurePanelBorderSettings(
+          key: ValueKey('panel-border-${state.page}-$index'),
+          border: panel.border,
         ),
         if (status == FigureSourceStatus.changed ||
             status == FigureSourceStatus.missing)
@@ -325,7 +346,7 @@ class FigureSourceWarning extends ConsumerWidget {
             Text(
               isMissing
                   ? 'Source file not found.'
-                  : 'Source file changed since this panel was added.',
+                  : 'Source file changed since it was added.',
               style: TextStyle(color: colors.onErrorContainer),
             ),
             OutlinedButton.icon(
@@ -417,6 +438,7 @@ class FigureLabelSettings extends ConsumerWidget {
           ),
         DropdownButtonFormField<FigurePanelLabels>(
           key: ValueKey('labels-${layout.panelLabels}'),
+          isExpanded: true,
           initialValue: layout.panelLabels,
           decoration: const InputDecoration(labelText: 'Panel labels'),
           items: [
@@ -441,6 +463,7 @@ class FigureLabelSettings extends ConsumerWidget {
           ),
         DropdownButtonFormField<FigurePanelTitle>(
           key: ValueKey('panel-titles-${layout.panelTitle}'),
+          isExpanded: true,
           initialValue: layout.panelTitle,
           decoration: const InputDecoration(labelText: 'Panel titles'),
           items: [
@@ -573,6 +596,7 @@ class FigureTextField extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.hint,
+    this.isMultiline = false,
   });
 
   final String label;
@@ -581,6 +605,9 @@ class FigureTextField extends StatefulWidget {
 
   /// Shown while the field is empty.
   final String? hint;
+
+  /// Grows with its lines; Enter starts a new one.
+  final bool isMultiline;
 
   @override
   State<FigureTextField> createState() => _FigureTextFieldState();
@@ -613,6 +640,7 @@ class _FigureTextFieldState extends State<FigureTextField> {
         labelText: widget.label,
         hintText: widget.hint,
       ),
+      maxLines: widget.isMultiline ? null : 1,
       onSubmitted: (_) => _commit(),
       onTapOutside: (_) => _commit(),
     );
@@ -682,6 +710,8 @@ class _FigureNumberFieldState extends State<FigureNumberField> {
   }
 
   void _commit() {
+    // What is shown is rounded, so text left alone changes nothing.
+    if (_controller.text == _format(widget.value)) return;
     final double? value = double.tryParse(_controller.text);
     if (value == null) {
       _controller.text = _format(widget.value);
@@ -692,6 +722,8 @@ class _FigureNumberFieldState extends State<FigureNumberField> {
     _controller.text = _format(clamped);
   }
 
-  String _format(double value) =>
-      value == value.roundToDouble() ? '${value.round()}' : '$value';
+  String _format(double value) {
+    final double shown = (value * 100).roundToDouble() / 100;
+    return shown == shown.roundToDouble() ? '${shown.round()}' : '$shown';
+  }
 }

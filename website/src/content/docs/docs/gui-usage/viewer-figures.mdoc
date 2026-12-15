@@ -1,6 +1,7 @@
 ---
 title: Figures
 sidebar:
+  label: Figure composer
   order: 98.6
 ---
 
@@ -46,14 +47,14 @@ The tray is kept between launches. Save the figure to keep it too; saved figures
 The top panel holds the figure's name with its edit button, which renames the figure before or after saving, and the figure's summary. Then come `Save`, the ⋮ menu (`Rename…`, `New figure`, `Open file…`, `Save as file…`), the tray button, and `Export`. The `Colorblind view` button above previews the page as seen with a color vision deficiency; exports keep their colors. The tray and settings stay shown or hidden between launches. Below a divider, the toolbar has tools on top and pages below:
 
 - **Settings**: shows the settings beside the page, or hides them.
-- **Add**: adds text, a line, a square, or an image to the page.
-- **Zoom**: zoom out, the zoom level, and zoom in. The zoom level's menu fits the page to the window or to its width, shows the actual size, or picks a zoom from 25% to 400%.
+- **Add**: adds text, a line, a shape, or an image to the page.
+- **Zoom**: zoom out, the zoom level, and zoom in. The zoom level's menu fits the page to the window or to its width, shows the actual size, or picks a zoom from 25% to 400%. Scroll to move around the page, with `Shift` to move sideways. Hold `Ctrl` (`Cmd` on macOS) while scrolling, or pinch, to zoom.
 - **Undo** and **Redo**: step back and forward through your edits.
 - **Pages**: page tabs, add a page, or remove the current one. Removing a page that is not empty asks first. Drag a panel onto a tab to move it there.
 
 On narrow windows, each row scrolls sideways.
 
-The settings beside the page have two tabs: the current page, such as `Page 1`, and `Panel`. Selecting a panel opens its tab; selecting the empty page goes back to the page settings. A third tab shows while text, a line, a square, or an image is selected.
+The settings beside the page have two tabs: the current page, such as `Page 1`, and `Panel`. Selecting a panel opens its tab; selecting the empty page goes back to the page settings. A third tab shows while text, a line, a shape, or an image is selected.
 
 - **Panel**: `Title`, `Caption`, `Show label`, its own `Label` such as `A1` in place of the automatic one, `Columns spanned`, `Rows spanned`, the panel's page, `Border`, `Edit in viewer`, and `Remove panel`. Double-click a panel to type its title on the page. Drag a panel to reorder it.
   - **Border**: frames the panel with its title and caption. Set its width, style (solid, dashed, or dotted), color, corner radius, and padding.
@@ -67,27 +68,27 @@ The settings beside the page have two tabs: the current page, such as `Page 1`, 
   - **Labels**: the `Figure title`, set and drawn on the first page, `Panel labels` ((a), a, A, i, I, or none), `Label suffix` added after every automatic label, such as `.` for `a.`, `Panel titles` (above, centered; above, left; or after the label, as in `(a) Species tree`), and the label and caption sizes.
   - **Theme**: light, dark, or a custom background.
 
-On phones, the top panel is one row of buttons, each opening a sheet: the page button (`Page 1 of 2`) lists, adds, and removes pages; `Page settings` holds the page settings and zoom; the tray also holds the buttons that add text, lines, squares, and images; `Settings` has the same tabs as above. The figure's name, its edit button, and the summary sit under the page.
+On phones, the top panel is one row of buttons, each opening a sheet: the page button (`Page 1 of 2`) lists, adds, and removes pages; `Page settings` holds the page settings and zoom; the tray also holds the buttons that add text, lines, shapes, and images; `Settings` has the same tabs as above. The figure's name, its edit button, and the summary sit under the page.
 
 Panel labels count across pages. Panels without a label do not take a letter; panels with their own label do, and show it as typed, without the suffix.
 
 `Edit in viewer` opens the panel's file in its viewer. Change the tree or chart there, then select `Add to composer` in `Export figure`: the panel updates instead of the tray, as often as you add it until you leave the viewer. Adding it unchanged leaves the panel as it is. Once the viewer closes, or if the panel was removed, the file goes to the tray. The viewer opens the file fresh, without the panel's earlier view settings. Compared trees open side by side again.
 
-## Text, lines, squares, and images
+## Text, lines, shapes, and images
 
-These sit freely over the panels and take no panel label. Select one under `Add`, and it appears in the middle of the page.
+These sit freely over the panels and take no panel label. Select one under `Add`, and it appears in the middle of the page. `Shape` opens a menu: square, circle, triangle, diamond, arrow, or callout.
 
 - **Move**: drag it, or use the arrow keys. On phones, tap it first, then drag.
-- **Resize**: drag its handles, or an end of a line. Hold Shift to turn a line in steps of 45° or to keep a square square.
+- **Resize**: drag its handles, or an end of a line. Hold Shift to turn a line in steps of 45° or to keep a shape in proportion, such as a true square or circle.
 - **Edit text**: double-click the text, or use its settings.
 
-Squares without a fill are selected by their border, so the panel inside stays in reach.
+Shapes without a fill are selected by their border, so the panel inside stays in reach.
 
 | Item | Settings |
 | --- | --- |
 | Text | Text, size, bold, italic, alignment, color |
 | Line | Thickness, style, color, arrow at start or end |
-| Square | Border width, style, and color, corner radius, fill and its opacity |
+| Shape | `Shape` to change it, direction of arrows and callouts, border width, style, and color, corner radius, fill and its opacity |
 | Image | `Replace image`, `Keep proportions`, border, alt text |
 
 Every item also has its position and size in millimeters, `Bring to front`, `Send to back`, `Duplicate`, and a button that removes it. Images can be PNG, JPEG, GIF, WebP, or SVG files.
@@ -126,7 +127,7 @@ A recipe (`*.segul-figure.json`) records everything needed to redraw a figure:
 - the source file of each panel, with its SHA-256, and both files of compared trees;
 - tree view settings: root, order, folds, collapse, support, tip names, and style;
 - chart data and settings;
-- text, lines, squares, panel borders, and the files of images;
+- text, lines, shapes, panel borders, and the files of images;
 - page layout and export options.
 
 Paths next to the recipe are stored relative to it, so a folder with data and recipe can move together.

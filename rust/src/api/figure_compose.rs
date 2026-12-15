@@ -17,8 +17,9 @@ use segul_core::core::tree::figure::{TreeFigure, TreeScene};
 use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene};
 use segul_core::plot::spec::PlotFormat;
 use segul_core::plot::typst::compose::{Composition, PanelBox, PanelContent};
+use segul_core::plot::typst::items::ImageAsset;
 use segul_core::plot::typst::recipe::{
-    FigureRecipe, RecipeFormat, RecipeSource, SourceStatus, RECIPE_EXTENSION,
+    FigureRecipe, RecipeFormat, RecipeSource, SourceStatus, IMAGE_SOURCE, RECIPE_EXTENSION,
 };
 use segul_core::plot::typst::TypstPdfStandard;
 use segul_core::report::checksum::sha256_file;
@@ -46,7 +47,16 @@ pub struct FigureExportOptions {
     pub png_scale: f64,
 }
 
-/// A panel's place on its page, in points from the top-left corner.
+/// An image to place on a page.
+pub struct FigureImageSource {
+    /// The figure source, as JSON.
+    pub source: String,
+    pub width_px: f64,
+    pub height_px: f64,
+}
+
+/// A panel's place on its page with its border, in points from the
+/// top-left corner.
 pub struct FigurePanelBox {
     /// Panel index on its page.
     pub index: u32,
@@ -57,12 +67,12 @@ pub struct FigurePanelBox {
     pub col_span: u32,
     pub row_span: u32,
     pub x_pt: f64,
-    /// Top of the panel content, below its title.
+    /// Top of the panel below its title row.
     pub y_pt: f64,
     /// Height of the title row above `y_pt`, or 0 without a title.
     pub title_height_pt: f64,
     pub width_pt: f64,
-    /// Height of the panel with its title and caption.
+    /// Height of the panel with its title, caption, and border.
     pub height_pt: f64,
 }
 
@@ -134,6 +144,21 @@ pub fn chart_figure_source(
     source.name = Some(name).filter(|n| !n.is_empty());
     source.settings = serde_json::to_value(&settings)?;
     Ok(serde_json::to_string(&source)?)
+}
+
+/// The image at `path` as a figure source, with its size. Fails when the
+/// file is not a PNG, JPEG, GIF, WebP, or SVG image.
+pub fn image_figure_source(path: String) -> anyhow::Result<FigureImageSource> {
+    let path = Path::new(&path);
+    let (width_px, height_px) = ImageAsset::read(path)?.size_px()?;
+    let mut source = RecipeSource::new(IMAGE_SOURCE, path);
+    source.sha256 = cached_sha256(path).ok();
+    source.name = path.file_name().map(|n| n.to_string_lossy().into_owned());
+    Ok(FigureImageSource {
+        source: serde_json::to_string(&source)?,
+        width_px,
+        height_px,
+    })
 }
 
 /// Page sizes and panel boxes of `recipe`, page by page.
@@ -369,7 +394,7 @@ fn stamp(recipe: &mut FigureRecipe) {
 }
 
 fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composition> {
-    recipe.to_composition(|_, source, b| {
+    let composition = recipe.to_composition(|_, source, b| {
         // Trees take the theme and background of their own page.
         let (theme, background) = recipe.pages.get(b.page).map_or(
             (recipe.layout.theme, recipe.layout.background),
@@ -388,7 +413,44 @@ fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composit
             "chart" => draw_chart(source),
             other => bail!("Unknown figure source {other}"),
         }
-    })
+    })?;
+    let images = recipe_images(recipe, dir)?;
+    Ok(images
+        .into_iter()
+        .fold(composition, |c, (id, image)| c.with_image(id, image)))
+}
+
+// Images of the recipe by source id. Those of the last recipe stay in
+// memory while their files stay the same, so edits do not read them again.
+fn recipe_images(
+    recipe: &FigureRecipe,
+    dir: Option<&Path>,
+) -> anyhow::Result<Vec<(String, ImageAsset)>> {
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, (FileStamp, ImageAsset)>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut kept = HashMap::new();
+    let mut images = Vec::new();
+    for id in recipe.image_sources().into_keys() {
+        let Some(path) = recipe.source_path(id, dir) else {
+            continue;
+        };
+        let stamp = FileStamp::of(&path)?;
+        let known = cache
+            .lock()
+            .ok()
+            .and_then(|c| c.get(&path).cloned())
+            .filter(|(known, _)| *known == stamp);
+        let image = match known {
+            Some((_, image)) => image,
+            None => ImageAsset::read(&path)?,
+        };
+        kept.insert(path, (stamp, image.clone()));
+        images.push((id.to_string(), image));
+    }
+    if let Ok(mut cache) = cache.lock() {
+        *cache = kept;
+    }
+    Ok(images)
 }
 
 fn draw_chart(source: &RecipeSource) -> anyhow::Result<PanelContent> {
@@ -532,10 +594,10 @@ fn to_bridge_box(b: &PanelBox) -> FigurePanelBox {
         row: to_u32(b.row),
         col_span: to_u32(b.col_span),
         row_span: to_u32(b.row_span),
-        x_pt: b.x_pt,
-        y_pt: b.y_pt,
+        x_pt: b.x_pt - b.inset_pt,
+        y_pt: b.y_pt - b.inset_pt,
         title_height_pt: b.title_height_pt,
-        width_pt: b.width_pt,
+        width_pt: b.width_pt + 2.0 * b.inset_pt,
         height_pt: b.cell_height_pt,
     }
 }
@@ -702,6 +764,55 @@ mod tests {
     }
 
     #[test]
+    fn test_images_and_borders() {
+        use segul_core::plot::typst::compose::PanelBorder;
+        use segul_core::plot::typst::items::{ImageItem, PageItem};
+
+        let dir = temp_dir("images");
+        let path = dir.join("map.svg");
+        let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>"#;
+        std::fs::write(&path, svg).unwrap();
+        let image = image_figure_source(path.to_string_lossy().into_owned()).unwrap();
+        assert_eq!((image.width_px, image.height_px), (40.0, 20.0));
+        assert!(image_figure_source(dir.to_string_lossy().into_owned()).is_err());
+
+        let plain = recipe(&dir);
+        let mut framed = FigureRecipe::from_json(&plain).unwrap();
+        framed.sources.insert(
+            "image-1".into(),
+            serde_json::from_str(&image.source).unwrap(),
+        );
+        framed.pages[0].items = vec![PageItem::Image(ImageItem {
+            source: "image-1".into(),
+            ..ImageItem::default()
+        })];
+        framed.pages[0].panels[0].slot.border = Some(PanelBorder::default());
+        let framed = framed.to_json().unwrap();
+        // The outline stays on the outer edge of the border.
+        let outer = |json: &str| {
+            let page = figure_recipe_boxes(json.to_string()).unwrap().remove(0);
+            let b = &page.panels[0];
+            let top = b.y_pt - b.title_height_pt;
+            [b.x_pt, top, b.width_pt, b.height_pt].map(|v| (v * 100.0).round())
+        };
+        assert_eq!(outer(&plain), outer(&framed));
+        let out = dir.join("figure.typ").to_string_lossy().into_owned();
+        let options = FigureExportOptions {
+            format: FigureFormat::Typst,
+            is_archival: false,
+            png_scale: 2.0,
+        };
+        let written = export_figure(framed.clone(), None, out, options, None).unwrap();
+        // The source, its image, and the recipe.
+        assert_eq!(written.len(), 3);
+        assert!(Path::new(&written[1]).is_file());
+        std::fs::remove_file(&path).unwrap();
+        let framed = FigureRecipe::from_json(&framed).unwrap();
+        assert!(compose(&framed, None).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn test_tanglegram_panel() {
         use crate::api::tree_compare::{compare_trees, TreeCompareOptions, TreeLinkPaint};
 
@@ -740,6 +851,10 @@ mod tests {
             rows(),
             links,
             tree_settings(),
+            TreeCompareOptions {
+                association_path: Some("links.csv".to_string()),
+                untangle: false,
+            },
         )
         .unwrap();
         let source: RecipeSource = serde_json::from_str(&json).unwrap();
@@ -747,6 +862,15 @@ mod tests {
         assert_eq!(source.name.as_deref(), Some("left.nwk · right.nwk"));
         // The right tree sits beside the left one.
         assert_eq!(source.settings["right_path"], "right.nwk");
+        // Kept to compare the trees again; older sources lack both.
+        assert_eq!(source.settings["association_path"], "links.csv");
+        assert_eq!(source.settings["untangle"], false);
+        let mut older = source.settings.clone();
+        let fields = older.as_object_mut().unwrap();
+        fields.remove("association_path");
+        fields.remove("untangle");
+        let older: TanglegramSourceSettings = serde_json::from_value(older).unwrap();
+        assert!(older.association_path.is_none() && older.untangle);
         let mut recipe = FigureRecipe::default();
         recipe.sources.insert("tangle-1".into(), source);
         recipe

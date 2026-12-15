@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
+import 'package:segui/screens/viewers/tree/tree_view.dart';
 import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
@@ -13,6 +16,7 @@ import 'package:segui/src/rust/api/tree_compare.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // ((A,B),C) with nodes numbered as listed.
 const List<MemoryTreeNode> _nodes = [
@@ -180,6 +184,8 @@ class _FakeCompare implements TreeCompareSource {
     required TreeFigureRows rightRows,
     required List<TreeLinkPaint> links,
     required TreeFigureSettings settings,
+    String? associationPath,
+    required bool untangle,
   }) async {
     lastPaints = links;
     return '{"kind":"tanglegram","path":"left.nwk","name":"Trees"}';
@@ -598,6 +604,51 @@ void main() {
     // Values without room are left out.
     expect(end(values: '0.12', right: name + 5), name);
     expect(end(right: name - 10), name - 10);
+  });
+
+  testWidgets('a tanglegram edited from a figure opens compared, once',
+      (tester) async {
+    tester.view.physicalSize = const Size(1600, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final SharedPreferences preferences = await SharedPreferences.getInstance();
+    final List<(String, int)> opened = [];
+    final TreeViewData data = TreeViewData(_tree());
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [settingProvider.overrideWithValue(preferences)],
+        child: MaterialApp(
+          theme: SeguiTheme.lightTheme(),
+          home: Scaffold(
+            body: TreeExplorer(
+              fileName: 'left.nwk',
+              treeCount: 1,
+              data: data,
+              comparison: const FigureTreeComparison(
+                rightPath: 'data/right.nwk',
+                rightIndex: 2,
+                untangle: false,
+              ),
+              compareLoader: (path, index) async {
+                opened.add((path, index));
+                return TreeViewData(_tree(), index: index);
+              },
+              compareSource: fake,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(opened, [('data/right.nwk', 2)]);
+    expect(fake.lastUntangle, isFalse);
+    expect(find.byType(TreeComparePanel), findsOneWidget);
+    // Closing it keeps it closed.
+    await tester.tap(find.byTooltip('Close comparison'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TreeComparePanel), findsNothing);
+    expect(opened, hasLength(1));
   });
 
   testWidgets('switches between side by side and conflicts', (tester) async {

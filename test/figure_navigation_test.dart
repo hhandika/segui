@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -146,11 +147,11 @@ void main() {
   });
 
   group('Composer top panel', () {
-    int pageSettingsPresses = 0;
+    int settingsPresses = 0;
     final List<FigureComposerMenu> menus = [];
 
     setUp(() {
-      pageSettingsPresses = 0;
+      settingsPresses = 0;
       menus.clear();
     });
 
@@ -158,14 +159,12 @@ void main() {
           body: FigureComposerTopPanel(
             header: FigureComposerHeader(
               isTrayShown: false,
-              isSettingsShown: true,
               onMenu: menus.add,
               onExport: () {},
               onTray: () {},
-              onSettings: () {},
             ),
-            isPageSettingsShown: false,
-            onPageSettings: () => pageSettingsPresses++,
+            isSettingsShown: false,
+            onSettings: () => settingsPresses++,
           ),
         );
 
@@ -185,7 +184,7 @@ void main() {
 
     testWidgets('tools sit above the pages', (tester) async {
       await pump(tester, topPanel(), size: const Size(1200, 600));
-      for (final String label in ['Pages', 'Page', 'Zoom', 'View']) {
+      for (final String label in ['Pages', 'Settings', 'Add', 'Zoom']) {
         expect(find.text(label), findsOneWidget);
       }
       final Finder tools = find.byKey(const ValueKey('figure-tools-row'));
@@ -194,7 +193,7 @@ void main() {
         tester.getBottomLeft(tools).dy,
         lessThanOrEqualTo(tester.getTopLeft(pages).dy),
       );
-      for (final String label in ['Page', 'Zoom', 'View']) {
+      for (final String label in ['Settings', 'Add', 'Zoom']) {
         expect(find.descendant(of: tools, matching: find.text(label)),
             findsOneWidget);
       }
@@ -206,24 +205,24 @@ void main() {
       );
       expect(find.byKey(const ValueKey('viewer-toolbar-divider')),
           findsNWidgets(3));
-      expect(find.byKey(const ValueKey('color-vision-button')), findsOneWidget);
+      // The colorblind view sits in the app bar.
+      expect(find.byKey(const ValueKey('color-vision-button')), findsNothing);
       expect(find.text('Page 1'), findsOneWidget);
       expect(find.textContaining('A4 portrait'), findsOneWidget);
       // Page size and grid moved to the page settings.
       expect(find.byType(FigurePageSizeControl), findsNothing);
-      await tester
-          .tap(find.byKey(const ValueKey('figure-page-settings-toggle')));
-      expect(pageSettingsPresses, 1);
+      // The header repeats no settings button.
+      await tester.tap(find.byKey(const ValueKey('figure-settings-toggle')));
+      expect(settingsPresses, 1);
     });
 
-    testWidgets('undo and redo sit before the view', (tester) async {
+    testWidgets('undo and redo sit last', (tester) async {
       await pump(tester, topPanel(), size: const Size(1200, 600));
       final Finder undo = find.byTooltip('Undo');
       final Finder redo = find.byTooltip('Redo');
       double left(Finder finder) => tester.getTopLeft(finder).dx;
       expect(left(undo), greaterThan(left(find.byType(FigureZoomControls))));
       expect(left(redo), greaterThan(left(undo)));
-      expect(left(find.text('View')), greaterThan(left(redo)));
       int pages() => container.read(figureComposerProvider).recipe.pages.length;
       container.read(figureComposerProvider.notifier).addPage();
       await tester.pumpAndSettle();
@@ -455,7 +454,7 @@ void main() {
       expect(find.byKey(const ValueKey('figure-tools-row')), findsOneWidget);
       expect(find.byKey(const ValueKey('figure-pages-row')), findsOneWidget);
       expect(find.byType(FigureZoomControls), findsOneWidget);
-      expect(find.byKey(const ValueKey('color-vision-button')), findsOneWidget);
+      expect(find.byKey(const ValueKey('figure-add-items')), findsOneWidget);
     });
 
     testWidgets('top panel clips to a rounded outline', (tester) async {
@@ -642,6 +641,93 @@ void main() {
       await tester.tap(find.text('Fit to width'));
       await tester.pumpAndSettle();
       expect(container.read(figureZoomProvider).fit, FigureFit.width);
+    });
+
+    ScrollPosition scroll(WidgetTester tester, Axis axis) => tester
+        .stateList<ScrollableState>(find.descendant(
+          of: find.byType(FigurePageViewport),
+          matching: find.byType(Scrollable),
+        ))
+        .map((state) => state.position)
+        .firstWhere((position) => position.axis == axis);
+
+    testWidgets('the wheel scrolls, and zooms at the pointer with Ctrl',
+        (tester) async {
+      await pumpCanvas(tester);
+      final Finder page = find.byType(FigurePageSurface);
+      const Offset at = Offset(400, 500);
+      final TestPointer mouse = TestPointer(1, PointerDeviceKind.mouse);
+      mouse.hover(at);
+      Future<void> wheel(double dy) async {
+        await tester.sendEventToBinding(mouse.scroll(Offset(0, dy)));
+        await tester.pumpAndSettle();
+      }
+
+      // A fitted page has nothing to scroll and does not zoom.
+      final Rect fitted = tester.getRect(page);
+      await wheel(-100);
+      expect(tester.getRect(page), fitted);
+      expect(container.read(figureZoomProvider).fit, FigureFit.window);
+
+      // The point of the page under the pointer, as fractions of the page.
+      Offset held() {
+        final Rect rect = tester.getRect(page);
+        return Offset(
+          (at.dx - rect.left) / rect.width,
+          (at.dy - rect.top) / rect.height,
+        );
+      }
+
+      // Several steps reach a size where the page overflows both ways.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await wheel(-200);
+      final Offset before = held();
+      await wheel(-100);
+      await wheel(-50);
+      expect(held().dx, moreOrLessEquals(before.dx, epsilon: 0.001));
+      expect(held().dy, moreOrLessEquals(before.dy, epsilon: 0.001));
+      expect(tester.getRect(page).width, greaterThan(fitted.width * 4));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+
+      final Rect zoomed = tester.getRect(page);
+      await wheel(120);
+      expect(tester.getRect(page).size, zoomed.size);
+      expect(tester.getRect(page).top, moreOrLessEquals(zoomed.top - 120));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('zoom buttons keep the middle of the page in view',
+        (tester) async {
+      await pumpCanvas(tester);
+      container.read(figureZoomProvider.notifier).set(2);
+      await tester.pumpAndSettle();
+      final ScrollPosition vertical = scroll(tester, Axis.vertical);
+      expect(vertical.pixels,
+          moreOrLessEquals(vertical.maxScrollExtent / 2, epsilon: 1));
+    });
+
+    testWidgets('two fingers zoom and one scrolls', (tester) async {
+      await pumpCanvas(tester);
+      final Finder page = find.byType(FigurePageSurface);
+      final double width = tester.getRect(page).width;
+      final TestGesture first =
+          await tester.startGesture(const Offset(400, 500));
+      final TestGesture second =
+          await tester.startGesture(const Offset(500, 500));
+      await first.moveTo(const Offset(300, 500));
+      await second.moveTo(const Offset(600, 500));
+      await tester.pumpAndSettle();
+      expect(
+          tester.getRect(page).width, moreOrLessEquals(width * 3, epsilon: 1));
+      await first.up();
+      await second.up();
+      await tester.pumpAndSettle();
+      final double top = tester.getRect(page).top;
+      await tester.dragFrom(const Offset(450, 500), const Offset(0, -100));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(page).top, lessThan(top));
+      expect(
+          tester.getRect(page).width, moreOrLessEquals(width * 3, epsilon: 1));
     });
 
     testWidgets('double-tapping a panel edits its title on the page',

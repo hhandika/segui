@@ -98,6 +98,8 @@ abstract class TreeCompareSource {
     required TreeFigureRows rightRows,
     required List<TreeLinkPaint> links,
     required TreeFigureSettings settings,
+    String? associationPath,
+    required bool untangle,
   });
 
   /// Draws both trees with their links as a figure at [path].
@@ -208,6 +210,8 @@ class RustTreeCompareSource implements TreeCompareSource {
     required TreeFigureRows rightRows,
     required List<TreeLinkPaint> links,
     required TreeFigureSettings settings,
+    String? associationPath,
+    required bool untangle,
   }) =>
       rust.tanglegramFigureSource(
         left: (left as RustTreeSource).handle,
@@ -216,6 +220,10 @@ class RustTreeCompareSource implements TreeCompareSource {
         rightRows: rightRows,
         links: links,
         settings: settings,
+        options: TreeCompareOptions(
+          associationPath: associationPath,
+          untangle: untangle,
+        ),
       );
 
   @override
@@ -629,6 +637,8 @@ class TreeCompareController extends ChangeNotifier {
         rightRows: right.figureRows(),
         links: _paints(colors),
         settings: settings,
+        associationPath: associationPath,
+        untangle: untangle,
       );
       return (source: json, error: null);
     } on AnyhowException catch (e) {

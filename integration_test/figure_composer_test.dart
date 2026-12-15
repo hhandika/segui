@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/figure_composer/composer_page.dart';
 import 'package:segui/services/colors.dart';
+import 'package:segui/services/figures/items.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/io/rust_library.dart';
@@ -171,6 +172,75 @@ void main() {
     expect(
       changed.map((c) => c.status),
       contains(bridge.FigureSourceStatus.changed),
+    );
+  });
+
+  test('Draws text, a line, shapes, images, and a panel border', () async {
+    final ProviderContainer container = await compose();
+    addTearDown(container.dispose);
+    final FigureComposer composer =
+        container.read(figureComposerProvider.notifier);
+    composer.showPage(0);
+    List<bridge.FigurePanelBox> panels() => bridge
+        .figureRecipeBoxes(recipe: container.read(figureRecipeJsonProvider))
+        .first
+        .panels;
+    final List<bridge.FigurePanelBox> plain = panels();
+    composer.select(0);
+    composer.setPanelBorder(const FigurePanelBorder(radiusPt: 6));
+    // The border sits where the panel was.
+    expect(panels().first.xPt, closeTo(plain.first.xPt, 0.01));
+    expect(panels().first.widthPt, closeTo(plain.first.widthPt, 0.01));
+
+    final String image = p.join(dir.path, 'mark.svg');
+    await File(image).writeAsString(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">'
+      '<rect width="80" height="40" fill="#d95f02"/></svg>',
+    );
+    final bridge.FigureImageSource source =
+        await bridge.imageFigureSource(path: image);
+    expect(source.widthPx / source.heightPx, closeTo(2, 0.01));
+    composer
+      ..addText()
+      ..addLine();
+    FigureShape.values.forEach(composer.addShape);
+    composer.addImage(
+      FigureSource.parse(source.source),
+      Size(source.widthPx, source.heightPx),
+    );
+    final String recipe = container.read(figureRecipeJsonProvider);
+    expect(
+      await bridge.renderFigurePreview(recipe: recipe, scale: 1),
+      hasLength(2),
+    );
+    final String pdf = p.join(dir.path, 'items.pdf');
+    final ({List<String> paths, String? error}) result =
+        await exportComposedFigure(
+      recipe,
+      pdf,
+      const bridge.FigureExportOptions(
+        format: FigureFormat.pdf,
+        isArchival: false,
+        pngScale: 2,
+      ),
+    );
+    expect(result.error, isNull);
+    final FigureRecipe saved = FigureRecipe.parse(
+      await bridge.readFigureRecipe(path: bridge.figureRecipePath(output: pdf)),
+    );
+    expect(saved.pages.first.items.map((item) => item.label), [
+      'Text',
+      'Line',
+      for (final FigureShape _ in FigureShape.values) 'Shape',
+      'Image',
+    ]);
+    expect(saved.pages.first.panels.first.border?.radiusPt, 6);
+    await File(image).delete();
+    final List<bridge.FigureSourceCheck> checks =
+        await bridge.checkFigureSources(recipe: saved.encode());
+    expect(
+      checks.map((c) => c.status),
+      contains(bridge.FigureSourceStatus.missing),
     );
   });
 

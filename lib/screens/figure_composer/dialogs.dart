@@ -17,7 +17,7 @@ Future<bool> canDiscardFigure(BuildContext context, WidgetRef ref) async {
   return discard ?? false;
 }
 
-/// Removes [page] of the open figure, asking first when it has panels.
+/// Removes [page] of the open figure, asking first unless it is empty.
 Future<void> removeFigurePage(
   BuildContext context,
   WidgetRef ref,
@@ -25,8 +25,7 @@ Future<void> removeFigurePage(
 ) async {
   final FigureComposerState state = ref.read(figureComposerProvider);
   if (page >= state.recipe.pages.length) return;
-  final int panels = state.recipe.pages[page].panels.length;
-  if (panels > 0) {
+  if (!state.recipe.pages[page].isEmpty) {
     final bool? remove = await showDialog<bool>(
       context: context,
       builder: (context) => FigureRemovePageDialog(page: page),
@@ -36,7 +35,7 @@ Future<void> removeFigurePage(
   ref.read(figureComposerProvider.notifier).removePage(page);
 }
 
-/// Asks before removing a page with panels.
+/// Asks before removing a page with panels or items.
 class FigureRemovePageDialog extends StatelessWidget {
   const FigureRemovePageDialog({
     super.key,
@@ -51,7 +50,7 @@ class FigureRemovePageDialog extends StatelessWidget {
     return AlertDialog(
       title: Text('Remove page ${page + 1}?'),
       content: const Text(
-        'This removes all panels on the page. Use Undo to bring them back.',
+        'This removes everything on the page. Use Undo to bring it back.',
       ),
       actions: [
         TextButton(

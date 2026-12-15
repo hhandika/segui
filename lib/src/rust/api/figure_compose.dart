@@ -8,7 +8,7 @@ import 'figure.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `cached_sha256`, `compose`, `draw_chart`, `draw_tanglegram`, `draw_tree`, `of`, `plot_format`, `recipe_format`, `recipe_path_for`, `right_tree_status`, `stamp`, `tanglegram_scene`, `to_bridge_box`, `tree_scene`, `worse_status`
+// These functions are ignored because they are not marked as `pub`: `cached_sha256`, `compose`, `draw_chart`, `draw_tanglegram`, `draw_tree`, `of`, `plot_format`, `recipe_format`, `recipe_images`, `recipe_path_for`, `right_tree_status`, `stamp`, `tanglegram_scene`, `to_bridge_box`, `tree_scene`, `worse_status`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ChartSourceSettings`, `FileStamp`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
 
@@ -33,6 +33,11 @@ Future<String> chartFigureSource({
       sample: sample,
       data: data,
     );
+
+/// The image at `path` as a figure source, with its size. Fails when the
+/// file is not a PNG, JPEG, GIF, WebP, or SVG image.
+Future<FigureImageSource> imageFigureSource({required String path}) =>
+    RustLib.instance.api.crateApiFigureComposeImageFigureSource(path: path);
 
 /// Page sizes and panel boxes of `recipe`, page by page.
 List<FigurePageBoxes> figureRecipeBoxes({required String recipe}) =>
@@ -131,6 +136,32 @@ class FigureExportOptions {
           pngScale == other.pngScale;
 }
 
+/// An image to place on a page.
+class FigureImageSource {
+  /// The figure source, as JSON.
+  final String source;
+  final double widthPx;
+  final double heightPx;
+
+  const FigureImageSource({
+    required this.source,
+    required this.widthPx,
+    required this.heightPx,
+  });
+
+  @override
+  int get hashCode => source.hashCode ^ widthPx.hashCode ^ heightPx.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FigureImageSource &&
+          runtimeType == other.runtimeType &&
+          source == other.source &&
+          widthPx == other.widthPx &&
+          heightPx == other.heightPx;
+}
+
 /// Page size and the panel boxes of one page.
 class FigurePageBoxes {
   final double widthPt;
@@ -156,7 +187,8 @@ class FigurePageBoxes {
           panels == other.panels;
 }
 
-/// A panel's place on its page, in points from the top-left corner.
+/// A panel's place on its page with its border, in points from the
+/// top-left corner.
 class FigurePanelBox {
   /// Panel index on its page.
   final int index;
@@ -169,14 +201,14 @@ class FigurePanelBox {
   final int rowSpan;
   final double xPt;
 
-  /// Top of the panel content, below its title.
+  /// Top of the panel below its title row.
   final double yPt;
 
   /// Height of the title row above `y_pt`, or 0 without a title.
   final double titleHeightPt;
   final double widthPt;
 
-  /// Height of the panel with its title and caption.
+  /// Height of the panel with its title, caption, and border.
   final double heightPt;
 
   const FigurePanelBox({

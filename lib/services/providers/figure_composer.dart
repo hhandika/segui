@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show Offset, Rect, Size;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:path/path.dart' as p;
+import 'package:segui/services/figures/items.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/settings.dart';
@@ -26,11 +29,13 @@ class FigureComposerState {
     this.recipe = const FigureRecipe(),
     this.page = 0,
     this.selected,
+    this.selectedItem,
     this.path,
     this.name = 'Figure',
     this.isNamed = false,
     this.isDirty = false,
     this.isPageSeparate = false,
+    this.appliesBorderToAll = false,
     this.history = const [],
     this.future = const [],
   });
@@ -43,6 +48,9 @@ class FigureComposerState {
   /// Selected panel on [page].
   final int? selected;
 
+  /// Selected item on [page]. Only a panel or an item is selected.
+  final int? selectedItem;
+
   /// Where the figure is saved, if it is.
   final String? path;
   final String name;
@@ -53,6 +61,9 @@ class FigureComposerState {
 
   /// Whether the pages were set to be edited one at a time.
   final bool isPageSeparate;
+
+  /// Whether border changes go to every panel of the figure.
+  final bool appliesBorderToAll;
 
   /// Earlier recipes, newest last.
   final List<FigureRecipe> history;
@@ -75,15 +86,23 @@ class FigureComposerState {
     return currentPage.panels[index];
   }
 
+  FigureItem? get currentItem {
+    final int? index = selectedItem;
+    if (index == null || index >= currentPage.items.length) return null;
+    return currentPage.items[index];
+  }
+
   FigureComposerState copyWith({
     FigureRecipe? recipe,
     int? page,
     int? Function()? selected,
+    int? Function()? selectedItem,
     String? Function()? path,
     String? name,
     bool? isNamed,
     bool? isDirty,
     bool? isPageSeparate,
+    bool? appliesBorderToAll,
     List<FigureRecipe>? history,
     List<FigureRecipe>? future,
   }) {
@@ -91,11 +110,13 @@ class FigureComposerState {
       recipe: recipe ?? this.recipe,
       page: page ?? this.page,
       selected: selected == null ? this.selected : selected(),
+      selectedItem: selectedItem == null ? this.selectedItem : selectedItem(),
       path: path == null ? this.path : path(),
       name: name ?? this.name,
       isNamed: isNamed ?? this.isNamed,
       isDirty: isDirty ?? this.isDirty,
       isPageSeparate: isPageSeparate ?? this.isPageSeparate,
+      appliesBorderToAll: appliesBorderToAll ?? this.appliesBorderToAll,
       history: history ?? this.history,
       future: future ?? this.future,
     );
@@ -126,6 +147,7 @@ class FigureComposer extends Notifier<FigureComposerState> {
       path: path,
       name: name ?? (path == null ? 'Figure' : figureRecipeName(path)),
       isNamed: name != null || path != null,
+      appliesBorderToAll: opened.hasSharedBorder,
     );
   }
 
@@ -159,13 +181,7 @@ class FigureComposer extends Notifier<FigureComposerState> {
   /// id when the figure already draws it.
   void addSource(FigureSource source, {String? id}) {
     final FigureRecipe recipe = state.recipe;
-    String? sourceId;
-    for (final MapEntry<String, FigureSource> e in recipe.sources.entries) {
-      if (e.value.sameAs(source)) sourceId = e.key;
-    }
-    sourceId ??= id != null && !recipe.sources.containsKey(id)
-        ? id
-        : newFigureSourceId(source.kind, recipe.sources.keys);
+    final String sourceId = _sourceId(source, id: id);
     final FigurePage page = state.currentPage;
     _edit(
       recipe.copyWith(
@@ -174,7 +190,7 @@ class FigureComposer extends Notifier<FigureComposerState> {
           state.page,
           page.copyWith(panels: [
             ...page.panels,
-            FigurePanel(source: sourceId),
+            FigurePanel(source: sourceId, border: _sharedBorder),
           ]),
         ),
       ),
@@ -183,10 +199,14 @@ class FigureComposer extends Notifier<FigureComposerState> {
   }
 
   void select(int? index) {
-    if (state.selected case final int last) {
-      _lastPanel = (page: state.page, index: last);
-    }
-    state = state.copyWith(selected: () => index);
+    _keepLastPanel();
+    state = state.copyWith(selected: () => index, selectedItem: () => null);
+  }
+
+  /// Selects item [index] of the current page in place of a panel.
+  void selectItem(int? index) {
+    _keepLastPanel();
+    state = state.copyWith(selected: () => null, selectedItem: () => index);
   }
 
   /// Selects the panel selected last on this page, or its first one.
@@ -201,7 +221,11 @@ class FigureComposer extends Notifier<FigureComposerState> {
 
   void showPage(int page) {
     if (page < 0 || page >= state.recipe.pages.length) return;
-    state = state.copyWith(page: page, selected: () => null);
+    state = state.copyWith(
+      page: page,
+      selected: () => null,
+      selectedItem: () => null,
+    );
   }
 
   void addPage() {
@@ -246,12 +270,12 @@ class FigureComposer extends Notifier<FigureComposerState> {
   void setLayout(FigureLayout layout) {
     final FigureRecipe recipe = state.recipe;
     if (state.appliesToAllPages) {
-      _edit(recipe.copyWith(layout: layout));
+      _edit(_withItemsOnPages(recipe.copyWith(layout: layout)));
       return;
     }
     final FigureLayout shared =
         recipe.layout.copyWith(title: () => layout.title);
-    _edit(recipe.copyWith(
+    _edit(_withItemsOnPages(recipe.copyWith(
       layout: shared,
       pages: _replacePage(
         state.page,
@@ -259,14 +283,16 @@ class FigureComposer extends Notifier<FigureComposerState> {
           layout: () => layout.sameAs(shared) ? null : layout,
         ),
       ),
-    ));
+    )));
   }
 
   /// Turning this on gives every page the settings and grid of the current
   /// one, as one edit. Off, changes stay on the current page.
   void setAppliesToAllPages(bool isOn) {
     if (isOn && !state.recipe.isUniform) {
-      _edit(_withSharedPage(state.recipe, state.currentPage));
+      _edit(_withItemsOnPages(
+        _withSharedPage(state.recipe, state.currentPage),
+      ));
     }
     state = state.copyWith(isPageSeparate: !isOn);
   }
@@ -284,6 +310,136 @@ class FigureComposer extends Notifier<FigureComposerState> {
         state.currentPage.copyWith(panels: panels),
       ),
     ));
+  }
+
+  /// Frames the selected panel with [border], or removes its frame with
+  /// null: every panel of the figure when [appliesBorderToAll] is on.
+  void setPanelBorder(FigurePanelBorder? border) {
+    if (!state.appliesBorderToAll) {
+      updatePanel((panel) => panel.copyWith(border: () => border));
+      return;
+    }
+    _edit(_withBorder(state.recipe, border));
+  }
+
+  /// Turning this on gives every panel the border of the selected one, as
+  /// one edit. Off, changes stay on the selected panel.
+  void setAppliesBorderToAll(bool isOn) {
+    final FigurePanel? panel = state.selectedPanel;
+    if (isOn && panel != null) {
+      final bool differs = state.recipe.pages.any(
+        (page) => page.panels.any((other) => other.border != panel.border),
+      );
+      if (differs) _edit(_withBorder(state.recipe, panel.border));
+    }
+    state = state.copyWith(appliesBorderToAll: isOn);
+  }
+
+  /// Adds a text in the middle of the current page and selects it.
+  void addText() =>
+      _addItem(FigureTextItem(box: _centered(const Size(50, 10))));
+
+  /// Adds a line in the middle of the current page and selects it.
+  void addLine() {
+    final Rect box = _centered(const Size(40, 0));
+    _addItem(FigureLineItem(start: box.topLeft, end: box.topRight));
+  }
+
+  /// Adds [shape] in the middle of the current page and selects it.
+  void addShape(FigureShape shape) {
+    final FigureShapeItem item =
+        FigureShapeItem.start(shape, _pageSize.center(Offset.zero));
+    _addItem(item.withBox(_centered(item.box.size)));
+  }
+
+  /// Adds the image [source], [size] pixels large, in its proportions and
+  /// at most half the page wide and tall.
+  void addImage(FigureSource source, Size size) {
+    final FigureRecipe recipe = state.recipe;
+    final String id = _sourceId(source);
+    final (double pageWidth, double pageHeight) =
+        state.currentLayout.pageSizeMm;
+    // Small images keep their size at 96 pixels an inch.
+    final double scale = [
+      25.4 / 96,
+      pageWidth / 2 / size.width,
+      pageHeight / 2 / size.height,
+    ].reduce(math.min);
+    final Size box = Size(
+      math.max(size.width * scale, figureMinItemMm),
+      math.max(size.height * scale, figureMinItemMm),
+    );
+    _addItem(
+      FigureImageItem(box: _centered(box), source: id),
+      recipe: recipe.copyWith(sources: {...recipe.sources, id: source}),
+    );
+  }
+
+  /// Draws [source], [size] pixels large, in the selected image item. A
+  /// proportional image keeps its width.
+  void replaceImage(FigureSource source, Size size) {
+    final FigureItem? item = state.currentItem;
+    if (item is! FigureImageItem) return;
+    final String id = _sourceId(source);
+    final Rect box = item.box;
+    final FigureRecipe recipe = state.recipe;
+    _editItems(
+      [...state.currentPage.items]..[state.selectedItem!] = item.copyWith(
+          source: id,
+          box: item.keepRatio
+              ? Rect.fromLTWH(
+                  box.left,
+                  box.top,
+                  box.width,
+                  math.max(
+                    box.width * size.height / size.width,
+                    figureMinItemMm,
+                  ),
+                )
+              : box,
+        ),
+      recipe: recipe.copyWith(sources: {...recipe.sources, id: source}),
+    );
+  }
+
+  /// Puts [item] in place of item [index] of the current page.
+  void updateItem(int index, FigureItem item) {
+    if (index >= state.currentPage.items.length) return;
+    _editItems([...state.currentPage.items]..[index] = item);
+  }
+
+  /// Moves the selected item by [delta] millimeters, kept on the page.
+  /// [isRepeat] joins the move to the one before it for undo.
+  void nudgeItem(Offset delta, {bool isRepeat = false}) {
+    final FigureItem? item = state.currentItem;
+    if (item == null) return;
+    final FigureItem moved = item.moveBy(delta).keptOn(_pageSize);
+    if (moved.bounds == item.bounds) return;
+    _editItems(
+      [...state.currentPage.items]..[state.selectedItem!] = moved,
+      isRepeat: isRepeat,
+    );
+  }
+
+  void removeItem(int index) {
+    if (index >= state.currentPage.items.length) return;
+    _editItems([...state.currentPage.items]..removeAt(index), selected: null);
+  }
+
+  /// Copies item [index] a little below and beside it, and selects the copy.
+  void duplicateItem(int index) {
+    if (index >= state.currentPage.items.length) return;
+    final FigureItem item = state.currentPage.items[index];
+    _addItem(item.moveBy(const Offset(5, 5)).keptOn(_pageSize));
+  }
+
+  /// Draws item [index] over every other one, or under them.
+  void restackItem(int index, {required bool toFront}) {
+    final List<FigureItem> items = [...state.currentPage.items];
+    if (index >= items.length) return;
+    final FigureItem item = items.removeAt(index);
+    items.insert(toFront ? items.length : 0, item);
+    _editItems(items, selected: toFront ? items.length - 1 : 0);
   }
 
   void removePanel(int index) {
@@ -370,9 +526,7 @@ class FigureComposer extends Notifier<FigureComposerState> {
     FigureEditTarget target,
     FigureSource source,
   ) {
-    if (!p.equals(target.path, source.path)) {
-      return FigurePanelUpdate.notEditing;
-    }
+    if (!target.accepts(source)) return FigurePanelUpdate.notEditing;
     final List<FigurePage> pages = state.recipe.pages;
     if (target.page >= pages.length ||
         target.index >= pages[target.page].panels.length) {
@@ -380,7 +534,7 @@ class FigureComposer extends Notifier<FigureComposerState> {
     }
     final FigurePanel panel = pages[target.page].panels[target.index];
     final FigureSource? current = state.recipe.sources[panel.source];
-    if (current == null || !p.equals(current.path, target.path)) {
+    if (current == null || !target.accepts(current)) {
       return FigurePanelUpdate.missing;
     }
     if (current.sameAs(source)) return FigurePanelUpdate.unchanged;
@@ -415,7 +569,10 @@ class FigureComposer extends Notifier<FigureComposerState> {
       recipe: recipe,
       page: state.page.clamp(0, recipe.pages.length - 1),
       selected: () => null,
+      selectedItem: () => null,
       isDirty: true,
+      // Panels may differ again.
+      appliesBorderToAll: state.appliesBorderToAll && recipe.hasUniformBorders,
       history: history,
       future: future,
     );
@@ -436,18 +593,121 @@ class FigureComposer extends Notifier<FigureComposerState> {
     );
   }
 
+  Size get _pageSize {
+    final (double width, double height) = state.currentLayout.pageSizeMm;
+    return Size(width, height);
+  }
+
+  Rect _centered(Size size) => Rect.fromCenter(
+        center: _pageSize.center(Offset.zero),
+        width: math.min(size.width, _pageSize.width),
+        height: math.min(size.height, _pageSize.height),
+      );
+
+  void _addItem(FigureItem item, {FigureRecipe? recipe}) {
+    final List<FigureItem> items = [...state.currentPage.items, item];
+    _editItems(items, recipe: recipe, selected: items.length - 1);
+  }
+
+  // Gives the current page [items], in [recipe] when sources change too.
+  void _editItems(
+    List<FigureItem> items, {
+    FigureRecipe? recipe,
+    Object? selected = _keep,
+    bool isRepeat = false,
+  }) {
+    final int? item = selected == _keep ? state.selectedItem : selected as int?;
+    _edit(
+      (recipe ?? state.recipe)
+          .copyWith(
+            pages: _replacePage(
+              state.page,
+              state.currentPage.copyWith(items: items),
+            ),
+          )
+          .pruned(),
+      selected: null,
+      selectedItem: item,
+      isRepeat: isRepeat,
+    );
+  }
+
+  void _keepLastPanel() {
+    if (state.selected case final int last) {
+      _lastPanel = (page: state.page, index: last);
+    }
+  }
+
+  // Id of [source] in the figure, or a new one.
+  String _sourceId(FigureSource source, {String? id}) {
+    final Map<String, FigureSource> sources = state.recipe.sources;
+    for (final MapEntry<String, FigureSource> e in sources.entries) {
+      if (e.value.sameAs(source)) return e.key;
+    }
+    return id != null && !sources.containsKey(id)
+        ? id
+        : newFigureSourceId(source.kind, sources.keys);
+  }
+
+  // Border new panels take while borders apply to all.
+  FigurePanelBorder? get _sharedBorder {
+    if (!state.appliesBorderToAll) return null;
+    for (final FigurePage page in state.recipe.pages) {
+      if (page.panels.isNotEmpty) return page.panels.first.border;
+    }
+    return null;
+  }
+
+  // [recipe] with every panel framed with [border].
+  FigureRecipe _withBorder(FigureRecipe recipe, FigurePanelBorder? border) {
+    return recipe.copyWith(pages: [
+      for (final FigurePage page in recipe.pages)
+        page.copyWith(panels: [
+          for (final FigurePanel panel in page.panels)
+            panel.copyWith(border: () => border),
+        ]),
+    ]);
+  }
+
+  // [recipe] with items a smaller page would leave out pulled back onto it.
+  FigureRecipe _withItemsOnPages(FigureRecipe recipe) {
+    return recipe.copyWith(pages: [
+      for (final FigurePage page in recipe.pages)
+        if (page.items.isEmpty)
+          page
+        else
+          page.copyWith(items: [
+            for (final FigureItem item in page.items)
+              item.keptOn(switch (recipe.layoutOf(page).pageSizeMm) {
+                (final double w, final double h) => Size(w, h),
+              }),
+          ]),
+    ]);
+  }
+
   List<FigurePage> _replacePage(int index, FigurePage page) {
     return [...state.recipe.pages]..[index] = page;
   }
 
-  // Applies an edit, keeping the recipe before it for undo.
-  void _edit(FigureRecipe recipe, {int? page, Object? selected = _keep}) {
-    final List<FigureRecipe> history = [...state.history, state.recipe];
+  // Applies an edit, keeping the recipe before it for undo unless the edit
+  // repeats the last one. Selecting a panel drops a selected item.
+  void _edit(
+    FigureRecipe recipe, {
+    int? page,
+    Object? selected = _keep,
+    int? selectedItem,
+    bool isRepeat = false,
+  }) {
+    final List<FigureRecipe> history = [
+      ...state.history,
+      if (!isRepeat || state.history.isEmpty) state.recipe,
+    ];
     if (history.length > maxFigureUndo) history.removeAt(0);
     state = state.copyWith(
       recipe: recipe,
       page: page,
       selected: selected == _keep ? null : () => selected as int?,
+      selectedItem: selected == _keep ? null : () => selectedItem,
       isDirty: true,
       history: history,
       future: const [],
@@ -475,7 +735,27 @@ enum FigurePanelUpdate {
 /// A panel opened in its viewer to edit, by the path of its source file.
 /// Adding that file to the composer again updates the panel instead of the
 /// tray.
-typedef FigureEditTarget = ({int page, int index, String path});
+class FigureEditTarget {
+  const FigureEditTarget({
+    required this.page,
+    required this.index,
+    required this.path,
+    this.comparison,
+  });
+
+  final int page;
+  final int index;
+  final String path;
+
+  /// The second tree of the panel, when it draws two.
+  final FigureTreeComparison? comparison;
+
+  /// Whether [source] draws the file being edited. Two trees stay two, on
+  /// either side, so one of them alone never takes their place.
+  bool accepts(FigureSource source) => comparison == null
+      ? p.equals(path, source.path)
+      : source.comparison != null && source.drawsFile(path);
+}
 
 final figureEditTargetProvider =
     NotifierProvider<FigureEditTargetNotifier, FigureEditTarget?>(
@@ -642,6 +922,14 @@ class FigureZoomNotifier extends Notifier<FigureZoom> {
 
   void set(double scale) => state = FigureZoom.scale(
         scale.clamp(figureZoomSteps.first, figureZoomSteps.last),
+      );
+
+  /// Zooms by [factor] from what is shown now, down to the whole page.
+  void zoomBy(double factor, FigureFitScales fits) => state = FigureZoom.scale(
+        (figureZoomFraction(state, fits) * factor).clamp(
+          math.min(figureZoomSteps.first, fits.window),
+          figureZoomSteps.last,
+        ),
       );
 
   /// Next step above [current], the fraction of the actual size shown now.

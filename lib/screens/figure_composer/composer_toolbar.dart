@@ -1,32 +1,34 @@
-/// Controls in the composer's top panel: pages, the page settings toggle,
-/// undo and redo, and the colorblind view.
+/// Controls in the composer's top panel: pages, the settings toggle, items
+/// to add, zoom, and undo and redo.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/figure_composer/dialogs.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
-import 'package:segui/screens/shared/color_vision.dart';
+import 'package:segui/screens/figure_composer/shape_icon.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
+import 'package:segui/services/figures/items.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
-/// Two rows: the page settings toggle, zoom, undo and redo, and view on
+/// Two rows: the settings toggle, items to add, zoom, and undo and redo on
 /// top, and the pages below.
 class FigureComposerToolbar extends StatelessWidget {
   const FigureComposerToolbar({
     super.key,
-    required this.isPageSettingsShown,
-    required this.onPageSettings,
+    required this.isSettingsShown,
+    required this.onSettings,
   });
 
-  /// Whether the side panel shows the page settings.
-  final bool isPageSettingsShown;
-  final VoidCallback onPageSettings;
+  /// Whether the settings show beside the page.
+  final bool isSettingsShown;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -40,25 +42,25 @@ class FigureComposerToolbar extends StatelessWidget {
           children: [
             ViewerToolbarGroup(
               isFirst: true,
-              label: 'Page',
+              label: 'Settings',
               child: IconButton(
-                key: const ValueKey('figure-page-settings-toggle'),
-                tooltip: isPageSettingsShown
-                    ? 'Hide page settings'
-                    : 'Show page settings',
+                key: const ValueKey('figure-settings-toggle'),
+                tooltip: isSettingsShown ? 'Hide settings' : 'Show settings',
                 visualDensity: controlDensity(context),
-                isSelected: isPageSettingsShown,
-                icon: const Icon(Icons.description_outlined),
-                selectedIcon: const Icon(Icons.description),
-                onPressed: onPageSettings,
+                isSelected: isSettingsShown,
+                icon: const Icon(Icons.tune_rounded),
+                onPressed: onSettings,
               ),
+            ),
+            const ViewerToolbarGroup(
+              label: 'Add',
+              child: FigureAddControls(),
             ),
             const ViewerToolbarGroup(
               label: 'Zoom',
               child: FigureZoomControls(),
             ),
             const ViewerToolbarGroup(child: FigureUndoControls()),
-            const ViewerToolbarGroup(label: 'View', child: ColorVisionButton()),
           ],
         ),
         const Divider(height: SeguiStroke.thin),
@@ -73,6 +75,135 @@ class FigureComposerToolbar extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Adds text, a line, a shape, or an image to the page: icons in the
+/// toolbar, or labeled buttons in a sheet.
+class FigureAddControls extends ConsumerWidget {
+  const FigureAddControls({super.key, this.isLabeled = false, this.onAdded});
+
+  final bool isLabeled;
+
+  /// Called after an item is added, such as to close a sheet.
+  final VoidCallback? onAdded;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    void add(VoidCallback action) {
+      action();
+      onAdded?.call();
+    }
+
+    final List<Widget> buttons = [
+      FigureAddButton(
+        name: 'Text',
+        icon: Icons.title_rounded,
+        isLabeled: isLabeled,
+        onPressed: () => add(composer.addText),
+      ),
+      FigureAddButton(
+        name: 'Line',
+        icon: Icons.horizontal_rule_rounded,
+        isLabeled: isLabeled,
+        onPressed: () => add(composer.addLine),
+      ),
+      FigureShapeMenu(
+        isLabeled: isLabeled,
+        onSelected: (shape) => add(() => composer.addShape(shape)),
+      ),
+      FigureAddButton(
+        name: 'Image',
+        icon: Icons.image_outlined,
+        isLabeled: isLabeled,
+        onPressed: () async {
+          if (await pickImageForFigure(context, ref)) onAdded?.call();
+        },
+      ),
+    ];
+    if (isLabeled) {
+      return Wrap(
+        key: const ValueKey('figure-add-items'),
+        spacing: SeguiSpacing.md,
+        runSpacing: SeguiSpacing.md,
+        children: buttons,
+      );
+    }
+    return Row(
+      key: const ValueKey('figure-add-items'),
+      mainAxisSize: MainAxisSize.min,
+      children: buttons,
+    );
+  }
+}
+
+/// Adds one kind of item: an icon, or a labeled button.
+class FigureAddButton extends StatelessWidget {
+  const FigureAddButton({
+    super.key,
+    required this.name,
+    required this.icon,
+    required this.isLabeled,
+    required this.onPressed,
+  });
+
+  final String name;
+  final IconData icon;
+  final bool isLabeled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ValueKey<String> key = ValueKey('figure-add-${name.toLowerCase()}');
+    if (isLabeled) {
+      return FilledButton.tonalIcon(
+        key: key,
+        icon: Icon(icon),
+        label: Text(name),
+        onPressed: onPressed,
+      );
+    }
+    return IconButton(
+      key: key,
+      tooltip: 'Add ${name.toLowerCase()}',
+      visualDensity: controlDensity(context),
+      icon: Icon(icon),
+      onPressed: onPressed,
+    );
+  }
+}
+
+/// The add button of shapes, which opens a menu of them.
+class FigureShapeMenu extends StatelessWidget {
+  const FigureShapeMenu({
+    super.key,
+    required this.isLabeled,
+    required this.onSelected,
+  });
+
+  final bool isLabeled;
+  final ValueChanged<FigureShape> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return MenuAnchor(
+      menuChildren: [
+        for (final FigureShape shape in FigureShape.values)
+          MenuItemButton(
+            key: ValueKey('figure-add-shape-${shape.name}'),
+            leadingIcon: FigureShapeIcon(shape: shape),
+            onPressed: () => onSelected(shape),
+            child: Text(shape.label),
+          ),
+      ],
+      builder: (context, menu, child) => FigureAddButton(
+        name: 'Shape',
+        icon: Icons.category_outlined,
+        isLabeled: isLabeled,
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
     );
   }
 }

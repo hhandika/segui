@@ -10,7 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'tree_view.dart';
 
-// These functions are ignored because they are not marked as `pub`: `arcs`, `right_path`, `scene`, `statuses`, `tanglegram_scene`, `tip_ids`, `to_links`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `arcs`, `default_untangle`, `right_path`, `scene`, `statuses`, `tanglegram_scene`, `tip_ids`, `to_links`, `to_u32`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `TanglegramSourceLink`, `TanglegramSourceSettings`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
@@ -126,7 +126,8 @@ Future<FigureSize> tanglegramSize({
     );
 
 /// Both trees and their lines as shown, as a figure source in JSON for the
-/// figure composer. The arguments match [`export_tanglegram`].
+/// figure composer. The arguments match [`export_tanglegram`], with the
+/// options the trees were compared with, to compare them again.
 Future<String> tanglegramFigureSource({
   required TreeHandle left,
   required TreeHandle right,
@@ -134,6 +135,7 @@ Future<String> tanglegramFigureSource({
   required TreeFigureRows rightRows,
   required List<TreeLinkPaint> links,
   required TreeFigureSettings settings,
+  required TreeCompareOptions options,
 }) =>
     RustLib.instance.api.crateApiTreeCompareTanglegramFigureSource(
       left: left,
@@ -142,6 +144,7 @@ Future<String> tanglegramFigureSource({
       rightRows: rightRows,
       links: links,
       settings: settings,
+      options: options,
     );
 
 /// How a clade differs from the other tree.

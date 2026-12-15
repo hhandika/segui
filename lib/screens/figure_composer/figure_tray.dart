@@ -4,6 +4,7 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/figure_composer/composer_toolbar.dart';
 import 'package:segui/screens/figure_composer/saved_figures.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/panel_page.dart';
@@ -35,8 +36,9 @@ class FigureTrayPanel extends StatelessWidget {
   }
 }
 
-/// Tray and saved figures in a sheet on narrow windows. Adding an item or
-/// opening a figure closes the sheet.
+/// Tray and saved figures in a sheet on narrow windows, with the items
+/// phones have no toolbar for. Adding one or opening a figure closes the
+/// sheet.
 class FigureTraySheet extends StatelessWidget {
   const FigureTraySheet({super.key});
 
@@ -49,6 +51,10 @@ class FigureTraySheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (isPhoneScreen(context)) ...[
+            FigureAddControls(isLabeled: true, onAdded: close),
+            const SizedBox(height: SeguiSpacing.xl),
+          ],
           FigureTraySection(onAdded: close),
           const SizedBox(height: SeguiSpacing.xl),
           SavedFiguresSection(onOpened: close),

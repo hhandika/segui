@@ -669,6 +669,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FigureFormat dco_decode_figure_format(dynamic raw);
 
   @protected
+  FigureImageSource dco_decode_figure_image_source(dynamic raw);
+
+  @protected
   FigureOptions dco_decode_figure_options(dynamic raw);
 
   @protected
@@ -2280,6 +2283,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FigureFormat sse_decode_figure_format(SseDeserializer deserializer);
+
+  @protected
+  FigureImageSource sse_decode_figure_image_source(
+    SseDeserializer deserializer,
+  );
 
   @protected
   FigureOptions sse_decode_figure_options(SseDeserializer deserializer);
@@ -4298,6 +4306,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_figure_format(FigureFormat self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_figure_image_source(
+    FigureImageSource self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_figure_options(FigureOptions self, SseSerializer serializer);

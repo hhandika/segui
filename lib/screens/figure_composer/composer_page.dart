@@ -13,6 +13,7 @@ import 'package:segui/screens/figure_composer/export_sheet.dart';
 import 'package:segui/screens/figure_composer/figure_tray.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
+import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/services/figures/library.dart';
@@ -48,12 +49,13 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
     final bool showTray =
         !isCompact && (sides.tray ?? width >= largeScreenSize);
     final bool showSettings = !isCompact && (sides.settings ?? true);
-    final bool hasPanel = ref.watch(
-      figureComposerProvider.select((s) => s.selectedPanel != null),
-    );
-    // Selecting a panel brings its settings back when they were hidden.
-    ref.listen(figureComposerProvider.select((s) => s.selected), (_, next) {
-      if (next != null &&
+    // Selecting a panel or item brings its settings back when they were
+    // hidden.
+    ref.listen(
+        figureComposerProvider.select(
+          (s) => (panel: s.selected, item: s.selectedItem),
+        ), (_, next) {
+      if ((next.panel ?? next.item) != null &&
           ref.read(figureSidePanelsProvider).settings == false) {
         ref.read(figureSidePanelsProvider.notifier).setSettings(true);
       }
@@ -66,6 +68,7 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
         title: const Text('Figure Composer'),
         backgroundColor: background,
         actions: [
+          const ColorVisionButton(),
           IconButton(
             tooltip: 'Guide',
             icon: const Icon(Icons.menu_book_outlined),
@@ -96,20 +99,16 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
                   FigureComposerTopPanel(
                     header: FigureComposerHeader(
                       isTrayShown: showTray,
-                      isSettingsShown: showSettings,
                       onMenu: _onMenu,
                       onExport: _export,
                       onTray: isCompact
                           ? _showTraySheet
                           : () => sidePanels.setTray(!showTray),
-                      onSettings: isCompact
-                          ? _showSettingsSheet
-                          : () => sidePanels.setSettings(!showSettings),
                     ),
-                    isPageSettingsShown: showSettings && !hasPanel,
-                    onPageSettings: isCompact
-                        ? _showPageSheet
-                        : () => _togglePageSettings(showSettings, hasPanel),
+                    isSettingsShown: showSettings,
+                    onSettings: isCompact
+                        ? _showSettingsSheet
+                        : () => sidePanels.setSettings(!showSettings),
                   ),
                 SizedBox(
                   height:
@@ -151,23 +150,6 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
         context: context,
         builder: (context) => const FigureInspectorSheet(),
       );
-
-  Future<void> _showPageSheet() => showResponsiveSheet<void>(
-        context: context,
-        builder: (context) => const FigurePageSetupSheet(),
-      );
-
-  // Page settings replace a selected panel's, or hide when already shown.
-  void _togglePageSettings(bool isShown, bool hasPanel) {
-    final FigureSidePanelsNotifier sidePanels =
-        ref.read(figureSidePanelsProvider.notifier);
-    if (hasPanel) {
-      ref.read(figureComposerProvider.notifier).select(null);
-      sidePanels.setSettings(true);
-    } else {
-      sidePanels.setSettings(!isShown);
-    }
-  }
 
   Future<void> _onMenu(FigureComposerMenu item) async {
     switch (item) {
@@ -305,15 +287,15 @@ class FigureComposerTopPanel extends StatelessWidget {
   const FigureComposerTopPanel({
     super.key,
     required this.header,
-    required this.isPageSettingsShown,
-    required this.onPageSettings,
+    required this.isSettingsShown,
+    required this.onSettings,
   });
 
   final Widget header;
 
-  /// Whether the side panel shows the page settings.
-  final bool isPageSettingsShown;
-  final VoidCallback onPageSettings;
+  /// Whether the settings show beside the page.
+  final bool isSettingsShown;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -336,8 +318,8 @@ class FigureComposerTopPanel extends StatelessWidget {
           const Divider(height: SeguiStroke.thin),
           SizedBox(height: isPhone ? SeguiSpacing.sm : SeguiSpacing.md),
           FigureComposerToolbar(
-            isPageSettingsShown: isPageSettingsShown,
-            onPageSettings: onPageSettings,
+            isSettingsShown: isSettingsShown,
+            onSettings: onSettings,
           ),
         ],
       ),
@@ -345,26 +327,22 @@ class FigureComposerTopPanel extends StatelessWidget {
   }
 }
 
-/// Name and summary of the figure, with file actions, the tray and
-/// settings, and export.
+/// Name and summary of the figure, with file actions, the tray, and
+/// export.
 class FigureComposerHeader extends ConsumerWidget {
   const FigureComposerHeader({
     super.key,
     required this.isTrayShown,
-    required this.isSettingsShown,
     required this.onMenu,
     required this.onExport,
     required this.onTray,
-    required this.onSettings,
   });
 
-  /// Whether the tray and settings show beside the page.
+  /// Whether the tray shows beside the page.
   final bool isTrayShown;
-  final bool isSettingsShown;
   final ValueChanged<FigureComposerMenu> onMenu;
   final VoidCallback onExport;
   final VoidCallback onTray;
-  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -443,15 +421,6 @@ class FigureComposerHeader extends ConsumerWidget {
           icon: const Icon(Icons.add_box_outlined),
           selectedIcon: const Icon(Icons.add_box),
           onPressed: onTray,
-        ),
-        IconButton(
-          key: const ValueKey('figure-settings-toggle'),
-          tooltip:
-              isPhone || !isSettingsShown ? 'Show settings' : 'Hide settings',
-          visualDensity: density,
-          isSelected: isSettingsShown,
-          icon: const Icon(Icons.tune_rounded),
-          onPressed: onSettings,
         ),
         SizedBox(width: isPhone ? SeguiSpacing.xs : SeguiSpacing.md),
         if (isPhone)
@@ -676,8 +645,9 @@ class FigureStatusLine extends ConsumerWidget {
   }
 }
 
-/// Keyboard shortcuts of the composer: Delete removes the selected panel,
-/// Escape clears the selection, the primary key with Z, Shift + Z, or Y
+/// Keyboard shortcuts of the composer: Delete removes the selected panel or
+/// item, Escape clears the selection, arrows move the selected item by 1 mm
+/// or 5 mm with Shift, the primary key with Z, Shift + Z, or Y
 /// undoes and redoes, and with 0 fits the page to the window. Text fields
 /// keep their own keys.
 class FigureComposerShortcuts extends ConsumerStatefulWidget {
@@ -745,34 +715,56 @@ class _FigureComposerShortcutsState
       composer.redo();
       return KeyEventResult.handled;
     }
-    final int? selected = ref.read(figureComposerProvider).selected;
-    if (key == LogicalKeyboardKey.escape && selected != null) {
+    final FigureComposerState state = ref.read(figureComposerProvider);
+    final int? selected = state.selected;
+    final int? item = state.currentItem == null ? null : state.selectedItem;
+    if (key == LogicalKeyboardKey.escape && (selected ?? item) != null) {
       composer.select(null);
       return KeyEventResult.handled;
     }
-    if ((key == LogicalKeyboardKey.delete ||
-            key == LogicalKeyboardKey.backspace) &&
-        selected != null &&
-        ref.read(figureComposerProvider).selectedPanel != null) {
-      composer.removePanel(selected);
+    final Offset? direction = switch (key) {
+      LogicalKeyboardKey.arrowLeft => const Offset(-1, 0),
+      LogicalKeyboardKey.arrowRight => const Offset(1, 0),
+      LogicalKeyboardKey.arrowUp => const Offset(0, -1),
+      LogicalKeyboardKey.arrowDown => const Offset(0, 1),
+      _ => null,
+    };
+    if (direction != null && item != null) {
+      composer.nudgeItem(
+        direction * (isShift ? 5 : 1),
+        isRepeat: event is KeyRepeatEvent,
+      );
       return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.delete ||
+        key == LogicalKeyboardKey.backspace) {
+      if (item != null) {
+        composer.removeItem(item);
+        return KeyEventResult.handled;
+      }
+      if (selected != null && state.selectedPanel != null) {
+        composer.removePanel(selected);
+        return KeyEventResult.handled;
+      }
     }
     return KeyEventResult.ignored;
   }
 }
 
-/// Pages, panels, and page size of [recipe], such as
+/// Pages, panels, items, and page size of [recipe], such as
 /// `2 pages · 3 panels · A4 portrait`.
 String figureSummary(FigureRecipe recipe) {
   final int pages = recipe.pages.length;
   final int panels = recipe.pages.fold(0, (n, page) => n + page.panels.length);
+  final int items = recipe.pages.fold(0, (n, page) => n + page.items.length);
   final Set<String> sizes = {
     for (final FigurePage page in recipe.pages)
       _sizeLabel(recipe.layoutOf(page)),
   };
   final String size = sizes.length == 1 ? sizes.first : 'mixed sizes';
   return '$pages ${pages == 1 ? 'page' : 'pages'} · '
-      '$panels ${panels == 1 ? 'panel' : 'panels'} · $size';
+      '$panels ${panels == 1 ? 'panel' : 'panels'} · '
+      '${items == 0 ? '' : '$items ${items == 1 ? 'item' : 'items'} · '}$size';
 }
 
 String _sizeLabel(FigureLayout layout) =>

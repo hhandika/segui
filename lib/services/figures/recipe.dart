@@ -8,6 +8,9 @@ library;
 import 'dart:convert';
 import 'dart:ui' show Color;
 
+import 'package:path/path.dart' as p;
+import 'package:segui/services/figures/items.dart';
+
 /// File name ending of figure recipes, without the leading dot.
 const String figureRecipeExtension = 'segul-figure.json';
 
@@ -127,7 +130,7 @@ class FigureLayout {
       labelSizePt: _number(json['label_size_pt'], 10),
       captionSizePt: _number(json['caption_size_pt'], 8),
       isDark: json['theme'] == 'dark',
-      background: _rgbOrNull(json['background']),
+      background: figureColorFromJson(json['background']),
       extra: {
         for (final MapEntry<String, dynamic> e in json.entries)
           if (!_layoutKeys.contains(e.key)) e.key: e.value,
@@ -338,7 +341,7 @@ class FigureLayout {
         'label_size_pt': labelSizePt,
         'caption_size_pt': captionSizePt,
         'theme': isDark ? 'dark' : 'light',
-        'background': _rgbJson(background),
+        'background': figureColorToJson(background),
       };
 }
 
@@ -353,6 +356,7 @@ class FigurePanel {
     this.caption,
     this.label,
     this.hideLabel = false,
+    this.border,
   });
 
   factory FigurePanel.fromJson(Map<String, dynamic> json) => FigurePanel(
@@ -363,6 +367,7 @@ class FigurePanel {
         caption: json['caption'] as String?,
         label: json['label'] as String?,
         hideLabel: json['hide_label'] == true,
+        border: FigurePanelBorder.fromJson(json['border']),
       );
 
   final String source;
@@ -379,6 +384,9 @@ class FigurePanel {
   /// Leaves the panel without a label.
   final bool hideLabel;
 
+  /// Frame around the panel, if any.
+  final FigurePanelBorder? border;
+
   FigurePanel copyWith({
     String? source,
     int? colSpan,
@@ -387,6 +395,7 @@ class FigurePanel {
     String? Function()? caption,
     String? Function()? label,
     bool? hideLabel,
+    FigurePanelBorder? Function()? border,
   }) {
     return FigurePanel(
       source: source ?? this.source,
@@ -396,6 +405,7 @@ class FigurePanel {
       caption: caption == null ? this.caption : caption(),
       label: label == null ? this.label : label(),
       hideLabel: hideLabel ?? this.hideLabel,
+      border: border == null ? this.border : border(),
     );
   }
 
@@ -407,16 +417,20 @@ class FigurePanel {
         'caption': _textOrNull(caption),
         if (_textOrNull(label) case final String label) 'label': label,
         if (hideLabel) 'hide_label': true,
+        if (border case final FigurePanelBorder border)
+          'border': border.toJson(),
       };
 }
 
-/// A page: its grid, its own layout, and panels in reading order.
+/// A page: its grid, its own layout, panels in reading order, and items
+/// over them.
 class FigurePage {
   const FigurePage({
     this.columns = 2,
     this.rows = 2,
     this.layout,
     this.panels = const [],
+    this.items = const [],
   });
 
   /// Reads a page of a figure with [layout], as JSON.
@@ -432,6 +446,12 @@ class FigurePage {
           for (final Object? panel in (json['panels'] as List? ?? const []))
             FigurePanel.fromJson(panel as Map<String, dynamic>),
         ],
+        items: [
+          for (final Object? item in (json['items'] as List? ?? const []))
+            if (FigureItem.fromJson(item as Map<String, dynamic>)
+                case final FigureItem item)
+              item,
+        ],
       );
 
   final int columns;
@@ -441,17 +461,24 @@ class FigurePage {
   final FigureLayout? layout;
   final List<FigurePanel> panels;
 
+  /// Text, lines, shapes, and images, in drawing order.
+  final List<FigureItem> items;
+
+  bool get isEmpty => panels.isEmpty && items.isEmpty;
+
   FigurePage copyWith({
     int? columns,
     int? rows,
     FigureLayout? Function()? layout,
     List<FigurePanel>? panels,
+    List<FigureItem>? items,
   }) {
     return FigurePage(
       columns: columns ?? this.columns,
       rows: rows ?? this.rows,
       layout: layout == null ? this.layout : layout(),
       panels: panels ?? this.panels,
+      items: items ?? this.items,
     );
   }
 
@@ -460,6 +487,8 @@ class FigurePage {
         'rows': rows,
         ...?layout?.toPageJson(),
         'panels': [for (final FigurePanel panel in panels) panel.toJson()],
+        if (items.isNotEmpty)
+          'items': [for (final FigureItem item in items) item.toJson()],
       };
 }
 
@@ -472,7 +501,7 @@ class FigureSource {
 
   final Map<String, dynamic> json;
 
-  /// `tree`, `tanglegram`, or `chart`.
+  /// `tree`, `tanglegram`, `chart`, or `image`.
   String get kind => json['kind'] as String? ?? '';
   String get path => json['path'] as String? ?? '';
   String? get sha256 => json['sha256'] as String?;
@@ -484,15 +513,79 @@ class FigureSource {
     return switch (kind) {
       'tree' => 'Tree',
       'tanglegram' => 'Trees',
+      'image' => 'Image',
       _ => 'Chart',
     };
   }
+
+  /// How the two trees of a `tanglegram` were compared; null for other
+  /// sources.
+  FigureTreeComparison? get comparison {
+    final Object? settings = json['settings'];
+    if (kind != 'tanglegram' || settings is! Map) return null;
+    final Object? right = settings['right_path'];
+    if (right is! String || right.isEmpty) return null;
+    int index(String side) => switch (settings[side]) {
+          {'tree_index': final num index} => index.toInt(),
+          _ => 0,
+        };
+    return FigureTreeComparison(
+      // Stored relative to the left tree's folder when inside it.
+      rightPath: p.normalize(p.join(p.dirname(path), right)),
+      rightSha256: settings['right_sha256'] as String?,
+      leftIndex: index('left'),
+      rightIndex: index('right'),
+      tipLinks: settings['association_path'] as String?,
+      untangle: settings['untangle'] != false,
+    );
+  }
+
+  /// Whether the source draws the tree file at [file].
+  bool drawsFile(String file) =>
+      p.equals(path, file) ||
+      switch (comparison) {
+        final FigureTreeComparison c => p.equals(c.rightPath, file),
+        null => false,
+      };
+
+  /// This source with its right tree read from [file].
+  FigureSource withRightTree(String file, {String? sha256}) => FigureSource({
+        ...json,
+        'settings': {
+          ...json['settings'] as Map<String, dynamic>,
+          'right_path': file,
+          'right_sha256': sha256,
+        },
+      });
 
   /// Whether the source draws one tree or two facing trees.
   bool get isTree => kind == 'tree' || kind == 'tanglegram';
 
   /// Whether [other] draws the same thing.
   bool sameAs(FigureSource other) => jsonEncode(json) == jsonEncode(other.json);
+}
+
+/// The second tree of a tanglegram and how the trees were compared.
+class FigureTreeComparison {
+  const FigureTreeComparison({
+    required this.rightPath,
+    this.rightSha256,
+    this.leftIndex = 0,
+    this.rightIndex = 0,
+    this.tipLinks,
+    this.untangle = true,
+  });
+
+  final String rightPath;
+  final String? rightSha256;
+
+  /// Zero-based tree in each file.
+  final int leftIndex;
+  final int rightIndex;
+
+  /// Table that linked the tips, or null for tips with the same name.
+  final String? tipLinks;
+  final bool untangle;
 }
 
 /// A figure recipe being edited.
@@ -553,7 +646,20 @@ class FigureRecipe {
   int get panelCount =>
       pages.fold(0, (count, page) => count + page.panels.length);
 
-  bool get isEmpty => panelCount == 0;
+  bool get isEmpty => pages.every((page) => page.isEmpty);
+
+  /// Whether every panel has the same border, or none has any.
+  bool get hasUniformBorders =>
+      {for (final FigurePage page in pages) ...page.panels.map((p) => p.border)}
+          .length <=
+      1;
+
+  /// Whether several panels all have the same border.
+  bool get hasSharedBorder =>
+      hasUniformBorders &&
+      panelCount > 1 &&
+      pages.firstWhere((page) => page.panels.isNotEmpty).panels[0].border !=
+          null;
 
   FigureRecipe copyWith({
     FigureLayout? layout,
@@ -569,11 +675,14 @@ class FigureRecipe {
     );
   }
 
-  /// The recipe with only the sources its panels use.
+  /// The recipe with only the sources its panels and images use.
   FigureRecipe pruned() {
     final Set<String> used = {
-      for (final FigurePage page in pages)
+      for (final FigurePage page in pages) ...[
         for (final FigurePanel panel in page.panels) panel.source,
+        for (final FigureItem item in page.items)
+          if (item is FigureImageItem) item.source,
+      ],
     };
     return copyWith(sources: {
       for (final MapEntry<String, FigureSource> e in sources.entries)
@@ -606,23 +715,6 @@ String newFigureSourceId(String kind, Iterable<String> taken) {
     index++;
   }
   return '$prefix-$index';
-}
-
-// `0xAARRGGBB` as a SEGUL color, `{"r": 0, "g": 0, "b": 0}`, or null.
-Map<String, int>? _rgbJson(int? color) => switch (color) {
-      final int color => {
-          'r': (color >> 16) & 0xFF,
-          'g': (color >> 8) & 0xFF,
-          'b': color & 0xFF,
-        },
-      null => null,
-    };
-
-// A SEGUL color, `{"r": 0, "g": 0, "b": 0}`, as `0xAARRGGBB`.
-int? _rgbOrNull(Object? value) {
-  if (value is! Map) return null;
-  int part(String key) => (value[key] as num? ?? 0).toInt().clamp(0, 255);
-  return 0xFF000000 | part('r') << 16 | part('g') << 8 | part('b');
 }
 
 double _number(Object? value, double fallback) =>

@@ -378,7 +378,8 @@ void main() {
     test('only the panel still drawing the edited file updates', () {
       final FigureSource tree = _source('tree', 'a.nwk');
       composer().addSource(tree);
-      final FigureEditTarget target = (page: 0, index: 0, path: tree.path);
+      final FigureEditTarget target =
+          FigureEditTarget(page: 0, index: 0, path: tree.path);
       FigureSource edited(Object folded) => FigureSource({
             ...tree.json,
             'settings': {'folded': folded},
