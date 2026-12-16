@@ -130,6 +130,7 @@ impl TreeHandle {
             view.collapse = None;
         }
         view.apply(&mut self.view)?;
+        self.refresh_symbols();
         self.tip_names = settings.tip_names.into_iter().collect();
         self.marks = settings.marks;
         self.refresh_tip_varies();
@@ -178,6 +179,7 @@ impl TreeHandle {
             )?;
         }
         settings.view.apply(&mut handle.view)?;
+        handle.refresh_symbols();
         if let Some(format) = &settings.tip_format {
             handle.set_tip_format(format.clone())?;
         }

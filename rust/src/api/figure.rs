@@ -173,6 +173,9 @@ pub struct TreeFigureLegend {
     /// Names after their keys instead of before.
     #[serde(default)]
     pub names_last: bool,
+    /// Keys without their names.
+    #[serde(default)]
+    pub names_hidden: bool,
     /// Text size in logical pixels.
     pub font_size: f64,
 }
@@ -552,7 +555,9 @@ fn tree_legend(legend: TreeFigureLegend) -> TreeLegend {
             TreeFigureLegendBackground::None => TreeLegendBackground::None,
         },
         is_row: legend.is_row,
-        names: if legend.names_last {
+        names: if legend.names_hidden {
+            TreeLegendNames::Hidden
+        } else if legend.names_last {
             TreeLegendNames::Last
         } else {
             TreeLegendNames::First
@@ -800,6 +805,7 @@ mod tests {
             background: TreeFigureLegendBackground::Outline,
             is_row: true,
             names_last: false,
+            names_hidden: false,
             font_size: 12.0,
         }
     }
@@ -879,6 +885,18 @@ mod tests {
             .unwrap()
             .legend
             .is_none());
+        for (names_last, names_hidden, names) in [
+            (false, false, TreeLegendNames::First),
+            (true, false, TreeLegendNames::Last),
+            (false, true, TreeLegendNames::Hidden),
+        ] {
+            let legend = tree_legend(TreeFigureLegend {
+                names_last,
+                names_hidden,
+                ..self::legend()
+            });
+            assert_eq!(legend.names, names);
+        }
     }
 
     #[test]
@@ -895,6 +913,11 @@ mod tests {
         let json = serde_json::to_string(&with_legend).unwrap();
         let read: TreeFigureSettings = serde_json::from_str(&json).unwrap();
         assert_eq!(read.legend, Some(legend()));
+        // Legends saved before names could be hidden show them.
+        let mut json = serde_json::to_value(legend()).unwrap();
+        json.as_object_mut().unwrap().remove("names_hidden");
+        let read: TreeFigureLegend = serde_json::from_value(json).unwrap();
+        assert!(!read.names_hidden);
     }
 
     #[test]

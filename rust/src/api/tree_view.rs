@@ -170,7 +170,8 @@ pub struct TreeSupportInfo {
     /// Weak and strong cutoffs on the tree's scale, to start custom ones.
     pub weak: f64,
     pub strong: f64,
-    /// Ranges for the legend, such as `≥70` and `50–70`.
+    /// Ranges for the legend, such as `≥70` and `50–70`. The weak one is
+    /// empty when no value falls in it.
     pub strong_text: String,
     pub weak_text: String,
     /// Short name of the cutoffs, such as `UFboot`.
@@ -798,6 +799,7 @@ impl TreeHandle {
             }
         });
         self.view.set_collapse(rule)?;
+        self.refresh_symbols();
         self.refresh_tip_varies();
         let id = source.map_or_else(|| self.view.tree().root(), |id| self.view.collapsed_id(id));
         Ok(to_u32(id.index()))

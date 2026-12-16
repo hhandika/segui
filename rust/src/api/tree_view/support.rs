@@ -31,19 +31,20 @@ impl TreeHandle {
             self.symbols_input = None;
             return Ok(());
         };
-        let scheme = to_scheme(preset, weak, strong)?;
-        self.symbols = Some(self.classifier(scheme, part_index));
+        to_scheme(preset, weak, strong)?;
         self.symbols_input = Some(TreeSymbols {
             preset,
             weak,
             strong,
             part_index,
         });
+        self.refresh_symbols();
         Ok(())
     }
 
     /// Support settings for `preset` (or bootstrap when none), with
-    /// `weak`, `strong`, and `part_index` for custom cutoffs.
+    /// `weak`, `strong`, and `part_index` for custom cutoffs. While weak
+    /// branches are collapsed, the ranges start at the collapse cutoff.
     #[frb(sync)]
     pub fn support_info(
         &self,
@@ -56,16 +57,23 @@ impl TreeHandle {
             .and_then(|p| to_scheme(p, weak, strong).ok())
             .unwrap_or(SupportScheme::Bootstrap);
         let classifier = self.classifier(scheme, part_index);
+        let classifier = match preset {
+            Some(_) => self.above_collapse(classifier),
+            None => classifier,
+        };
         let (weak, strong) = classifier.tree_cutoffs();
-        let mut text = scheme.cutoff_text().into_iter();
+        let mut text = classifier.scheme.cutoff_text().into_iter();
         let mut next = || text.next().map(|(_, t)| t).unwrap_or_default();
+        let strong_text = next();
+        // Equal cutoffs leave nothing for the open symbol.
+        let weak_text = if weak < strong { next() } else { String::new() };
         TreeSupportInfo {
             has_support: self.has_support,
             is_fraction: classifier.is_fraction(),
             weak,
             strong,
-            strong_text: next(),
-            weak_text: next(),
+            strong_text,
+            weak_text,
             label: scheme.label().to_string(),
             parts: classifier.parts().names().to_vec(),
             part_index: to_u32(classifier.part()),
@@ -84,10 +92,7 @@ impl TreeHandle {
         if renamed.len() == self.support_count {
             self.layers.splice(0..self.support_count, renamed);
         }
-        if let Some(symbols) = &self.symbols {
-            let part = Some(to_u32(symbols.part()));
-            self.symbols = Some(self.classifier(symbols.scheme, part));
-        }
+        self.refresh_symbols();
         self.refresh_tip_varies();
     }
 
@@ -122,10 +127,7 @@ impl TreeHandle {
         self.layers = layers;
         self.support_count = support_count;
         self.has_support = has_support(self.view.source_tree());
-        if let Some(symbols) = &self.symbols {
-            let part = Some(to_u32(symbols.part()));
-            self.symbols = Some(self.classifier(symbols.scheme, part));
-        }
+        self.refresh_symbols();
         self.refresh_tip_varies();
         result?;
         let id = kept.map_or_else(|| self.view.tree().root(), |id| self.view.collapsed_id(id));
@@ -138,6 +140,31 @@ impl TreeHandle {
         // Collapsed branches still count, so values keep their scale.
         let parts = SupportParts::detect(self.view.source_tree()).with_names(&self.support_names);
         SupportClassifier::with_parts(scheme, parts).with_part(part.unwrap_or(0) as usize)
+    }
+
+    // Sets the symbol cutoffs again from what was asked for, after the
+    // support values or the collapse change.
+    pub(super) fn refresh_symbols(&mut self) {
+        self.symbols = self.symbols_input.and_then(|input| {
+            let scheme = to_scheme(input.preset, input.weak, input.strong).ok()?;
+            Some(self.above_collapse(self.classifier(scheme, input.part_index)))
+        });
+    }
+
+    // `classifier` with its ranges starting at the collapse cutoff, as no
+    // branch is left below it. SH-aLRT with UFboot has no range to move.
+    fn above_collapse(&self, classifier: SupportClassifier) -> SupportClassifier {
+        let Some(cutoff) = self.view.collapse_rule().map(|rule| rule.cutoff()) else {
+            return classifier;
+        };
+        let (weak, strong) = classifier.tree_cutoffs();
+        if classifier.scheme == SupportScheme::AlrtUfBoot || cutoff == weak {
+            return classifier;
+        }
+        match SupportScheme::custom(cutoff, strong.max(cutoff)) {
+            Ok(scheme) => self.classifier(scheme, Some(to_u32(classifier.part()))),
+            Err(_) => classifier,
+        }
     }
 
     // Support class of `id` when symbols are on.
@@ -230,6 +257,64 @@ mod test {
         assert_eq!(info.label, "UFboot");
         let plain = TreeHandle::open(fixture("bootstrap_unrooted.nwk"), 0).expect("Failed opening");
         assert!(!plain.support_info(None, 0.0, 0.0, None).has_support);
+    }
+
+    #[test]
+    fn test_symbols_follow_collapse() {
+        let mut handle = TreeHandle::open(fixture("support.nwk"), 0).expect("Failed opening tree");
+        let preset = Some(TreeSupportPreset::UfBoot);
+        let count = |handle: &TreeHandle, class: TreeSupportClass| {
+            handle
+                .rows(0, 7, TreeLayoutScale::Lengths, Vec::new(), None, None, None)
+                .marks
+                .iter()
+                .filter(|m| m.support == Some(class))
+                .count()
+        };
+        let text = |handle: &TreeHandle| {
+            let info = handle.support_info(preset, 0.0, 0.0, None);
+            (info.strong_text, info.weak_text)
+        };
+        let pair = |strong: &str, weak: &str| (strong.to_string(), weak.to_string());
+        handle
+            .set_support_symbols(preset, 0.0, 0.0, None)
+            .expect("Failed setting symbols");
+        // UFboot values are 99, 96, 80, and 50.
+        assert_eq!(text(&handle), pair("≥95", "70–95"));
+        assert_eq!(count(&handle, TreeSupportClass::Weak), 1);
+
+        // A lower cutoff opens the range down to it.
+        handle
+            .set_collapse(Some(40.0), 0)
+            .expect("Failed collapsing");
+        assert_eq!(text(&handle), pair("≥95", "40–95"));
+        assert_eq!(count(&handle, TreeSupportClass::Weak), 2);
+
+        handle
+            .set_collapse(Some(80.0), 0)
+            .expect("Failed collapsing");
+        assert_eq!(text(&handle), pair("≥95", "80–95"));
+        assert_eq!(count(&handle, TreeSupportClass::Weak), 1);
+        assert_eq!(count(&handle, TreeSupportClass::Strong), 2);
+
+        // Above the strong cutoff only filled symbols are left.
+        handle
+            .set_collapse(Some(97.0), 0)
+            .expect("Failed collapsing");
+        assert_eq!(text(&handle), pair("≥97", ""));
+        assert_eq!(count(&handle, TreeSupportClass::Weak), 0);
+        assert_eq!(count(&handle, TreeSupportClass::Strong), 1);
+
+        // The label and value stay those of the preset.
+        let info = handle.support_info(preset, 0.0, 0.0, None);
+        assert_eq!(
+            (info.label.as_str(), info.part_name.as_str()),
+            ("UFboot", "UFboot")
+        );
+
+        handle.set_collapse(None, 0).expect("Failed restoring");
+        assert_eq!(text(&handle), pair("≥95", "70–95"));
+        assert_eq!(count(&handle, TreeSupportClass::Weak), 1);
     }
 
     #[test]

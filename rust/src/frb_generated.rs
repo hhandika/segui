@@ -17654,6 +17654,7 @@ impl SseDecode for crate::api::figure::TreeFigureLegend {
             <crate::api::figure::TreeFigureLegendBackground>::sse_decode(deserializer);
         let mut var_isRow = <bool>::sse_decode(deserializer);
         let mut var_namesLast = <bool>::sse_decode(deserializer);
+        let mut var_namesHidden = <bool>::sse_decode(deserializer);
         let mut var_fontSize = <f64>::sse_decode(deserializer);
         return crate::api::figure::TreeFigureLegend {
             title: var_title,
@@ -17662,6 +17663,7 @@ impl SseDecode for crate::api::figure::TreeFigureLegend {
             background: var_background,
             is_row: var_isRow,
             names_last: var_namesLast,
+            names_hidden: var_namesHidden,
             font_size: var_fontSize,
         };
     }
@@ -23680,6 +23682,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::figure::TreeFigureLegend {
             self.background.into_into_dart().into_dart(),
             self.is_row.into_into_dart().into_dart(),
             self.names_last.into_into_dart().into_dart(),
+            self.names_hidden.into_into_dart().into_dart(),
             self.font_size.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -28790,6 +28793,7 @@ impl SseEncode for crate::api::figure::TreeFigureLegend {
         <crate::api::figure::TreeFigureLegendBackground>::sse_encode(self.background, serializer);
         <bool>::sse_encode(self.is_row, serializer);
         <bool>::sse_encode(self.names_last, serializer);
+        <bool>::sse_encode(self.names_hidden, serializer);
         <f64>::sse_encode(self.font_size, serializer);
     }
 }
