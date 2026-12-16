@@ -59,8 +59,9 @@ void main() {
     expect(find.byType(HomePage), findsOneWidget);
     expect(find.text('Common workflows'), findsNothing);
     expect(find.text('Concatenate alignments'), findsOneWidget);
-    final quickStart = find.text('Quick start');
+    final quickStart = find.text('Quick start', skipOffstage: false);
     await tester.ensureVisible(quickStart);
+    await tester.pumpAndSettle();
     await tester.tap(quickStart);
     await tester.pumpAndSettle();
     expect(find.byType(QuickStartPage), findsOneWidget);

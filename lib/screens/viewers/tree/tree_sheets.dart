@@ -15,6 +15,7 @@ import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/screens/viewers/tree/tree_header.dart';
 import 'package:segui/screens/viewers/tree/tree_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_overview.dart';
+import 'package:segui/screens/viewers/tree/tree_status.dart';
 
 /// An icon in the outline of [shape], for the Shape preset.
 IconData treeShapeIcon(TreeViewShape shape) => switch (shape) {
@@ -299,7 +300,7 @@ class TreeLayoutList extends ConsumerWidget {
   }
 }
 
-/// Selecting several nodes, rooting, rotating, marking, and copying the
+/// Selecting several nodes, rooting, rotating, folding, marking, and copying the
 /// selection as rows, for the selection sheet. Rows that cannot run say
 /// why.
 class TreeSelectionList extends StatelessWidget {
@@ -310,6 +311,7 @@ class TreeSelectionList extends StatelessWidget {
     required this.onRotate,
     required this.onCopy,
     required this.onEditName,
+    this.onAddClade,
     required this.onMark,
     required this.onEditMarks,
   });
@@ -319,6 +321,9 @@ class TreeSelectionList extends StatelessWidget {
   final VoidCallback onRotate;
   final VoidCallback onCopy;
   final VoidCallback onEditName;
+
+  /// Adds the selected clade to the composer, or null when not offered.
+  final VoidCallback? onAddClade;
 
   /// Marks the selected clades with a mark of this style.
   final ValueChanged<TreeMarkStyle> onMark;
@@ -450,11 +455,29 @@ class TreeSelectionList extends StatelessWidget {
               onTap: onRotate,
             ),
             TreeActionTile(
+              icon: controller.isSelectionFolded
+                  ? Icons.unfold_more_rounded
+                  : Icons.unfold_less_rounded,
+              label: treeFoldLabel(controller),
+              reason: treeFoldReason(controller),
+              onTap: controller.toggleSelectionFold,
+            ),
+            TreeActionTile(
               icon: Icons.copy_rounded,
               label: 'Copy subtree as Newick',
               reason: isSelected ? null : 'Select a branch first',
               onTap: onCopy,
             ),
+            if (onAddClade case final VoidCallback onAddClade)
+              TreeActionTile(
+                icon: Icons.dashboard_customize_outlined,
+                label: 'Add clade to composer',
+                reason:
+                    isSelected && !info.isLeaf && controller.selectionCount == 1
+                        ? null
+                        : 'Select one clade',
+                onTap: onAddClade,
+              ),
             TreeActionTile(
               icon: Icons.edit_outlined,
               label: 'Edit tip name',

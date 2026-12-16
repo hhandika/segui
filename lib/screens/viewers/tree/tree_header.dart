@@ -34,6 +34,15 @@ String treePosition(int treeIndex, int? treeCount) {
 /// than one tree to step between.
 bool treeHasMany(int? treeCount) => treeCount == null || treeCount > 1;
 
+/// Label of the button that adds the tree to the composer, or updates the
+/// panel it was opened from.
+String treeComposerLabel(bool isEditingPanel) =>
+    isEditingPanel ? 'Update panel' : 'Add to composer';
+
+/// Icon of the button of [treeComposerLabel].
+IconData treeComposerIcon(bool isEditingPanel) =>
+    isEditingPanel ? Icons.sync_rounded : Icons.dashboard_customize_outlined;
+
 /// App bar title of the tree viewer: the file name, with the open tree
 /// under it when [position] is given.
 class TreeFileTitle extends StatelessWidget {
@@ -86,6 +95,8 @@ class TreeHeaderBar extends ConsumerWidget {
     this.onToggleSidebar,
     this.onSave,
     this.onExportFigure,
+    this.onAddToComposer,
+    this.isEditingPanel = false,
     this.isDensity = false,
     this.onDensity,
   });
@@ -113,6 +124,13 @@ class TreeHeaderBar extends ConsumerWidget {
 
   /// Opens the figure export dialog, or null when it is not offered.
   final VoidCallback? onExportFigure;
+
+  /// Adds the tree as shown to the composer, or null when not offered.
+  final VoidCallback? onAddToComposer;
+
+  /// Whether the tree was opened from a composer panel, which adding
+  /// updates.
+  final bool isEditingPanel;
 
   /// Whether every tree of the file shows at once.
   final bool isDensity;
@@ -208,6 +226,14 @@ class TreeHeaderBar extends ConsumerWidget {
               visualDensity: density,
               icon: const Icon(Icons.save_alt_rounded),
               onPressed: onExportFigure,
+            ),
+          if (onAddToComposer case final VoidCallback onAddToComposer)
+            IconButton(
+              key: const ValueKey('tree-add-to-composer'),
+              tooltip: treeComposerLabel(isEditingPanel),
+              visualDensity: density,
+              icon: Icon(treeComposerIcon(isEditingPanel)),
+              onPressed: onAddToComposer,
             ),
         ],
         if (onToggleSidebar != null)
@@ -392,6 +418,8 @@ class TreePhoneHeader extends ConsumerWidget {
     required this.onCloseFind,
     this.onSave,
     this.onExportFigure,
+    this.onAddToComposer,
+    this.isEditingPanel = false,
     this.isDensity = false,
     this.onDensity,
     this.onShowDensitySettings,
@@ -421,6 +449,13 @@ class TreePhoneHeader extends ConsumerWidget {
 
   /// Opens the figure export dialog, or null when it is not offered.
   final VoidCallback? onExportFigure;
+
+  /// Adds the tree as shown to the composer, or null when not offered.
+  final VoidCallback? onAddToComposer;
+
+  /// Whether the tree was opened from a composer panel, which adding
+  /// updates.
+  final bool isEditingPanel;
 
   /// Whether every tree of the file shows at once.
   final bool isDensity;
@@ -519,6 +554,8 @@ class TreePhoneHeader extends ConsumerWidget {
                       controller: controller,
                       onSave: onSave,
                       onExportFigure: onExport,
+                      onAddToComposer: onAddToComposer,
+                      isEditingPanel: isEditingPanel,
                     )
                   else if (onSave case final VoidCallback onSave)
                     TreeSaveButton(controller: controller, onPressed: onSave),
@@ -562,11 +599,15 @@ class TreeSaveMenu extends StatelessWidget {
     required this.controller,
     required this.onSave,
     required this.onExportFigure,
+    this.onAddToComposer,
+    this.isEditingPanel = false,
   });
 
   final TreeViewController controller;
   final VoidCallback onSave;
   final VoidCallback onExportFigure;
+  final VoidCallback? onAddToComposer;
+  final bool isEditingPanel;
 
   @override
   Widget build(BuildContext context) {
@@ -599,6 +640,14 @@ class TreeSaveMenu extends StatelessWidget {
                 title: Text('Export figure'),
               ),
             ),
+            if (onAddToComposer case final VoidCallback onAddToComposer)
+              PopupMenuItem(
+                value: onAddToComposer,
+                child: ListTile(
+                  leading: Icon(treeComposerIcon(isEditingPanel)),
+                  title: Text(treeComposerLabel(isEditingPanel)),
+                ),
+              ),
           ],
         );
       },

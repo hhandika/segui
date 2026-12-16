@@ -124,11 +124,21 @@ abstract class TreeSource {
       {required bool allTrees});
 
   /// The tree as shown as a figure source in JSON: the file and every
-  /// setting that draws it again. Throws when it cannot be recorded.
+  /// setting that draws it again. With [clade], the clade of those tips is
+  /// drawn alone. Throws when it cannot be recorded.
   Future<String> figureSource({
     required TreeFigureRows rows,
     required TreeFigureSettings settings,
+    List<String>? clade,
   });
+
+  /// Names in the file of the tips of the clade of [node]; empty for tips
+  /// and clades with unnamed tips.
+  List<String> cladeTips(int node);
+
+  /// Shows the tree as a figure drew it, from the [settings] of its source
+  /// in JSON. Node numbers change. Throws when the tree no longer fits them.
+  TreeRestoredView restoreFigure(String settings);
 
   /// Size of the figure [exportFigure] draws, fitted to its content. Throws
   /// when it cannot be measured.
@@ -405,8 +415,21 @@ class RustTreeSource implements TreeSource {
   Future<String> figureSource({
     required TreeFigureRows rows,
     required TreeFigureSettings settings,
+    List<String>? clade,
   }) =>
-      _handle.figureSource(rows: rows, settings: settings);
+      _handle.figureSource(rows: rows, settings: settings, clade: clade);
+
+  @override
+  List<String> cladeTips(int node) => _handle.cladeTips(node: node);
+
+  @override
+  TreeRestoredView restoreFigure(String settings) {
+    try {
+      return _handle.restoreFigure(settings: settings);
+    } finally {
+      summary = _handle.summary();
+    }
+  }
 
   @override
   String? tipFormatError(TreeTipFormat format) =>
@@ -924,8 +947,28 @@ class MemoryTreeSource implements TreeSource {
   Future<String> figureSource({
     required TreeFigureRows rows,
     required TreeFigureSettings settings,
+    List<String>? clade,
   }) async {
-    return jsonEncode({'kind': 'tree', 'path': '', 'name': 'Tree'});
+    return jsonEncode({
+      'kind': 'tree',
+      'path': '',
+      'name': 'Tree',
+      'settings': {'rows': rowCount, if (clade != null) 'clade': clade},
+    });
+  }
+
+  @override
+  List<String> cladeTips(int node) => _isLeaf(node)
+      ? const []
+      : [for (final int tip in _tipsOf(node)) fileTipName(tip) ?? ''];
+
+  /// Settings passed to [restoreFigure], for tests.
+  String? restored;
+
+  @override
+  TreeRestoredView restoreFigure(String settings) {
+    restored = settings;
+    return const TreeRestoredView();
   }
 
   /// Size [figureSize] returns, for tests.
@@ -1728,16 +1771,54 @@ class TreeViewController extends ChangeNotifier {
     return null;
   }
 
-  /// Draws the tree as shown as a figure at [path], with the layers,
-  /// colors, and node bars on screen. Returns an error message, or null.
-  /// The tree as shown as a figure source, or the error message.
+  /// Tips of the selected clade, to draw it alone; empty unless one clade
+  /// is selected.
+  List<String> get selectedClade =>
+      selectionCount == 1 ? source.cladeTips(cursor) : const [];
+
+  /// Shows the tree as a figure drew it, from the [settings] of its source
+  /// in JSON, as it opens. Returns an error message, or null.
+  String? restoreFigure(String settings) {
+    final TreeRestoredView restored;
+    try {
+      restored = source.restoreFigure(settings);
+    } on AnyhowException catch (e) {
+      return e.message;
+    } finally {
+      // Node numbers change, even when only part of it was restored.
+      cursor = source.rowNode(0) ?? 0;
+      isSelected = false;
+      _others.clear();
+      isRotated = true;
+      rootVersion++;
+      _relayout();
+    }
+    collapseCutoff = restored.collapse;
+    if (restored.rows case final TreeFigureRows rows) {
+      if (canUseScale(summary, rows.scale)) scale = rows.scale;
+      visibleLayers
+        ..clear()
+        ..addAll(rows.layers.where((layer) => layer < layers.length));
+      final int? bar = rows.barLayer;
+      barLayer = bar != null && bar < layers.length ? bar : null;
+      colorBy = rows.color;
+    }
+    _relayout();
+    notifyListeners();
+    return null;
+  }
+
+  /// The tree as shown as a figure source, or the clade of the tips in
+  /// [clade] alone, or the error message.
   Future<({String? source, String? error})> figureSource({
     required TreeFigureSettings settings,
+    List<String>? clade,
   }) async {
     try {
       final String json = await source.figureSource(
         rows: figureRows(),
         settings: settings,
+        clade: clade,
       );
       return (source: json, error: null);
     } on AnyhowException catch (e) {
@@ -1769,6 +1850,8 @@ class TreeViewController extends ChangeNotifier {
     }
   }
 
+  /// Draws the tree as shown as a figure at [path], with the layers,
+  /// colors, and node bars on screen. Returns an error message, or null.
   Future<String?> exportFigure(
     String path, {
     required TreeFigureSettings settings,
@@ -1973,6 +2056,47 @@ class TreeViewController extends ChangeNotifier {
     if (target == null || !source.toggleFold(target)) return;
     cursor = target;
     isSelected = true;
+    revealVersion++;
+    _relayout();
+    notifyListeners();
+  }
+
+  // Selected clades; tips have nothing to fold.
+  List<TreeNodeInfo> get _selectedClades => [
+        for (final int node in selectedNodes)
+          if (source.nodeInfo(node) case final TreeNodeInfo info
+              when !info.isLeaf)
+            info,
+      ];
+
+  /// Whether the selection has a clade to fold or unfold.
+  bool get canFoldSelection => _selectedClades.isNotEmpty;
+
+  /// Whether every selected clade is folded.
+  bool get isSelectionFolded {
+    final List<TreeNodeInfo> clades = _selectedClades;
+    return clades.isNotEmpty && clades.every((info) => info.isFolded);
+  }
+
+  /// Folds the selected clades, or unfolds them when all are folded. Nodes
+  /// that end up inside a folded clade leave the selection.
+  void toggleSelectionFold() {
+    final List<TreeNodeInfo> clades = _selectedClades;
+    if (clades.isEmpty) return;
+    final bool isFolding = !isSelectionFolded;
+    for (final TreeNodeInfo info in clades) {
+      if (info.isFolded != isFolding) source.toggleFold(info.node);
+    }
+    final List<int> shown = [
+      for (final int node in selectedNodes)
+        if (source.nodeInfo(node)?.row != null) node,
+    ];
+    if (shown.isNotEmpty) {
+      cursor = shown.removeLast();
+      _others
+        ..clear()
+        ..addAll(shown);
+    }
     revealVersion++;
     _relayout();
     notifyListeners();

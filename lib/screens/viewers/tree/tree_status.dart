@@ -179,6 +179,20 @@ String treeSelectionLabel(TreeNodeInfo info) {
   return '$kind · ${treeCountFormat.format(info.tips)} tips';
 }
 
+/// Name of the action that folds or unfolds the selection of [controller].
+String treeFoldLabel(TreeViewController controller) {
+  final String action = controller.isSelectionFolded ? 'Unfold' : 'Fold';
+  return controller.selectionCount > 1
+      ? '$action selected branches'
+      : '$action selected branch';
+}
+
+/// Why the selection of [controller] cannot fold, or null when it can.
+String? treeFoldReason(TreeViewController controller) {
+  if (!controller.isSelected) return 'Select a branch first';
+  return controller.canFoldSelection ? null : 'Tips have nothing to fold';
+}
+
 /// Status line for [info], such as `Clade · 12 tips · Support 98`.
 String treeNodeStatus(TreeNodeInfo? info, {bool isTouch = false}) {
   final String hint = isTouch

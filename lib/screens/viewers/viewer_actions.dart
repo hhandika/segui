@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/settings/colors.dart';
 import 'package:segui/screens/shared/color_vision.dart';
@@ -14,6 +15,7 @@ import 'package:segui/screens/shared/io/info.dart';
 import 'package:segui/screens/shared/panel_page.dart';
 import 'package:segui/services/io/export.dart';
 import 'package:segui/services/io/io.dart';
+import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
 import 'package:segui/services/utils.dart';
 import 'package:segui/services/viewers/inspector.dart';
@@ -149,7 +151,13 @@ class ViewerActions extends ConsumerWidget {
       case ViewerAction.sendToTool:
         await _sendToTool(context, ref);
       case ViewerAction.figures:
-        await openFigureComposer(navigator);
+        // A file opened from a panel leads back to its composer.
+        final FigureEditTarget? target = ref.read(figureEditTargetProvider);
+        if (target != null && p.equals(target.path, file.path)) {
+          await navigator.maybePop();
+        } else {
+          await openFigureComposer(navigator);
+        }
       case ViewerAction.colors:
         await navigator.push(
           MaterialPageRoute<void>(builder: (context) => const ColorSettings()),

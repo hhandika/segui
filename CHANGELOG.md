@@ -15,6 +15,7 @@
 ### Improvements
 
 - Partition tracks, navigation, and search suggestions in the alignment viewer.
+- Tool search on the home screen stays in view while scrolling.
 - Geologic timescale settings for checking updates or choosing a custom chart.
 - Storage usage overview by data type with a searchable file tree and multi-select.
 - Resizable report table columns, cleaner adapter reporting in read summaries, and updated suggested workflows.

@@ -34,7 +34,7 @@ Any tree opens in the viewer, but figures have limits so an export cannot run ou
 
 ## Compose a figure
 
-1. In `Export figure`, select `Add to composer`. The tree or chart goes to the composer's tray. Trees compared side by side go as one panel, with their lines.
+1. In `Export figure`, select `Add to composer`. The tree or chart goes to the composer's tray. Trees compared side by side go as one panel, with their lines. In the tree viewer, the `Add to composer` button beside `Export figure` does it in one step; on phones it is in the save menu. To add part of a tree, select a clade, then `Add clade to composer`.
 2. Select `Composer` below `Run` in the navigation rail, in `More` on phones, or in a viewer's top-right actions.
 3. Drag items from the tray onto the page, or tap them. The tray button in the top panel shows or hides the tray and saved figures; on phones it opens them in a sheet.
 4. Arrange panels, and adjust them or the page in the settings beside the page. The preview is the exported page.
@@ -49,6 +49,7 @@ The top panel holds the figure's name with its edit button, which renames the fi
 - **Settings**: shows the settings beside the page, or hides them.
 - **Add**: adds text, a line, a shape, or an image to the page.
 - **Zoom**: zoom out, the zoom level, and zoom in. The zoom level's menu fits the page to the window or to its width, shows the actual size, or picks a zoom from 25% to 400%. Scroll to move around the page, with `Shift` to move sideways. Hold `Ctrl` (`Cmd` on macOS) while scrolling, or pinch, to zoom.
+- **Refresh**: reads the files of trees and images again, for files changed outside the composer. Charts keep the data they were added with; add them again from their report. On phones, `Refresh` is in the ⋮ menu.
 - **Undo** and **Redo**: step back and forward through your edits.
 - **Pages**: page tabs, add a page, or remove the current one. Removing a page that is not empty asks first. Drag a panel onto a tab to move it there.
 
@@ -72,7 +73,16 @@ On phones, the top panel is one row of buttons, each opening a sheet: the page b
 
 Panel labels count across pages. Panels without a label do not take a letter; panels with their own label do, and show it as typed, without the suffix.
 
-`Edit in viewer` opens the panel's file in its viewer. Change the tree or chart there, then select `Add to composer` in `Export figure`: the panel updates instead of the tray, as often as you add it until you leave the viewer. Adding it unchanged leaves the panel as it is. Once the viewer closes, or if the panel was removed, the file goes to the tray. The viewer opens the file fresh, without the panel's earlier view settings. Compared trees open side by side again.
+`Edit in viewer` opens the panel's file in its viewer.
+
+- **Trees** open as the panel shows them, with their root, order, folded clades, marks, and edited names. Change the tree, then go back: the panel updates by itself, also after saving over the file. `Update panel` beside `Export figure` updates it without leaving. Going back without a change keeps the panel as it is.
+- **Clades** open in their whole tree and stay clades in the figure.
+- **Compared trees** open side by side. Close the comparison, and the panel stays as it was. Line colors start over.
+- **Charts** open in their report. Select `Add to composer` in `Export figure` to update the panel.
+
+Display settings, such as tip names and branch width, are shared by all trees in the viewer, so an updated panel takes the current ones. `Undo` in the composer brings back the earlier panel.
+
+When a file changed since it was added, its panel settings say so. Select `Update` there, or `Refresh` in the toolbar, to draw it again.
 
 ## Text, lines, shapes, and images
 

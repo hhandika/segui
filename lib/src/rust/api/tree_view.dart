@@ -10,7 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'tree_load.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `classifier`, `current_tree`, `extensions`, `figure_scene`, `file_trees`, `from_figure_settings`, `from_overview`, `from_source`, `has_annotations`, `has_support`, `mark_kind`, `mark_spec`, `mark`, `marks_on`, `name_frontier`, `node`, `output`, `path`, `refresh_tip_varies`, `same_file`, `scene`, `shown_label`, `source_settings`, `support_class`, `to_label_align`, `to_mark_align`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
+// These functions are ignored because they are not marked as `pub`: `bar_layers`, `clade_name`, `clade_nodes`, `clade_scene`, `classifier`, `current_tree`, `extensions`, `figure_scene`, `file_trees`, `find_clade`, `from_figure_settings`, `from_overview`, `from_source`, `has_annotations`, `has_support`, `mark_kind`, `mark_spec`, `mark`, `marks_on`, `name_frontier`, `node`, `output`, `path`, `refresh_tip_varies`, `same_file`, `saved_name`, `scene_of`, `scene`, `shown_label`, `source_scene`, `source_settings`, `support_class`, `to_label_align`, `to_mark_align`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `TreeSourceSettings`, `TreeSymbols`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
@@ -47,6 +47,10 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// [`Self::remove_clade_marks`] finds them, with their settings.
   List<TreeMarkEntry> cladeMarksOn({required List<int> nodes});
 
+  /// Names in the file of the tips below `node`, to draw its clade alone.
+  /// Empty for tips and clades with unnamed tips.
+  List<String> cladeTips({required int node});
+
   /// Removes every mark.
   void clearCladeMarks();
 
@@ -73,10 +77,12 @@ abstract class TreeHandle implements RustOpaqueInterface {
 
   /// The tree as shown, as a figure source in JSON: the file, its
   /// checksum, and every setting that draws it again. The row arguments
-  /// match [`TreeHandle::rows`].
+  /// match [`TreeHandle::rows`]. `clade` holds the tips of a clade to draw
+  /// alone, as [`TreeHandle::clade_tips`] lists them.
   Future<String> figureSource({
     required TreeFigureRows rows,
     required TreeFigureSettings settings,
+    List<String>? clade,
   });
 
   /// Name of the tip `node` in the file, or `None` for internal nodes and
@@ -137,6 +143,12 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Removes the marks on the clades of `nodes`: highlights of those
   /// clades, and labels whose tips all lie in them. Returns how many.
   int removeCladeMarks({required List<int> nodes});
+
+  /// Shows the tree as a figure drew it: its root, clade order, folded
+  /// and marked clades, collapsed branches, and edited tip names.
+  /// `settings` are those of a tree figure source, in JSON. The support
+  /// source, tip format, and symbols stay as set.
+  TreeRestoredView restoreFigure({required String settings});
 
   /// Goes back to the root from the file. Returns the root.
   int restoreRoot();
@@ -956,6 +968,28 @@ class TreeOverviewPlot {
           yHi == other.yHi &&
           yLog == other.yLog &&
           aligns == other.aligns;
+}
+
+/// What [`TreeHandle::restore_figure`] brought back for the viewer to show.
+class TreeRestoredView {
+  /// Support below which branches are collapsed.
+  final double? collapse;
+
+  /// Rows and layers as drawn, or none when support is read elsewhere.
+  final TreeFigureRows? rows;
+
+  const TreeRestoredView({this.collapse, this.rows});
+
+  @override
+  int get hashCode => collapse.hashCode ^ rows.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeRestoredView &&
+          runtimeType == other.runtimeType &&
+          collapse == other.collapse &&
+          rows == other.rows;
 }
 
 /// A tip or folded clade and its row.

@@ -574,7 +574,7 @@ fn tree_scene(
         bail!("Failed finding {}", path.display());
     }
     let handle = TreeHandle::from_figure_settings(path, settings)?;
-    let scene = Arc::new(handle.scene(settings.rows.clone()));
+    let scene = Arc::new(handle.source_scene(settings)?);
     if let Ok(mut cache) = cache.lock() {
         let rows: usize = cache.values().map(|s| s.row_count).sum();
         if cache.len() >= SCENE_CACHE_SIZE || rows + scene.row_count > SCENE_CACHE_ROWS {
@@ -695,7 +695,7 @@ mod tests {
             bar_layer: None,
             decimals: None,
         };
-        let tree = handle.figure_source(rows, tree_settings()).unwrap();
+        let tree = handle.figure_source(rows, tree_settings(), None).unwrap();
         let chart = chart_figure_source(None, "read-summary".into(), "sites".into(), None, chart())
             .unwrap();
         let mut recipe = FigureRecipe::default();

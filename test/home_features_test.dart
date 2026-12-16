@@ -179,6 +179,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final (String name, Size size) in [
+    ('large', const Size(1400, 700)),
+    ('phone', const Size(390, 800)),
+  ]) {
+    testWidgets('The $name home search sticks to the top', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: Scaffold(body: HomePage())),
+      ));
+      await tester.pumpAndSettle();
+
+      final Finder search = find.byType(TextField);
+      double top() => tester.getTopLeft(search).dy;
+      final double start = top();
+      final ScrollPosition position =
+          tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(top(), lessThan(start));
+      expect(top(), inInclusiveRange(0, 40));
+      expect(find.byType(HomeHeader).hitTestable(), findsNothing);
+
+      // Searching from further down shows the first match.
+      await tester.enterText(search, 'a');
+      await tester.pumpAndSettle();
+      expect(top(), inInclusiveRange(0, 40));
+      expect(
+        tester.getTopLeft(find.byType(ToolCategorySection).first).dy,
+        greaterThan(tester.getBottomLeft(search).dy),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('Home fills the screen height when content is short',
       (tester) async {
     tester.view.physicalSize = const Size(1400, 2400);

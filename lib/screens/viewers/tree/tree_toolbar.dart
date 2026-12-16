@@ -33,6 +33,7 @@ class TreeToolbar extends StatelessWidget {
     required this.onCopy,
     required this.onEditName,
     this.onCompare,
+    this.onAddClade,
     this.selection,
   });
 
@@ -60,6 +61,9 @@ class TreeToolbar extends StatelessWidget {
 
   /// Opens the picker of a second tree to compare.
   final VoidCallback? onCompare;
+
+  /// Adds the selected clade to the composer, or null when not offered.
+  final VoidCallback? onAddClade;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +109,7 @@ class TreeToolbar extends StatelessWidget {
             onRotate: onRotate,
             onCopy: onCopy,
             onEditName: onEditName,
+            onAddClade: onAddClade,
           ),
         ),
       ],
@@ -325,7 +330,7 @@ class TreeLayoutControls extends StatelessWidget {
 }
 
 /// What is selected, with a clear button, then rooting and rotating the
-/// selected branch, copying its subtree, and editing a tip's name. Actions
+/// selected branch, marking, folding, and copying it, and editing a tip's name. Actions
 /// that cannot run say why in their tooltip.
 class TreeSelectionControls extends StatelessWidget {
   const TreeSelectionControls({
@@ -335,6 +340,7 @@ class TreeSelectionControls extends StatelessWidget {
     required this.onRotate,
     required this.onCopy,
     required this.onEditName,
+    this.onAddClade,
   });
 
   final TreeViewController controller;
@@ -347,6 +353,9 @@ class TreeSelectionControls extends StatelessWidget {
   /// Edits the name of the selected tip.
   final VoidCallback onEditName;
 
+  /// Adds the selected clade to the composer, or null when not offered.
+  final VoidCallback? onAddClade;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -355,13 +364,15 @@ class TreeSelectionControls extends StatelessWidget {
         controller.isSelected ? controller.cursorInfo : null;
     final bool isTip = controller.selectedTipFileName != null;
     final int count = controller.selectionCount;
+    final bool isClade = count == 1 && info != null && !info.isLeaf;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         _RootMenu(controller: controller, onRoot: onRoot, onRotate: onRotate),
         TreeMarkMenu(controller: controller),
-        TreeBoxButton(controller: controller),
         TreeMultiSelectButton(controller: controller),
+        TreeBoxButton(controller: controller),
+        TreeFoldButton(controller: controller),
         IconButton(
           tooltip: info == null
               ? 'Copy subtree · select a branch first'
@@ -370,6 +381,16 @@ class TreeSelectionControls extends StatelessWidget {
           icon: const Icon(Icons.copy_rounded),
           onPressed: info == null ? null : onCopy,
         ),
+        if (onAddClade case final VoidCallback onAddClade)
+          IconButton(
+            key: const ValueKey('tree-add-clade'),
+            tooltip: isClade
+                ? 'Add clade to composer'
+                : 'Add clade to composer · select one clade',
+            visualDensity: density,
+            icon: const Icon(Icons.dashboard_customize_outlined),
+            onPressed: isClade ? onAddClade : null,
+          ),
         IconButton(
           tooltip: isTip ? 'Edit name' : 'Edit name · select a named tip',
           visualDensity: density,
@@ -452,6 +473,30 @@ class TreeBoxButton extends StatelessWidget {
                 style: TreeMarkStyle.box,
               )
           : null,
+    );
+  }
+}
+
+/// Folds the selected clades, or unfolds them once all are folded.
+class TreeFoldButton extends StatelessWidget {
+  const TreeFoldButton({super.key, required this.controller});
+
+  final TreeViewController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? reason = treeFoldReason(controller);
+    final String label = treeFoldLabel(controller);
+    return IconButton(
+      key: const ValueKey('tree-fold-button'),
+      tooltip: reason == null ? label : '$label · ${reason.toLowerCase()}',
+      visualDensity: controlDensity(context),
+      icon: Icon(
+        controller.isSelectionFolded
+            ? Icons.unfold_more_rounded
+            : Icons.unfold_less_rounded,
+      ),
+      onPressed: reason == null ? controller.toggleSelectionFold : null,
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -63,9 +64,10 @@ class TreeFileView extends ConsumerStatefulWidget {
 }
 
 class _TreeFileViewState extends ConsumerState<TreeFileView> {
-  // The second tree of a figure panel opened from the composer.
-  late final FigureTreeComparison? _comparison = _editedComparison();
-  late int _index = _comparison?.leftIndex ?? 0;
+  // The figure panel this file was opened from, if any.
+  late final FigureEditTarget? _editTarget = _findEditTarget();
+  late int _index =
+      _editTarget?.source?.treeIndex ?? _editTarget?.comparison?.leftIndex ?? 0;
   // Kept here so the tree list stays open while stepping between trees.
   bool _showSidebar = false;
   // Whether a tree has been shown, so trees are counted only then.
@@ -115,17 +117,17 @@ class _TreeFileViewState extends ConsumerState<TreeFileView> {
             onOpenTree: (index) => setState(() => _index = index),
             showSidebar: _showSidebar,
             onToggleSidebar: () => setState(() => _showSidebar = !_showSidebar),
-            comparison: _comparison,
+            editTarget: _editTarget,
           ),
         ),
       )),
     );
   }
 
-  FigureTreeComparison? _editedComparison() {
+  FigureEditTarget? _findEditTarget() {
     final FigureEditTarget? target = ref.read(figureEditTargetProvider);
     return target != null && p.equals(target.path, widget.file.path)
-        ? target.comparison
+        ? target
         : null;
   }
 }
@@ -139,7 +141,7 @@ class TreeViewBody extends ConsumerStatefulWidget {
     required this.onOpenTree,
     this.showSidebar = false,
     this.onToggleSidebar,
-    this.comparison,
+    this.editTarget,
   });
 
   final String path;
@@ -149,8 +151,8 @@ class TreeViewBody extends ConsumerStatefulWidget {
   final bool showSidebar;
   final VoidCallback? onToggleSidebar;
 
-  /// A second tree compared with this one from the start.
-  final FigureTreeComparison? comparison;
+  /// The figure panel being edited, if any.
+  final FigureEditTarget? editTarget;
 
   @override
   ConsumerState<TreeViewBody> createState() => _TreeViewBodyState();
@@ -211,7 +213,8 @@ class _TreeViewBodyState extends ConsumerState<TreeViewBody> {
       showSidebar: widget.showSidebar,
       onToggleSidebar: widget.onToggleSidebar,
       isLoading: _isSlow,
-      comparison: widget.comparison,
+      comparison: widget.editTarget?.comparison,
+      editTarget: widget.editTarget,
     );
   }
 }
@@ -230,6 +233,7 @@ class TreeExplorer extends ConsumerStatefulWidget {
     this.path,
     this.densityLoader = loadTreeDensity,
     this.comparison,
+    this.editTarget,
     this.compareLoader = loadTreeView,
     this.compareSource,
   });
@@ -244,6 +248,10 @@ class TreeExplorer extends ConsumerStatefulWidget {
 
   /// A second tree compared with this one once, when the view opens.
   final FigureTreeComparison? comparison;
+
+  /// The figure panel being edited. It opens as the panel draws it, and
+  /// leaving after a change updates the panel.
+  final FigureEditTarget? editTarget;
 
   /// Opens the second tree, and compares the two; faked in tests.
   final Future<TreeViewData> Function(String path, int index) compareLoader;
@@ -291,6 +299,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   bool _isExporting = false;
   // Whether the open tree was picked in the density legend.
   bool _isFromDensity = false;
+  // What the edited panel would draw as the viewer opened, to tell changes.
+  FigureSource? _editStart;
+  bool _isLeaving = false;
 
   @override
   void initState() {
@@ -305,19 +316,34 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             index: comparison.rightIndex,
             tipLinks: comparison.tipLinks,
             untangle: comparison.untangle,
+            isEditStart: true,
           );
         }
       });
+    } else {
+      SchedulerBinding.instance.addPostFrameCallback((_) => _markEditStart());
     }
   }
 
   // A controller for the open tree, with the chosen decimals and clade
   // order.
-  TreeViewController _newController() => _controllerFor(widget.data.source);
+  TreeViewController _newController() {
+    final FigureSource? edited = widget.editTarget?.source;
+    return _controllerFor(
+      widget.data.source,
+      // Other trees of the file open as usual.
+      panelSettings:
+          edited?.treeIndex == widget.data.index ? edited?.treeSettings : null,
+    );
+  }
 
   // A controller for [source] set up with the view settings, as the open
-  // tree and a compared tree both are.
-  TreeViewController _controllerFor(TreeSource source) {
+  // tree and a compared tree both are. With [panelSettings], it shows the
+  // tree as a figure panel does.
+  TreeViewController _controllerFor(
+    TreeSource source, {
+    Map<String, dynamic>? panelSettings,
+  }) {
     final TreeViewStyle style = ref.read(treeViewStyleProvider);
     source.labelDecimals = style.labelDecimals;
     final TreeViewController controller = TreeViewController(source)
@@ -339,6 +365,18 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         strong: style.supportStrong,
         part: style.supportPart,
       );
+    if (panelSettings != null) {
+      final String? error = controller.restoreFigure(jsonEncode(panelSettings));
+      if (error != null) {
+        // Messages need the first frame.
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(content: Text('Failed restoring the panel view: $error')),
+          );
+        });
+      }
+    }
     return controller;
   }
 
@@ -384,6 +422,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   @override
   Widget build(BuildContext context) {
+    final FigureEditTarget? target = widget.editTarget;
+    final bool isEditing =
+        target != null && ref.watch(figureEditTargetProvider) == target;
     final bool isCompact = isPhoneScreen(context);
     final TreeViewController controller = _controller;
     final TreeViewStyle viewStyle = ref.watch(treeViewStyleProvider);
@@ -653,6 +694,18 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         ),
       ),
     );
+    final Widget editScope = PopScope(
+      // Leaving updates the edited panel first.
+      canPop: !isEditing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leaveEdit();
+      },
+      child: canvasPanel,
+    );
+    final VoidCallback? onAddToComposer =
+        widget.path == null || _isDensity ? null : _addShownToComposer;
+    final VoidCallback? onAddClade =
+        widget.path == null ? null : _addCladeToComposer;
     final Widget status = _isDensity && _density != null
         ? TreeDensityStatus(controller: _density!)
         : TreeStatusBar(
@@ -696,6 +749,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                     onExportFigure: widget.path == null || _isDensity
                         ? null
                         : _exportFigure,
+                    onAddToComposer: onAddToComposer,
+                    isEditingPanel: isEditing,
                     isDensity: _isDensity,
                     onDensity: (widget.treeCount ?? 0) > 1 ? onDensity : null,
                     onShowDensitySettings: _showDensitySheet,
@@ -724,7 +779,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             ),
           ),
           const SizedBox(height: SeguiPanelGap.compact),
-          Expanded(child: canvasPanel),
+          Expanded(child: editScope),
           Padding(
             padding: const EdgeInsets.only(left: SeguiSpacing.md),
             child: status,
@@ -767,6 +822,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                     onExportFigure: widget.path == null || _isDensity
                         ? null
                         : _exportFigure,
+                    onAddToComposer: onAddToComposer,
+                    isEditingPanel: isEditing,
                     isDensity: _isDensity,
                     onDensity: onDensity,
                   ),
@@ -804,6 +861,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                   onCopy: _copySubtree,
                                   onEditName: _editTipName,
                                   onCompare: _startCompare,
+                                  onAddClade: onAddClade,
                                   selection: _selected,
                                 ),
                               ),
@@ -832,7 +890,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: SeguiPanelGap.regular),
-                  Expanded(child: canvasPanel),
+                  Expanded(child: editScope),
                   // Inset like the panels' content.
                   Padding(
                     padding: const EdgeInsets.only(left: SeguiSpacing.lg),
@@ -943,6 +1001,13 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             Navigator.of(sheetContext).pop();
             _editTipName();
           },
+          // Closes first, so the added note shows.
+          onAddClade: widget.path == null
+              ? null
+              : () {
+                  Navigator.of(sheetContext).pop();
+                  _addCladeToComposer();
+                },
           onMark: (style) {
             Navigator.of(sheetContext).pop();
             showTreeMarkSheet(context, _selected, style: style);
@@ -1467,6 +1532,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     TreeViewStyle style, {
     String? title,
     String? axisLabel,
+    TreeViewController? tree,
   }) {
     return treeFigureSettings(
       style,
@@ -1475,7 +1541,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       title: title,
       axisLabel: axisLabel,
       legend: treeViewFigureLegend(
-        _controller,
+        tree ?? _controller,
         style,
         fileName: widget.fileName,
       ),
@@ -1502,9 +1568,16 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       axisLabel: axisLabel,
     );
     final ({String? source, String? error}) result = tangle == null
-        ? await _controller.figureSource(settings: settings)
+        ? await _controller.figureSource(
+            settings: settings,
+            clade: _isEditing ? widget.editTarget?.source?.clade : null,
+          )
         : await tangle.figureSource(settings: settings, colors: colors);
     if (!mounted) return;
+    // Leaving now has nothing more to update.
+    if (result.source case final String json when _isEditing) {
+      _editStart = FigureSource.parse(json);
+    }
     addToFigureTray(
       ref,
       messenger: messenger,
@@ -1512,6 +1585,119 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       json: result.source,
       error: result.error,
     );
+  }
+
+  // Adds the tree as shown without asking, or updates the edited panel.
+  Future<void> _addShownToComposer() {
+    final TreeCompareController? tangle =
+        _compare?.view == TreeCompareView.sideBySide ? _compare : null;
+    final FigureSource? edited = _isEditing ? widget.editTarget?.source : null;
+    return _addToFigure(
+      edited?.treeTitle ?? '',
+      edited?.treeAxisLabel,
+      tangle: tangle,
+      colors: tangle == null ? const [] : _linkColors(tangle),
+    );
+  }
+
+  // Adds the selected clade alone, always as a new tree.
+  Future<void> _addCladeToComposer() async {
+    final TreeViewController tree = _selected;
+    final ScaffoldMessengerState? messenger =
+        ScaffoldMessenger.maybeOf(context);
+    final List<String> tips = tree.selectedClade;
+    if (tips.isEmpty) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Select one clade with named tips')),
+      );
+      return;
+    }
+    final NavigatorState navigator = Navigator.of(context);
+    final ({String? source, String? error}) result = await tree.figureSource(
+      settings: _figureSettings(
+        Theme.of(context),
+        ref.read(treeViewStyleProvider),
+        tree: tree,
+      ),
+      clade: tips,
+    );
+    if (!mounted) return;
+    addToFigureTray(
+      ref,
+      messenger: messenger,
+      navigator: navigator,
+      json: result.source,
+      error: result.error,
+      isNew: true,
+    );
+  }
+
+  bool get _isEditing =>
+      widget.editTarget != null &&
+      ref.read(figureEditTargetProvider) == widget.editTarget;
+
+  // What the edited panel draws when updated now. Null source and error
+  // when its two trees are no longer compared.
+  Future<({String? source, String? error})> _editedSource() async {
+    final FigureEditTarget target = widget.editTarget!;
+    final TreeFigureSettings settings = _figureSettings(
+      Theme.of(context),
+      ref.read(treeViewStyleProvider),
+      title: target.source?.treeTitle,
+      axisLabel: target.source?.treeAxisLabel,
+    );
+    if (target.comparison == null) {
+      return _controller.figureSource(
+        settings: settings,
+        clade: target.source?.clade,
+      );
+    }
+    final TreeCompareController? compare = _compare;
+    if (compare == null) return (source: null, error: null);
+    return compare.figureSource(
+      settings: settings,
+      colors: _linkColors(compare),
+    );
+  }
+
+  // Remembers what the panel would draw before any edit.
+  Future<void> _markEditStart() async {
+    if (!mounted || !_isEditing) return;
+    final String? json = (await _editedSource()).source;
+    if (mounted && json != null) _editStart ??= FigureSource.parse(json);
+  }
+
+  // Updates the edited panel if anything changed, then leaves the viewer.
+  Future<void> _leaveEdit() async {
+    if (_isLeaving) return;
+    _isLeaving = true;
+    final FigureEditTarget target = widget.editTarget!;
+    final FigureSource? start = _editStart;
+    final NavigatorState navigator = Navigator.of(context);
+    final ScaffoldMessengerState? messenger =
+        ScaffoldMessenger.maybeOf(context);
+    // Buttons of earlier messages act on the viewer.
+    messenger?.hideCurrentSnackBar();
+    try {
+      if (start == null) return;
+      final ({String? source, String? error}) result = await _editedSource();
+      if (!mounted) return;
+      final String? json = result.source;
+      // Files saved since the panel was drawn count as a change.
+      final bool isChanged = json == null ||
+          !start.sameAs(FigureSource.parse(json)) ||
+          start.hasNewerFileThan(target.source);
+      if (!isChanged) return;
+      updateFigurePanel(
+        ref,
+        messenger: messenger,
+        target: target,
+        json: json,
+        error: result.error,
+      );
+    } finally {
+      if (mounted) navigator.pop();
+    }
   }
 
   // Node bar color as the canvas draws it; bars that follow branch colors
@@ -1543,6 +1729,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     int index = 0,
     String? tipLinks,
     bool untangle = true,
+    bool isEditStart = false,
   }) async {
     final TreeViewController primary = _controller;
     try {
@@ -1552,7 +1739,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         data.source.dispose();
         return;
       }
-      final TreeViewController secondary = _controllerFor(data.source);
+      final TreeViewController secondary = _controllerFor(
+        data.source,
+        panelSettings:
+            isEditStart ? widget.editTarget?.source?.rightTreeSettings : null,
+      );
       final TreeCompareController compare = TreeCompareController(
         primary: _controller,
         secondary: secondary,
@@ -1573,6 +1764,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         ScaffoldMessenger.maybeOf(context)
             ?.showSnackBar(SnackBar(content: Text(error)));
       }
+      if (isEditStart) await _markEditStart();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(

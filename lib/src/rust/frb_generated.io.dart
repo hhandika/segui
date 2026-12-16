@@ -1093,6 +1093,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeFigureLegend? dco_decode_opt_box_autoadd_tree_figure_legend(dynamic raw);
 
   @protected
+  TreeFigureRows? dco_decode_opt_box_autoadd_tree_figure_rows(dynamic raw);
+
+  @protected
   TreeInferReportData? dco_decode_opt_box_autoadd_tree_infer_report_data(
     dynamic raw,
   );
@@ -1452,6 +1455,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeReportServices dco_decode_tree_report_services(dynamic raw);
+
+  @protected
+  TreeRestoredView dco_decode_tree_restored_view(dynamic raw);
 
   @protected
   TreeRowItem dco_decode_tree_row_item(dynamic raw);
@@ -2859,6 +2865,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  TreeFigureRows? sse_decode_opt_box_autoadd_tree_figure_rows(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TreeInferReportData? sse_decode_opt_box_autoadd_tree_infer_report_data(
     SseDeserializer deserializer,
   );
@@ -3296,6 +3307,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeReportServices sse_decode_tree_report_services(
     SseDeserializer deserializer,
   );
+
+  @protected
+  TreeRestoredView sse_decode_tree_restored_view(SseDeserializer deserializer);
 
   @protected
   TreeRowItem sse_decode_tree_row_item(SseDeserializer deserializer);
@@ -5052,6 +5066,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_tree_figure_rows(
+    TreeFigureRows? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_tree_infer_report_data(
     TreeInferReportData? self,
     SseSerializer serializer,
@@ -5648,6 +5668,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_report_services(
     TreeReportServices self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_tree_restored_view(
+    TreeRestoredView self,
     SseSerializer serializer,
   );
 

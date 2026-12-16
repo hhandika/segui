@@ -290,7 +290,7 @@ pub fn tanglegram_figure_source(
     let tip = |handle: &TreeHandle, node: u32| {
         let tree = handle.view().tree();
         let id = tree.node_id(node as usize)?;
-        tree.label(id).map(str::to_string)
+        tree.label(id).map(|label| handle.saved_name(label))
     };
     let state = TanglegramSourceSettings {
         left: left.source_settings(left_rows, settings.clone()),

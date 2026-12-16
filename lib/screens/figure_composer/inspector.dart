@@ -320,7 +320,8 @@ class FigurePanelSettings extends ConsumerWidget {
   }
 }
 
-/// A changed or missing source file, with a button to pick it again.
+/// A changed or missing source file, with buttons to read it again or pick
+/// another.
 class FigureSourceWarning extends ConsumerWidget {
   const FigureSourceWarning({
     super.key,
@@ -334,6 +335,8 @@ class FigureSourceWarning extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ColorScheme colors = Theme.of(context).colorScheme;
+    final bool isChart = ref.watch(figureComposerProvider
+        .select((s) => s.recipe.sources[id]?.kind == 'chart'));
     return Card.filled(
       color: colors.errorContainer,
       margin: EdgeInsets.zero,
@@ -349,10 +352,24 @@ class FigureSourceWarning extends ConsumerWidget {
                   : 'Source file changed since it was added.',
               style: TextStyle(color: colors.onErrorContainer),
             ),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.link),
-              label: const Text('Relink file'),
-              onPressed: () => _relink(ref),
+            Wrap(
+              spacing: SeguiSpacing.sm,
+              runSpacing: SeguiSpacing.sm,
+              children: [
+                // Charts are added again from their report.
+                if (!isMissing && !isChart)
+                  OutlinedButton.icon(
+                    key: const ValueKey('figure-source-update'),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Update'),
+                    onPressed: () => refreshFigure(context, ref),
+                  ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.link),
+                  label: const Text('Relink file'),
+                  onPressed: () => _relink(ref),
+                ),
+              ],
             ),
           ],
         ),

@@ -7,7 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/figure_composer/composer_page.dart';
+import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
 import 'package:segui/services/colors.dart';
 import 'package:segui/services/figures/items.dart';
 import 'package:segui/services/figures/recipe.dart';
@@ -16,6 +19,8 @@ import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/figure_compose.dart' as bridge;
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -290,5 +295,247 @@ void main() {
           find.text('Export').evaluate().isNotEmpty,
       isTrue,
     );
+  });
+
+  // Pumps until [test] holds, as the bridge answers in real time.
+  Future<void> pumpUntil(WidgetTester tester, bool Function() test) async {
+    for (int i = 0; i < 80 && !test(); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(test(), isTrue);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Edits in the tree viewer reach the composer', (tester) async {
+    final ProviderContainer container =
+        await tester.runAsync(compose) as ProviderContainer;
+    addTearDown(container.dispose);
+    container.read(figureComposerProvider.notifier).showPage(0);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: FigureComposerPage()),
+      ),
+    );
+    FigureSource tree() => container
+        .read(figureComposerProvider)
+        .recipe
+        .sources
+        .values
+        .firstWhere((s) => s.kind == 'tree');
+    Map<String, dynamic> view() =>
+        tree().treeSettings!['view'] as Map<String, dynamic>;
+    Future<List<Uint8List>> pages() => bridge.renderFigurePreview(
+          recipe: container.read(figureRecipeJsonProvider),
+          scale: 1,
+        );
+    final Finder canvas = find.byType(TreeCanvas);
+    TreeViewController controller() =>
+        tester.widget<TreeCanvas>(canvas).controller;
+    Future<void> edit() async {
+      final BuildContext composer =
+          tester.element(find.byType(FigureComposerPage));
+      editFigurePanelInViewer(
+        composer,
+        // The element of a consumer widget is its ref.
+        composer as WidgetRef,
+        page: 0,
+        index: 0,
+        source: tree(),
+      );
+      await pumpUntil(tester, () => canvas.evaluate().isNotEmpty);
+      // What the panel draws is read once the tree shows.
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    Future<void> leave() async {
+      await tester.binding.handlePopRoute();
+      await pumpUntil(tester, () => canvas.evaluate().isEmpty);
+    }
+
+    final List<Uint8List> before = await pages();
+    // Folding a clade.
+    await edit();
+    final int clade = controller().source.nodeInfo(1)!.isLeaf ? 2 : 1;
+    controller().toggleFold(clade);
+    await tester.pumpAndSettle();
+    final int rows = controller().rowCount;
+    await leave();
+    expect(view()['folded'], hasLength(1));
+    final List<Uint8List> folded = await pages();
+    expect(folded.first, isNot(before.first));
+
+    // It opens folded again, and looking changes nothing.
+    final FigureSource unchanged = tree();
+    await edit();
+    expect(controller().rowCount, rows);
+    await leave();
+    expect(tree().sameAs(unchanged), isTrue);
+
+    // Saving a renamed tip over the file.
+    await edit();
+    controller().toggleFold(controller().source.rowNode(0));
+    final int tip = [
+      for (int row = 0; row < controller().rowCount; row++)
+        controller().source.rowNode(row)!,
+    ].firstWhere((node) => controller().source.nodeInfo(node)!.isLeaf);
+    controller().source.setTipName(tip, 'Renamed');
+    expect(
+      await controller().save(
+        treePath,
+        TreeSaveFormat.newick,
+        allTrees: false,
+        isOverwrite: true,
+      ),
+      isNull,
+    );
+    await leave();
+    expect(await File(treePath).readAsString(), contains('Renamed'));
+    expect(tree().sha256, isNot(unchanged.sha256));
+    expect((await pages()).first, isNot(folded.first));
+
+    // A clade on its own.
+    await edit();
+    final List<int> nodes = [
+      for (int node = 1; node < 8; node++)
+        if (controller().source.nodeInfo(node)?.isLeaf == false) node,
+    ];
+    controller().select(nodes.first);
+    await tester.pumpAndSettle();
+    final ({String? source, String? error}) alone =
+        await controller().figureSource(
+      settings: treeFigureSettings(
+        const TreeViewStyle(),
+        colormap: defaultHeatmapColormap,
+      ),
+      clade: controller().selectedClade,
+    );
+    expect(alone.error, isNull);
+    final FigureSource cladeSource = FigureSource.parse(alone.source!);
+    expect(cladeSource.clade, hasLength(2));
+    expect(cladeSource.name, 'genes.nwk · 2 tips');
+    await leave();
+    final List<Uint8List> whole = await pages();
+    container
+        .read(figureComposerProvider.notifier)
+        .replacePanelSource(0, 0, cladeSource);
+    await tester.pumpAndSettle();
+    expect((await pages()).first, isNot(whole.first));
+
+    // A file changed elsewhere is read again on Refresh.
+    final String? old = tree().sha256;
+    await File(treePath).writeAsString(
+      (await File(treePath).readAsString()).replaceAll('0.1', '0.9'),
+    );
+    final Finder refresh = find.byTooltip('Refresh');
+    if (refresh.evaluate().isEmpty) {
+      // Phones keep it in the menu.
+      await tester.tap(find.byType(PopupMenuButton<FigureComposerMenu>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Refresh'));
+    } else {
+      await tester.tap(refresh);
+    }
+    await pumpUntil(tester, () => tree().sha256 != old);
+    await pumpUntil(
+      tester,
+      () => find.text('Figure updated').evaluate().isNotEmpty,
+    );
+    await pages();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Edits of two compared trees reach the composer', (tester) async {
+    final String rightPath = p.join(dir.path, 'species.nwk');
+    await File(rightPath)
+        .writeAsString('((A:0.1,C:0.2):0.3,(B:0.15,D:0.25):0.2,E:0.4);');
+    final TreeCompareController trees = TreeCompareController(
+      primary: TreeViewController((await loadTreeView(treePath, 0)).source),
+      secondary: TreeViewController((await loadTreeView(rightPath, 0)).source),
+      secondaryName: 'species.nwk',
+    );
+    await trees.refresh();
+    final ({String? source, String? error}) made = await trees.figureSource(
+      settings: treeFigureSettings(
+        const TreeViewStyle(),
+        colormap: defaultHeatmapColormap,
+        title: 'Both',
+      ),
+      colors: trees.linkColors(plain: figureLineColor, moved: figureLineColor),
+    );
+    trees.dispose();
+    expect(made.error, isNull);
+
+    SharedPreferences.setMockInitialValues({});
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final ProviderContainer container = ProviderContainer(
+      overrides: [settingProvider.overrideWithValue(prefs)],
+    );
+    addTearDown(container.dispose);
+    container
+        .read(figureComposerProvider.notifier)
+        .addSource(FigureSource.parse(made.source!));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: FigureComposerPage()),
+      ),
+    );
+    FigureSource panel() =>
+        container.read(figureComposerProvider).recipe.sources.values.single;
+    final Finder compare = find.byType(TreeComparePanel);
+    Future<void> edit() async {
+      final BuildContext composer =
+          tester.element(find.byType(FigureComposerPage));
+      editFigurePanelInViewer(
+        composer,
+        // The element of a consumer widget is its ref.
+        composer as WidgetRef,
+        page: 0,
+        index: 0,
+        source: panel(),
+      );
+      await pumpUntil(
+        tester,
+        () =>
+            compare.evaluate().isNotEmpty &&
+            tester.widget<TreeComparePanel>(compare).compare.data != null,
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    Future<void> leave() async {
+      await tester.binding.handlePopRoute();
+      await pumpUntil(tester, () => compare.evaluate().isEmpty);
+    }
+
+    List<dynamic> folded(Map<String, dynamic>? tree) =>
+        (tree!['view'] as Map<String, dynamic>)['folded'] as List<dynamic>;
+    final FigureSource before = panel();
+    await edit();
+    await leave();
+    expect(panel().sameAs(before), isTrue);
+
+    await edit();
+    final TreeViewController right =
+        tester.widget<TreeComparePanel>(compare).compare.secondary;
+    final int clade = [
+      for (int node = 1; node < 8; node++)
+        if (right.source.nodeInfo(node)?.isLeaf == false) node,
+    ].first;
+    right.toggleFold(clade);
+    await tester.pumpAndSettle();
+    await leave();
+    expect(folded(panel().rightTreeSettings), hasLength(1));
+    expect(folded(panel().treeSettings), isEmpty);
+    expect(panel().treeTitle, 'Both');
+    // The fold is there when it opens again.
+    await edit();
+    expect(
+      tester.widget<TreeComparePanel>(compare).compare.secondary.rowCount,
+      right.summary.tips - 1,
+    );
+    await leave();
+    expect(tester.takeException(), isNull);
   });
 }

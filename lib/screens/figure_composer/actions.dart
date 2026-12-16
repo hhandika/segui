@@ -55,8 +55,8 @@ Future<bool> pickImageForFigure(
 }
 
 /// Opens the file of panel [index] on [page] in its viewer, with both
-/// trees compared when the panel draws two. Adding that file to the
-/// composer again updates the panel.
+/// trees compared when the panel draws two. Leaving the tree viewer after
+/// a change updates the panel, as adding the file to the composer does.
 Future<void> editFigurePanelInViewer(
   BuildContext context,
   WidgetRef ref, {
@@ -72,6 +72,7 @@ Future<void> editFigurePanelInViewer(
     index: index,
     path: source.path,
     comparison: source.comparison,
+    source: source,
   );
   container.read(figureEditTargetProvider.notifier).set(target);
   try {
@@ -82,20 +83,83 @@ Future<void> editFigurePanelInViewer(
     if (container.read(figureEditTargetProvider) == target) {
       container.read(figureEditTargetProvider.notifier).set(null);
     }
+    // The viewer may have saved over the file.
+    container.invalidate(figureSourceStatusProvider);
   }
 }
+
+/// Points the panel of [target] at [json], the source of its file as edited
+/// in the viewer, and says so.
+void updateFigurePanel(
+  WidgetRef ref, {
+  required ScaffoldMessengerState? messenger,
+  required FigureEditTarget target,
+  String? json,
+  String? error,
+}) {
+  final FigurePanelUpdate? update = json == null || error != null
+      ? null
+      : ref
+          .read(figureComposerProvider.notifier)
+          .updateEditedPanel(target, FigureSource.parse(json));
+  final String? message = switch (update) {
+    FigurePanelUpdate.updated => 'Panel updated',
+    FigurePanelUpdate.unchanged => null,
+    FigurePanelUpdate.notEditing =>
+      'Panel not updated. Compare two trees to update it',
+    FigurePanelUpdate.missing => 'Panel not found',
+    null when error != null => 'Failed updating the panel: $error',
+    null => 'Panel not updated. Compare two trees to update it',
+  };
+  if (message == null) return;
+  messenger?.showSnackBar(
+    SnackBar(content: Text(message), showCloseIcon: true),
+  );
+}
+
+/// Reads the changed source files of the open figure again and says what
+/// was found.
+Future<void> refreshFigure(BuildContext context, WidgetRef ref) async {
+  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  // The button may go away while the files are read.
+  final ProviderContainer container =
+      ProviderScope.containerOf(context, listen: false);
+  final FigureRefresh found =
+      await ref.read(figureComposerProvider.notifier).refreshSources();
+  container
+    ..invalidate(figureSourceStatusProvider)
+    ..invalidate(figurePreviewProvider);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(figureRefreshMessage(found))));
+}
+
+/// What [found] says to the user.
+String figureRefreshMessage(FigureRefresh found) => [
+      if (found.updated > 0) 'Figure updated',
+      if (found.charts > 0) 'Add changed charts again to update them',
+      if (found.missing > 0)
+        found.missing == 1
+            ? 'A file was not found'
+            : '${found.missing} files were not found',
+      if (found.updated + found.charts + found.missing == 0)
+        'Figure is up to date',
+    ].join('. ');
 
 /// Adds the figure source [json] to the tray and says so, with a button
 /// that opens the composer. A file opened from a panel with
 /// [editFigurePanelInViewer] updates that panel instead. Shows [error]
-/// instead when there is one.
+/// instead when there is one. With [isNew], it always goes to the tray.
 void addToFigureTray(
   WidgetRef ref, {
   required ScaffoldMessengerState? messenger,
   required NavigatorState navigator,
   String? json,
   String? error,
+  bool isNew = false,
 }) {
+  // Messages with a button stay, and would hold this one back.
+  messenger?.hideCurrentSnackBar();
   if (json == null || error != null) {
     messenger?.showSnackBar(
       SnackBar(content: Text('Failed adding to composer: ${error ?? ''}')),
@@ -103,7 +167,8 @@ void addToFigureTray(
     return;
   }
   final FigureSource source = FigureSource.parse(json);
-  final FigureEditTarget? target = ref.read(figureEditTargetProvider);
+  final FigureEditTarget? target =
+      isNew ? null : ref.read(figureEditTargetProvider);
   final FigurePanelUpdate update = target == null
       ? FigurePanelUpdate.notEditing
       : ref
@@ -120,27 +185,34 @@ void addToFigureTray(
     return;
   }
   if (update == FigurePanelUpdate.updated) {
+    final ProviderContainer container =
+        ProviderScope.containerOf(navigator.context, listen: false);
     messenger?.showSnackBar(SnackBar(
       content: const Text('Panel updated'),
       showCloseIcon: true,
       // The composer opened the viewer, so it waits below it.
       action: SnackBarAction(
         label: 'Back to composer',
-        onPressed: () => navigator.popUntil(
-          (route) =>
-              route.settings.name == figureComposerRoute || route.isFirst,
-        ),
+        // Leaves as the back button does, so later edits are kept.
+        onPressed: () {
+          if (container.read(figureEditTargetProvider) == target) {
+            navigator.maybePop();
+          }
+        },
       ),
     ));
     return;
   }
   ref.read(figureTrayProvider.notifier).add(source);
+  final FigureEditTarget? edited = ref.read(figureEditTargetProvider);
   messenger?.showSnackBar(SnackBar(
     content: const Text('Added to composer'),
     showCloseIcon: true,
     action: SnackBarAction(
       label: 'Open',
-      onPressed: () => openFigureComposer(navigator),
+      // A viewer opened from the composer leads back to it.
+      onPressed: () =>
+          edited == null ? openFigureComposer(navigator) : navigator.maybePop(),
     ),
   ));
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/home/components/citation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,10 +52,14 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scroll = ScrollController();
+  // What scrolls away above the search bar.
+  final GlobalKey _topKey = GlobalKey();
 
   @override
   void dispose() {
     _searchController.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -64,64 +70,107 @@ class _HomePageState extends ConsumerState<HomePage> {
     final HomeView view = ref.watch(homeViewProvider);
     final double verticalPadding =
         isSmallScreen ? SeguiSpacing.md : SeguiSpacing.xxl;
+    final double sidePadding =
+        isSmallScreen ? SeguiSpacing.md : SeguiSpacing.xxl;
+    final ThemeData theme = Theme.of(context);
+    final Color background = isSmallScreen
+        ? theme.scaffoldBackgroundColor
+        : theme.colorScheme.surface;
+    final Widget search = ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: SeguiContentWidth.card),
+      child: ToolSearchField(
+        controller: _searchController,
+        onChanged: (_) => _onSearch(),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.all(SeguiSpacing.md),
-      child: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: isSmallScreen ? null : getContainerDecoration(context),
-        child: LayoutBuilder(builder: (context, constraints) {
-          return SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isSmallScreen ? SeguiSpacing.md : SeguiSpacing.xxl,
-              vertical: verticalPadding,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                // Fill the screen height so the resource links stay at the
-                // bottom when the content is short.
-                constraints: BoxConstraints(
-                  maxWidth: maxGridContentWidth,
-                  minHeight: constraints.maxHeight - verticalPadding * 2,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
+      child: SizedBox.expand(
+        // A Material, so the pinned search bar keeps clear of the outline.
+        child: Material(
+          color: background,
+          shape: isSmallScreen ? null : getContainerShape(context),
+          clipBehavior: isSmallScreen ? Clip.none : Clip.antiAlias,
+          child: LayoutBuilder(builder: (context, constraints) {
+            final EdgeInsets sides = EdgeInsets.symmetric(
+              horizontal: math.max(
+                sidePadding,
+                (constraints.maxWidth - maxGridContentWidth) / 2,
+              ),
+            );
+            return CustomScrollView(
+              controller: _scroll,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    key: _topKey,
+                    padding: sides.copyWith(
+                      top: verticalPadding,
+                      bottom: SeguiSpacing.xl - SeguiSpacing.sm,
+                    ),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const HomeHeader(),
                         const SharedFilesBanner(),
-                        const SizedBox(height: SeguiSpacing.xl),
-                        Wrap(
-                          spacing: SeguiSpacing.xl,
-                          runSpacing: SeguiSpacing.lg,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            const HomeViewToggle(),
-                            if (view == HomeView.tools)
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                    maxWidth: SeguiContentWidth.card),
-                                child: ToolSearchField(
-                                  controller: _searchController,
-                                  onChanged: (_) => setState(() {}),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: SeguiSpacing.xxl),
-                        switch (view) {
-                          HomeView.tools =>
-                            ToolCatalog(query: _searchController.text),
-                          HomeView.workflows => const WorkflowPanel(),
-                        },
-                        const SizedBox(height: SeguiSpacing.xl),
+                        // Phones pin only the search field.
+                        if (isSmallScreen) ...[
+                          const SizedBox(height: SeguiSpacing.xl),
+                          const Align(
+                            alignment: Alignment.centerLeft,
+                            child: HomeViewToggle(),
+                          ),
+                        ],
                       ],
                     ),
-                    const Column(
+                  ),
+                ),
+                // Workflows have no search, so nothing stays on top.
+                if (view == HomeView.tools)
+                  PinnedHeaderSliver(
+                    child: HomeSearchBar(
+                      color: background,
+                      padding: sides,
+                      child: isSmallScreen
+                          ? search
+                          : Wrap(
+                              spacing: SeguiSpacing.xl,
+                              runSpacing: SeguiSpacing.lg,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [const HomeViewToggle(), search],
+                            ),
+                    ),
+                  )
+                else if (!isSmallScreen)
+                  SliverToBoxAdapter(
+                    child: HomeSearchBar(
+                      color: background,
+                      padding: sides,
+                      child: const HomeViewToggle(),
+                    ),
+                  ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: sides.copyWith(
+                      top: SeguiSpacing.xxl - SeguiSpacing.sm,
+                      bottom: SeguiSpacing.xl,
+                    ),
+                    child: switch (view) {
+                      HomeView.tools =>
+                        ToolCatalog(query: _searchController.text),
+                      HomeView.workflows => const WorkflowPanel(),
+                    },
+                  ),
+                ),
+                // Keeps the resource links at the bottom when the content
+                // is short.
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: sides.copyWith(bottom: verticalPadding),
+                    child: const Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
                         // The sketch's ground line separates the footer.
                         HomeIllustration(),
@@ -129,12 +178,52 @@ class _HomePageState extends ConsumerState<HomePage> {
                         ResourceLinks(),
                       ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          );
-        }),
+              ],
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
+  // Shows the matches from the first one, just under the pinned bar.
+  void _onSearch() {
+    setState(() {});
+    final double? top = _topKey.currentContext?.size?.height;
+    if (top != null && _scroll.hasClients && _scroll.offset > top) {
+      _scroll.jumpTo(top);
+    }
+  }
+}
+
+/// Bar of the home screen that stays on top while the tools scroll under.
+class HomeSearchBar extends StatelessWidget {
+  const HomeSearchBar({
+    super.key,
+    required this.color,
+    required this.padding,
+    required this.child,
+  });
+
+  /// Covers the tools below, so it matches the page.
+  final Color color;
+
+  /// Side padding of the page.
+  final EdgeInsets padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: color,
+      child: Padding(
+        padding: padding.copyWith(
+          top: SeguiSpacing.sm,
+          bottom: SeguiSpacing.sm,
+        ),
+        child: Align(alignment: Alignment.centerLeft, child: child),
       ),
     );
   }

@@ -7,6 +7,7 @@ library;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
 import 'package:segui/screens/figure_composer/dialogs.dart';
 import 'package:segui/screens/figure_composer/export_sheet.dart';
@@ -27,7 +28,14 @@ import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// File actions of the composer's header.
-enum FigureComposerMenu { save, rename, newFigure, openFile, saveAsFile }
+enum FigureComposerMenu {
+  save,
+  refresh,
+  rename,
+  newFigure,
+  openFile,
+  saveAsFile,
+}
 
 class FigureComposerPage extends ConsumerStatefulWidget {
   const FigureComposerPage({super.key});
@@ -155,6 +163,8 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
     switch (item) {
       case FigureComposerMenu.save:
         await _save();
+      case FigureComposerMenu.refresh:
+        await refreshFigure(context, ref);
       case FigureComposerMenu.rename:
         await _rename();
       case FigureComposerMenu.newFigure:
@@ -529,6 +539,11 @@ class FigureComposerPhoneHeader extends ConsumerWidget {
                           value: FigureComposerMenu.save,
                           enabled: !isEmpty,
                           child: const Text('Save'),
+                        ),
+                        PopupMenuItem(
+                          value: FigureComposerMenu.refresh,
+                          enabled: !isEmpty,
+                          child: const Text('Refresh'),
                         ),
                         const PopupMenuItem(
                           value: FigureComposerMenu.rename,

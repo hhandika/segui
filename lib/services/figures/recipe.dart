@@ -540,6 +540,58 @@ class FigureSource {
     );
   }
 
+  /// How the tree is shown: its root, folds, marks, and more. Of two trees,
+  /// the left one. Null for other sources.
+  Map<String, dynamic>? get treeSettings => switch (kind) {
+        'tree' => _settingsOf(json['settings']),
+        'tanglegram' => _settingsOf(_settingsOf(json['settings'])?['left']),
+        _ => null,
+      };
+
+  /// How the right tree of a `tanglegram` is shown.
+  Map<String, dynamic>? get rightTreeSettings => kind == 'tanglegram'
+      ? _settingsOf(_settingsOf(json['settings'])?['right'])
+      : null;
+
+  /// Zero-based position of the tree in its file.
+  int get treeIndex => switch (treeSettings?['tree_index']) {
+        final num index => index.toInt(),
+        _ => 0,
+      };
+
+  /// Tips of the clade drawn alone, or null for a whole tree.
+  List<String>? get clade => switch (treeSettings?['clade']) {
+        final List<dynamic> tips => tips.cast<String>(),
+        _ => null,
+      };
+
+  /// Title drawn with the tree.
+  String? get treeTitle =>
+      _settingsOf(treeSettings?['figure'])?['title'] as String?;
+
+  /// Axis title drawn with the tree.
+  String? get treeAxisLabel =>
+      _settingsOf(treeSettings?['figure'])?['axis_label'] as String?;
+
+  static Map<String, dynamic>? _settingsOf(Object? value) =>
+      value is Map<String, dynamic> ? value : null;
+
+  /// This source reading its file as it is now, with checksum [sha256]. A
+  /// single tree takes the clade order of the file.
+  FigureSource withFileChecksum(String sha256) {
+    final Map<String, dynamic>? settings = _settingsOf(json['settings']);
+    final Map<String, dynamic>? view = _settingsOf(settings?['view']);
+    return FigureSource({
+      ...json,
+      'sha256': sha256,
+      if (kind == 'tree' && view != null)
+        'settings': {
+          ...settings!,
+          'view': {...view, 'tip_order': const <String>[]},
+        },
+    });
+  }
+
   /// Whether the source draws the tree file at [file].
   bool drawsFile(String file) =>
       p.equals(path, file) ||
@@ -560,6 +612,17 @@ class FigureSource {
 
   /// Whether the source draws one tree or two facing trees.
   bool get isTree => kind == 'tree' || kind == 'tanglegram';
+
+  /// Whether a file this source reads changed since [other] was made.
+  bool hasNewerFileThan(FigureSource? other) {
+    if (other == null) return false;
+    bool differs(String? a, String? b) =>
+        a != null && b != null && a.toLowerCase() != b.toLowerCase();
+    // Trees may have changed sides.
+    if (!p.equals(path, other.path)) return false;
+    return differs(sha256, other.sha256) ||
+        differs(comparison?.rightSha256, other.comparison?.rightSha256);
+  }
 
   /// Whether [other] draws the same thing.
   bool sameAs(FigureSource other) => jsonEncode(json) == jsonEncode(other.json);

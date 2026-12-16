@@ -499,6 +499,58 @@ class FigureComposer extends Notifier<FigureComposerState> {
     ));
   }
 
+  /// Reads changed source files again, as one undo step. Charts keep the
+  /// data they were added with, so only a changed report is counted.
+  Future<FigureRefresh> refreshSources() async {
+    final Future<String> Function(String path) hash =
+        ref.read(figureFileHashProvider);
+    Future<String?> hashOf(String path) async {
+      try {
+        return (await hash(path)).toLowerCase();
+      } on Object {
+        return null;
+      }
+    }
+
+    final Map<String, (FigureSource, FigureSource)> changed = {};
+    int charts = 0;
+    int missing = 0;
+    for (final MapEntry(key: id, value: source)
+        in state.recipe.sources.entries.toList()) {
+      // Charts of unsaved reports have no file.
+      if (source.path.isEmpty) continue;
+      final String? found = await hashOf(source.path);
+      final bool isChanged = found != source.sha256?.toLowerCase();
+      if (source.kind == 'chart') {
+        if (found != null && source.sha256 != null && isChanged) charts++;
+        continue;
+      }
+      FigureSource next = source;
+      if (found != null && isChanged) next = source.withFileChecksum(found);
+      bool isMissing = found == null;
+      if (source.comparison case final FigureTreeComparison comparison) {
+        final String? right = await hashOf(comparison.rightPath);
+        isMissing = isMissing || right == null;
+        if (right != null && right != comparison.rightSha256?.toLowerCase()) {
+          next = next.withRightTree(comparison.rightPath, sha256: right);
+        }
+      }
+      if (isMissing) missing++;
+      if (!identical(next, source)) changed[id] = (source, next);
+    }
+    if (!ref.mounted) return (updated: 0, charts: charts, missing: missing);
+    // Sources edited while their files were read keep the edit.
+    final Map<String, FigureSource> sources = {...state.recipe.sources};
+    int updated = 0;
+    for (final MapEntry(key: id, value: (before, after)) in changed.entries) {
+      if (!identical(sources[id], before)) continue;
+      sources[id] = after;
+      updated++;
+    }
+    if (updated > 0) _edit(state.recipe.copyWith(sources: sources));
+    return (updated: updated, charts: charts, missing: missing);
+  }
+
   /// Points panel [index] of [page] at [source], such as a tree edited
   /// again in its viewer.
   void replacePanelSource(int page, int index, FigureSource source) {
@@ -717,6 +769,15 @@ class FigureComposer extends Notifier<FigureComposerState> {
 
 const Object _keep = Object();
 
+/// What reading the source files again found: sources [updated], [charts]
+/// whose report changed, and sources with a [missing] file.
+typedef FigureRefresh = ({int updated, int charts, int missing});
+
+/// Checksum of a file; faked in tests.
+final figureFileHashProvider = Provider<Future<String> Function(String path)>(
+  (ref) => (path) => bridge.figureFileSha256(path: path),
+);
+
 /// What adding a file opened from a panel did.
 enum FigurePanelUpdate {
   /// No panel waits for this file; it goes to the tray.
@@ -733,14 +794,15 @@ enum FigurePanelUpdate {
 }
 
 /// A panel opened in its viewer to edit, by the path of its source file.
-/// Adding that file to the composer again updates the panel instead of the
-/// tray.
+/// Leaving the tree viewer, or adding that file to the composer again,
+/// updates the panel instead of the tray.
 class FigureEditTarget {
   const FigureEditTarget({
     required this.page,
     required this.index,
     required this.path,
     this.comparison,
+    this.source,
   });
 
   final int page;
@@ -749,6 +811,9 @@ class FigureEditTarget {
 
   /// The second tree of the panel, when it draws two.
   final FigureTreeComparison? comparison;
+
+  /// What the panel drew when it was opened.
+  final FigureSource? source;
 
   /// Whether [source] draws the file being edited. Two trees stay two, on
   /// either side, so one of them alone never takes their place.

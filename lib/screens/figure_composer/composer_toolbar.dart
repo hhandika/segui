@@ -60,7 +60,12 @@ class FigureComposerToolbar extends StatelessWidget {
               label: 'Zoom',
               child: FigureZoomControls(),
             ),
-            const ViewerToolbarGroup(child: FigureUndoControls()),
+            const ViewerToolbarGroup(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [FigureRefreshButton(), FigureUndoControls()],
+              ),
+            ),
           ],
         ),
         const Divider(height: SeguiStroke.thin),
@@ -204,6 +209,24 @@ class FigureShapeMenu extends StatelessWidget {
         isLabeled: isLabeled,
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
+    );
+  }
+}
+
+/// Reads changed source files again.
+class FigureRefreshButton extends ConsumerWidget {
+  const FigureRefreshButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool isEmpty =
+        ref.watch(figureComposerProvider.select((s) => s.recipe.isEmpty));
+    return IconButton(
+      key: const ValueKey('figure-refresh'),
+      tooltip: 'Refresh',
+      visualDensity: controlDensity(context),
+      icon: const Icon(Icons.refresh_rounded),
+      onPressed: isEmpty ? null : () => refreshFigure(context, ref),
     );
   }
 }
