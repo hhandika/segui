@@ -190,9 +190,15 @@ void main() {
       expect(legend.background, TreeFigureLegendBackground.outline);
       expect(legend.isRow, isTrue);
       expect(legend.namesLast, isFalse);
+      expect(legend.namesHidden, isFalse);
       expect(legend.fontSize, treeFigureLegendFontSize * 1.5);
       expect(
         legendFor(style.copyWith(legendNames: TreeLegendNames.last))!.namesLast,
+        isTrue,
+      );
+      expect(
+        legendFor(style.copyWith(legendNames: TreeLegendNames.none))!
+            .namesHidden,
         isTrue,
       );
     });

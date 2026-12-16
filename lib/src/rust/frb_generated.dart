@@ -15530,8 +15530,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeFigureLegend dco_decode_tree_figure_legend(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return TreeFigureLegend(
       title: dco_decode_opt_String(arr[0]),
       entries: dco_decode_list_tree_figure_legend_entry(arr[1]),
@@ -15539,7 +15539,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       background: dco_decode_tree_figure_legend_background(arr[3]),
       isRow: dco_decode_bool(arr[4]),
       namesLast: dco_decode_bool(arr[5]),
-      fontSize: dco_decode_f_64(arr[6]),
+      namesHidden: dco_decode_bool(arr[6]),
+      fontSize: dco_decode_f_64(arr[7]),
     );
   }
 
@@ -21854,6 +21855,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_background = sse_decode_tree_figure_legend_background(deserializer);
     var var_isRow = sse_decode_bool(deserializer);
     var var_namesLast = sse_decode_bool(deserializer);
+    var var_namesHidden = sse_decode_bool(deserializer);
     var var_fontSize = sse_decode_f_64(deserializer);
     return TreeFigureLegend(
       title: var_title,
@@ -21862,6 +21864,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       background: var_background,
       isRow: var_isRow,
       namesLast: var_namesLast,
+      namesHidden: var_namesHidden,
       fontSize: var_fontSize,
     );
   }
@@ -27507,6 +27510,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_tree_figure_legend_background(self.background, serializer);
     sse_encode_bool(self.isRow, serializer);
     sse_encode_bool(self.namesLast, serializer);
+    sse_encode_bool(self.namesHidden, serializer);
     sse_encode_f_64(self.fontSize, serializer);
   }
 
@@ -29244,7 +29248,8 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
       RustLib.instance.api.crateApiTreeViewTreeHandleSummary(that: this);
 
   /// Support settings for `preset` (or bootstrap when none), with
-  /// `weak`, `strong`, and `part_index` for custom cutoffs.
+  /// `weak`, `strong`, and `part_index` for custom cutoffs. While weak
+  /// branches are collapsed, the ranges start at the collapse cutoff.
   TreeSupportInfo supportInfo({
     TreeSupportPreset? preset,
     required double weak,

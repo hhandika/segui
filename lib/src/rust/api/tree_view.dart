@@ -260,7 +260,8 @@ abstract class TreeHandle implements RustOpaqueInterface {
   TreeSummary summary();
 
   /// Support settings for `preset` (or bootstrap when none), with
-  /// `weak`, `strong`, and `part_index` for custom cutoffs.
+  /// `weak`, `strong`, and `part_index` for custom cutoffs. While weak
+  /// branches are collapsed, the ranges start at the collapse cutoff.
   TreeSupportInfo supportInfo({
     TreeSupportPreset? preset,
     required double weak,
@@ -1348,7 +1349,8 @@ class TreeSupportInfo {
   final double weak;
   final double strong;
 
-  /// Ranges for the legend, such as `≥70` and `50–70`.
+  /// Ranges for the legend, such as `≥70` and `50–70`. The weak one is
+  /// empty when no value falls in it.
   final String strongText;
   final String weakText;
 

@@ -2,8 +2,6 @@
 /// black and grays, and more hues in light, mid, and deep shades.
 library;
 
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/services/colors.dart';
@@ -141,45 +139,47 @@ class ColorSwatchGrid extends StatelessWidget {
     final int columns = group.columns!;
     final int rows = group.colors.length ~/ columns;
     final TextStyle? header = Theme.of(context).textTheme.labelSmall;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Shrinks swatches to fit every hue on narrow screens.
-        final double size = math.min(
-          SeguiControlSize.swatch,
-          (constraints.maxWidth - SeguiSpacing.xs * (columns - 1)) / columns,
-        );
-        return Row(
-          spacing: SeguiSpacing.xs,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (int h = 0; h < columns; h++)
-              Column(
+    // Menus ask for intrinsic sizes, which LayoutBuilder cannot give.
+    return Row(
+      spacing: SeguiSpacing.xs,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (int h = 0; h < columns; h++)
+          // Shrinks swatches to fit every hue on narrow screens.
+          Flexible(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: SeguiControlSize.swatch,
+              ),
+              child: Column(
                 spacing: SeguiSpacing.xs,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: size,
-                    child: Text(
-                      // The mid shade carries the plain hue name.
-                      group.colors[h * rows + rows ~/ 2].label,
-                      style: header,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.clip,
-                    ),
+                  Text(
+                    // The mid shade carries the plain hue name.
+                    group.colors[h * rows + rows ~/ 2].label,
+                    style: header,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
                   ),
                   for (int r = 0; r < rows; r++)
-                    ColorSwatchButton(
-                      color: group.colors[h * rows + r],
-                      isSelected: group.colors[h * rows + r].color.toARGB32() ==
-                          selected.toARGB32(),
-                      size: size,
-                      onTap: () => onChanged(group.colors[h * rows + r].color),
+                    AspectRatio(
+                      aspectRatio: 1,
+                      child: ColorSwatchButton(
+                        color: group.colors[h * rows + r],
+                        isSelected:
+                            group.colors[h * rows + r].color.toARGB32() ==
+                                selected.toARGB32(),
+                        onTap: () =>
+                            onChanged(group.colors[h * rows + r].color),
+                      ),
                     ),
                 ],
               ),
-          ],
-        );
-      },
+            ),
+          ),
+      ],
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_support.dart';
@@ -31,6 +32,35 @@ const TreeCompareData _data = TreeCompareData(
   unlinkedLeft: 0,
   unlinkedRight: 0,
 );
+
+/// A tree collapsed above its strong cutoff, so no weak range is left.
+class _StrongOnlySource extends MemoryTreeSource {
+  _StrongOnlySource() : super(_tree().nodes);
+
+  @override
+  int setCollapse(double? cutoff, int node) => node;
+
+  @override
+  TreeSupportInfo supportInfo(
+    TreeSupportPreset? preset, {
+    double weak = 0,
+    double strong = 0,
+    int? part,
+  }) {
+    return const TreeSupportInfo(
+      hasSupport: true,
+      isFraction: false,
+      weak: 97,
+      strong: 97,
+      strongText: '≥97',
+      weakText: '',
+      label: 'UFboot',
+      parts: ['Support'],
+      partIndex: 0,
+      partName: 'Support',
+    );
+  }
+}
 
 void main() {
   late TreeViewController controller;
@@ -131,6 +161,85 @@ void main() {
       const TreeViewStyle(legendNames: TreeLegendNames.last),
     );
     expect(left('Bootstrap'), greaterThan(left('≥70')));
+  });
+
+  testWidgets('Names can be left out', (tester) async {
+    for (final TreeLegendLayout layout in TreeLegendLayout.values) {
+      await pumpLegend(
+        tester,
+        TreeViewStyle(legendLayout: layout, legendNames: TreeLegendNames.none),
+      );
+      expect(find.text('Bootstrap'), findsNothing);
+      expect(find.text('≥70'), findsOneWidget);
+    }
+  });
+
+  testWidgets('Names setting offers none', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(320, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: SeguiTheme.lightTheme(),
+          home: const Scaffold(
+            body: SafeArea(
+              child: SingleChildScrollView(child: TreeLegendSettings()),
+            ),
+          ),
+        ),
+      ),
+    );
+    final Finder names = find.byKey(const ValueKey('tree-legend-names'));
+    await tester.tap(find.descendant(of: names, matching: find.text('None')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SegmentedButton<TreeLegendNames>>(names).selected,
+      {TreeLegendNames.none},
+    );
+  });
+
+  testWidgets('Open symbol hides without a weak range', (tester) async {
+    Finder symbols() => find.descendant(
+          of: find.byKey(const ValueKey('tree-legend-symbols')),
+          matching: find.byType(TreeNodeSymbol),
+        );
+    await pumpLegend(tester, const TreeViewStyle());
+    expect(symbols(), findsNWidgets(2));
+    controller = TreeViewController(_StrongOnlySource())
+      ..setSupportSymbols(TreeSupportPreset.ufBoot);
+    await pumpLegend(tester, const TreeViewStyle());
+    expect(symbols(), findsOneWidget);
+    expect(find.text('≥97'), findsOneWidget);
+  });
+
+  testWidgets('Custom cutoffs start at the collapse cutoff', (tester) async {
+    final TreeViewController tree = TreeViewController(_StrongOnlySource());
+    addTearDown(tree.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: SeguiTheme.lightTheme(),
+          home: Scaffold(
+            body: SafeArea(child: TreeSymbolCutoffs(controller: tree, step: 5)),
+          ),
+        ),
+      ),
+    );
+    double strong() => tester
+        .widget<TreeCutoffStepper>(
+          find.widgetWithText(TreeCutoffStepper, 'Strong from'),
+        )
+        .value;
+    expect(find.text('Weak from'), findsOneWidget);
+    expect(strong(), 70);
+    tree.setCollapse(80);
+    await tester.pump();
+    expect(find.text('Weak from'), findsNothing);
+    expect(strong(), 80);
+    tree.setCollapse(null);
+    await tester.pump();
+    expect(find.text('Weak from'), findsOneWidget);
+    expect(strong(), 70);
   });
 
   testWidgets('Row layout puts items on one line', (tester) async {

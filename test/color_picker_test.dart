@@ -7,10 +7,12 @@ import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/screens/viewers/tree/tree_mark_sheet.dart';
+import 'package:segui/screens/viewers/tree/tree_style.dart';
 import 'package:segui/services/colors.dart';
 import 'package:segui/services/providers/color_vision.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
+import 'package:segui/styles/design_tokens.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const Color _white = Color(0xFFFFFFFF);
@@ -74,6 +76,28 @@ Future<void> _pump(
     container: container,
     child: MaterialApp(home: Scaffold(body: child)),
   ));
+}
+
+class _BackgroundPanel extends StatefulWidget {
+  const _BackgroundPanel();
+
+  @override
+  State<_BackgroundPanel> createState() => _BackgroundPanelState();
+}
+
+class _BackgroundPanelState extends State<_BackgroundPanel> {
+  Color? _color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: SeguiTreeLayout.stylePanel,
+      child: FigureBackgroundSetting(
+        background: _color,
+        onChanged: (color) => setState(() => _color = color),
+      ),
+    );
+  }
 }
 
 void main() {
@@ -297,4 +321,63 @@ void main() {
     await tester.pump();
     expect(filter, findsNothing);
   });
+
+  testWidgets('Custom background turns on inside a menu', (tester) async {
+    await _pump(
+      tester,
+      await _container(),
+      const Align(
+        alignment: Alignment.topLeft,
+        child: TreeStylePopover(
+          tooltip: 'Style',
+          icon: Icons.palette_outlined,
+          child: _BackgroundPanel(),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Style'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom background'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ColorSwatchGrid), findsOneWidget);
+  });
+
+  for (final (double width, bool isFull) in const [
+    (600.0, true),
+    (44.0, false)
+  ]) {
+    testWidgets('Swatches stay round at $width wide', (tester) async {
+      final ProviderContainer container = await _container();
+      final ColorPickerGroup group = const FakeSwatchLibrary()
+          .pickerGroups(
+            container
+                .read(colorChoicesProvider(Brightness.light))
+                .palettes
+                .first,
+          )
+          .last;
+      await _pump(
+        tester,
+        container,
+        Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: width,
+            child: ColorSwatchGrid(
+              group: group,
+              selected: _black,
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      final Size size = tester.getSize(find.byType(ColorSwatchButton).first);
+      expect(size.width, closeTo(size.height, 0.01));
+      expect(
+        size.width,
+        isFull ? SeguiControlSize.swatch : (width - SeguiSpacing.xs) / 2,
+      );
+    });
+  }
 }

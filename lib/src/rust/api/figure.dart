@@ -276,6 +276,9 @@ class TreeFigureLegend {
   /// Names after their keys instead of before.
   final bool namesLast;
 
+  /// Keys without their names.
+  final bool namesHidden;
+
   /// Text size in logical pixels.
   final double fontSize;
 
@@ -286,6 +289,7 @@ class TreeFigureLegend {
     required this.background,
     required this.isRow,
     required this.namesLast,
+    required this.namesHidden,
     required this.fontSize,
   });
 
@@ -297,6 +301,7 @@ class TreeFigureLegend {
       background.hashCode ^
       isRow.hashCode ^
       namesLast.hashCode ^
+      namesHidden.hashCode ^
       fontSize.hashCode;
 
   @override
@@ -310,6 +315,7 @@ class TreeFigureLegend {
           background == other.background &&
           isRow == other.isRow &&
           namesLast == other.namesLast &&
+          namesHidden == other.namesHidden &&
           fontSize == other.fontSize;
 }
 

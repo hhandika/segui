@@ -133,8 +133,9 @@ enum TreeLegendItem { symbols, colors, bars, collapse, compare }
 /// Legend rows stacked, or side by side on one line.
 enum TreeLegendLayout { stacked, row }
 
-/// Where legend rows put their names: before or after their keys.
-enum TreeLegendNames { first, last }
+/// Where legend rows put their names: before or after their keys, or
+/// nowhere.
+enum TreeLegendNames { first, last, none }
 
 /// Title above the legend: none, the file name, or the user's own text.
 enum TreeLegendTitle { none, fileName, custom }

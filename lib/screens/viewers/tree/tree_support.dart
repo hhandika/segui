@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
@@ -192,28 +194,7 @@ class TreeSupportSettings extends ConsumerWidget {
                     ),
                   ],
                 ),
-              TreeCutoffStepper(
-                label: 'Weak from',
-                value: style.supportWeak,
-                step: step,
-                onChanged: (v) => notifier.update(
-                  style.copyWith(
-                    supportWeak: v,
-                    supportStrong: v > style.supportStrong ? v : null,
-                  ),
-                ),
-              ),
-              TreeCutoffStepper(
-                label: 'Strong from',
-                value: style.supportStrong,
-                step: step,
-                onChanged: (v) => notifier.update(
-                  style.copyWith(
-                    supportStrong: v,
-                    supportWeak: v < style.supportWeak ? v : null,
-                  ),
-                ),
-              ),
+              TreeSymbolCutoffs(controller: controller, step: step),
             ],
             const SizedBox(height: SeguiSpacing.xs),
             SegmentedButton<TreeNodeShape>(
@@ -293,8 +274,9 @@ const Map<TreeLegendLayout, String> _legendLayouts = {
 };
 
 const Map<TreeLegendNames, String> _legendNames = {
-  TreeLegendNames.first: 'Name first',
-  TreeLegendNames.last: 'Name last',
+  TreeLegendNames.first: 'First',
+  TreeLegendNames.last: 'Last',
+  TreeLegendNames.none: 'None',
 };
 
 const Map<TreeLegendTitle, String> _legendTitles = {
@@ -310,6 +292,60 @@ const Map<TreeLegendItem, String> _legendItems = {
   TreeLegendItem.collapse: 'Collapse',
   TreeLegendItem.compare: 'Compare',
 };
+
+/// Custom cutoffs of the symbols. While weak branches are collapsed, open
+/// symbols start at the collapse cutoff, so only the strong one is set.
+class TreeSymbolCutoffs extends ConsumerWidget {
+  const TreeSymbolCutoffs({super.key, this.controller, required this.step});
+
+  final TreeViewController? controller;
+  final double step;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    final TreeViewStyleNotifier notifier =
+        ref.read(treeViewStyleProvider.notifier);
+    return ListenableBuilder(
+      listenable: Listenable.merge([controller]),
+      builder: (context, _) {
+        final double? collapse = controller?.collapseCutoff;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (collapse == null)
+              TreeCutoffStepper(
+                label: 'Weak from',
+                value: style.supportWeak,
+                step: step,
+                onChanged: (v) => notifier.update(
+                  style.copyWith(
+                    supportWeak: v,
+                    supportStrong: v > style.supportStrong ? v : null,
+                  ),
+                ),
+              ),
+            TreeCutoffStepper(
+              label: 'Strong from',
+              value: math.max(style.supportStrong, collapse ?? 0),
+              step: step,
+              onChanged: (v) {
+                final double strong = math.max(v, collapse ?? 0);
+                notifier.update(
+                  style.copyWith(
+                    supportStrong: strong,
+                    supportWeak: strong < style.supportWeak ? strong : null,
+                  ),
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
 
 /// Where the legend sits, how it looks, and what it shows.
 class TreeLegendSettings extends ConsumerWidget {
@@ -839,13 +875,15 @@ class TreeLegend extends StatelessWidget {
               size: SeguiTreeLayout.nodeSymbol * scale,
             ),
             Text(support.strongText, style: text),
-            const SizedBox(width: SeguiSpacing.xxs),
-            TreeNodeSymbol(
-              shape: viewStyle.nodeShape,
-              isStrong: false,
-              size: SeguiTreeLayout.nodeSymbol * scale,
-            ),
-            Text(support.weakText, style: text),
+            if (support.weakText.isNotEmpty) ...[
+              const SizedBox(width: SeguiSpacing.xxs),
+              TreeNodeSymbol(
+                shape: viewStyle.nodeShape,
+                isStrong: false,
+                size: SeguiTreeLayout.nodeSymbol * scale,
+              ),
+              Text(support.weakText, style: text),
+            ],
           ]),
         ),
       if (cutoff != null)
@@ -924,7 +962,7 @@ class TreeLegend extends StatelessWidget {
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
     final bool isRow = viewStyle.legendLayout == TreeLegendLayout.row;
-    final bool isNameLast = viewStyle.legendNames == TreeLegendNames.last;
+    final TreeLegendNames names = viewStyle.legendNames;
     final Widget? heading = title == null
         ? null
         : Text(
@@ -945,7 +983,7 @@ class TreeLegend extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   spacing: SeguiSpacing.sm,
-                  children: row.cells(isNameLast: isNameLast),
+                  children: row.cells(names),
                 ),
             ],
           )
@@ -964,10 +1002,13 @@ class TreeLegend extends StatelessWidget {
                     TableRow(
                       children: [
                         for (final (int column, Widget cell)
-                            in rows[i].cells(isNameLast: isNameLast).indexed)
+                            in rows[i].cells(names).indexed)
                           Padding(
                             padding: EdgeInsets.only(
-                              right: column == 0 ? SeguiSpacing.md : 0,
+                              right:
+                                  column == 0 && names != TreeLegendNames.none
+                                      ? SeguiSpacing.md
+                                      : 0,
                               bottom:
                                   i == rows.length - 1 ? 0 : SeguiSpacing.xs,
                             ),
@@ -1025,10 +1066,12 @@ class TreeLegendRow {
   final Widget name;
   final Widget sample;
 
-  /// The name and sample in the order shown, the name last when
-  /// [isNameLast].
-  List<Widget> cells({required bool isNameLast}) =>
-      isNameLast ? [sample, name] : [name, sample];
+  /// The sample and its name, placed or left out by [names].
+  List<Widget> cells(TreeLegendNames names) => switch (names) {
+        TreeLegendNames.first => [name, sample],
+        TreeLegendNames.last => [sample, name],
+        TreeLegendNames.none => [sample],
+      };
 }
 
 /// A filled block of [color], as for node bars and colored clades.
