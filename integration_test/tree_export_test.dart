@@ -10,9 +10,11 @@ import 'package:path/path.dart' as p;
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_view.dart';
 import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/io/io.dart';
 import 'package:segui/services/io/rust_library.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/types.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/frb_generated.dart';
@@ -240,7 +242,11 @@ void main() {
         'peak ${_maxRssMb()} MB');
     expect(find.textContaining('Tree too large for a figure'), findsOneWidget);
     final FilledButton export = tester.widget(
-      find.widgetWithText(FilledButton, 'Choose file…'),
+      find.widgetWithText(
+        FilledButton,
+        // Phones save without asking where.
+        runningPlatform == PlatformType.isMobile ? 'Export' : 'Choose file…',
+      ),
     );
     expect(export.onPressed, isNull);
     await tester.tap(find.text('Cancel'));
