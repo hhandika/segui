@@ -16,7 +16,7 @@ import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/tasks/alignment.dart';
-import 'package:segui/src/rust/api/sequence.dart';
+import 'package:segui/src/rust/api/sequence/distance.dart';
 import 'package:segui/services/workbench.dart';
 
 const SupportedTask task = SupportedTask.alignmentDistance;

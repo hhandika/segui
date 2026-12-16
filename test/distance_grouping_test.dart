@@ -9,7 +9,7 @@ import 'package:segui/screens/shared/group_preview.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/tasks/alignment.dart';
-import 'package:segui/src/rust/api/sequence.dart';
+import 'package:segui/src/rust/api/sequence/distance.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -22,6 +22,8 @@ import 'api/progress.dart';
 import 'api/reads.dart';
 import 'api/report.dart';
 import 'api/sequence.dart';
+import 'api/sequence/alignment.dart';
+import 'api/sequence/distance.dart';
 import 'api/timescale.dart';
 import 'api/tree.dart';
 import 'api/tree_compare.dart';

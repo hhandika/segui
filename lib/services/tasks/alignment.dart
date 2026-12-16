@@ -4,6 +4,8 @@ import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/src/rust/api/sequence.dart';
+import 'package:segui/src/rust/api/sequence/alignment.dart';
+import 'package:segui/src/rust/api/sequence/distance.dart';
 
 class ConcatRunnerServices {
   const ConcatRunnerServices({

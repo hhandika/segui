@@ -71,7 +71,7 @@ import 'package:segui/services/providers/viewer.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/src/rust/api/progress.dart';
 import 'package:segui/src/rust/api/reads.dart';
-import 'package:segui/src/rust/api/sequence.dart';
+import 'package:segui/src/rust/api/sequence/alignment.dart';
 import 'package:segui/src/rust/frb_generated.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/forms.dart';
-import 'package:segui/src/rust/api/sequence.dart';
+import 'package:segui/src/rust/api/sequence/distance.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// Most group chips shown before the rest are summarized as a count.

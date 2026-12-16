@@ -10,7 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 import 'tree_load.dart';
 
-// These functions are ignored because they are not marked as `pub`: `bar_layers`, `clade_name`, `clade_nodes`, `clade_scene`, `classifier`, `current_tree`, `extensions`, `figure_scene`, `file_trees`, `find_clade`, `from_figure_settings`, `from_overview`, `from_source`, `has_annotations`, `has_support`, `mark_kind`, `mark_spec`, `mark`, `marks_on`, `name_frontier`, `node`, `output`, `path`, `refresh_tip_varies`, `same_file`, `saved_name`, `scene_of`, `scene`, `shown_label`, `source_scene`, `source_settings`, `support_class`, `to_label_align`, `to_mark_align`, `to_overview`, `to_scale`, `to_scheme`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
+// These functions are ignored because they are not marked as `pub`: `extensions`, `from_source`, `has_annotations`, `node`, `output`, `path`, `shown_label`, `to_scale`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `TreeSourceSettings`, `TreeSymbols`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
@@ -746,16 +746,24 @@ class TreeNameTip {
   /// Tips in a folded clade; zero for a tip.
   final int tips;
 
+  /// Height in rows of a folded clade as drawn; zero for a tip.
+  final double foldHeight;
+
   const TreeNameTip({
     required this.x,
     required this.label,
     required this.isFolded,
     required this.tips,
+    required this.foldHeight,
   });
 
   @override
   int get hashCode =>
-      x.hashCode ^ label.hashCode ^ isFolded.hashCode ^ tips.hashCode;
+      x.hashCode ^
+      label.hashCode ^
+      isFolded.hashCode ^
+      tips.hashCode ^
+      foldHeight.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -765,7 +773,8 @@ class TreeNameTip {
           x == other.x &&
           label == other.label &&
           isFolded == other.isFolded &&
-          tips == other.tips;
+          tips == other.tips &&
+          foldHeight == other.foldHeight;
 }
 
 /// Details of one node, for the status bar and navigation.
@@ -789,6 +798,10 @@ class TreeNodeInfo {
   final String? hybrid;
   final List<TreeLayerValue> values;
 
+  /// First and last row its tips take, or none inside a folded clade.
+  final int? firstRow;
+  final int? lastRow;
+
   const TreeNodeInfo({
     required this.node,
     this.label,
@@ -802,6 +815,8 @@ class TreeNodeInfo {
     this.firstChild,
     this.hybrid,
     required this.values,
+    this.firstRow,
+    this.lastRow,
   });
 
   @override
@@ -817,7 +832,9 @@ class TreeNodeInfo {
       parent.hashCode ^
       firstChild.hashCode ^
       hybrid.hashCode ^
-      values.hashCode;
+      values.hashCode ^
+      firstRow.hashCode ^
+      lastRow.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -835,7 +852,9 @@ class TreeNodeInfo {
           parent == other.parent &&
           firstChild == other.firstChild &&
           hybrid == other.hybrid &&
-          values == other.values;
+          values == other.values &&
+          firstRow == other.firstRow &&
+          lastRow == other.lastRow;
 }
 
 /// Layer text and branch color of a node in a page.
@@ -1003,6 +1022,11 @@ class TreeRowItem {
   /// Tips in the clade; 1 for a tip.
   final int tips;
 
+  /// Heights in rows between which a folded clade is drawn: those of its
+  /// first and last child.
+  final double? foldTop;
+  final double? foldBottom;
+
   const TreeRowItem({
     required this.row,
     required this.node,
@@ -1010,6 +1034,8 @@ class TreeRowItem {
     required this.label,
     required this.isFolded,
     required this.tips,
+    this.foldTop,
+    this.foldBottom,
   });
 
   @override
@@ -1019,7 +1045,9 @@ class TreeRowItem {
       x.hashCode ^
       label.hashCode ^
       isFolded.hashCode ^
-      tips.hashCode;
+      tips.hashCode ^
+      foldTop.hashCode ^
+      foldBottom.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1031,7 +1059,9 @@ class TreeRowItem {
           x == other.x &&
           label == other.label &&
           isFolded == other.isFolded &&
-          tips == other.tips;
+          tips == other.tips &&
+          foldTop == other.foldTop &&
+          foldBottom == other.foldBottom;
 }
 
 /// Everything needed to draw rows `first..first + count`.

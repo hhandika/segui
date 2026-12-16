@@ -608,6 +608,7 @@ class TangleLinkPainter extends CustomPainter {
       x: item.x,
       label: item.label,
       isFolded: item.isFolded,
+      foldHeight: (item.foldBottom ?? 0) - (item.foldTop ?? 0),
       tips: item.tips,
       isBold: isBold,
       values: values[item.node],

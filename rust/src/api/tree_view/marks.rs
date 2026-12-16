@@ -1,0 +1,469 @@
+//! Highlighted and labeled clades of a tree.
+
+use flutter_rust_bridge::frb;
+use segul_core::color::Rgb;
+use segul_core::core::tree::figure::place_clade_marks;
+use segul_core::core::tree::recipe::{
+    CladeBoxReach, CladeLabelAlign, CladeMark, CladeMarkAlign, CladeMarkKind,
+};
+use segul_core::core::tree::view::{LayerValue, TreeScale};
+use segul_core::parser::tree::NodeId;
+
+use super::{
+    to_scale, to_u32, TreeBoxReach, TreeCladeMark, TreeColorBy, TreeHandle, TreeLabelAlign,
+    TreeLayoutScale, TreeMarkAlign, TreeMarkEntry, TreeMarkSpec, TreeMarkStyle, TreeNodeMark,
+};
+
+pub(super) fn to_mark_align(align: TreeMarkAlign) -> CladeMarkAlign {
+    match align {
+        TreeMarkAlign::Tree => CladeMarkAlign::Tree,
+        TreeMarkAlign::Clade => CladeMarkAlign::Clade,
+    }
+}
+
+// What a mark of `spec` draws.
+pub(super) fn mark_kind(spec: &TreeMarkSpec) -> CladeMarkKind {
+    match spec.style {
+        TreeMarkStyle::Branches => CladeMarkKind::Branches,
+        TreeMarkStyle::Box => CladeMarkKind::Box {
+            reach: match spec.reach {
+                TreeBoxReach::Tips => CladeBoxReach::Tips,
+                TreeBoxReach::Names => CladeBoxReach::Names,
+            },
+            radius: spec.radius.min(100),
+            align_to: to_mark_align(spec.align_to),
+        },
+        TreeMarkStyle::Label => CladeMarkKind::Label {
+            text: spec.label.trim().to_string(),
+            align: to_label_align(spec.align),
+            align_to: to_mark_align(spec.align_to),
+        },
+    }
+}
+
+// The settings of `mark`, as the viewer adds them.
+pub(super) fn mark_spec(mark: &CladeMark) -> TreeMarkSpec {
+    let mut spec = TreeMarkSpec {
+        style: TreeMarkStyle::Branches,
+        color: mark.color.to_argb(),
+        label: String::new(),
+        reach: TreeBoxReach::Names,
+        radius: 0,
+        align: TreeLabelAlign::Center,
+        align_to: TreeMarkAlign::Clade,
+    };
+    let to_align_to = |align: &CladeMarkAlign| match align {
+        CladeMarkAlign::Tree => TreeMarkAlign::Tree,
+        CladeMarkAlign::Clade => TreeMarkAlign::Clade,
+    };
+    match &mark.kind {
+        CladeMarkKind::Branches => {}
+        CladeMarkKind::Box {
+            reach,
+            radius,
+            align_to,
+        } => {
+            spec.style = TreeMarkStyle::Box;
+            spec.reach = match reach {
+                CladeBoxReach::Tips => TreeBoxReach::Tips,
+                CladeBoxReach::Names => TreeBoxReach::Names,
+            };
+            spec.radius = *radius;
+            spec.align_to = to_align_to(align_to);
+        }
+        CladeMarkKind::Label {
+            text,
+            align,
+            align_to,
+        } => {
+            spec.style = TreeMarkStyle::Label;
+            spec.label = text.clone();
+            spec.align = match align {
+                CladeLabelAlign::Top => TreeLabelAlign::Top,
+                CladeLabelAlign::Center => TreeLabelAlign::Center,
+                CladeLabelAlign::Bottom => TreeLabelAlign::Bottom,
+            };
+            spec.align_to = to_align_to(align_to);
+        }
+    }
+    spec
+}
+
+pub(super) fn to_label_align(align: TreeLabelAlign) -> CladeLabelAlign {
+    match align {
+        TreeLabelAlign::Top => CladeLabelAlign::Top,
+        TreeLabelAlign::Center => CladeLabelAlign::Center,
+        TreeLabelAlign::Bottom => CladeLabelAlign::Bottom,
+    }
+}
+
+impl TreeHandle {
+    /// Marks the clades of `nodes` as `spec` says. A branch or box
+    /// highlight replaces an earlier highlight of a clade. A label draws
+    /// one bar over the tips of all `nodes`, replacing an earlier label of
+    /// the same tips. Returns how many marks were added.
+    #[frb(sync)]
+    pub fn add_clade_marks(&mut self, nodes: Vec<u32>, spec: TreeMarkSpec) -> u32 {
+        let ids: Vec<NodeId> = nodes.into_iter().filter_map(|n| self.node(n)).collect();
+        if ids.is_empty() {
+            return 0;
+        }
+        let color = Rgb::from_argb(spec.color);
+        let marks: Vec<CladeMark> = match spec.style {
+            TreeMarkStyle::Label => vec![CladeMark::capture_label(
+                &self.view,
+                &ids,
+                spec.label.trim().to_string(),
+                to_label_align(spec.align),
+                to_mark_align(spec.align_to),
+                color,
+            )],
+            _ => {
+                let kind = mark_kind(&spec);
+                ids.iter()
+                    .map(|&id| CladeMark::capture(&self.view, id, kind.clone(), color))
+                    .collect()
+            }
+        };
+        let added = marks.len();
+        for mark in marks {
+            let is_label = mark.is_label();
+            self.marks
+                .retain(|m| m.tips != mark.tips || m.is_label() != is_label);
+            self.marks.push(mark);
+        }
+        to_u32(added)
+    }
+
+    /// Removes the marks on the clades of `nodes`: highlights of those
+    /// clades, and labels whose tips all lie in them. Returns how many.
+    #[frb(sync)]
+    pub fn remove_clade_marks(&mut self, nodes: Vec<u32>) -> u32 {
+        let on = self.marks_on(&nodes);
+        let mut index = 0;
+        self.marks.retain(|_| {
+            let keep = !on.contains(&index);
+            index += 1;
+            keep
+        });
+        to_u32(on.len())
+    }
+
+    /// How many marks [`Self::remove_clade_marks`] would remove for `nodes`.
+    #[frb(sync)]
+    pub fn clade_mark_count_on(&self, nodes: Vec<u32>) -> u32 {
+        to_u32(self.marks_on(&nodes).len())
+    }
+
+    /// Removes every mark.
+    #[frb(sync)]
+    pub fn clear_clade_marks(&mut self) {
+        self.marks.clear();
+    }
+
+    /// How many clades are marked, shown or not.
+    #[frb(sync)]
+    pub fn clade_mark_count(&self) -> u32 {
+        to_u32(self.marks.len())
+    }
+
+    /// Marked clades placed on the rows as shown on `scale`, leaving out
+    /// clades hidden in folded clades or split by rerooting.
+    #[frb(sync)]
+    pub fn clade_marks(&self, scale: TreeLayoutScale) -> Vec<TreeCladeMark> {
+        place_clade_marks(&self.view, to_scale(scale), &self.marks)
+            .into_iter()
+            .map(|place| {
+                let mark = &self.marks[place.index];
+                let spec = mark_spec(mark);
+                let (nodes, name_tips) = if spec.style == TreeMarkStyle::Branches {
+                    let nodes = place.nodes.iter().map(|id| to_u32(id.index())).collect();
+                    (nodes, Vec::new())
+                } else {
+                    (
+                        Vec::new(),
+                        self.name_frontier(scale, place.top_y, place.bottom_y),
+                    )
+                };
+                TreeCladeMark {
+                    node: to_u32(place.node.index()),
+                    style: spec.style,
+                    label: spec.label,
+                    color: spec.color,
+                    x: place.x,
+                    tips_x: place.tips_x,
+                    reach: spec.reach,
+                    radius: spec.radius,
+                    align: spec.align,
+                    align_to: spec.align_to,
+                    top_y: place.top_y,
+                    bottom_y: place.bottom_y,
+                    column: to_u32(place.column),
+                    nodes,
+                    name_tips,
+                }
+            })
+            .collect()
+    }
+
+    /// The marks on the clades of `nodes`, as
+    /// [`Self::remove_clade_marks`] finds them, with their settings.
+    #[frb(sync)]
+    pub fn clade_marks_on(&self, nodes: Vec<u32>) -> Vec<TreeMarkEntry> {
+        self.marks_on(&nodes)
+            .into_iter()
+            .map(|index| {
+                let mark = &self.marks[index];
+                TreeMarkEntry {
+                    index: to_u32(index),
+                    spec: mark_spec(mark),
+                    tips: to_u32(mark.tips.len()),
+                }
+            })
+            .collect()
+    }
+
+    /// Changes the settings of the mark at `index`, keeping its tips.
+    /// Refuses another style or an index out of range. Returns whether
+    /// the mark changed.
+    #[frb(sync)]
+    pub fn update_clade_mark(&mut self, index: u32, spec: TreeMarkSpec) -> bool {
+        let Some(mark) = self.marks.get_mut(index as usize) else {
+            return false;
+        };
+        if mark_spec(mark).style != spec.style {
+            return false;
+        }
+        mark.kind = mark_kind(&spec);
+        mark.color = Rgb::from_argb(spec.color);
+        true
+    }
+
+    // Indexes of the marks on the clades of `nodes`: highlights of those
+    // clades, and labels whose tips all lie in them.
+    pub(super) fn marks_on(&self, nodes: &[u32]) -> Vec<usize> {
+        let ids: Vec<NodeId> = nodes.iter().filter_map(|&n| self.node(n)).collect();
+        let tips: std::collections::HashSet<String> = ids
+            .iter()
+            .flat_map(|&id| {
+                CladeMark::capture(&self.view, id, CladeMarkKind::Branches, Rgb::new(0, 0, 0)).tips
+            })
+            .collect();
+        self.marks
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| {
+                if m.is_label() {
+                    !m.tips.is_empty() && m.tips.iter().all(|t| tips.contains(t))
+                } else {
+                    m.node(&self.view).is_some_and(|id| ids.contains(&id))
+                }
+            })
+            .map(|(i, _)| i)
+            .collect()
+    }
+
+    pub(super) fn mark(
+        &self,
+        id: NodeId,
+        layers: &[u32],
+        color: Option<&TreeColorBy>,
+        bar_layer: Option<u32>,
+        scale: TreeScale,
+        decimals: Option<usize>,
+    ) -> Option<TreeNodeMark> {
+        let tree = self.view.tree();
+        let is_tip = tree.is_leaf(id);
+        let values: Vec<String> = layers
+            .iter()
+            // Values the same on every tip say nothing about a tip.
+            .filter(|&&i| !is_tip || self.tip_varies.get(i as usize).copied().unwrap_or(true))
+            .filter_map(|&i| self.layers.get(i as usize))
+            .filter_map(|l| l.value(tree, id))
+            .map(|v| v.format(decimals))
+            .collect();
+        let text = (!values.is_empty()).then(|| values.join("/"));
+        let color =
+            color.and_then(
+                |c| match self.layers.get(c.layer as usize)?.value(tree, id)? {
+                    LayerValue::Number(v) if c.max > c.min => Some((v - c.min) / (c.max - c.min)),
+                    LayerValue::Number(_) => Some(1.0),
+                    LayerValue::Range(..) | LayerValue::Text(_) => None,
+                },
+            );
+        let bar = bar_layer
+            .and_then(|i| self.layers.get(i as usize))
+            .and_then(|layer| match layer.value(tree, id)? {
+                LayerValue::Range(lo, hi) => {
+                    self.view.interval_x(id, layer.name(), (lo, hi), scale)
+                }
+                _ => None,
+            });
+        let support = self.support_class(id);
+        let has_mark = text.is_some() || color.is_some() || bar.is_some() || support.is_some();
+        has_mark.then(|| TreeNodeMark {
+            node: to_u32(id.index()),
+            text,
+            color,
+            bar_from: bar.map(|b| b.0),
+            bar_to: bar.map(|b| b.1),
+            support,
+        })
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use segul_core::plot::typst::recipe::RecipeSource;
+
+    use super::super::figure::test::figure_settings;
+    use super::super::test::{fixture, spec, tip_node};
+    use super::super::*;
+
+    #[test]
+    fn test_edit_clade_marks() {
+        let mut handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
+        let ab = handle
+            .node_info(tip_node(&handle, "Taxon_A"), None)
+            .and_then(|info| info.parent)
+            .expect("Failed finding a clade");
+        handle.add_clade_marks(vec![ab], spec(TreeMarkStyle::Label, "Old"));
+        let entries = handle.clade_marks_on(vec![ab]);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].spec.label, "Old");
+        assert_eq!(entries[0].spec.align_to, TreeMarkAlign::Clade);
+        assert_eq!(entries[0].tips, 2);
+        let index = entries[0].index;
+        // Another style is refused, as is a missing mark.
+        assert!(!handle.update_clade_mark(index, spec(TreeMarkStyle::Box, "")));
+        assert!(!handle.update_clade_mark(9, spec(TreeMarkStyle::Label, "X")));
+        let edited = TreeMarkSpec {
+            align: TreeLabelAlign::Top,
+            align_to: TreeMarkAlign::Tree,
+            color: 0xFF00_0000,
+            ..spec(TreeMarkStyle::Label, " New ")
+        };
+        assert!(handle.update_clade_mark(index, edited));
+        let marks = handle.clade_marks(TreeLayoutScale::Lengths);
+        assert_eq!(marks.len(), 1);
+        assert_eq!(marks[0].label, "New");
+        assert_eq!(marks[0].align, TreeLabelAlign::Top);
+        assert_eq!(marks[0].align_to, TreeMarkAlign::Tree);
+        assert_eq!(marks[0].color, 0xFF00_0000);
+        assert!(!marks[0].name_tips.is_empty());
+
+        handle.add_clade_marks(vec![ab], spec(TreeMarkStyle::Box, ""));
+        let index = handle
+            .clade_marks_on(vec![ab])
+            .into_iter()
+            .find(|e| e.spec.style == TreeMarkStyle::Box)
+            .expect("Failed finding the box")
+            .index;
+        let boxed = TreeMarkSpec {
+            reach: TreeBoxReach::Tips,
+            radius: 60,
+            ..spec(TreeMarkStyle::Box, "")
+        };
+        assert!(handle.update_clade_mark(index, boxed));
+        let entry = &handle.clade_marks_on(vec![ab])[index as usize];
+        assert_eq!(
+            (entry.spec.reach, entry.spec.radius),
+            (TreeBoxReach::Tips, 60)
+        );
+    }
+
+    #[test]
+    fn test_clade_marks() {
+        let mut handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
+        let parent = |handle: &TreeHandle, tip: &str| {
+            handle
+                .node_info(tip_node(handle, tip), None)
+                .and_then(|info| info.parent)
+                .expect("Failed finding a clade")
+        };
+        let ab = parent(&handle, "Taxon_A");
+        let cde = parent(&handle, "Taxon_C");
+        let red = 0xFFD9_5F02;
+        assert_eq!(
+            handle.add_clade_marks(vec![ab], spec(TreeMarkStyle::Branches, "")),
+            1
+        );
+        // A box replaces the branch highlight; a label sits beside it.
+        let boxed = TreeMarkSpec {
+            reach: TreeBoxReach::Tips,
+            radius: 40,
+            ..spec(TreeMarkStyle::Box, "")
+        };
+        handle.add_clade_marks(vec![ab], boxed);
+        let label = TreeMarkSpec {
+            align: TreeLabelAlign::Bottom,
+            ..spec(TreeMarkStyle::Label, " Clade X ")
+        };
+        // Two clades make one bar.
+        assert_eq!(handle.add_clade_marks(vec![ab, cde], label), 1);
+        assert_eq!(handle.clade_mark_count(), 2);
+        let marks = handle.clade_marks(TreeLayoutScale::Lengths);
+        let boxed: Vec<&TreeCladeMark> = marks
+            .iter()
+            .filter(|m| m.style == TreeMarkStyle::Box)
+            .collect();
+        assert_eq!(boxed.len(), 1);
+        assert_eq!(
+            (boxed[0].node, boxed[0].top_y, boxed[0].bottom_y),
+            (ab, 0.0, 1.0)
+        );
+        assert_eq!(boxed[0].color, red);
+        assert_eq!((boxed[0].reach, boxed[0].radius), (TreeBoxReach::Tips, 40));
+        assert!(boxed[0].tips_x > boxed[0].x);
+        let labels: Vec<&TreeCladeMark> = marks
+            .iter()
+            .filter(|m| m.style == TreeMarkStyle::Label)
+            .collect();
+        assert_eq!(labels.len(), 1);
+        assert_eq!(labels[0].label, "Clade X");
+        assert_eq!(labels[0].align, TreeLabelAlign::Bottom);
+        assert_eq!(labels[0].top_y, 0.0);
+        assert!(labels[0].bottom_y > 1.0);
+        // One of the two clades holds only part of the label's tips.
+        assert_eq!(handle.clade_mark_count_on(vec![cde]), 0);
+        assert_eq!(handle.clade_mark_count_on(vec![ab]), 1);
+        assert_eq!(handle.clade_mark_count_on(vec![ab, cde]), 2);
+
+        // Marks follow their clades when the tree is rerooted.
+        let tip_e = tip_node(&handle, "Taxon_E");
+        handle.root_on(tip_e).expect("Failed rerooting");
+        let ab = parent(&handle, "Taxon_A");
+        let marks = handle.clade_marks(TreeLayoutScale::Lengths);
+        assert!(marks
+            .iter()
+            .any(|m| m.node == ab && m.style == TreeMarkStyle::Box));
+
+        // Figure sources record the marks, and figures draw them.
+        let rows = TreeFigureRows {
+            scale: TreeLayoutScale::Lengths,
+            layers: vec![0],
+            color: None,
+            bar_layer: None,
+            decimals: None,
+        };
+        let scene = handle.figure_scene(rows.clone());
+        assert_eq!(scene.clade_boxes.len(), 1);
+        assert!(!scene.clade_bars.is_empty());
+        let json = handle
+            .figure_source(rows.clone(), figure_settings(), None)
+            .expect("Failed writing the source");
+        let source: RecipeSource = serde_json::from_str(&json).expect("Failed reading source");
+        let settings: TreeSourceSettings =
+            serde_json::from_value(source.settings).expect("Failed reading settings");
+        assert_eq!(settings.marks.len(), 2);
+        let again = TreeHandle::from_figure_settings(Path::new(&fixture("simple.nwk")), &settings)
+            .expect("Failed opening again");
+        assert_eq!(again.figure_scene(rows).clade_boxes, scene.clade_boxes);
+
+        // The box goes; the label covers more than this clade.
+        assert_eq!(handle.remove_clade_marks(vec![ab]), 1);
+        assert_eq!(handle.clade_mark_count(), 1);
+        handle.clear_clade_marks();
+        assert!(handle.clade_marks(TreeLayoutScale::Lengths).is_empty());
+    }
+}

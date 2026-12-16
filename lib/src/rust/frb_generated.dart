@@ -22,6 +22,8 @@ import 'api/progress.dart';
 import 'api/reads.dart';
 import 'api/report.dart';
 import 'api/sequence.dart';
+import 'api/sequence/alignment.dart';
+import 'api/sequence/distance.dart';
 import 'api/timescale.dart';
 import 'api/tree.dart';
 import 'api/tree_compare.dart';
@@ -92,7 +94,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1733863462;
+  int get rustContentHash => 1268446582;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -688,51 +690,53 @@ abstract class RustLibApi extends BaseApi {
 
   Future<AlignReportServices> crateApiAlignmentReportAlignReportServicesNew();
 
-  Future<String> crateApiSequenceAlignmentDistanceServicesComputeDistance({
+  Future<String>
+      crateApiSequenceDistanceAlignmentDistanceServicesComputeDistance({
     required AlignmentDistanceServices that,
   });
 
   Future<AlignmentDistanceServices>
-      crateApiSequenceAlignmentDistanceServicesDefault();
+      crateApiSequenceDistanceAlignmentDistanceServicesDefault();
 
   Future<AlignmentDistanceServices>
-      crateApiSequenceAlignmentDistanceServicesNew();
+      crateApiSequenceDistanceAlignmentDistanceServicesNew();
 
   Future<DistanceGroupPreview>
-      crateApiSequenceAlignmentDistanceServicesPreviewGroups({
+      crateApiSequenceDistanceAlignmentDistanceServicesPreviewGroups({
     required AlignmentDistanceServices that,
   });
 
-  Future<void> crateApiSequenceAlignmentServicesConcatAlignment({
+  Future<void> crateApiSequenceAlignmentAlignmentServicesConcatAlignment({
     required AlignmentServices that,
     required String prefix,
     required String outFmtStr,
     required String partitionFmt,
   });
 
-  Future<AlignmentServices> crateApiSequenceAlignmentServicesDefault();
+  Future<AlignmentServices> crateApiSequenceAlignmentAlignmentServicesDefault();
 
-  Future<AlignmentServices> crateApiSequenceAlignmentServicesNew();
+  Future<AlignmentServices> crateApiSequenceAlignmentAlignmentServicesNew();
 
-  Future<String> crateApiSequenceAlignmentServicesSummarizeAlignment({
+  Future<String> crateApiSequenceAlignmentAlignmentServicesSummarizeAlignment({
     required AlignmentServices that,
     required String outputPrefix,
     required BigInt interval,
   });
 
-  Future<String> crateApiSequenceAlignmentServicesSummarizeAlignmentPerLocus({
+  Future<String>
+      crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus({
     required AlignmentServices that,
     String? outputPrefix,
     required BigInt interval,
   });
 
   Future<AlignmentTrimmingServices>
-      crateApiSequenceAlignmentTrimmingServicesDefault();
+      crateApiSequenceAlignmentAlignmentTrimmingServicesDefault();
 
   Future<AlignmentTrimmingServices>
-      crateApiSequenceAlignmentTrimmingServicesNew();
+      crateApiSequenceAlignmentAlignmentTrimmingServicesNew();
 
-  Future<void> crateApiSequenceAlignmentTrimmingServicesTrim({
+  Future<void> crateApiSequenceAlignmentAlignmentTrimmingServicesTrim({
     required AlignmentTrimmingServices that,
   });
 
@@ -905,13 +909,13 @@ abstract class RustLibApi extends BaseApi {
     required FileListServices that,
   });
 
-  Future<FilteringServices> crateApiSequenceFilteringServicesDefault();
+  Future<FilteringServices> crateApiSequenceAlignmentFilteringServicesDefault();
 
-  Future<void> crateApiSequenceFilteringServicesFilter({
+  Future<void> crateApiSequenceAlignmentFilteringServicesFilter({
     required FilteringServices that,
   });
 
-  Future<FilteringServices> crateApiSequenceFilteringServicesNew();
+  Future<FilteringServices> crateApiSequenceAlignmentFilteringServicesNew();
 
   Future<String> crateApiCommonGetApiVersion();
 
@@ -988,13 +992,13 @@ abstract class RustLibApi extends BaseApi {
 
   List<PaletteOption> crateApiColorsPaletteOptions();
 
-  Future<void> crateApiSequencePartitionServicesConvertPartition({
+  Future<void> crateApiSequenceAlignmentPartitionServicesConvertPartition({
     required PartitionServices that,
   });
 
-  Future<PartitionServices> crateApiSequencePartitionServicesDefault();
+  Future<PartitionServices> crateApiSequenceAlignmentPartitionServicesDefault();
 
-  Future<PartitionServices> crateApiSequencePartitionServicesNew();
+  Future<PartitionServices> crateApiSequenceAlignmentPartitionServicesNew();
 
   Future<RawReadServices> crateApiReadsRawReadServicesDefault();
 
@@ -1201,11 +1205,12 @@ abstract class RustLibApi extends BaseApi {
   int crateApiColorsSimulateCvd({required int color, required String kind});
 
   Future<SplitAlignmentServices>
-      crateApiSequenceSplitAlignmentServicesDefault();
+      crateApiSequenceAlignmentSplitAlignmentServicesDefault();
 
-  Future<SplitAlignmentServices> crateApiSequenceSplitAlignmentServicesNew();
+  Future<SplitAlignmentServices>
+      crateApiSequenceAlignmentSplitAlignmentServicesNew();
 
-  Future<void> crateApiSequenceSplitAlignmentServicesSplitAlignment({
+  Future<void> crateApiSequenceAlignmentSplitAlignmentServicesSplitAlignment({
     required SplitAlignmentServices that,
   });
 
@@ -1319,11 +1324,12 @@ abstract class RustLibApi extends BaseApi {
     required RunMonitor monitor,
   });
 
-  Future<UnalignmentServices> crateApiSequenceUnalignmentServicesDefault();
+  Future<UnalignmentServices>
+      crateApiSequenceAlignmentUnalignmentServicesDefault();
 
-  Future<UnalignmentServices> crateApiSequenceUnalignmentServicesNew();
+  Future<UnalignmentServices> crateApiSequenceAlignmentUnalignmentServicesNew();
 
-  Future<void> crateApiSequenceUnalignmentServicesUnalign({
+  Future<void> crateApiSequenceAlignmentUnalignmentServicesUnalign({
     required UnalignmentServices that,
   });
 
@@ -5757,7 +5763,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "align_report_services_new", argNames: []);
 
   @override
-  Future<String> crateApiSequenceAlignmentDistanceServicesComputeDistance({
+  Future<String>
+      crateApiSequenceDistanceAlignmentDistanceServicesComputeDistance({
     required AlignmentDistanceServices that,
   }) {
     return handler.executeNormal(
@@ -5777,7 +5784,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta:
-            kCrateApiSequenceAlignmentDistanceServicesComputeDistanceConstMeta,
+            kCrateApiSequenceDistanceAlignmentDistanceServicesComputeDistanceConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
@@ -5785,7 +5792,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-      get kCrateApiSequenceAlignmentDistanceServicesComputeDistanceConstMeta =>
+      get kCrateApiSequenceDistanceAlignmentDistanceServicesComputeDistanceConstMeta =>
           const TaskConstMeta(
             debugName: "alignment_distance_services_compute_distance",
             argNames: ["that"],
@@ -5793,7 +5800,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<AlignmentDistanceServices>
-      crateApiSequenceAlignmentDistanceServicesDefault() {
+      crateApiSequenceDistanceAlignmentDistanceServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5809,7 +5816,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_alignment_distance_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceAlignmentDistanceServicesDefaultConstMeta,
+        constMeta:
+            kCrateApiSequenceDistanceAlignmentDistanceServicesDefaultConstMeta,
         argValues: [],
         apiImpl: this,
       ),
@@ -5817,7 +5825,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-      get kCrateApiSequenceAlignmentDistanceServicesDefaultConstMeta =>
+      get kCrateApiSequenceDistanceAlignmentDistanceServicesDefaultConstMeta =>
           const TaskConstMeta(
             debugName: "alignment_distance_services_default",
             argNames: [],
@@ -5825,7 +5833,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<AlignmentDistanceServices>
-      crateApiSequenceAlignmentDistanceServicesNew() {
+      crateApiSequenceDistanceAlignmentDistanceServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5841,22 +5849,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_alignment_distance_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceAlignmentDistanceServicesNewConstMeta,
+        constMeta:
+            kCrateApiSequenceDistanceAlignmentDistanceServicesNewConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceAlignmentDistanceServicesNewConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_distance_services_new",
-        argNames: [],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceDistanceAlignmentDistanceServicesNewConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_distance_services_new",
+            argNames: [],
+          );
 
   @override
   Future<DistanceGroupPreview>
-      crateApiSequenceAlignmentDistanceServicesPreviewGroups({
+      crateApiSequenceDistanceAlignmentDistanceServicesPreviewGroups({
     required AlignmentDistanceServices that,
   }) {
     return handler.executeNormal(
@@ -5876,7 +5886,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta:
-            kCrateApiSequenceAlignmentDistanceServicesPreviewGroupsConstMeta,
+            kCrateApiSequenceDistanceAlignmentDistanceServicesPreviewGroupsConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
@@ -5884,14 +5894,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-      get kCrateApiSequenceAlignmentDistanceServicesPreviewGroupsConstMeta =>
+      get kCrateApiSequenceDistanceAlignmentDistanceServicesPreviewGroupsConstMeta =>
           const TaskConstMeta(
             debugName: "alignment_distance_services_preview_groups",
             argNames: ["that"],
           );
 
   @override
-  Future<void> crateApiSequenceAlignmentServicesConcatAlignment({
+  Future<void> crateApiSequenceAlignmentAlignmentServicesConcatAlignment({
     required AlignmentServices that,
     required String prefix,
     required String outFmtStr,
@@ -5916,7 +5926,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceAlignmentServicesConcatAlignmentConstMeta,
+        constMeta:
+            kCrateApiSequenceAlignmentAlignmentServicesConcatAlignmentConstMeta,
         argValues: [that, prefix, outFmtStr, partitionFmt],
         apiImpl: this,
       ),
@@ -5924,14 +5935,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-      get kCrateApiSequenceAlignmentServicesConcatAlignmentConstMeta =>
+      get kCrateApiSequenceAlignmentAlignmentServicesConcatAlignmentConstMeta =>
           const TaskConstMeta(
             debugName: "alignment_services_concat_alignment",
             argNames: ["that", "prefix", "outFmtStr", "partitionFmt"],
           );
 
   @override
-  Future<AlignmentServices> crateApiSequenceAlignmentServicesDefault() {
+  Future<AlignmentServices>
+      crateApiSequenceAlignmentAlignmentServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5947,21 +5959,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_alignment_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceAlignmentServicesDefaultConstMeta,
+        constMeta: kCrateApiSequenceAlignmentAlignmentServicesDefaultConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceAlignmentServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_services_default",
-        argNames: [],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceAlignmentAlignmentServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_services_default",
+            argNames: [],
+          );
 
   @override
-  Future<AlignmentServices> crateApiSequenceAlignmentServicesNew() {
+  Future<AlignmentServices> crateApiSequenceAlignmentAlignmentServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5977,18 +5990,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_alignment_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceAlignmentServicesNewConstMeta,
+        constMeta: kCrateApiSequenceAlignmentAlignmentServicesNewConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceAlignmentServicesNewConstMeta =>
+  TaskConstMeta get kCrateApiSequenceAlignmentAlignmentServicesNewConstMeta =>
       const TaskConstMeta(debugName: "alignment_services_new", argNames: []);
 
   @override
-  Future<String> crateApiSequenceAlignmentServicesSummarizeAlignment({
+  Future<String> crateApiSequenceAlignmentAlignmentServicesSummarizeAlignment({
     required AlignmentServices that,
     required String outputPrefix,
     required BigInt interval,
@@ -6012,7 +6025,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta:
-            kCrateApiSequenceAlignmentServicesSummarizeAlignmentConstMeta,
+            kCrateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentConstMeta,
         argValues: [that, outputPrefix, interval],
         apiImpl: this,
       ),
@@ -6020,14 +6033,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-      get kCrateApiSequenceAlignmentServicesSummarizeAlignmentConstMeta =>
+      get kCrateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentConstMeta =>
           const TaskConstMeta(
             debugName: "alignment_services_summarize_alignment",
             argNames: ["that", "outputPrefix", "interval"],
           );
 
   @override
-  Future<String> crateApiSequenceAlignmentServicesSummarizeAlignmentPerLocus({
+  Future<String>
+      crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus({
     required AlignmentServices that,
     String? outputPrefix,
     required BigInt interval,
@@ -6051,7 +6065,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta:
-            kCrateApiSequenceAlignmentServicesSummarizeAlignmentPerLocusConstMeta,
+            kCrateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocusConstMeta,
         argValues: [that, outputPrefix, interval],
         apiImpl: this,
       ),
@@ -6059,7 +6073,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-      get kCrateApiSequenceAlignmentServicesSummarizeAlignmentPerLocusConstMeta =>
+      get kCrateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocusConstMeta =>
           const TaskConstMeta(
             debugName: "alignment_services_summarize_alignment_per_locus",
             argNames: ["that", "outputPrefix", "interval"],
@@ -6067,7 +6081,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<AlignmentTrimmingServices>
-      crateApiSequenceAlignmentTrimmingServicesDefault() {
+      crateApiSequenceAlignmentAlignmentTrimmingServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -6083,7 +6097,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_alignment_trimming_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceAlignmentTrimmingServicesDefaultConstMeta,
+        constMeta:
+            kCrateApiSequenceAlignmentAlignmentTrimmingServicesDefaultConstMeta,
         argValues: [],
         apiImpl: this,
       ),
@@ -6091,7 +6106,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-      get kCrateApiSequenceAlignmentTrimmingServicesDefaultConstMeta =>
+      get kCrateApiSequenceAlignmentAlignmentTrimmingServicesDefaultConstMeta =>
           const TaskConstMeta(
             debugName: "alignment_trimming_services_default",
             argNames: [],
@@ -6099,7 +6114,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<AlignmentTrimmingServices>
-      crateApiSequenceAlignmentTrimmingServicesNew() {
+      crateApiSequenceAlignmentAlignmentTrimmingServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -6115,21 +6130,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_alignment_trimming_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceAlignmentTrimmingServicesNewConstMeta,
+        constMeta:
+            kCrateApiSequenceAlignmentAlignmentTrimmingServicesNewConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceAlignmentTrimmingServicesNewConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_trimming_services_new",
-        argNames: [],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceAlignmentAlignmentTrimmingServicesNewConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_trimming_services_new",
+            argNames: [],
+          );
 
   @override
-  Future<void> crateApiSequenceAlignmentTrimmingServicesTrim({
+  Future<void> crateApiSequenceAlignmentAlignmentTrimmingServicesTrim({
     required AlignmentTrimmingServices that,
   }) {
     return handler.executeNormal(
@@ -6148,18 +6165,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceAlignmentTrimmingServicesTrimConstMeta,
+        constMeta:
+            kCrateApiSequenceAlignmentAlignmentTrimmingServicesTrimConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceAlignmentTrimmingServicesTrimConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_trimming_services_trim",
-        argNames: ["that"],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceAlignmentAlignmentTrimmingServicesTrimConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_trimming_services_trim",
+            argNames: ["that"],
+          );
 
   @override
   Future<ArchiveServices> crateApiArchiveArchiveServicesDefault() {
@@ -7568,7 +7587,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<FilteringServices> crateApiSequenceFilteringServicesDefault() {
+  Future<FilteringServices>
+      crateApiSequenceAlignmentFilteringServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7584,21 +7604,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_filtering_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceFilteringServicesDefaultConstMeta,
+        constMeta: kCrateApiSequenceAlignmentFilteringServicesDefaultConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceFilteringServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "filtering_services_default",
-        argNames: [],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceAlignmentFilteringServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "filtering_services_default",
+            argNames: [],
+          );
 
   @override
-  Future<void> crateApiSequenceFilteringServicesFilter({
+  Future<void> crateApiSequenceAlignmentFilteringServicesFilter({
     required FilteringServices that,
   }) {
     return handler.executeNormal(
@@ -7617,21 +7638,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceFilteringServicesFilterConstMeta,
+        constMeta: kCrateApiSequenceAlignmentFilteringServicesFilterConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceFilteringServicesFilterConstMeta =>
-      const TaskConstMeta(
-        debugName: "filtering_services_filter",
-        argNames: ["that"],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceAlignmentFilteringServicesFilterConstMeta =>
+          const TaskConstMeta(
+            debugName: "filtering_services_filter",
+            argNames: ["that"],
+          );
 
   @override
-  Future<FilteringServices> crateApiSequenceFilteringServicesNew() {
+  Future<FilteringServices> crateApiSequenceAlignmentFilteringServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7647,14 +7669,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_filtering_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceFilteringServicesNewConstMeta,
+        constMeta: kCrateApiSequenceAlignmentFilteringServicesNewConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceFilteringServicesNewConstMeta =>
+  TaskConstMeta get kCrateApiSequenceAlignmentFilteringServicesNewConstMeta =>
       const TaskConstMeta(debugName: "filtering_services_new", argNames: []);
 
   @override
@@ -8329,7 +8351,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "palette_options", argNames: []);
 
   @override
-  Future<void> crateApiSequencePartitionServicesConvertPartition({
+  Future<void> crateApiSequenceAlignmentPartitionServicesConvertPartition({
     required PartitionServices that,
   }) {
     return handler.executeNormal(
@@ -8348,7 +8370,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_AnyhowException,
         ),
-        constMeta: kCrateApiSequencePartitionServicesConvertPartitionConstMeta,
+        constMeta:
+            kCrateApiSequenceAlignmentPartitionServicesConvertPartitionConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
@@ -8356,14 +8379,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-      get kCrateApiSequencePartitionServicesConvertPartitionConstMeta =>
+      get kCrateApiSequenceAlignmentPartitionServicesConvertPartitionConstMeta =>
           const TaskConstMeta(
             debugName: "partition_services_convert_partition",
             argNames: ["that"],
           );
 
   @override
-  Future<PartitionServices> crateApiSequencePartitionServicesDefault() {
+  Future<PartitionServices>
+      crateApiSequenceAlignmentPartitionServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8379,21 +8403,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_partition_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequencePartitionServicesDefaultConstMeta,
+        constMeta: kCrateApiSequenceAlignmentPartitionServicesDefaultConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequencePartitionServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "partition_services_default",
-        argNames: [],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceAlignmentPartitionServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "partition_services_default",
+            argNames: [],
+          );
 
   @override
-  Future<PartitionServices> crateApiSequencePartitionServicesNew() {
+  Future<PartitionServices> crateApiSequenceAlignmentPartitionServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8409,14 +8434,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_partition_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequencePartitionServicesNewConstMeta,
+        constMeta: kCrateApiSequenceAlignmentPartitionServicesNewConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequencePartitionServicesNewConstMeta =>
+  TaskConstMeta get kCrateApiSequenceAlignmentPartitionServicesNewConstMeta =>
       const TaskConstMeta(debugName: "partition_services_new", argNames: []);
 
   @override
@@ -10109,7 +10134,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<SplitAlignmentServices>
-      crateApiSequenceSplitAlignmentServicesDefault() {
+      crateApiSequenceAlignmentSplitAlignmentServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -10125,21 +10150,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_split_alignment_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceSplitAlignmentServicesDefaultConstMeta,
+        constMeta:
+            kCrateApiSequenceAlignmentSplitAlignmentServicesDefaultConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceSplitAlignmentServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "split_alignment_services_default",
-        argNames: [],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceAlignmentSplitAlignmentServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "split_alignment_services_default",
+            argNames: [],
+          );
 
   @override
-  Future<SplitAlignmentServices> crateApiSequenceSplitAlignmentServicesNew() {
+  Future<SplitAlignmentServices>
+      crateApiSequenceAlignmentSplitAlignmentServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -10155,21 +10183,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_split_alignment_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceSplitAlignmentServicesNewConstMeta,
+        constMeta: kCrateApiSequenceAlignmentSplitAlignmentServicesNewConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceSplitAlignmentServicesNewConstMeta =>
-      const TaskConstMeta(
-        debugName: "split_alignment_services_new",
-        argNames: [],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceAlignmentSplitAlignmentServicesNewConstMeta =>
+          const TaskConstMeta(
+            debugName: "split_alignment_services_new",
+            argNames: [],
+          );
 
   @override
-  Future<void> crateApiSequenceSplitAlignmentServicesSplitAlignment({
+  Future<void> crateApiSequenceAlignmentSplitAlignmentServicesSplitAlignment({
     required SplitAlignmentServices that,
   }) {
     return handler.executeNormal(
@@ -10189,7 +10218,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta:
-            kCrateApiSequenceSplitAlignmentServicesSplitAlignmentConstMeta,
+            kCrateApiSequenceAlignmentSplitAlignmentServicesSplitAlignmentConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
@@ -10197,7 +10226,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-      get kCrateApiSequenceSplitAlignmentServicesSplitAlignmentConstMeta =>
+      get kCrateApiSequenceAlignmentSplitAlignmentServicesSplitAlignmentConstMeta =>
           const TaskConstMeta(
             debugName: "split_alignment_services_split_alignment",
             argNames: ["that"],
@@ -11287,7 +11316,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<UnalignmentServices> crateApiSequenceUnalignmentServicesDefault() {
+  Future<UnalignmentServices>
+      crateApiSequenceAlignmentUnalignmentServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -11303,21 +11333,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_unalignment_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceUnalignmentServicesDefaultConstMeta,
+        constMeta:
+            kCrateApiSequenceAlignmentUnalignmentServicesDefaultConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceUnalignmentServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "unalignment_services_default",
-        argNames: [],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceAlignmentUnalignmentServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "unalignment_services_default",
+            argNames: [],
+          );
 
   @override
-  Future<UnalignmentServices> crateApiSequenceUnalignmentServicesNew() {
+  Future<UnalignmentServices>
+      crateApiSequenceAlignmentUnalignmentServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -11333,18 +11366,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_unalignment_services,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceUnalignmentServicesNewConstMeta,
+        constMeta: kCrateApiSequenceAlignmentUnalignmentServicesNewConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceUnalignmentServicesNewConstMeta =>
+  TaskConstMeta get kCrateApiSequenceAlignmentUnalignmentServicesNewConstMeta =>
       const TaskConstMeta(debugName: "unalignment_services_new", argNames: []);
 
   @override
-  Future<void> crateApiSequenceUnalignmentServicesUnalign({
+  Future<void> crateApiSequenceAlignmentUnalignmentServicesUnalign({
     required UnalignmentServices that,
   }) {
     return handler.executeNormal(
@@ -11363,18 +11396,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSequenceUnalignmentServicesUnalignConstMeta,
+        constMeta:
+            kCrateApiSequenceAlignmentUnalignmentServicesUnalignConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSequenceUnalignmentServicesUnalignConstMeta =>
-      const TaskConstMeta(
-        debugName: "unalignment_services_unalign",
-        argNames: ["that"],
-      );
+  TaskConstMeta
+      get kCrateApiSequenceAlignmentUnalignmentServicesUnalignConstMeta =>
+          const TaskConstMeta(
+            debugName: "unalignment_services_unalign",
+            argNames: ["that"],
+          );
 
   @override
   Future<TimescaleUpdate> crateApiTimescaleUpdateTimescale({
@@ -15774,13 +15809,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeNameTip dco_decode_tree_name_tip(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return TreeNameTip(
       x: dco_decode_f_64(arr[0]),
       label: dco_decode_String(arr[1]),
       isFolded: dco_decode_bool(arr[2]),
       tips: dco_decode_u_32(arr[3]),
+      foldHeight: dco_decode_f_64(arr[4]),
     );
   }
 
@@ -15788,8 +15824,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeNodeInfo dco_decode_tree_node_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 12)
-      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return TreeNodeInfo(
       node: dco_decode_u_32(arr[0]),
       label: dco_decode_opt_String(arr[1]),
@@ -15803,6 +15839,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       firstChild: dco_decode_opt_box_autoadd_u_32(arr[9]),
       hybrid: dco_decode_opt_String(arr[10]),
       values: dco_decode_list_tree_layer_value(arr[11]),
+      firstRow: dco_decode_opt_box_autoadd_u_32(arr[12]),
+      lastRow: dco_decode_opt_box_autoadd_u_32(arr[13]),
     );
   }
 
@@ -15947,8 +15985,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeRowItem dco_decode_tree_row_item(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return TreeRowItem(
       row: dco_decode_u_32(arr[0]),
       node: dco_decode_u_32(arr[1]),
@@ -15956,6 +15994,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       label: dco_decode_String(arr[3]),
       isFolded: dco_decode_bool(arr[4]),
       tips: dco_decode_u_32(arr[5]),
+      foldTop: dco_decode_opt_box_autoadd_f_64(arr[6]),
+      foldBottom: dco_decode_opt_box_autoadd_f_64(arr[7]),
     );
   }
 
@@ -22168,11 +22208,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_label = sse_decode_String(deserializer);
     var var_isFolded = sse_decode_bool(deserializer);
     var var_tips = sse_decode_u_32(deserializer);
+    var var_foldHeight = sse_decode_f_64(deserializer);
     return TreeNameTip(
       x: var_x,
       label: var_label,
       isFolded: var_isFolded,
       tips: var_tips,
+      foldHeight: var_foldHeight,
     );
   }
 
@@ -22191,6 +22233,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_firstChild = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_hybrid = sse_decode_opt_String(deserializer);
     var var_values = sse_decode_list_tree_layer_value(deserializer);
+    var var_firstRow = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_lastRow = sse_decode_opt_box_autoadd_u_32(deserializer);
     return TreeNodeInfo(
       node: var_node,
       label: var_label,
@@ -22204,6 +22248,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       firstChild: var_firstChild,
       hybrid: var_hybrid,
       values: var_values,
+      firstRow: var_firstRow,
+      lastRow: var_lastRow,
     );
   }
 
@@ -22380,6 +22426,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_label = sse_decode_String(deserializer);
     var var_isFolded = sse_decode_bool(deserializer);
     var var_tips = sse_decode_u_32(deserializer);
+    var var_foldTop = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_foldBottom = sse_decode_opt_box_autoadd_f_64(deserializer);
     return TreeRowItem(
       row: var_row,
       node: var_node,
@@ -22387,6 +22435,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       label: var_label,
       isFolded: var_isFolded,
       tips: var_tips,
+      foldTop: var_foldTop,
+      foldBottom: var_foldBottom,
     );
   }
 
@@ -27743,6 +27793,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.label, serializer);
     sse_encode_bool(self.isFolded, serializer);
     sse_encode_u_32(self.tips, serializer);
+    sse_encode_f_64(self.foldHeight, serializer);
   }
 
   @protected
@@ -27760,6 +27811,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_u_32(self.firstChild, serializer);
     sse_encode_opt_String(self.hybrid, serializer);
     sse_encode_list_tree_layer_value(self.values, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.firstRow, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.lastRow, serializer);
   }
 
   @protected
@@ -27912,6 +27965,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.label, serializer);
     sse_encode_bool(self.isFolded, serializer);
     sse_encode_u_32(self.tips, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.foldTop, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.foldBottom, serializer);
   }
 
   @protected

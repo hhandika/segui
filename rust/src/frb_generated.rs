@@ -47,7 +47,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1733863462;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1268446582;
 
 // Section: executor
 
@@ -6205,46 +6205,22 @@ fn wire__crate__api__alignment_report__align_report_services_new_impl(
         },
     )
 }
-fn wire__crate__api__sequence__alignment_distance_services_compute_distance_impl(
+fn wire__crate__api__sequence__distance__alignment_distance_services_compute_distance_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "alignment_distance_services_compute_distance",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that =
-                <crate::api::sequence::AlignmentDistanceServices>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                    (move || {
-                        let output_ok =
-                            crate::api::sequence::AlignmentDistanceServices::compute_distance(
-                                &api_that,
-                            )?;
-                        std::result::Result::Ok(output_ok)
-                    })(),
-                )
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "alignment_distance_services_compute_distance", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <crate::api::sequence::distance::AlignmentDistanceServices>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
+                         let output_ok = crate::api::sequence::distance::AlignmentDistanceServices::compute_distance(&api_that)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
 }
-fn wire__crate__api__sequence__alignment_distance_services_default_impl(
+fn wire__crate__api__sequence__distance__alignment_distance_services_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6269,15 +6245,16 @@ fn wire__crate__api__sequence__alignment_distance_services_default_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::AlignmentDistanceServices::default())?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::distance::AlignmentDistanceServices::default(),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__alignment_distance_services_new_impl(
+fn wire__crate__api__sequence__distance__alignment_distance_services_new_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6302,54 +6279,31 @@ fn wire__crate__api__sequence__alignment_distance_services_new_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::AlignmentDistanceServices::new())?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::distance::AlignmentDistanceServices::new(),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__alignment_distance_services_preview_groups_impl(
+fn wire__crate__api__sequence__distance__alignment_distance_services_preview_groups_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "alignment_distance_services_preview_groups",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that =
-                <crate::api::sequence::AlignmentDistanceServices>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                    (move || {
-                        let output_ok =
-                            crate::api::sequence::AlignmentDistanceServices::preview_groups(
-                                &api_that,
-                            )?;
-                        std::result::Result::Ok(output_ok)
-                    })(),
-                )
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "alignment_distance_services_preview_groups", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <crate::api::sequence::distance::AlignmentDistanceServices>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
+                         let output_ok = crate::api::sequence::distance::AlignmentDistanceServices::preview_groups(&api_that)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
 }
-fn wire__crate__api__sequence__alignment_services_concat_alignment_impl(
+fn wire__crate__api__sequence__alignment__alignment_services_concat_alignment_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6371,7 +6325,8 @@ fn wire__crate__api__sequence__alignment_services_concat_alignment_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <crate::api::sequence::AlignmentServices>::sse_decode(&mut deserializer);
+            let api_that =
+                <crate::api::sequence::alignment::AlignmentServices>::sse_decode(&mut deserializer);
             let api_prefix = <String>::sse_decode(&mut deserializer);
             let api_out_fmt_str = <String>::sse_decode(&mut deserializer);
             let api_partition_fmt = <String>::sse_decode(&mut deserializer);
@@ -6379,7 +6334,7 @@ fn wire__crate__api__sequence__alignment_services_concat_alignment_impl(
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::AlignmentServices::concat_alignment(
+                        crate::api::sequence::alignment::AlignmentServices::concat_alignment(
                             &api_that,
                             api_prefix,
                             api_out_fmt_str,
@@ -6392,7 +6347,7 @@ fn wire__crate__api__sequence__alignment_services_concat_alignment_impl(
         },
     )
 }
-fn wire__crate__api__sequence__alignment_services_default_impl(
+fn wire__crate__api__sequence__alignment__alignment_services_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6418,14 +6373,14 @@ fn wire__crate__api__sequence__alignment_services_default_impl(
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::AlignmentServices::default())?;
+                        Ok::<_, ()>(crate::api::sequence::alignment::AlignmentServices::default())?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__alignment_services_new_impl(
+fn wire__crate__api__sequence__alignment__alignment_services_new_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6450,14 +6405,15 @@ fn wire__crate__api__sequence__alignment_services_new_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(crate::api::sequence::AlignmentServices::new())?;
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::sequence::alignment::AlignmentServices::new())?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__alignment_services_summarize_alignment_impl(
+fn wire__crate__api__sequence__alignment__alignment_services_summarize_alignment_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6479,14 +6435,15 @@ fn wire__crate__api__sequence__alignment_services_summarize_alignment_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <crate::api::sequence::AlignmentServices>::sse_decode(&mut deserializer);
+            let api_that =
+                <crate::api::sequence::alignment::AlignmentServices>::sse_decode(&mut deserializer);
             let api_output_prefix = <String>::sse_decode(&mut deserializer);
             let api_interval = <usize>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::AlignmentServices::summarize_alignment(
+                        crate::api::sequence::alignment::AlignmentServices::summarize_alignment(
                             &api_that,
                             api_output_prefix,
                             api_interval,
@@ -6498,48 +6455,24 @@ fn wire__crate__api__sequence__alignment_services_summarize_alignment_impl(
         },
     )
 }
-fn wire__crate__api__sequence__alignment_services_summarize_alignment_per_locus_impl(
+fn wire__crate__api__sequence__alignment__alignment_services_summarize_alignment_per_locus_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "alignment_services_summarize_alignment_per_locus",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <crate::api::sequence::AlignmentServices>::sse_decode(&mut deserializer);
-            let api_output_prefix = <Option<String>>::sse_decode(&mut deserializer);
-            let api_interval = <usize>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::AlignmentServices::summarize_alignment_per_locus(
-                            &api_that,
-                            api_output_prefix,
-                            api_interval,
-                        ),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "alignment_services_summarize_alignment_per_locus", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <crate::api::sequence::alignment::AlignmentServices>::sse_decode(&mut deserializer);
+let api_output_prefix = <Option<String>>::sse_decode(&mut deserializer);
+let api_interval = <usize>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, ()>((move ||  {
+                         let output_ok = Ok::<_, ()>(crate::api::sequence::alignment::AlignmentServices::summarize_alignment_per_locus(&api_that, api_output_prefix, api_interval))?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
 }
-fn wire__crate__api__sequence__alignment_trimming_services_default_impl(
+fn wire__crate__api__sequence__alignment__alignment_trimming_services_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6564,15 +6497,16 @@ fn wire__crate__api__sequence__alignment_trimming_services_default_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::AlignmentTrimmingServices::default())?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::alignment::AlignmentTrimmingServices::default(),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__alignment_trimming_services_new_impl(
+fn wire__crate__api__sequence__alignment__alignment_trimming_services_new_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6597,15 +6531,16 @@ fn wire__crate__api__sequence__alignment_trimming_services_new_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::AlignmentTrimmingServices::new())?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::alignment::AlignmentTrimmingServices::new(),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__alignment_trimming_services_trim_impl(
+fn wire__crate__api__sequence__alignment__alignment_trimming_services_trim_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6627,13 +6562,14 @@ fn wire__crate__api__sequence__alignment_trimming_services_trim_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that =
-                <crate::api::sequence::AlignmentTrimmingServices>::sse_decode(&mut deserializer);
+            let api_that = <crate::api::sequence::alignment::AlignmentTrimmingServices>::sse_decode(
+                &mut deserializer,
+            );
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::AlignmentTrimmingServices::trim(&api_that);
+                        crate::api::sequence::alignment::AlignmentTrimmingServices::trim(&api_that);
                     })?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -8246,7 +8182,7 @@ fn wire__crate__api__file_sort__file_list_services_sizes_impl(
         },
     )
 }
-fn wire__crate__api__sequence__filtering_services_default_impl(
+fn wire__crate__api__sequence__alignment__filtering_services_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -8272,14 +8208,14 @@ fn wire__crate__api__sequence__filtering_services_default_impl(
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::FilteringServices::default())?;
+                        Ok::<_, ()>(crate::api::sequence::alignment::FilteringServices::default())?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__filtering_services_filter_impl(
+fn wire__crate__api__sequence__alignment__filtering_services_filter_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -8301,12 +8237,13 @@ fn wire__crate__api__sequence__filtering_services_filter_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <crate::api::sequence::FilteringServices>::sse_decode(&mut deserializer);
+            let api_that =
+                <crate::api::sequence::alignment::FilteringServices>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::FilteringServices::filter(&api_that);
+                        crate::api::sequence::alignment::FilteringServices::filter(&api_that);
                     })?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -8314,7 +8251,7 @@ fn wire__crate__api__sequence__filtering_services_filter_impl(
         },
     )
 }
-fn wire__crate__api__sequence__filtering_services_new_impl(
+fn wire__crate__api__sequence__alignment__filtering_services_new_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -8339,7 +8276,8 @@ fn wire__crate__api__sequence__filtering_services_new_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(crate::api::sequence::FilteringServices::new())?;
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::sequence::alignment::FilteringServices::new())?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -9166,7 +9104,7 @@ fn wire__crate__api__colors__palette_options_impl(
         },
     )
 }
-fn wire__crate__api__sequence__partition_services_convert_partition_impl(
+fn wire__crate__api__sequence__alignment__partition_services_convert_partition_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -9188,13 +9126,16 @@ fn wire__crate__api__sequence__partition_services_convert_partition_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <crate::api::sequence::PartitionServices>::sse_decode(&mut deserializer);
+            let api_that =
+                <crate::api::sequence::alignment::PartitionServices>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
                         let output_ok =
-                            crate::api::sequence::PartitionServices::convert_partition(&api_that)?;
+                            crate::api::sequence::alignment::PartitionServices::convert_partition(
+                                &api_that,
+                            )?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -9202,7 +9143,7 @@ fn wire__crate__api__sequence__partition_services_convert_partition_impl(
         },
     )
 }
-fn wire__crate__api__sequence__partition_services_default_impl(
+fn wire__crate__api__sequence__alignment__partition_services_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -9228,14 +9169,14 @@ fn wire__crate__api__sequence__partition_services_default_impl(
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::PartitionServices::default())?;
+                        Ok::<_, ()>(crate::api::sequence::alignment::PartitionServices::default())?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__partition_services_new_impl(
+fn wire__crate__api__sequence__alignment__partition_services_new_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -9260,7 +9201,8 @@ fn wire__crate__api__sequence__partition_services_new_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(crate::api::sequence::PartitionServices::new())?;
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::sequence::alignment::PartitionServices::new())?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -11103,7 +11045,7 @@ fn wire__crate__api__colors__simulate_cvd_impl(
         },
     )
 }
-fn wire__crate__api__sequence__split_alignment_services_default_impl(
+fn wire__crate__api__sequence__alignment__split_alignment_services_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -11128,15 +11070,16 @@ fn wire__crate__api__sequence__split_alignment_services_default_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::SplitAlignmentServices::default())?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::alignment::SplitAlignmentServices::default(),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__split_alignment_services_new_impl(
+fn wire__crate__api__sequence__alignment__split_alignment_services_new_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -11161,52 +11104,29 @@ fn wire__crate__api__sequence__split_alignment_services_new_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::SplitAlignmentServices::new())?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::alignment::SplitAlignmentServices::new(),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__split_alignment_services_split_alignment_impl(
+fn wire__crate__api__sequence__alignment__split_alignment_services_split_alignment_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "split_alignment_services_split_alignment",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that =
-                <crate::api::sequence::SplitAlignmentServices>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                    (move || {
-                        let output_ok =
-                            crate::api::sequence::SplitAlignmentServices::split_alignment(
-                                &api_that,
-                            )?;
-                        std::result::Result::Ok(output_ok)
-                    })(),
-                )
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "split_alignment_services_split_alignment", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <crate::api::sequence::alignment::SplitAlignmentServices>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
+                         let output_ok = crate::api::sequence::alignment::SplitAlignmentServices::split_alignment(&api_that)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
 }
 fn wire__crate__api__colors__status_colors_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -12507,7 +12427,7 @@ fn wire__crate__api__tree__tree_summary_services_summarize_impl(
         },
     )
 }
-fn wire__crate__api__sequence__unalignment_services_default_impl(
+fn wire__crate__api__sequence__alignment__unalignment_services_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -12532,15 +12452,16 @@ fn wire__crate__api__sequence__unalignment_services_default_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::UnalignmentServices::default())?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::alignment::UnalignmentServices::default(),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__unalignment_services_new_impl(
+fn wire__crate__api__sequence__alignment__unalignment_services_new_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -12565,14 +12486,15 @@ fn wire__crate__api__sequence__unalignment_services_new_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(crate::api::sequence::UnalignmentServices::new())?;
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::sequence::alignment::UnalignmentServices::new())?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
         },
     )
 }
-fn wire__crate__api__sequence__unalignment_services_unalign_impl(
+fn wire__crate__api__sequence__alignment__unalignment_services_unalign_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -12594,13 +12516,14 @@ fn wire__crate__api__sequence__unalignment_services_unalign_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that =
-                <crate::api::sequence::UnalignmentServices>::sse_decode(&mut deserializer);
+            let api_that = <crate::api::sequence::alignment::UnalignmentServices>::sse_decode(
+                &mut deserializer,
+            );
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::UnalignmentServices::unalign(&api_that);
+                        crate::api::sequence::alignment::UnalignmentServices::unalign(&api_that);
                     })?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -13143,7 +13066,7 @@ impl SseDecode for crate::api::alignment_view::AlignmentCodonTile {
     }
 }
 
-impl SseDecode for crate::api::sequence::AlignmentDistanceServices {
+impl SseDecode for crate::api::sequence::distance::AlignmentDistanceServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_inputFiles = <Vec<String>>::sse_decode(deserializer);
@@ -13155,9 +13078,9 @@ impl SseDecode for crate::api::sequence::AlignmentDistanceServices {
         let mut var_diagonal = <Option<String>>::sse_decode(deserializer);
         let mut var_prefix = <Option<String>>::sse_decode(deserializer);
         let mut var_grouping =
-            <crate::api::sequence::DistanceGroupingParams>::sse_decode(deserializer);
+            <crate::api::sequence::distance::DistanceGroupingParams>::sse_decode(deserializer);
         let mut var_longFormat = <bool>::sse_decode(deserializer);
-        return crate::api::sequence::AlignmentDistanceServices {
+        return crate::api::sequence::distance::AlignmentDistanceServices {
             input_files: var_inputFiles,
             input_fmt: var_inputFmt,
             datatype: var_datatype,
@@ -13240,14 +13163,14 @@ impl SseDecode for crate::api::alignment_view::AlignmentPartitions {
     }
 }
 
-impl SseDecode for crate::api::sequence::AlignmentServices {
+impl SseDecode for crate::api::sequence::alignment::AlignmentServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_inputFiles = <Vec<String>>::sse_decode(deserializer);
         let mut var_inputFmt = <String>::sse_decode(deserializer);
         let mut var_datatype = <String>::sse_decode(deserializer);
         let mut var_outputDir = <String>::sse_decode(deserializer);
-        return crate::api::sequence::AlignmentServices {
+        return crate::api::sequence::alignment::AlignmentServices {
             input_files: var_inputFiles,
             input_fmt: var_inputFmt,
             datatype: var_datatype,
@@ -13312,7 +13235,7 @@ impl SseDecode for crate::api::alignment_view::AlignmentSummary {
     }
 }
 
-impl SseDecode for crate::api::sequence::AlignmentTrimmingServices {
+impl SseDecode for crate::api::sequence::alignment::AlignmentTrimmingServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_inputFiles = <Vec<String>>::sse_decode(deserializer);
@@ -13320,8 +13243,9 @@ impl SseDecode for crate::api::sequence::AlignmentTrimmingServices {
         let mut var_datatype = <String>::sse_decode(deserializer);
         let mut var_outputDir = <String>::sse_decode(deserializer);
         let mut var_outputFmt = <String>::sse_decode(deserializer);
-        let mut var_params = <crate::api::sequence::TrimmingParams>::sse_decode(deserializer);
-        return crate::api::sequence::AlignmentTrimmingServices {
+        let mut var_params =
+            <crate::api::sequence::alignment::TrimmingParams>::sse_decode(deserializer);
+        return crate::api::sequence::alignment::AlignmentTrimmingServices {
             input_files: var_inputFiles,
             input_fmt: var_inputFmt,
             datatype: var_datatype,
@@ -13538,28 +13462,28 @@ impl SseDecode for crate::api::csv::CsvSummaryServices {
     }
 }
 
-impl SseDecode for crate::api::sequence::DistanceGroupCount {
+impl SseDecode for crate::api::sequence::distance::DistanceGroupCount {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_name = <String>::sse_decode(deserializer);
         let mut var_count = <usize>::sse_decode(deserializer);
-        return crate::api::sequence::DistanceGroupCount {
+        return crate::api::sequence::distance::DistanceGroupCount {
             name: var_name,
             count: var_count,
         };
     }
 }
 
-impl SseDecode for crate::api::sequence::DistanceGroupPreview {
+impl SseDecode for crate::api::sequence::distance::DistanceGroupPreview {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_delimiter = <Option<String>>::sse_decode(deserializer);
         let mut var_fields = <Option<usize>>::sse_decode(deserializer);
         let mut var_sampleCount = <usize>::sse_decode(deserializer);
         let mut var_groups =
-            <Vec<crate::api::sequence::DistanceGroupCount>>::sse_decode(deserializer);
+            <Vec<crate::api::sequence::distance::DistanceGroupCount>>::sse_decode(deserializer);
         let mut var_unassigned = <Vec<String>>::sse_decode(deserializer);
-        return crate::api::sequence::DistanceGroupPreview {
+        return crate::api::sequence::distance::DistanceGroupPreview {
             delimiter: var_delimiter,
             fields: var_fields,
             sample_count: var_sampleCount,
@@ -13569,7 +13493,7 @@ impl SseDecode for crate::api::sequence::DistanceGroupPreview {
     }
 }
 
-impl SseDecode for crate::api::sequence::DistanceGroupingParams {
+impl SseDecode for crate::api::sequence::distance::DistanceGroupingParams {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut tag_ = <i32>::sse_decode(deserializer);
@@ -13577,24 +13501,24 @@ impl SseDecode for crate::api::sequence::DistanceGroupingParams {
             0 => {
                 let mut var_delimiter = <String>::sse_decode(deserializer);
                 let mut var_fields = <usize>::sse_decode(deserializer);
-                return crate::api::sequence::DistanceGroupingParams::Delimiter {
+                return crate::api::sequence::distance::DistanceGroupingParams::Delimiter {
                     delimiter: var_delimiter,
                     fields: var_fields,
                 };
             }
             1 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::api::sequence::DistanceGroupingParams::Regex(var_field0);
+                return crate::api::sequence::distance::DistanceGroupingParams::Regex(var_field0);
             }
             2 => {
                 let mut var_field0 = <String>::sse_decode(deserializer);
-                return crate::api::sequence::DistanceGroupingParams::MapFile(var_field0);
+                return crate::api::sequence::distance::DistanceGroupingParams::MapFile(var_field0);
             }
             3 => {
-                return crate::api::sequence::DistanceGroupingParams::Auto;
+                return crate::api::sequence::distance::DistanceGroupingParams::Auto;
             }
             4 => {
-                return crate::api::sequence::DistanceGroupingParams::None;
+                return crate::api::sequence::distance::DistanceGroupingParams::None;
             }
             _ => {
                 unimplemented!("");
@@ -14080,45 +14004,45 @@ impl SseDecode for crate::api::file_sort::FileSortKey {
     }
 }
 
-impl SseDecode for crate::api::sequence::FilteringParams {
+impl SseDecode for crate::api::sequence::alignment::FilteringParams {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut tag_ = <i32>::sse_decode(deserializer);
         match tag_ {
             0 => {
                 let mut var_field0 = <f64>::sse_decode(deserializer);
-                return crate::api::sequence::FilteringParams::MinTax(var_field0);
+                return crate::api::sequence::alignment::FilteringParams::MinTax(var_field0);
             }
             1 => {
                 let mut var_field0 = <usize>::sse_decode(deserializer);
-                return crate::api::sequence::FilteringParams::AlnLen(var_field0);
+                return crate::api::sequence::alignment::FilteringParams::AlnLen(var_field0);
             }
             2 => {
                 let mut var_field0 = <usize>::sse_decode(deserializer);
-                return crate::api::sequence::FilteringParams::MaxAlnLen(var_field0);
+                return crate::api::sequence::alignment::FilteringParams::MaxAlnLen(var_field0);
             }
             3 => {
                 let mut var_field0 = <usize>::sse_decode(deserializer);
-                return crate::api::sequence::FilteringParams::ParsInf(var_field0);
+                return crate::api::sequence::alignment::FilteringParams::ParsInf(var_field0);
             }
             4 => {
                 let mut var_field0 = <usize>::sse_decode(deserializer);
-                return crate::api::sequence::FilteringParams::MaxParsInf(var_field0);
+                return crate::api::sequence::alignment::FilteringParams::MaxParsInf(var_field0);
             }
             5 => {
                 let mut var_field0 = <f64>::sse_decode(deserializer);
-                return crate::api::sequence::FilteringParams::PercInf(var_field0);
+                return crate::api::sequence::alignment::FilteringParams::PercInf(var_field0);
             }
             6 => {
                 let mut var_field0 = <f64>::sse_decode(deserializer);
-                return crate::api::sequence::FilteringParams::MissingData(var_field0);
+                return crate::api::sequence::alignment::FilteringParams::MissingData(var_field0);
             }
             7 => {
                 let mut var_field0 = <Vec<String>>::sse_decode(deserializer);
-                return crate::api::sequence::FilteringParams::TaxonAll(var_field0);
+                return crate::api::sequence::alignment::FilteringParams::TaxonAll(var_field0);
             }
             8 => {
-                return crate::api::sequence::FilteringParams::None;
+                return crate::api::sequence::alignment::FilteringParams::None;
             }
             _ => {
                 unimplemented!("");
@@ -14127,7 +14051,7 @@ impl SseDecode for crate::api::sequence::FilteringParams {
     }
 }
 
-impl SseDecode for crate::api::sequence::FilteringServices {
+impl SseDecode for crate::api::sequence::alignment::FilteringServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_inputFiles = <Vec<String>>::sse_decode(deserializer);
@@ -14135,11 +14059,12 @@ impl SseDecode for crate::api::sequence::FilteringServices {
         let mut var_datatype = <String>::sse_decode(deserializer);
         let mut var_outputDir = <String>::sse_decode(deserializer);
         let mut var_isConcat = <bool>::sse_decode(deserializer);
-        let mut var_params = <crate::api::sequence::FilteringParams>::sse_decode(deserializer);
+        let mut var_params =
+            <crate::api::sequence::alignment::FilteringParams>::sse_decode(deserializer);
         let mut var_outputFmt = <Option<String>>::sse_decode(deserializer);
         let mut var_prefix = <Option<String>>::sse_decode(deserializer);
         let mut var_partitionFmt = <Option<String>>::sse_decode(deserializer);
-        return crate::api::sequence::FilteringServices {
+        return crate::api::sequence::alignment::FilteringServices {
             input_files: var_inputFiles,
             input_fmt: var_inputFmt,
             datatype: var_datatype,
@@ -14558,15 +14483,15 @@ impl SseDecode for Vec<crate::api::colors::ColormapOption> {
     }
 }
 
-impl SseDecode for Vec<crate::api::sequence::DistanceGroupCount> {
+impl SseDecode for Vec<crate::api::sequence::distance::DistanceGroupCount> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
-            ans_.push(<crate::api::sequence::DistanceGroupCount>::sse_decode(
-                deserializer,
-            ));
+            ans_.push(
+                <crate::api::sequence::distance::DistanceGroupCount>::sse_decode(deserializer),
+            );
         }
         return ans_;
     }
@@ -16066,7 +15991,7 @@ impl SseDecode for crate::api::report::ParentReportDto {
     }
 }
 
-impl SseDecode for crate::api::sequence::PartitionServices {
+impl SseDecode for crate::api::sequence::alignment::PartitionServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_inputFiles = <Vec<String>>::sse_decode(deserializer);
@@ -16075,7 +16000,7 @@ impl SseDecode for crate::api::sequence::PartitionServices {
         let mut var_outputPartFmt = <String>::sse_decode(deserializer);
         let mut var_datatype = <String>::sse_decode(deserializer);
         let mut var_isUncheck = <bool>::sse_decode(deserializer);
-        return crate::api::sequence::PartitionServices {
+        return crate::api::sequence::alignment::PartitionServices {
             input_files: var_inputFiles,
             input_part_fmt: var_inputPartFmt,
             output: var_output,
@@ -17052,7 +16977,7 @@ impl SseDecode for crate::api::alignment_report::SiteTypeData {
     }
 }
 
-impl SseDecode for crate::api::sequence::SplitAlignmentServices {
+impl SseDecode for crate::api::sequence::alignment::SplitAlignmentServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_inputFile = <String>::sse_decode(deserializer);
@@ -17064,7 +16989,7 @@ impl SseDecode for crate::api::sequence::SplitAlignmentServices {
         let mut var_prefix = <Option<String>>::sse_decode(deserializer);
         let mut var_outputFmt = <String>::sse_decode(deserializer);
         let mut var_isUncheck = <bool>::sse_decode(deserializer);
-        return crate::api::sequence::SplitAlignmentServices {
+        return crate::api::sequence::alignment::SplitAlignmentServices {
             input_file: var_inputFile,
             input_fmt: var_inputFmt,
             datatype: var_datatype,
@@ -18163,11 +18088,13 @@ impl SseDecode for crate::api::tree_view::TreeNameTip {
         let mut var_label = <String>::sse_decode(deserializer);
         let mut var_isFolded = <bool>::sse_decode(deserializer);
         let mut var_tips = <u32>::sse_decode(deserializer);
+        let mut var_foldHeight = <f64>::sse_decode(deserializer);
         return crate::api::tree_view::TreeNameTip {
             x: var_x,
             label: var_label,
             is_folded: var_isFolded,
             tips: var_tips,
+            fold_height: var_foldHeight,
         };
     }
 }
@@ -18187,6 +18114,8 @@ impl SseDecode for crate::api::tree_view::TreeNodeInfo {
         let mut var_firstChild = <Option<u32>>::sse_decode(deserializer);
         let mut var_hybrid = <Option<String>>::sse_decode(deserializer);
         let mut var_values = <Vec<crate::api::tree_view::TreeLayerValue>>::sse_decode(deserializer);
+        let mut var_firstRow = <Option<u32>>::sse_decode(deserializer);
+        let mut var_lastRow = <Option<u32>>::sse_decode(deserializer);
         return crate::api::tree_view::TreeNodeInfo {
             node: var_node,
             label: var_label,
@@ -18200,6 +18129,8 @@ impl SseDecode for crate::api::tree_view::TreeNodeInfo {
             first_child: var_firstChild,
             hybrid: var_hybrid,
             values: var_values,
+            first_row: var_firstRow,
+            last_row: var_lastRow,
         };
     }
 }
@@ -18394,6 +18325,8 @@ impl SseDecode for crate::api::tree_view::TreeRowItem {
         let mut var_label = <String>::sse_decode(deserializer);
         let mut var_isFolded = <bool>::sse_decode(deserializer);
         let mut var_tips = <u32>::sse_decode(deserializer);
+        let mut var_foldTop = <Option<f64>>::sse_decode(deserializer);
+        let mut var_foldBottom = <Option<f64>>::sse_decode(deserializer);
         return crate::api::tree_view::TreeRowItem {
             row: var_row,
             node: var_node,
@@ -18401,6 +18334,8 @@ impl SseDecode for crate::api::tree_view::TreeRowItem {
             label: var_label,
             is_folded: var_isFolded,
             tips: var_tips,
+            fold_top: var_foldTop,
+            fold_bottom: var_foldBottom,
         };
     }
 }
@@ -18754,21 +18689,21 @@ impl SseDecode for crate::api::tree_view::TreeTipSpan {
     }
 }
 
-impl SseDecode for crate::api::sequence::TrimmingParams {
+impl SseDecode for crate::api::sequence::alignment::TrimmingParams {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut tag_ = <i32>::sse_decode(deserializer);
         match tag_ {
             0 => {
                 let mut var_field0 = <f64>::sse_decode(deserializer);
-                return crate::api::sequence::TrimmingParams::MissingData(var_field0);
+                return crate::api::sequence::alignment::TrimmingParams::MissingData(var_field0);
             }
             1 => {
                 let mut var_field0 = <usize>::sse_decode(deserializer);
-                return crate::api::sequence::TrimmingParams::ParsInf(var_field0);
+                return crate::api::sequence::alignment::TrimmingParams::ParsInf(var_field0);
             }
             2 => {
-                return crate::api::sequence::TrimmingParams::None;
+                return crate::api::sequence::alignment::TrimmingParams::None;
             }
             _ => {
                 unimplemented!("");
@@ -18798,7 +18733,7 @@ impl SseDecode for u8 {
     }
 }
 
-impl SseDecode for crate::api::sequence::UnalignmentServices {
+impl SseDecode for crate::api::sequence::alignment::UnalignmentServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_inputFiles = <Vec<String>>::sse_decode(deserializer);
@@ -18806,7 +18741,7 @@ impl SseDecode for crate::api::sequence::UnalignmentServices {
         let mut var_datatype = <String>::sse_decode(deserializer);
         let mut var_outputDir = <String>::sse_decode(deserializer);
         let mut var_outputFmt = <String>::sse_decode(deserializer);
-        return crate::api::sequence::UnalignmentServices {
+        return crate::api::sequence::alignment::UnalignmentServices {
             input_files: var_inputFiles,
             input_fmt: var_inputFmt,
             datatype: var_datatype,
@@ -19002,1053 +18937,200 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => wire__crate__api__alignment_view__AlignmentHandle_codon_tile_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        2 => wire__crate__api__alignment_view__AlignmentHandle_delete_rows_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        3 => wire__crate__api__alignment_view__AlignmentHandle_delete_sites_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        5 => wire__crate__api__alignment_view__AlignmentHandle_fasta_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        6 => wire__crate__api__alignment_view__AlignmentHandle_load_partitions_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        7 => wire__crate__api__alignment_view__AlignmentHandle_move_rows_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        8 => wire__crate__api__alignment_view__AlignmentHandle_next_stop_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        9 => wire__crate__api__alignment_view__AlignmentHandle_occupancy_grid_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        10 => wire__crate__api__alignment_view__AlignmentHandle_open_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        11 => wire__crate__api__alignment_view__AlignmentHandle_open_as_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        14 => wire__crate__api__alignment_view__AlignmentHandle_partition_stats_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        16 => wire__crate__api__alignment_view__AlignmentHandle_range_stats_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        17 => wire__crate__api__alignment_view__AlignmentHandle_redo_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        18 => wire__crate__api__alignment_view__AlignmentHandle_rename_row_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        19 => wire__crate__api__alignment_view__AlignmentHandle_sample_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        20 => wire__crate__api__alignment_view__AlignmentHandle_save_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        21 => wire__crate__api__alignment_view__AlignmentHandle_save_as_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        22 => wire__crate__api__alignment_view__AlignmentHandle_site_profile_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        23 => wire__crate__api__alignment_view__AlignmentHandle_stop_profile_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        24 => wire__crate__api__alignment_view__AlignmentHandle_stop_summary_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        26 => wire__crate__api__alignment_view__AlignmentHandle_tile_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        27 => wire__crate__api__alignment_view__AlignmentHandle_trim_gap_sites_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        28 => wire__crate__api__alignment_view__AlignmentHandle_undo_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        30 => wire__crate__api__alignment_view__AlignmentHandle_window_stats_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        31 => wire__crate__api__download__DatabaseDownloadJob_commit_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        32 => wire__crate__api__download__DatabaseDownloadJob_discard_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        34 => wire__crate__api__download__DatabaseDownloadJob_run_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        37 => wire__crate__api__download__DownloadMonitor_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        40 => wire__crate__api__download__DownloadMonitor_subscribe_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        41 => wire__crate__api__maf_view__MafHandle_block_impl(port, ptr, rust_vec_len, data_len),
-        44 => {
-            wire__crate__api__maf_view__MafHandle_has_block_impl(port, ptr, rust_vec_len, data_len)
-        }
-        45 => wire__crate__api__maf_view__MafHandle_open_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__maf_view__MafHandle_species_grid_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        53 => {
-            wire__crate__api__progress__RunMonitor_subscribe_impl(port, ptr, rust_vec_len, data_len)
-        }
-        58 => wire__crate__api__tree_density__TreeDensityHandle_open_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        75 => wire__crate__api__tree_view__TreeHandle_export_figure_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        76 => wire__crate__api__tree_view__TreeHandle_figure_size_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        77 => wire__crate__api__tree_view__TreeHandle_figure_source_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        79 => wire__crate__api__tree_view__TreeHandle_find_tips_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        81 => wire__crate__api__tree_view__TreeHandle_layer_range_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        82 => wire__crate__api__tree_view__TreeHandle_named_clades_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        84 => wire__crate__api__tree_view__TreeHandle_open_impl(port, ptr, rust_vec_len, data_len),
-        85 => wire__crate__api__tree_view__TreeHandle_open_with_progress_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        86 => {
-            wire__crate__api__tree_view__TreeHandle_overview_impl(port, ptr, rust_vec_len, data_len)
-        }
-        87 => wire__crate__api__tree_view__TreeHandle_overview_plot_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        97 => wire__crate__api__tree_view__TreeHandle_rows_impl(port, ptr, rust_vec_len, data_len),
-        98 => wire__crate__api__tree_view__TreeHandle_save_impl(port, ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__tree_view__TreeHandle_shape_layout_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        108 => wire__crate__api__tree_view__TreeHandle_subtree_newick_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        120 => wire__crate__api__alignment_report__align_report_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        121 => wire__crate__api__alignment_report__align_report_services_load_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        122 => wire__crate__api__alignment_report__align_report_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        123 => wire__crate__api__sequence__alignment_distance_services_compute_distance_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        124 => wire__crate__api__sequence__alignment_distance_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        125 => wire__crate__api__sequence__alignment_distance_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        126 => wire__crate__api__sequence__alignment_distance_services_preview_groups_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        127 => wire__crate__api__sequence__alignment_services_concat_alignment_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        128 => wire__crate__api__sequence__alignment_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        129 => wire__crate__api__sequence__alignment_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        130 => wire__crate__api__sequence__alignment_services_summarize_alignment_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        131 => wire__crate__api__sequence__alignment_services_summarize_alignment_per_locus_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        132 => wire__crate__api__sequence__alignment_trimming_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        133 => wire__crate__api__sequence__alignment_trimming_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        134 => wire__crate__api__sequence__alignment_trimming_services_trim_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        135 => wire__crate__api__archive__archive_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        136 => {
-            wire__crate__api__archive__archive_services_new_impl(port, ptr, rust_vec_len, data_len)
-        }
-        137 => {
-            wire__crate__api__archive__archive_services_zip_impl(port, ptr, rust_vec_len, data_len)
-        }
-        140 => wire__crate__api__figure_compose__chart_figure_source_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        141 => wire__crate__api__figure_compose__check_figure_sources_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        145 => {
-            wire__crate__api__tree_compare__compare_trees_impl(port, ptr, rust_vec_len, data_len)
-        }
-        146 => wire__crate__api__contig_report__contig_report_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        147 => wire__crate__api__contig_report__contig_report_services_load_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        148 => wire__crate__api__contig_report__contig_report_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        149 => wire__crate__api__contig__contig_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        150 => {
-            wire__crate__api__contig__contig_services_new_impl(port, ptr, rust_vec_len, data_len)
-        }
-        151 => wire__crate__api__contig__contig_services_summarize_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        154 => wire__crate__api__tree_view__count_tree_file_impl(port, ptr, rust_vec_len, data_len),
-        155 => wire__crate__api__csv__csv_summary_services_get_column_names_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        156 => wire__crate__api__csv__csv_summary_services_get_line_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        157 => {
-            wire__crate__api__csv__csv_summary_services_new_impl(port, ptr, rust_vec_len, data_len)
-        }
-        158 => wire__crate__api__csv__csv_summary_services_parse_columns_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        161 => wire__crate__api__distance_report__distance_report_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        162 => wire__crate__api__distance_report__distance_report_services_load_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        163 => wire__crate__api__distance_report__distance_report_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        165 => wire__crate__api__figure__export_chart_impl(port, ptr, rust_vec_len, data_len),
-        166 => {
-            wire__crate__api__figure_compose__export_figure_impl(port, ptr, rust_vec_len, data_len)
-        }
-        167 => {
-            wire__crate__api__archive__export_services_write_impl(port, ptr, rust_vec_len, data_len)
-        }
-        168 => wire__crate__api__tree_compare__export_tanglegram_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        169 => wire__crate__api__archive__extract_services_extract_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        170 => wire__crate__api__archive__extract_services_extract_with_monitor_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        171 => wire__crate__api__figure_compose__figure_file_sha256_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        176 => wire__crate__api__file_sort__file_list_services_sizes_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        177 => wire__crate__api__sequence__filtering_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        178 => wire__crate__api__sequence__filtering_services_filter_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        179 => wire__crate__api__sequence__filtering_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        180 => wire__crate__api__common__get_api_version_impl(port, ptr, rust_vec_len, data_len),
-        181 => {
-            wire__crate__api__common__get_available_space_impl(port, ptr, rust_vec_len, data_len)
-        }
-        182 => wire__crate__api__sequence__id_extraction_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        183 => wire__crate__api__sequence__id_extraction_services_extract_id_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        184 => wire__crate__api__sequence__id_extraction_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        185 => wire__crate__api__figure_compose__image_figure_source_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        187 => wire__crate__api__common__init_logger_impl(port, ptr, rust_vec_len, data_len),
-        188 => wire__crate__api__timescale__latest_timescale_release_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        190 => wire__crate__api__maf__maf_conversion_services_convert_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        191 => wire__crate__api__maf__maf_conversion_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        192 => wire__crate__api__maf__maf_conversion_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        193 => wire__crate__api__maf__maf_summary_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        194 => {
-            wire__crate__api__maf__maf_summary_services_new_impl(port, ptr, rust_vec_len, data_len)
-        }
-        195 => wire__crate__api__maf__maf_summary_services_summarize_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        201 => wire__crate__api__sequence__partition_services_convert_partition_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        202 => wire__crate__api__sequence__partition_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        203 => wire__crate__api__sequence__partition_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        204 => wire__crate__api__reads__raw_read_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        205 => {
-            wire__crate__api__reads__raw_read_services_new_impl(port, ptr, rust_vec_len, data_len)
-        }
-        206 => wire__crate__api__reads__raw_read_services_summarize_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        207 => wire__crate__api__csv__read_delimited_table_impl(port, ptr, rust_vec_len, data_len),
-        208 => {
-            wire__crate__api__csv__read_delimited_table_as_impl(port, ptr, rust_vec_len, data_len)
-        }
-        209 => wire__crate__api__figure_compose__read_figure_recipe_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        210 => wire__crate__api__reads__read_report_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        211 => wire__crate__api__reads__read_report_services_load_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        212 => wire__crate__api__reads__read_report_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        213 => wire__crate__api__figure_compose__render_figure_preview_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        216 => wire__crate__api__report__run_report_services_collect_workflow_step_files_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        217 => wire__crate__api__report__run_report_services_discover_workflow_samples_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        218 => wire__crate__api__report__run_report_services_export_methods_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        219 => wire__crate__api__report__run_report_services_export_workflow_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        220 => wire__crate__api__report__run_report_services_export_workflow_from_reports_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        221 => wire__crate__api__report__run_report_services_inspect_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        222 => wire__crate__api__report__run_report_services_load_rerun_spec_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        223 => wire__crate__api__report__run_report_services_load_workflow_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        224 => wire__crate__api__report__run_report_services_rerun_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        225 => wire__crate__api__report__run_report_services_run_workflow_step_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        226 => wire__crate__api__report__run_report_services_save_workflow_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        227 => wire__crate__api__report__run_report_services_verify_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        228 => wire__crate__api__report__run_report_services_write_workflow_batch_summary_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        229 => wire__crate__api__sequence__sequence_addition_services_add_sequence_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        230 => {
-            wire__crate__api__sequence__sequence_addition_services_add_sequence_to_single_file_impl(
-                port,
-                ptr,
-                rust_vec_len,
-                data_len,
-            )
-        }
-        231 => wire__crate__api__sequence__sequence_addition_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        232 => wire__crate__api__sequence__sequence_addition_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        233 => wire__crate__api__sequence__sequence_conversion_services_convert_sequence_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        234 => wire__crate__api__sequence__sequence_conversion_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        235 => wire__crate__api__sequence__sequence_conversion_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        236 => wire__crate__api__sequence__sequence_extraction_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        237 => wire__crate__api__sequence__sequence_extraction_extract_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        238 => wire__crate__api__sequence__sequence_extraction_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        239 => wire__crate__api__sequence__sequence_filtering_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        240 => wire__crate__api__sequence__sequence_filtering_services_filter_sequence_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        241 => wire__crate__api__sequence__sequence_filtering_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        242 => wire__crate__api__sequence__sequence_removal_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        243 => {
-            wire__crate__api__sequence__sequence_removal_new_impl(port, ptr, rust_vec_len, data_len)
-        }
-        244 => wire__crate__api__sequence__sequence_removal_remove_sequence_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        245 => wire__crate__api__sequence__sequence_renaming_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        246 => wire__crate__api__sequence__sequence_renaming_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        247 => wire__crate__api__sequence__sequence_renaming_rename_sequence_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        248 => wire__crate__api__sequence__sequence_transpose_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        249 => wire__crate__api__sequence__sequence_transpose_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        250 => wire__crate__api__sequence__sequence_transpose_services_transpose_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        251 => wire__crate__api__report__set_report_config_impl(port, ptr, rust_vec_len, data_len),
-        252 => {
-            wire__crate__api__sequence__show_dna_uppercase_impl(port, ptr, rust_vec_len, data_len)
-        }
-        254 => wire__crate__api__sequence__split_alignment_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        255 => wire__crate__api__sequence__split_alignment_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        256 => wire__crate__api__sequence__split_alignment_services_split_alignment_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        259 => wire__crate__api__tree_compare__tanglegram_figure_source_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        260 => {
-            wire__crate__api__tree_compare__tanglegram_size_impl(port, ptr, rust_vec_len, data_len)
-        }
-        261 => wire__crate__api__progress__task_progress_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        268 => wire__crate__api__sequence__translation_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        269 => wire__crate__api__sequence__translation_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        270 => wire__crate__api__sequence__translation_services_translate_sequence_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        271 => wire__crate__api__sequence__translation_services_translate_sequence_auto_frame_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        272 => wire__crate__api__tree__tree_conversion_services_convert_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        273 => wire__crate__api__tree__tree_conversion_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        274 => wire__crate__api__tree__tree_conversion_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        275 => wire__crate__api__tree__tree_distance_services_compute_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        276 => wire__crate__api__tree__tree_distance_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        277 => wire__crate__api__tree__tree_distance_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        278 => wire__crate__api__figure__tree_figure_scale_bar_align_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        279 => wire__crate__api__tree__tree_inference_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        280 => wire__crate__api__tree__tree_inference_services_infer_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        281 => wire__crate__api__tree__tree_inference_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        282 => wire__crate__api__tree__tree_renaming_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        283 => wire__crate__api__tree__tree_renaming_services_rename_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        284 => wire__crate__api__tree_report__tree_report_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        285 => wire__crate__api__tree_report__tree_report_services_load_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        286 => wire__crate__api__tree_report__tree_report_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        287 => wire__crate__api__tree__tree_summary_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        288 => wire__crate__api__tree__tree_summary_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        289 => wire__crate__api__tree__tree_summary_services_summarize_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        290 => wire__crate__api__sequence__unalignment_services_default_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        291 => wire__crate__api__sequence__unalignment_services_new_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        292 => wire__crate__api__sequence__unalignment_services_unalign_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        293 => {
-            wire__crate__api__timescale__update_timescale_impl(port, ptr, rust_vec_len, data_len)
-        }
-        295 => wire__crate__api__figure_compose__write_figure_recipe_impl(
-            port,
-            ptr,
-            rust_vec_len,
-            data_len,
-        ),
-        _ => unreachable!(),
-    }
+                        1 => wire__crate__api__alignment_view__AlignmentHandle_codon_tile_impl(port, ptr, rust_vec_len, data_len),
+2 => wire__crate__api__alignment_view__AlignmentHandle_delete_rows_impl(port, ptr, rust_vec_len, data_len),
+3 => wire__crate__api__alignment_view__AlignmentHandle_delete_sites_impl(port, ptr, rust_vec_len, data_len),
+5 => wire__crate__api__alignment_view__AlignmentHandle_fasta_impl(port, ptr, rust_vec_len, data_len),
+6 => wire__crate__api__alignment_view__AlignmentHandle_load_partitions_impl(port, ptr, rust_vec_len, data_len),
+7 => wire__crate__api__alignment_view__AlignmentHandle_move_rows_impl(port, ptr, rust_vec_len, data_len),
+8 => wire__crate__api__alignment_view__AlignmentHandle_next_stop_impl(port, ptr, rust_vec_len, data_len),
+9 => wire__crate__api__alignment_view__AlignmentHandle_occupancy_grid_impl(port, ptr, rust_vec_len, data_len),
+10 => wire__crate__api__alignment_view__AlignmentHandle_open_impl(port, ptr, rust_vec_len, data_len),
+11 => wire__crate__api__alignment_view__AlignmentHandle_open_as_impl(port, ptr, rust_vec_len, data_len),
+14 => wire__crate__api__alignment_view__AlignmentHandle_partition_stats_impl(port, ptr, rust_vec_len, data_len),
+16 => wire__crate__api__alignment_view__AlignmentHandle_range_stats_impl(port, ptr, rust_vec_len, data_len),
+17 => wire__crate__api__alignment_view__AlignmentHandle_redo_impl(port, ptr, rust_vec_len, data_len),
+18 => wire__crate__api__alignment_view__AlignmentHandle_rename_row_impl(port, ptr, rust_vec_len, data_len),
+19 => wire__crate__api__alignment_view__AlignmentHandle_sample_impl(port, ptr, rust_vec_len, data_len),
+20 => wire__crate__api__alignment_view__AlignmentHandle_save_impl(port, ptr, rust_vec_len, data_len),
+21 => wire__crate__api__alignment_view__AlignmentHandle_save_as_impl(port, ptr, rust_vec_len, data_len),
+22 => wire__crate__api__alignment_view__AlignmentHandle_site_profile_impl(port, ptr, rust_vec_len, data_len),
+23 => wire__crate__api__alignment_view__AlignmentHandle_stop_profile_impl(port, ptr, rust_vec_len, data_len),
+24 => wire__crate__api__alignment_view__AlignmentHandle_stop_summary_impl(port, ptr, rust_vec_len, data_len),
+26 => wire__crate__api__alignment_view__AlignmentHandle_tile_impl(port, ptr, rust_vec_len, data_len),
+27 => wire__crate__api__alignment_view__AlignmentHandle_trim_gap_sites_impl(port, ptr, rust_vec_len, data_len),
+28 => wire__crate__api__alignment_view__AlignmentHandle_undo_impl(port, ptr, rust_vec_len, data_len),
+30 => wire__crate__api__alignment_view__AlignmentHandle_window_stats_impl(port, ptr, rust_vec_len, data_len),
+31 => wire__crate__api__download__DatabaseDownloadJob_commit_impl(port, ptr, rust_vec_len, data_len),
+32 => wire__crate__api__download__DatabaseDownloadJob_discard_impl(port, ptr, rust_vec_len, data_len),
+34 => wire__crate__api__download__DatabaseDownloadJob_run_impl(port, ptr, rust_vec_len, data_len),
+37 => wire__crate__api__download__DownloadMonitor_default_impl(port, ptr, rust_vec_len, data_len),
+40 => wire__crate__api__download__DownloadMonitor_subscribe_impl(port, ptr, rust_vec_len, data_len),
+41 => wire__crate__api__maf_view__MafHandle_block_impl(port, ptr, rust_vec_len, data_len),
+44 => wire__crate__api__maf_view__MafHandle_has_block_impl(port, ptr, rust_vec_len, data_len),
+45 => wire__crate__api__maf_view__MafHandle_open_impl(port, ptr, rust_vec_len, data_len),
+47 => wire__crate__api__maf_view__MafHandle_species_grid_impl(port, ptr, rust_vec_len, data_len),
+53 => wire__crate__api__progress__RunMonitor_subscribe_impl(port, ptr, rust_vec_len, data_len),
+58 => wire__crate__api__tree_density__TreeDensityHandle_open_impl(port, ptr, rust_vec_len, data_len),
+75 => wire__crate__api__tree_view__TreeHandle_export_figure_impl(port, ptr, rust_vec_len, data_len),
+76 => wire__crate__api__tree_view__TreeHandle_figure_size_impl(port, ptr, rust_vec_len, data_len),
+77 => wire__crate__api__tree_view__TreeHandle_figure_source_impl(port, ptr, rust_vec_len, data_len),
+79 => wire__crate__api__tree_view__TreeHandle_find_tips_impl(port, ptr, rust_vec_len, data_len),
+81 => wire__crate__api__tree_view__TreeHandle_layer_range_impl(port, ptr, rust_vec_len, data_len),
+82 => wire__crate__api__tree_view__TreeHandle_named_clades_impl(port, ptr, rust_vec_len, data_len),
+84 => wire__crate__api__tree_view__TreeHandle_open_impl(port, ptr, rust_vec_len, data_len),
+85 => wire__crate__api__tree_view__TreeHandle_open_with_progress_impl(port, ptr, rust_vec_len, data_len),
+86 => wire__crate__api__tree_view__TreeHandle_overview_impl(port, ptr, rust_vec_len, data_len),
+87 => wire__crate__api__tree_view__TreeHandle_overview_plot_impl(port, ptr, rust_vec_len, data_len),
+97 => wire__crate__api__tree_view__TreeHandle_rows_impl(port, ptr, rust_vec_len, data_len),
+98 => wire__crate__api__tree_view__TreeHandle_save_impl(port, ptr, rust_vec_len, data_len),
+106 => wire__crate__api__tree_view__TreeHandle_shape_layout_impl(port, ptr, rust_vec_len, data_len),
+108 => wire__crate__api__tree_view__TreeHandle_subtree_newick_impl(port, ptr, rust_vec_len, data_len),
+120 => wire__crate__api__alignment_report__align_report_services_default_impl(port, ptr, rust_vec_len, data_len),
+121 => wire__crate__api__alignment_report__align_report_services_load_impl(port, ptr, rust_vec_len, data_len),
+122 => wire__crate__api__alignment_report__align_report_services_new_impl(port, ptr, rust_vec_len, data_len),
+123 => wire__crate__api__sequence__distance__alignment_distance_services_compute_distance_impl(port, ptr, rust_vec_len, data_len),
+124 => wire__crate__api__sequence__distance__alignment_distance_services_default_impl(port, ptr, rust_vec_len, data_len),
+125 => wire__crate__api__sequence__distance__alignment_distance_services_new_impl(port, ptr, rust_vec_len, data_len),
+126 => wire__crate__api__sequence__distance__alignment_distance_services_preview_groups_impl(port, ptr, rust_vec_len, data_len),
+127 => wire__crate__api__sequence__alignment__alignment_services_concat_alignment_impl(port, ptr, rust_vec_len, data_len),
+128 => wire__crate__api__sequence__alignment__alignment_services_default_impl(port, ptr, rust_vec_len, data_len),
+129 => wire__crate__api__sequence__alignment__alignment_services_new_impl(port, ptr, rust_vec_len, data_len),
+130 => wire__crate__api__sequence__alignment__alignment_services_summarize_alignment_impl(port, ptr, rust_vec_len, data_len),
+131 => wire__crate__api__sequence__alignment__alignment_services_summarize_alignment_per_locus_impl(port, ptr, rust_vec_len, data_len),
+132 => wire__crate__api__sequence__alignment__alignment_trimming_services_default_impl(port, ptr, rust_vec_len, data_len),
+133 => wire__crate__api__sequence__alignment__alignment_trimming_services_new_impl(port, ptr, rust_vec_len, data_len),
+134 => wire__crate__api__sequence__alignment__alignment_trimming_services_trim_impl(port, ptr, rust_vec_len, data_len),
+135 => wire__crate__api__archive__archive_services_default_impl(port, ptr, rust_vec_len, data_len),
+136 => wire__crate__api__archive__archive_services_new_impl(port, ptr, rust_vec_len, data_len),
+137 => wire__crate__api__archive__archive_services_zip_impl(port, ptr, rust_vec_len, data_len),
+140 => wire__crate__api__figure_compose__chart_figure_source_impl(port, ptr, rust_vec_len, data_len),
+141 => wire__crate__api__figure_compose__check_figure_sources_impl(port, ptr, rust_vec_len, data_len),
+145 => wire__crate__api__tree_compare__compare_trees_impl(port, ptr, rust_vec_len, data_len),
+146 => wire__crate__api__contig_report__contig_report_services_default_impl(port, ptr, rust_vec_len, data_len),
+147 => wire__crate__api__contig_report__contig_report_services_load_impl(port, ptr, rust_vec_len, data_len),
+148 => wire__crate__api__contig_report__contig_report_services_new_impl(port, ptr, rust_vec_len, data_len),
+149 => wire__crate__api__contig__contig_services_default_impl(port, ptr, rust_vec_len, data_len),
+150 => wire__crate__api__contig__contig_services_new_impl(port, ptr, rust_vec_len, data_len),
+151 => wire__crate__api__contig__contig_services_summarize_impl(port, ptr, rust_vec_len, data_len),
+154 => wire__crate__api__tree_view__count_tree_file_impl(port, ptr, rust_vec_len, data_len),
+155 => wire__crate__api__csv__csv_summary_services_get_column_names_impl(port, ptr, rust_vec_len, data_len),
+156 => wire__crate__api__csv__csv_summary_services_get_line_impl(port, ptr, rust_vec_len, data_len),
+157 => wire__crate__api__csv__csv_summary_services_new_impl(port, ptr, rust_vec_len, data_len),
+158 => wire__crate__api__csv__csv_summary_services_parse_columns_impl(port, ptr, rust_vec_len, data_len),
+161 => wire__crate__api__distance_report__distance_report_services_default_impl(port, ptr, rust_vec_len, data_len),
+162 => wire__crate__api__distance_report__distance_report_services_load_impl(port, ptr, rust_vec_len, data_len),
+163 => wire__crate__api__distance_report__distance_report_services_new_impl(port, ptr, rust_vec_len, data_len),
+165 => wire__crate__api__figure__export_chart_impl(port, ptr, rust_vec_len, data_len),
+166 => wire__crate__api__figure_compose__export_figure_impl(port, ptr, rust_vec_len, data_len),
+167 => wire__crate__api__archive__export_services_write_impl(port, ptr, rust_vec_len, data_len),
+168 => wire__crate__api__tree_compare__export_tanglegram_impl(port, ptr, rust_vec_len, data_len),
+169 => wire__crate__api__archive__extract_services_extract_impl(port, ptr, rust_vec_len, data_len),
+170 => wire__crate__api__archive__extract_services_extract_with_monitor_impl(port, ptr, rust_vec_len, data_len),
+171 => wire__crate__api__figure_compose__figure_file_sha256_impl(port, ptr, rust_vec_len, data_len),
+176 => wire__crate__api__file_sort__file_list_services_sizes_impl(port, ptr, rust_vec_len, data_len),
+177 => wire__crate__api__sequence__alignment__filtering_services_default_impl(port, ptr, rust_vec_len, data_len),
+178 => wire__crate__api__sequence__alignment__filtering_services_filter_impl(port, ptr, rust_vec_len, data_len),
+179 => wire__crate__api__sequence__alignment__filtering_services_new_impl(port, ptr, rust_vec_len, data_len),
+180 => wire__crate__api__common__get_api_version_impl(port, ptr, rust_vec_len, data_len),
+181 => wire__crate__api__common__get_available_space_impl(port, ptr, rust_vec_len, data_len),
+182 => wire__crate__api__sequence__id_extraction_services_default_impl(port, ptr, rust_vec_len, data_len),
+183 => wire__crate__api__sequence__id_extraction_services_extract_id_impl(port, ptr, rust_vec_len, data_len),
+184 => wire__crate__api__sequence__id_extraction_services_new_impl(port, ptr, rust_vec_len, data_len),
+185 => wire__crate__api__figure_compose__image_figure_source_impl(port, ptr, rust_vec_len, data_len),
+187 => wire__crate__api__common__init_logger_impl(port, ptr, rust_vec_len, data_len),
+188 => wire__crate__api__timescale__latest_timescale_release_impl(port, ptr, rust_vec_len, data_len),
+190 => wire__crate__api__maf__maf_conversion_services_convert_impl(port, ptr, rust_vec_len, data_len),
+191 => wire__crate__api__maf__maf_conversion_services_default_impl(port, ptr, rust_vec_len, data_len),
+192 => wire__crate__api__maf__maf_conversion_services_new_impl(port, ptr, rust_vec_len, data_len),
+193 => wire__crate__api__maf__maf_summary_services_default_impl(port, ptr, rust_vec_len, data_len),
+194 => wire__crate__api__maf__maf_summary_services_new_impl(port, ptr, rust_vec_len, data_len),
+195 => wire__crate__api__maf__maf_summary_services_summarize_impl(port, ptr, rust_vec_len, data_len),
+201 => wire__crate__api__sequence__alignment__partition_services_convert_partition_impl(port, ptr, rust_vec_len, data_len),
+202 => wire__crate__api__sequence__alignment__partition_services_default_impl(port, ptr, rust_vec_len, data_len),
+203 => wire__crate__api__sequence__alignment__partition_services_new_impl(port, ptr, rust_vec_len, data_len),
+204 => wire__crate__api__reads__raw_read_services_default_impl(port, ptr, rust_vec_len, data_len),
+205 => wire__crate__api__reads__raw_read_services_new_impl(port, ptr, rust_vec_len, data_len),
+206 => wire__crate__api__reads__raw_read_services_summarize_impl(port, ptr, rust_vec_len, data_len),
+207 => wire__crate__api__csv__read_delimited_table_impl(port, ptr, rust_vec_len, data_len),
+208 => wire__crate__api__csv__read_delimited_table_as_impl(port, ptr, rust_vec_len, data_len),
+209 => wire__crate__api__figure_compose__read_figure_recipe_impl(port, ptr, rust_vec_len, data_len),
+210 => wire__crate__api__reads__read_report_services_default_impl(port, ptr, rust_vec_len, data_len),
+211 => wire__crate__api__reads__read_report_services_load_impl(port, ptr, rust_vec_len, data_len),
+212 => wire__crate__api__reads__read_report_services_new_impl(port, ptr, rust_vec_len, data_len),
+213 => wire__crate__api__figure_compose__render_figure_preview_impl(port, ptr, rust_vec_len, data_len),
+216 => wire__crate__api__report__run_report_services_collect_workflow_step_files_impl(port, ptr, rust_vec_len, data_len),
+217 => wire__crate__api__report__run_report_services_discover_workflow_samples_impl(port, ptr, rust_vec_len, data_len),
+218 => wire__crate__api__report__run_report_services_export_methods_impl(port, ptr, rust_vec_len, data_len),
+219 => wire__crate__api__report__run_report_services_export_workflow_impl(port, ptr, rust_vec_len, data_len),
+220 => wire__crate__api__report__run_report_services_export_workflow_from_reports_impl(port, ptr, rust_vec_len, data_len),
+221 => wire__crate__api__report__run_report_services_inspect_impl(port, ptr, rust_vec_len, data_len),
+222 => wire__crate__api__report__run_report_services_load_rerun_spec_impl(port, ptr, rust_vec_len, data_len),
+223 => wire__crate__api__report__run_report_services_load_workflow_impl(port, ptr, rust_vec_len, data_len),
+224 => wire__crate__api__report__run_report_services_rerun_impl(port, ptr, rust_vec_len, data_len),
+225 => wire__crate__api__report__run_report_services_run_workflow_step_impl(port, ptr, rust_vec_len, data_len),
+226 => wire__crate__api__report__run_report_services_save_workflow_impl(port, ptr, rust_vec_len, data_len),
+227 => wire__crate__api__report__run_report_services_verify_impl(port, ptr, rust_vec_len, data_len),
+228 => wire__crate__api__report__run_report_services_write_workflow_batch_summary_impl(port, ptr, rust_vec_len, data_len),
+229 => wire__crate__api__sequence__sequence_addition_services_add_sequence_impl(port, ptr, rust_vec_len, data_len),
+230 => wire__crate__api__sequence__sequence_addition_services_add_sequence_to_single_file_impl(port, ptr, rust_vec_len, data_len),
+231 => wire__crate__api__sequence__sequence_addition_services_default_impl(port, ptr, rust_vec_len, data_len),
+232 => wire__crate__api__sequence__sequence_addition_services_new_impl(port, ptr, rust_vec_len, data_len),
+233 => wire__crate__api__sequence__sequence_conversion_services_convert_sequence_impl(port, ptr, rust_vec_len, data_len),
+234 => wire__crate__api__sequence__sequence_conversion_services_default_impl(port, ptr, rust_vec_len, data_len),
+235 => wire__crate__api__sequence__sequence_conversion_services_new_impl(port, ptr, rust_vec_len, data_len),
+236 => wire__crate__api__sequence__sequence_extraction_default_impl(port, ptr, rust_vec_len, data_len),
+237 => wire__crate__api__sequence__sequence_extraction_extract_impl(port, ptr, rust_vec_len, data_len),
+238 => wire__crate__api__sequence__sequence_extraction_new_impl(port, ptr, rust_vec_len, data_len),
+239 => wire__crate__api__sequence__sequence_filtering_services_default_impl(port, ptr, rust_vec_len, data_len),
+240 => wire__crate__api__sequence__sequence_filtering_services_filter_sequence_impl(port, ptr, rust_vec_len, data_len),
+241 => wire__crate__api__sequence__sequence_filtering_services_new_impl(port, ptr, rust_vec_len, data_len),
+242 => wire__crate__api__sequence__sequence_removal_default_impl(port, ptr, rust_vec_len, data_len),
+243 => wire__crate__api__sequence__sequence_removal_new_impl(port, ptr, rust_vec_len, data_len),
+244 => wire__crate__api__sequence__sequence_removal_remove_sequence_impl(port, ptr, rust_vec_len, data_len),
+245 => wire__crate__api__sequence__sequence_renaming_default_impl(port, ptr, rust_vec_len, data_len),
+246 => wire__crate__api__sequence__sequence_renaming_new_impl(port, ptr, rust_vec_len, data_len),
+247 => wire__crate__api__sequence__sequence_renaming_rename_sequence_impl(port, ptr, rust_vec_len, data_len),
+248 => wire__crate__api__sequence__sequence_transpose_services_default_impl(port, ptr, rust_vec_len, data_len),
+249 => wire__crate__api__sequence__sequence_transpose_services_new_impl(port, ptr, rust_vec_len, data_len),
+250 => wire__crate__api__sequence__sequence_transpose_services_transpose_impl(port, ptr, rust_vec_len, data_len),
+251 => wire__crate__api__report__set_report_config_impl(port, ptr, rust_vec_len, data_len),
+252 => wire__crate__api__sequence__show_dna_uppercase_impl(port, ptr, rust_vec_len, data_len),
+254 => wire__crate__api__sequence__alignment__split_alignment_services_default_impl(port, ptr, rust_vec_len, data_len),
+255 => wire__crate__api__sequence__alignment__split_alignment_services_new_impl(port, ptr, rust_vec_len, data_len),
+256 => wire__crate__api__sequence__alignment__split_alignment_services_split_alignment_impl(port, ptr, rust_vec_len, data_len),
+259 => wire__crate__api__tree_compare__tanglegram_figure_source_impl(port, ptr, rust_vec_len, data_len),
+260 => wire__crate__api__tree_compare__tanglegram_size_impl(port, ptr, rust_vec_len, data_len),
+261 => wire__crate__api__progress__task_progress_default_impl(port, ptr, rust_vec_len, data_len),
+268 => wire__crate__api__sequence__translation_services_default_impl(port, ptr, rust_vec_len, data_len),
+269 => wire__crate__api__sequence__translation_services_new_impl(port, ptr, rust_vec_len, data_len),
+270 => wire__crate__api__sequence__translation_services_translate_sequence_impl(port, ptr, rust_vec_len, data_len),
+271 => wire__crate__api__sequence__translation_services_translate_sequence_auto_frame_impl(port, ptr, rust_vec_len, data_len),
+272 => wire__crate__api__tree__tree_conversion_services_convert_impl(port, ptr, rust_vec_len, data_len),
+273 => wire__crate__api__tree__tree_conversion_services_default_impl(port, ptr, rust_vec_len, data_len),
+274 => wire__crate__api__tree__tree_conversion_services_new_impl(port, ptr, rust_vec_len, data_len),
+275 => wire__crate__api__tree__tree_distance_services_compute_impl(port, ptr, rust_vec_len, data_len),
+276 => wire__crate__api__tree__tree_distance_services_default_impl(port, ptr, rust_vec_len, data_len),
+277 => wire__crate__api__tree__tree_distance_services_new_impl(port, ptr, rust_vec_len, data_len),
+278 => wire__crate__api__figure__tree_figure_scale_bar_align_default_impl(port, ptr, rust_vec_len, data_len),
+279 => wire__crate__api__tree__tree_inference_services_default_impl(port, ptr, rust_vec_len, data_len),
+280 => wire__crate__api__tree__tree_inference_services_infer_impl(port, ptr, rust_vec_len, data_len),
+281 => wire__crate__api__tree__tree_inference_services_new_impl(port, ptr, rust_vec_len, data_len),
+282 => wire__crate__api__tree__tree_renaming_services_new_impl(port, ptr, rust_vec_len, data_len),
+283 => wire__crate__api__tree__tree_renaming_services_rename_impl(port, ptr, rust_vec_len, data_len),
+284 => wire__crate__api__tree_report__tree_report_services_default_impl(port, ptr, rust_vec_len, data_len),
+285 => wire__crate__api__tree_report__tree_report_services_load_impl(port, ptr, rust_vec_len, data_len),
+286 => wire__crate__api__tree_report__tree_report_services_new_impl(port, ptr, rust_vec_len, data_len),
+287 => wire__crate__api__tree__tree_summary_services_default_impl(port, ptr, rust_vec_len, data_len),
+288 => wire__crate__api__tree__tree_summary_services_new_impl(port, ptr, rust_vec_len, data_len),
+289 => wire__crate__api__tree__tree_summary_services_summarize_impl(port, ptr, rust_vec_len, data_len),
+290 => wire__crate__api__sequence__alignment__unalignment_services_default_impl(port, ptr, rust_vec_len, data_len),
+291 => wire__crate__api__sequence__alignment__unalignment_services_new_impl(port, ptr, rust_vec_len, data_len),
+292 => wire__crate__api__sequence__alignment__unalignment_services_unalign_impl(port, ptr, rust_vec_len, data_len),
+293 => wire__crate__api__timescale__update_timescale_impl(port, ptr, rust_vec_len, data_len),
+295 => wire__crate__api__figure_compose__write_figure_recipe_impl(port, ptr, rust_vec_len, data_len),
+                        _ => unreachable!(),
+                    }
 }
 
 fn pde_ffi_dispatcher_sync_impl(
@@ -20661,7 +19743,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::alignment_view::AlignmentCodo
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::AlignmentDistanceServices {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::distance::AlignmentDistanceServices {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.input_files.into_into_dart().into_dart(),
@@ -20679,13 +19761,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::AlignmentDistanceSe
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::AlignmentDistanceServices
+    for crate::api::sequence::distance::AlignmentDistanceServices
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::AlignmentDistanceServices>
-    for crate::api::sequence::AlignmentDistanceServices
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::distance::AlignmentDistanceServices>
+    for crate::api::sequence::distance::AlignmentDistanceServices
 {
-    fn into_into_dart(self) -> crate::api::sequence::AlignmentDistanceServices {
+    fn into_into_dart(self) -> crate::api::sequence::distance::AlignmentDistanceServices {
         self
     }
 }
@@ -20783,7 +19865,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::alignment_view::AlignmentPart
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::AlignmentServices {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::alignment::AlignmentServices {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.input_files.into_into_dart().into_dart(),
@@ -20795,13 +19877,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::AlignmentServices {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::AlignmentServices
+    for crate::api::sequence::alignment::AlignmentServices
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::AlignmentServices>
-    for crate::api::sequence::AlignmentServices
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::alignment::AlignmentServices>
+    for crate::api::sequence::alignment::AlignmentServices
 {
-    fn into_into_dart(self) -> crate::api::sequence::AlignmentServices {
+    fn into_into_dart(self) -> crate::api::sequence::alignment::AlignmentServices {
         self
     }
 }
@@ -20894,7 +19976,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::alignment_view::AlignmentSumm
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::AlignmentTrimmingServices {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::alignment::AlignmentTrimmingServices {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.input_files.into_into_dart().into_dart(),
@@ -20908,13 +19990,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::AlignmentTrimmingSe
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::AlignmentTrimmingServices
+    for crate::api::sequence::alignment::AlignmentTrimmingServices
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::AlignmentTrimmingServices>
-    for crate::api::sequence::AlignmentTrimmingServices
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::alignment::AlignmentTrimmingServices>
+    for crate::api::sequence::alignment::AlignmentTrimmingServices
 {
-    fn into_into_dart(self) -> crate::api::sequence::AlignmentTrimmingServices {
+    fn into_into_dart(self) -> crate::api::sequence::alignment::AlignmentTrimmingServices {
         self
     }
 }
@@ -21179,7 +20261,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::csv::CsvSummaryServices>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::DistanceGroupCount {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::distance::DistanceGroupCount {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.name.into_into_dart().into_dart(),
@@ -21189,18 +20271,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::DistanceGroupCount 
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::DistanceGroupCount
+    for crate::api::sequence::distance::DistanceGroupCount
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::DistanceGroupCount>
-    for crate::api::sequence::DistanceGroupCount
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::distance::DistanceGroupCount>
+    for crate::api::sequence::distance::DistanceGroupCount
 {
-    fn into_into_dart(self) -> crate::api::sequence::DistanceGroupCount {
+    fn into_into_dart(self) -> crate::api::sequence::distance::DistanceGroupCount {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::DistanceGroupPreview {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::distance::DistanceGroupPreview {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.delimiter.into_into_dart().into_dart(),
@@ -21213,34 +20295,41 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::DistanceGroupPrevie
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::DistanceGroupPreview
+    for crate::api::sequence::distance::DistanceGroupPreview
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::DistanceGroupPreview>
-    for crate::api::sequence::DistanceGroupPreview
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::distance::DistanceGroupPreview>
+    for crate::api::sequence::distance::DistanceGroupPreview
 {
-    fn into_into_dart(self) -> crate::api::sequence::DistanceGroupPreview {
+    fn into_into_dart(self) -> crate::api::sequence::distance::DistanceGroupPreview {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::DistanceGroupingParams {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::distance::DistanceGroupingParams {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            crate::api::sequence::DistanceGroupingParams::Delimiter { delimiter, fields } => [
+            crate::api::sequence::distance::DistanceGroupingParams::Delimiter {
+                delimiter,
+                fields,
+            } => [
                 0.into_dart(),
                 delimiter.into_into_dart().into_dart(),
                 fields.into_into_dart().into_dart(),
             ]
             .into_dart(),
-            crate::api::sequence::DistanceGroupingParams::Regex(field0) => {
+            crate::api::sequence::distance::DistanceGroupingParams::Regex(field0) => {
                 [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::DistanceGroupingParams::MapFile(field0) => {
+            crate::api::sequence::distance::DistanceGroupingParams::MapFile(field0) => {
                 [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::DistanceGroupingParams::Auto => [3.into_dart()].into_dart(),
-            crate::api::sequence::DistanceGroupingParams::None => [4.into_dart()].into_dart(),
+            crate::api::sequence::distance::DistanceGroupingParams::Auto => {
+                [3.into_dart()].into_dart()
+            }
+            crate::api::sequence::distance::DistanceGroupingParams::None => {
+                [4.into_dart()].into_dart()
+            }
             _ => {
                 unimplemented!("");
             }
@@ -21248,13 +20337,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::DistanceGroupingPar
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::DistanceGroupingParams
+    for crate::api::sequence::distance::DistanceGroupingParams
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::DistanceGroupingParams>
-    for crate::api::sequence::DistanceGroupingParams
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::distance::DistanceGroupingParams>
+    for crate::api::sequence::distance::DistanceGroupingParams
 {
-    fn into_into_dart(self) -> crate::api::sequence::DistanceGroupingParams {
+    fn into_into_dart(self) -> crate::api::sequence::distance::DistanceGroupingParams {
         self
     }
 }
@@ -21875,34 +20964,34 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::file_sort::FileSortKey>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::FilteringParams {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::alignment::FilteringParams {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            crate::api::sequence::FilteringParams::MinTax(field0) => {
+            crate::api::sequence::alignment::FilteringParams::MinTax(field0) => {
                 [0.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::FilteringParams::AlnLen(field0) => {
+            crate::api::sequence::alignment::FilteringParams::AlnLen(field0) => {
                 [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::FilteringParams::MaxAlnLen(field0) => {
+            crate::api::sequence::alignment::FilteringParams::MaxAlnLen(field0) => {
                 [2.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::FilteringParams::ParsInf(field0) => {
+            crate::api::sequence::alignment::FilteringParams::ParsInf(field0) => {
                 [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::FilteringParams::MaxParsInf(field0) => {
+            crate::api::sequence::alignment::FilteringParams::MaxParsInf(field0) => {
                 [4.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::FilteringParams::PercInf(field0) => {
+            crate::api::sequence::alignment::FilteringParams::PercInf(field0) => {
                 [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::FilteringParams::MissingData(field0) => {
+            crate::api::sequence::alignment::FilteringParams::MissingData(field0) => {
                 [6.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::FilteringParams::TaxonAll(field0) => {
+            crate::api::sequence::alignment::FilteringParams::TaxonAll(field0) => {
                 [7.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::FilteringParams::None => [8.into_dart()].into_dart(),
+            crate::api::sequence::alignment::FilteringParams::None => [8.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -21910,18 +20999,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::FilteringParams {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::FilteringParams
+    for crate::api::sequence::alignment::FilteringParams
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::FilteringParams>
-    for crate::api::sequence::FilteringParams
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::alignment::FilteringParams>
+    for crate::api::sequence::alignment::FilteringParams
 {
-    fn into_into_dart(self) -> crate::api::sequence::FilteringParams {
+    fn into_into_dart(self) -> crate::api::sequence::alignment::FilteringParams {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::FilteringServices {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::alignment::FilteringServices {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.input_files.into_into_dart().into_dart(),
@@ -21938,13 +21027,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::FilteringServices {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::FilteringServices
+    for crate::api::sequence::alignment::FilteringServices
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::FilteringServices>
-    for crate::api::sequence::FilteringServices
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::alignment::FilteringServices>
+    for crate::api::sequence::alignment::FilteringServices
 {
-    fn into_into_dart(self) -> crate::api::sequence::FilteringServices {
+    fn into_into_dart(self) -> crate::api::sequence::alignment::FilteringServices {
         self
     }
 }
@@ -22715,7 +21804,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::report::ParentReportDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::PartitionServices {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::alignment::PartitionServices {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.input_files.into_into_dart().into_dart(),
@@ -22729,13 +21818,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::PartitionServices {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::PartitionServices
+    for crate::api::sequence::alignment::PartitionServices
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::PartitionServices>
-    for crate::api::sequence::PartitionServices
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::alignment::PartitionServices>
+    for crate::api::sequence::alignment::PartitionServices
 {
-    fn into_into_dart(self) -> crate::api::sequence::PartitionServices {
+    fn into_into_dart(self) -> crate::api::sequence::alignment::PartitionServices {
         self
     }
 }
@@ -23752,7 +22841,7 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::alignment_report::SiteTypeDat
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::SplitAlignmentServices {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::alignment::SplitAlignmentServices {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.input_file.into_into_dart().into_dart(),
@@ -23769,13 +22858,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::SplitAlignmentServi
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::SplitAlignmentServices
+    for crate::api::sequence::alignment::SplitAlignmentServices
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::SplitAlignmentServices>
-    for crate::api::sequence::SplitAlignmentServices
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::alignment::SplitAlignmentServices>
+    for crate::api::sequence::alignment::SplitAlignmentServices
 {
-    fn into_into_dart(self) -> crate::api::sequence::SplitAlignmentServices {
+    fn into_into_dart(self) -> crate::api::sequence::alignment::SplitAlignmentServices {
         self
     }
 }
@@ -25153,6 +24242,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeNameTip {
             self.label.into_into_dart().into_dart(),
             self.is_folded.into_into_dart().into_dart(),
             self.tips.into_into_dart().into_dart(),
+            self.fold_height.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -25184,6 +24274,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeNodeInfo {
             self.first_child.into_into_dart().into_dart(),
             self.hybrid.into_into_dart().into_dart(),
             self.values.into_into_dart().into_dart(),
+            self.first_row.into_into_dart().into_dart(),
+            self.last_row.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -25444,6 +24536,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeRowItem {
             self.label.into_into_dart().into_dart(),
             self.is_folded.into_into_dart().into_dart(),
             self.tips.into_into_dart().into_dart(),
+            self.fold_top.into_into_dart().into_dart(),
+            self.fold_bottom.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -25846,16 +24940,16 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_view::TreeTipSpan>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::TrimmingParams {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::alignment::TrimmingParams {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
-            crate::api::sequence::TrimmingParams::MissingData(field0) => {
+            crate::api::sequence::alignment::TrimmingParams::MissingData(field0) => {
                 [0.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::TrimmingParams::ParsInf(field0) => {
+            crate::api::sequence::alignment::TrimmingParams::ParsInf(field0) => {
                 [1.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
-            crate::api::sequence::TrimmingParams::None => [2.into_dart()].into_dart(),
+            crate::api::sequence::alignment::TrimmingParams::None => [2.into_dart()].into_dart(),
             _ => {
                 unimplemented!("");
             }
@@ -25863,18 +24957,18 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::TrimmingParams {
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::TrimmingParams
+    for crate::api::sequence::alignment::TrimmingParams
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::TrimmingParams>
-    for crate::api::sequence::TrimmingParams
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::alignment::TrimmingParams>
+    for crate::api::sequence::alignment::TrimmingParams
 {
-    fn into_into_dart(self) -> crate::api::sequence::TrimmingParams {
+    fn into_into_dart(self) -> crate::api::sequence::alignment::TrimmingParams {
         self
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::api::sequence::UnalignmentServices {
+impl flutter_rust_bridge::IntoDart for crate::api::sequence::alignment::UnalignmentServices {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.input_files.into_into_dart().into_dart(),
@@ -25887,13 +24981,13 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequence::UnalignmentServices
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::api::sequence::UnalignmentServices
+    for crate::api::sequence::alignment::UnalignmentServices
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::UnalignmentServices>
-    for crate::api::sequence::UnalignmentServices
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::alignment::UnalignmentServices>
+    for crate::api::sequence::alignment::UnalignmentServices
 {
-    fn into_into_dart(self) -> crate::api::sequence::UnalignmentServices {
+    fn into_into_dart(self) -> crate::api::sequence::alignment::UnalignmentServices {
         self
     }
 }
@@ -26418,7 +25512,7 @@ impl SseEncode for crate::api::alignment_view::AlignmentCodonTile {
     }
 }
 
-impl SseEncode for crate::api::sequence::AlignmentDistanceServices {
+impl SseEncode for crate::api::sequence::distance::AlignmentDistanceServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<String>>::sse_encode(self.input_files, serializer);
@@ -26429,7 +25523,10 @@ impl SseEncode for crate::api::sequence::AlignmentDistanceServices {
         <String>::sse_encode(self.triangle, serializer);
         <Option<String>>::sse_encode(self.diagonal, serializer);
         <Option<String>>::sse_encode(self.prefix, serializer);
-        <crate::api::sequence::DistanceGroupingParams>::sse_encode(self.grouping, serializer);
+        <crate::api::sequence::distance::DistanceGroupingParams>::sse_encode(
+            self.grouping,
+            serializer,
+        );
         <bool>::sse_encode(self.long_format, serializer);
     }
 }
@@ -26489,7 +25586,7 @@ impl SseEncode for crate::api::alignment_view::AlignmentPartitions {
     }
 }
 
-impl SseEncode for crate::api::sequence::AlignmentServices {
+impl SseEncode for crate::api::sequence::alignment::AlignmentServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<String>>::sse_encode(self.input_files, serializer);
@@ -26535,7 +25632,7 @@ impl SseEncode for crate::api::alignment_view::AlignmentSummary {
     }
 }
 
-impl SseEncode for crate::api::sequence::AlignmentTrimmingServices {
+impl SseEncode for crate::api::sequence::alignment::AlignmentTrimmingServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<String>>::sse_encode(self.input_files, serializer);
@@ -26543,7 +25640,7 @@ impl SseEncode for crate::api::sequence::AlignmentTrimmingServices {
         <String>::sse_encode(self.datatype, serializer);
         <String>::sse_encode(self.output_dir, serializer);
         <String>::sse_encode(self.output_fmt, serializer);
-        <crate::api::sequence::TrimmingParams>::sse_encode(self.params, serializer);
+        <crate::api::sequence::alignment::TrimmingParams>::sse_encode(self.params, serializer);
     }
 }
 
@@ -26685,7 +25782,7 @@ impl SseEncode for crate::api::csv::CsvSummaryServices {
     }
 }
 
-impl SseEncode for crate::api::sequence::DistanceGroupCount {
+impl SseEncode for crate::api::sequence::distance::DistanceGroupCount {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.name, serializer);
@@ -26693,38 +25790,44 @@ impl SseEncode for crate::api::sequence::DistanceGroupCount {
     }
 }
 
-impl SseEncode for crate::api::sequence::DistanceGroupPreview {
+impl SseEncode for crate::api::sequence::distance::DistanceGroupPreview {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<String>>::sse_encode(self.delimiter, serializer);
         <Option<usize>>::sse_encode(self.fields, serializer);
         <usize>::sse_encode(self.sample_count, serializer);
-        <Vec<crate::api::sequence::DistanceGroupCount>>::sse_encode(self.groups, serializer);
+        <Vec<crate::api::sequence::distance::DistanceGroupCount>>::sse_encode(
+            self.groups,
+            serializer,
+        );
         <Vec<String>>::sse_encode(self.unassigned, serializer);
     }
 }
 
-impl SseEncode for crate::api::sequence::DistanceGroupingParams {
+impl SseEncode for crate::api::sequence::distance::DistanceGroupingParams {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         match self {
-            crate::api::sequence::DistanceGroupingParams::Delimiter { delimiter, fields } => {
+            crate::api::sequence::distance::DistanceGroupingParams::Delimiter {
+                delimiter,
+                fields,
+            } => {
                 <i32>::sse_encode(0, serializer);
                 <String>::sse_encode(delimiter, serializer);
                 <usize>::sse_encode(fields, serializer);
             }
-            crate::api::sequence::DistanceGroupingParams::Regex(field0) => {
+            crate::api::sequence::distance::DistanceGroupingParams::Regex(field0) => {
                 <i32>::sse_encode(1, serializer);
                 <String>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::DistanceGroupingParams::MapFile(field0) => {
+            crate::api::sequence::distance::DistanceGroupingParams::MapFile(field0) => {
                 <i32>::sse_encode(2, serializer);
                 <String>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::DistanceGroupingParams::Auto => {
+            crate::api::sequence::distance::DistanceGroupingParams::Auto => {
                 <i32>::sse_encode(3, serializer);
             }
-            crate::api::sequence::DistanceGroupingParams::None => {
+            crate::api::sequence::distance::DistanceGroupingParams::None => {
                 <i32>::sse_encode(4, serializer);
             }
             _ => {
@@ -27086,43 +26189,43 @@ impl SseEncode for crate::api::file_sort::FileSortKey {
     }
 }
 
-impl SseEncode for crate::api::sequence::FilteringParams {
+impl SseEncode for crate::api::sequence::alignment::FilteringParams {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         match self {
-            crate::api::sequence::FilteringParams::MinTax(field0) => {
+            crate::api::sequence::alignment::FilteringParams::MinTax(field0) => {
                 <i32>::sse_encode(0, serializer);
                 <f64>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::FilteringParams::AlnLen(field0) => {
+            crate::api::sequence::alignment::FilteringParams::AlnLen(field0) => {
                 <i32>::sse_encode(1, serializer);
                 <usize>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::FilteringParams::MaxAlnLen(field0) => {
+            crate::api::sequence::alignment::FilteringParams::MaxAlnLen(field0) => {
                 <i32>::sse_encode(2, serializer);
                 <usize>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::FilteringParams::ParsInf(field0) => {
+            crate::api::sequence::alignment::FilteringParams::ParsInf(field0) => {
                 <i32>::sse_encode(3, serializer);
                 <usize>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::FilteringParams::MaxParsInf(field0) => {
+            crate::api::sequence::alignment::FilteringParams::MaxParsInf(field0) => {
                 <i32>::sse_encode(4, serializer);
                 <usize>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::FilteringParams::PercInf(field0) => {
+            crate::api::sequence::alignment::FilteringParams::PercInf(field0) => {
                 <i32>::sse_encode(5, serializer);
                 <f64>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::FilteringParams::MissingData(field0) => {
+            crate::api::sequence::alignment::FilteringParams::MissingData(field0) => {
                 <i32>::sse_encode(6, serializer);
                 <f64>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::FilteringParams::TaxonAll(field0) => {
+            crate::api::sequence::alignment::FilteringParams::TaxonAll(field0) => {
                 <i32>::sse_encode(7, serializer);
                 <Vec<String>>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::FilteringParams::None => {
+            crate::api::sequence::alignment::FilteringParams::None => {
                 <i32>::sse_encode(8, serializer);
             }
             _ => {
@@ -27132,7 +26235,7 @@ impl SseEncode for crate::api::sequence::FilteringParams {
     }
 }
 
-impl SseEncode for crate::api::sequence::FilteringServices {
+impl SseEncode for crate::api::sequence::alignment::FilteringServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<String>>::sse_encode(self.input_files, serializer);
@@ -27140,7 +26243,7 @@ impl SseEncode for crate::api::sequence::FilteringServices {
         <String>::sse_encode(self.datatype, serializer);
         <String>::sse_encode(self.output_dir, serializer);
         <bool>::sse_encode(self.is_concat, serializer);
-        <crate::api::sequence::FilteringParams>::sse_encode(self.params, serializer);
+        <crate::api::sequence::alignment::FilteringParams>::sse_encode(self.params, serializer);
         <Option<String>>::sse_encode(self.output_fmt, serializer);
         <Option<String>>::sse_encode(self.prefix, serializer);
         <Option<String>>::sse_encode(self.partition_fmt, serializer);
@@ -27480,12 +26583,12 @@ impl SseEncode for Vec<crate::api::colors::ColormapOption> {
     }
 }
 
-impl SseEncode for Vec<crate::api::sequence::DistanceGroupCount> {
+impl SseEncode for Vec<crate::api::sequence::distance::DistanceGroupCount> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::api::sequence::DistanceGroupCount>::sse_encode(item, serializer);
+            <crate::api::sequence::distance::DistanceGroupCount>::sse_encode(item, serializer);
         }
     }
 }
@@ -28580,7 +27683,7 @@ impl SseEncode for crate::api::report::ParentReportDto {
     }
 }
 
-impl SseEncode for crate::api::sequence::PartitionServices {
+impl SseEncode for crate::api::sequence::alignment::PartitionServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<String>>::sse_encode(self.input_files, serializer);
@@ -29194,7 +28297,7 @@ impl SseEncode for crate::api::alignment_report::SiteTypeData {
     }
 }
 
-impl SseEncode for crate::api::sequence::SplitAlignmentServices {
+impl SseEncode for crate::api::sequence::alignment::SplitAlignmentServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.input_file, serializer);
@@ -30052,6 +29155,7 @@ impl SseEncode for crate::api::tree_view::TreeNameTip {
         <String>::sse_encode(self.label, serializer);
         <bool>::sse_encode(self.is_folded, serializer);
         <u32>::sse_encode(self.tips, serializer);
+        <f64>::sse_encode(self.fold_height, serializer);
     }
 }
 
@@ -30070,6 +29174,8 @@ impl SseEncode for crate::api::tree_view::TreeNodeInfo {
         <Option<u32>>::sse_encode(self.first_child, serializer);
         <Option<String>>::sse_encode(self.hybrid, serializer);
         <Vec<crate::api::tree_view::TreeLayerValue>>::sse_encode(self.values, serializer);
+        <Option<u32>>::sse_encode(self.first_row, serializer);
+        <Option<u32>>::sse_encode(self.last_row, serializer);
     }
 }
 
@@ -30219,6 +29325,8 @@ impl SseEncode for crate::api::tree_view::TreeRowItem {
         <String>::sse_encode(self.label, serializer);
         <bool>::sse_encode(self.is_folded, serializer);
         <u32>::sse_encode(self.tips, serializer);
+        <Option<f64>>::sse_encode(self.fold_top, serializer);
+        <Option<f64>>::sse_encode(self.fold_bottom, serializer);
     }
 }
 
@@ -30458,19 +29566,19 @@ impl SseEncode for crate::api::tree_view::TreeTipSpan {
     }
 }
 
-impl SseEncode for crate::api::sequence::TrimmingParams {
+impl SseEncode for crate::api::sequence::alignment::TrimmingParams {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         match self {
-            crate::api::sequence::TrimmingParams::MissingData(field0) => {
+            crate::api::sequence::alignment::TrimmingParams::MissingData(field0) => {
                 <i32>::sse_encode(0, serializer);
                 <f64>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::TrimmingParams::ParsInf(field0) => {
+            crate::api::sequence::alignment::TrimmingParams::ParsInf(field0) => {
                 <i32>::sse_encode(1, serializer);
                 <usize>::sse_encode(field0, serializer);
             }
-            crate::api::sequence::TrimmingParams::None => {
+            crate::api::sequence::alignment::TrimmingParams::None => {
                 <i32>::sse_encode(2, serializer);
             }
             _ => {
@@ -30501,7 +29609,7 @@ impl SseEncode for u8 {
     }
 }
 
-impl SseEncode for crate::api::sequence::UnalignmentServices {
+impl SseEncode for crate::api::sequence::alignment::UnalignmentServices {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Vec<String>>::sse_encode(self.input_files, serializer);

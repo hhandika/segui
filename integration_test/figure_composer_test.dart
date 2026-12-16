@@ -368,6 +368,7 @@ void main() {
     // It opens folded again, and looking changes nothing.
     final FigureSource unchanged = tree();
     await edit();
+    expect(controller().source.nodeInfo(clade)!.isFolded, isTrue);
     expect(controller().rowCount, rows);
     await leave();
     expect(tree().sameAs(unchanged), isTrue);
@@ -549,8 +550,14 @@ void main() {
     // The fold is there when it opens again.
     await edit();
     expect(
-      tester.widget<TreeComparePanel>(compare).compare.secondary.rowCount,
-      right.summary.tips - 1,
+      tester
+          .widget<TreeComparePanel>(compare)
+          .compare
+          .secondary
+          .source
+          .nodeInfo(clade)!
+          .isFolded,
+      isTrue,
     );
     await leave();
     expect(tester.takeException(), isNull);

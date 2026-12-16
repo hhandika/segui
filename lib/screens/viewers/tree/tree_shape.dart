@@ -486,6 +486,18 @@ class TreeShapeFit {
     return nearest;
   }
 
+  /// How far the triangle of a folded clade at [p] reaches out from its node
+  /// in a circular tree; zero for other points.
+  double foldWidth(TreeShapePoint p) {
+    final double? from = p.arcFrom;
+    final double? to = p.arcTo;
+    if (!p.isLeaf || from == null || to == null) return 0;
+    return math.min(
+      (to - from) * toLength(p.depth) / 2,
+      SeguiTreeLayout.row * 1.5,
+    );
+  }
+
   /// The scale bar for this fit in a view of [size], or null when the tree
   /// has no depth to measure. The caller disposes of its label.
   ShapeScaleBar? scaleBar(
@@ -620,6 +632,26 @@ class TreeShapePainter extends CustomPainter {
         final double? to = p.arcTo;
         if (from == null || to == null || to <= from) continue;
         final double radius = fit.toLength(p.depth);
+        if (p.isLeaf) {
+          // A folded clade widens from its node to the angles of its arc.
+          final Offset at = fit.toScreen(p);
+          canvas.drawPath(
+            Path()
+              ..moveTo(at.dx, at.dy)
+              ..arcTo(
+                Rect.fromCircle(
+                  center: center,
+                  radius: radius + fit.foldWidth(p),
+                ),
+                from,
+                to - from,
+                false,
+              )
+              ..close(),
+            Paint()..color = style.folded.withValues(alpha: 0.35),
+          );
+          continue;
+        }
         canvas.drawArc(
           Rect.fromCircle(center: center, radius: radius),
           from,
@@ -728,7 +760,7 @@ class TreeShapePainter extends CustomPainter {
         ..save()
         ..translate(at.dx, at.dy)
         ..rotate(isFlipped ? angle + math.pi : angle);
-      final double gap = SeguiSpacing.xs;
+      final double gap = SeguiSpacing.xs + fit.foldWidth(p);
       text.paint(
         canvas,
         Offset(isFlipped ? -gap - text.width : gap, -text.height / 2),

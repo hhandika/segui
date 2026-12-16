@@ -573,3 +573,39 @@ final treeViewStyleProvider =
     NotifierProvider<TreeViewStyleNotifier, TreeViewStyle>(
   TreeViewStyleNotifier.new,
 );
+
+/// Applies the view settings that changed from [previous] to [next] to
+/// [tree]. Returns why support could not be read, if it could not.
+String? applyTreeStyle(
+  TreeViewController tree,
+  TreeViewStyle? previous,
+  TreeViewStyle next,
+) {
+  String? error;
+  if (previous?.labelDecimals != next.labelDecimals) {
+    tree.setLabelDecimals(next.labelDecimals);
+  }
+  if (previous?.ladder != next.ladder) tree.setLadder(next.ladder);
+  if (previous?.tipFormat != next.tipFormat) {
+    tree.setTipFormat(next.tipFormat);
+  }
+  if (!listEquals(previous?.supportNames, next.supportNames)) {
+    tree.setSupportNames(next.supportNames);
+  }
+  if (previous?.supportSource != next.supportSource) {
+    error = tree.setSupportSource(next.supportSource ?? 'auto');
+  }
+  if (previous?.supportPreset != next.supportPreset ||
+      previous?.supportWeak != next.supportWeak ||
+      previous?.supportStrong != next.supportStrong ||
+      previous?.supportPart != next.supportPart ||
+      !listEquals(previous?.supportNames, next.supportNames)) {
+    tree.setSupportSymbols(
+      next.supportPreset,
+      weak: next.supportWeak,
+      strong: next.supportStrong,
+      part: next.supportPart,
+    );
+  }
+  return error;
+}

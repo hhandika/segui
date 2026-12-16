@@ -19,7 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 final String _path = p.join('data', 'genes.nwk');
 
-/// Records the number of rows shown, so folding changes the source.
+/// Records the tips and folded clades shown, so folding changes the source.
 class _Source extends MemoryTreeSource {
   _Source()
       : super(const [
@@ -44,7 +44,7 @@ class _Source extends MemoryTreeSource {
         'sha256': sha256,
         'settings': {
           'tree_index': 0,
-          'rows': rowCount,
+          'rows': {for (int i = 0; i < rowCount; i++) rowNode(i)}.length,
           'figure': {'title': settings.title},
           if (clade != null) 'clade': clade,
         },
