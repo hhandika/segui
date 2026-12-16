@@ -443,6 +443,33 @@ void main() {
       c.dispose();
     });
 
+    test('Folds and unfolds the selected clades', () {
+      final TreeViewController c = TreeViewController(_simple());
+      expect(c.canFoldSelection, isFalse);
+      // A tip has nothing to fold.
+      c.select(2);
+      expect(c.canFoldSelection, isFalse);
+      c.toggleSelectionFold();
+      expect(c.rowCount, 5);
+      // Every selected clade folds, then unfolds; one already folded stays.
+      c.toggleFold(1);
+      c.toggleSelected(4);
+      expect(c.isSelectionFolded, isFalse);
+      c.toggleSelectionFold();
+      expect(c.rowCount, 2);
+      expect(c.isSelectionFolded, isTrue);
+      expect(c.selectedNodes, [1, 4]);
+      c.toggleSelectionFold();
+      expect(c.rowCount, 5);
+      // Nodes hidden by the fold leave the selection.
+      c.select(4);
+      c.toggleSelected(6);
+      c.toggleSelectionFold();
+      expect(c.rowCount, 3);
+      expect(c.selectedNodes, [4]);
+      c.dispose();
+    });
+
     test('Finds tips, unfolding clades that hide them', () async {
       final TreeViewController c = TreeViewController(_simple());
       c.toggleFold(5);
@@ -2039,6 +2066,19 @@ void main() {
       );
       expect(rotate.enabled, isFalse);
       expect(find.text('Tips have nothing to rotate'), findsOneWidget);
+      // Tips have nothing to fold either; a clade does.
+      final Finder fold = find.byKey(const ValueKey('tree-fold-chip'));
+      expect(tester.widget<ActionChip>(fold).onPressed, isNull);
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      c.select(4, reveal: false);
+      await tester.pumpAndSettle();
+      await tester.tap(fold);
+      await tester.pumpAndSettle();
+      expect(c.rowCount, 3);
+      expect(find.text('Unfold'), findsOneWidget);
+      c.select(2, reveal: false);
+      await tester.pumpAndSettle();
       final ListTile midpoint =
           tester.widget(find.widgetWithText(ListTile, 'Midpoint root'));
       expect(midpoint.enabled, isTrue);
@@ -2773,6 +2813,33 @@ void main() {
       expect(find.text('Nothing selected'), findsOneWidget);
     });
 
+    testWidgets('Fold button folds the selected branch', (tester) async {
+      await pumpExplorer(tester);
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      final Finder fold = find.byKey(const ValueKey('tree-fold-button'));
+      double left(Finder finder) => tester.getTopLeft(finder).dx;
+      final Finder box = find.byKey(const ValueKey('tree-box-button'));
+      expect(
+        left(find.byKey(const ValueKey('tree-multi-select'))),
+        lessThan(left(box)),
+      );
+      expect(left(box), lessThan(left(fold)));
+      expect(tester.widget<IconButton>(fold).onPressed, isNull);
+      c.select(4, reveal: false);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Fold selected branch'));
+      await tester.pumpAndSettle();
+      expect(c.rowCount, 3);
+      expect(c.selectedNodes, [4]);
+      await tester.tap(find.byTooltip('Unfold selected branch'));
+      await tester.pumpAndSettle();
+      expect(c.rowCount, 5);
+      c.select(2, reveal: false);
+      await tester.pump();
+      expect(tester.widget<IconButton>(fold).onPressed, isNull);
+    });
+
     testWidgets('Edit name renames the selected tip until reset',
         (tester) async {
       await pumpExplorer(tester);
@@ -2840,15 +2907,27 @@ void main() {
       expect(find.byTooltip('Save tree'), findsOneWidget);
     });
 
-    testWidgets('Selection follows Compare, with buttons first',
-        (tester) async {
+    testWidgets('Selection follows Layout and keeps its width', (tester) async {
       await pumpExplorer(tester);
-      final double compare = tester.getTopLeft(find.text('Compare')).dx;
-      final double selection = tester.getTopLeft(find.text('Selection')).dx;
-      final double sameRow = (tester.getTopLeft(find.text('Compare')).dy -
-              tester.getTopLeft(find.text('Selection')).dy)
-          .abs();
-      expect(sameRow > 1 || selection > compare, isTrue);
+      final List<String?> labels = [
+        for (final ViewerToolbarGroup group in tester.widgetList(
+          find.descendant(
+            of: find.byType(TreeToolbar),
+            matching: find.byType(ViewerToolbarGroup),
+          ),
+        ))
+          group.label,
+      ];
+      expect(labels.indexOf('Selection'), labels.indexOf('Layout') + 1);
+      // Selecting does not move the groups after it.
+      final Offset style = tester.getTopLeft(find.text('Style'));
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      c.select(4, reveal: false);
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Style')), style);
+      c.clearSelection();
+      await tester.pump();
       expect(
         tester.getTopLeft(find.byTooltip('Edit name · select a named tip')).dx,
         lessThan(tester.getTopLeft(find.text('Nothing selected')).dx),

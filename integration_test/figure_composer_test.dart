@@ -420,7 +420,24 @@ void main() {
         .read(figureComposerProvider.notifier)
         .replacePanelSource(0, 0, cladeSource);
     await tester.pumpAndSettle();
-    expect((await pages()).first, isNot(whole.first));
+    final List<Uint8List> open = await pages();
+    expect(open.first, isNot(whole.first));
+
+    // Folded in the viewer, the clade is folded in its panel too.
+    await edit();
+    final TreeViewController viewer = controller();
+    viewer.select([
+      for (int node = 1; node < 8; node++)
+        if (viewer.source.cladeTips(node).length == 2 &&
+            viewer.source.cladeTips(node).toSet().containsAll(tree().clade!))
+          node,
+    ].single);
+    viewer.toggleSelectionFold();
+    await tester.pumpAndSettle();
+    await leave();
+    expect(view()['folded'], hasLength(1));
+    expect(tree().clade, hasLength(2));
+    expect((await pages()).first, isNot(open.first));
 
     // A file changed elsewhere is read again on Refresh.
     final String? old = tree().sha256;

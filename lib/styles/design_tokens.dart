@@ -264,7 +264,7 @@ abstract final class SeguiTreeLayout {
   static const double styleLabel = 72;
   static const double styleLengthField = 96;
 
-  /// Widest the selected node's name grows in the toolbar.
+  /// Width of the selected node's name in the toolbar.
   static const double selectionLabel = 160;
 
   /// Width of a topology's share bar in the density legend.

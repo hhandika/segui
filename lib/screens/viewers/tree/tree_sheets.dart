@@ -341,6 +341,7 @@ class TreeSelectionList extends StatelessWidget {
         final TreeSummary summary = controller.summary;
         final bool isSelected = info != null && controller.isSelected;
         final String? markReason = isSelected ? null : 'Select a branch first';
+        final String? foldReason = treeFoldReason(controller);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -358,12 +359,22 @@ class TreeSelectionList extends StatelessWidget {
               value: controller.isMultiSelect,
               onChanged: controller.setMultiSelect,
             ),
-            // Marks share one row, so the sheet stays short.
+            // Folding and marks share a row, so the sheet stays short.
             Wrap(
               key: const ValueKey('tree-mark-actions'),
               spacing: SeguiSpacing.xs,
               runSpacing: SeguiSpacing.xs,
               children: [
+                ActionChip(
+                  key: const ValueKey('tree-fold-chip'),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  label: Text(controller.isSelectionFolded ? 'Unfold' : 'Fold'),
+                  tooltip: foldReason ?? treeFoldLabel(controller),
+                  onPressed: foldReason == null
+                      ? controller.toggleSelectionFold
+                      : null,
+                ),
                 ActionChip(
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -453,14 +464,6 @@ class TreeSelectionList extends StatelessWidget {
                       ? 'Tips have nothing to rotate'
                       : null,
               onTap: onRotate,
-            ),
-            TreeActionTile(
-              icon: controller.isSelectionFolded
-                  ? Icons.unfold_more_rounded
-                  : Icons.unfold_less_rounded,
-              label: treeFoldLabel(controller),
-              reason: treeFoldReason(controller),
-              onTap: controller.toggleSelectionFold,
             ),
             TreeActionTile(
               icon: Icons.copy_rounded,

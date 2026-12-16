@@ -18,8 +18,8 @@ import 'package:segui/screens/viewers/tree/tree_sheets.dart';
 import 'package:segui/screens/viewers/tree/tree_status.dart';
 import 'package:segui/screens/viewers/tree/tree_style.dart';
 
-/// Labeled groups of display controls: scale, zoom, size, layout, style,
-/// selection, and compare. Groups wrap onto more lines when narrow.
+/// Labeled groups of display controls: scale, zoom, size, layout,
+/// selection, style, and compare. Groups wrap onto more lines when narrow.
 class TreeToolbar extends StatelessWidget {
   const TreeToolbar({
     super.key,
@@ -93,15 +93,6 @@ class TreeToolbar extends StatelessWidget {
           child: TreeLayoutControls(controller: controller),
         ),
         ViewerToolbarGroup(
-          label: 'Style',
-          child: TreeStyleButtons.of(controller),
-        ),
-        if (onCompare case final VoidCallback compare)
-          ViewerToolbarGroup(
-            label: 'Compare',
-            child: TreeCompareMenu(onCompare: compare),
-          ),
-        ViewerToolbarGroup(
           label: 'Selection',
           child: TreeSelectionControls(
             controller: selection ?? controller,
@@ -112,6 +103,15 @@ class TreeToolbar extends StatelessWidget {
             onAddClade: onAddClade,
           ),
         ),
+        ViewerToolbarGroup(
+          label: 'Style',
+          child: TreeStyleButtons.of(controller),
+        ),
+        if (onCompare case final VoidCallback compare)
+          ViewerToolbarGroup(
+            label: 'Compare',
+            child: TreeCompareMenu(onCompare: compare),
+          ),
       ],
     );
   }
@@ -398,10 +398,9 @@ class TreeSelectionControls extends StatelessWidget {
           onPressed: isTip ? onEditName : null,
         ),
         const SizedBox(width: SeguiSpacing.sm),
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: SeguiTreeLayout.selectionLabel,
-          ),
+        // A fixed width, so selecting does not move the groups after it.
+        SizedBox(
+          width: SeguiTreeLayout.selectionLabel,
           child: Text(
             info == null
                 ? 'Nothing selected'

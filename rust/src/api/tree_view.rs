@@ -1205,13 +1205,10 @@ impl TreeHandle {
         handle.tip_names = settings.tip_names.clone().into_iter().collect();
         handle.marks = settings.marks.clone();
         handle.refresh_tip_varies();
-        // A clade drawn alone shows its tips, even when folded in the tree.
+        // A clade drawn alone shows inside folded ones; its own folds stay.
         if let Some(tips) = &settings.clade {
             let id = handle.find_clade(tips)?;
             handle.view.reveal(id);
-            if handle.view.is_folded(id) {
-                handle.view.toggle_fold(id);
-            }
         }
         Ok(handle)
     }
@@ -1929,12 +1926,18 @@ impl TreeHandle {
     }
 
     // The scene of the clade of `top` alone, moved to the first row and to
-    // where the root of a tree sits.
+    // where the root of a tree sits. A folded clade keeps the branch above it,
+    // as nothing else gives the figure a width.
     fn clade_scene(&self, rows: TreeFigureRows, top: NodeId) -> TreeScene {
         let view = &self.view;
         let scale = to_scale(rows.scale);
         let mut scene = self.scene_of(rows, Some(top));
-        let dx = view.x(top, scale);
+        let x_top = view.x(top, scale);
+        let is_folded = view.is_folded(top);
+        let dx = match view.tree().parent(top) {
+            Some(parent) if is_folded => view.x(parent, scale),
+            _ => x_top,
+        };
         let dy = self
             .clade_nodes(top)
             .into_iter()
@@ -1943,7 +1946,7 @@ impl TreeHandle {
             .unwrap_or(0) as f64;
         let y_top = view.y(top);
         // The branch above the clade belongs to the rest of the tree.
-        let is_stem = |b: &SceneBranch| Some(b.y) == y_top && b.to == dx;
+        let is_stem = |b: &SceneBranch| !is_folded && Some(b.y) == y_top && b.to == x_top;
         let move_branch = |b: &mut SceneBranch| {
             if is_stem(b) {
                 b.from = b.to;
@@ -1998,6 +2001,9 @@ impl TreeHandle {
             .map(|b| b.to)
             .chain(scene.bars.iter().flat_map(|b| [b.from, b.to]));
         scene.x_range = reach.fold((0.0f64, 0.0f64), |(lo, hi), x| (lo.min(x), hi.max(x)));
+        if scene.x_range.0 == scene.x_range.1 {
+            scene.x_range = view.x_range(scale);
+        }
         scene
     }
 
@@ -3219,9 +3225,6 @@ mod test {
             handle.view.tips_below(handle.node(cde).unwrap())
         );
         assert!(handle.clade_tips(c).is_empty());
-        // Folded in the tree, the clade alone still shows its tips.
-        handle.toggle_fold(cde);
-
         let json = handle
             .figure_source(plain_rows(), figure_settings(), Some(tips.clone()))
             .expect("Failed writing the source");
@@ -3248,6 +3251,29 @@ mod test {
         // Marks of other clades stay out.
         assert!(scene.clade_boxes.is_empty());
         assert_eq!(scene.highlights.len(), 1);
+
+        // Folded in the tree, the clade alone is folded too.
+        handle.toggle_fold(cde);
+        let json = handle
+            .figure_source(plain_rows(), figure_settings(), Some(tips.clone()))
+            .expect("Failed writing the source");
+        let source: RecipeSource = serde_json::from_str(&json).expect("Failed reading source");
+        let settings: TreeSourceSettings =
+            serde_json::from_value(source.settings).expect("Failed reading settings");
+        let again = TreeHandle::from_figure_settings(Path::new(&fixture("simple.nwk")), &settings)
+            .expect("Failed opening again");
+        let scene = again
+            .source_scene(&settings)
+            .expect("Failed drawing the folded clade");
+        assert_eq!(scene.row_count, 1);
+        assert_eq!(scene.tips[0].folded_tips, Some(tips.len()));
+        assert_eq!(scene.tips[0].y, 0.0);
+        // The branch above gives it a width.
+        assert_eq!(scene.branches.len(), 1);
+        assert_eq!(scene.x_range, (0.0, scene.tips[0].x));
+        assert!(scene.tips[0].x > 0.0);
+        let size = tree_scene_size(&scene, figure_settings()).expect("Failed sizing the figure");
+        assert!(size.width_pt.is_finite() && size.width_pt > 0.0);
 
         let missing = Some(vec![String::from("Taxon_A"), String::from("Taxon_E")]);
         assert!(handle
