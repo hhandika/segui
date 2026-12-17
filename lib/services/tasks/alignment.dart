@@ -30,7 +30,8 @@ class ConcatRunnerServices {
   final String partitionFormat;
   final bool isCodonModel;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     String outputFmt = getOutputFmt(outputFormat, isInterleave);
     String partitionFmt = getPartitionFmt(partitionFormat, isCodonModel);
     List<String> finalInputFiles = IOServices()
@@ -38,7 +39,7 @@ class ConcatRunnerServices {
     if (finalInputFiles.isEmpty) {
       throw 'No input files';
     }
-    await AlignmentServices(
+    return AlignmentServices(
       inputFiles: finalInputFiles,
       inputFmt: inputFormat,
       datatype: datatype,
@@ -123,7 +124,8 @@ class FilteringRunner {
   final String? outputFormat;
   final String? partitionFormat;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
     if (finalInputFiles.isEmpty) {
@@ -141,7 +143,7 @@ class FilteringRunner {
       partitionFmt: partitionFormat,
     );
 
-    await filter.filter();
+    return filter.filter();
   }
 
   FilteringParams _matchParams() {
@@ -183,14 +185,15 @@ class ConversionRunnerServices {
   final bool isInterleave;
   final bool isSorted;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     String outputFmt = getOutputFmt(outputFormat, isInterleave);
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
     if (finalInputFiles.isEmpty) {
       throw 'No input files';
     }
-    await SequenceConversionServices(
+    return SequenceConversionServices(
       inputFiles: finalInputFiles,
       inputFmt: inputFormat,
       datatype: datatype,
@@ -220,7 +223,8 @@ class PartConversionRunnerServices {
   final bool isUnchecked;
   final bool isCodonModel;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String?> run() async {
     final inputPartitions = inputFiles
         .where((e) => e.type == SegulType.alignmentPartition)
         .map((e) => e.file.path)
@@ -228,7 +232,7 @@ class PartConversionRunnerServices {
     if (inputPartitions.isEmpty) {
       throw 'No input files';
     }
-    await PartitionServices(
+    return PartitionServices(
       inputFiles: inputPartitions,
       inputPartFmt: inputFormat,
       datatype: datatype,
@@ -262,8 +266,9 @@ class SplitAlignmentRunner {
   final String outputFmt;
   final bool isUncheck;
 
-  Future<void> run() async {
-    await SplitAlignmentServices(
+  /// Returns the path of the report.
+  Future<String> run() async {
+    return SplitAlignmentServices(
       inputFile: inputFile,
       inputFmt: inputFmt,
       inputPartitionFmt: inputPartitionFmt,
@@ -540,13 +545,14 @@ class AlignmentTrimmingRunner {
   final TrimmingOptions option;
   final String paramValue;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
     if (finalInputFiles.isEmpty) {
       throw 'No input files';
     }
-    await AlignmentTrimmingServices(
+    return AlignmentTrimmingServices(
       inputFiles: finalInputFiles,
       inputFmt: inputFmt,
       datatype: datatype,
@@ -581,13 +587,14 @@ class UnalignmentRunner {
   final Directory outputDir;
   final bool isInterleave;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
     if (finalInputFiles.isEmpty) {
       throw 'No input files';
     }
-    await UnalignmentServices(
+    return UnalignmentServices(
       inputFiles: finalInputFiles,
       inputFmt: inputFmt,
       datatype: datatype,

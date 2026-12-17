@@ -250,7 +250,7 @@ class ExtractSequencePageState extends ConsumerState<ExtractSequencePage>
       List<SegulInputFile> inputFiles, Directory outputDir) async {
     try {
       _setRunning();
-      await SequenceExtractionRunner(
+      final String report = await SequenceExtractionRunner(
         ref,
         inputFiles: inputFiles,
         inputFmt: _ctr.inputFormatController!,
@@ -260,7 +260,7 @@ class ExtractSequencePageState extends ConsumerState<ExtractSequencePage>
         params: _extractionOptionsController,
         paramsText: _idRegexController.text,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -308,8 +308,11 @@ class ExtractSequencePageState extends ConsumerState<ExtractSequencePage>
     });
   }
 
-  Future<void> _setSuccess(Directory directory) async {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  Future<void> _setSuccess(Directory directory, String? report) async {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -59,7 +59,8 @@ impl TreeConversionServices {
     }
 
     /// Convert tree files. `monitor` reports progress and can cancel the run.
-    pub fn convert(&self, monitor: &RunMonitor) -> anyhow::Result<()> {
+    /// Returns the path of the JSON report.
+    pub fn convert(&self, monitor: &RunMonitor) -> anyhow::Result<String> {
         let time = Instant::now();
         let input_files: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
         if input_files.is_empty() {
@@ -92,14 +93,14 @@ impl TreeConversionServices {
         };
         let output_path = Path::new(&self.output_dir);
         std::fs::create_dir_all(output_path)?;
-        TreeConversion::new(&input_fmt, &output_fmt)
+        let written = TreeConversion::new(&input_fmt, &output_fmt)
             .with_parse_options(parse_opts)
             .with_write_options(write_opts)
             .with_progress(monitor)
             .with_report_context(current_report_context())
             .convert_with_report(&input_files, output_path)?;
         utils::print_execution_time(time.elapsed());
-        Ok(())
+        Ok(written.path.display().to_string())
     }
 }
 
@@ -145,7 +146,8 @@ impl TreeRenamingServices {
     }
 
     /// Rename tree tips. `monitor` reports progress and can cancel the run.
-    pub fn rename(&self, monitor: &RunMonitor) -> anyhow::Result<()> {
+    /// Returns the path of the JSON report.
+    pub fn rename(&self, monitor: &RunMonitor) -> anyhow::Result<String> {
         let time = Instant::now();
         let input_files: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
         if input_files.is_empty() {
@@ -179,14 +181,14 @@ impl TreeRenamingServices {
         };
         let output_path = Path::new(&self.output_dir);
         std::fs::create_dir_all(output_path)?;
-        TreeRenaming::new(&input_fmt, &output_fmt, output_path, &opts)
+        let written = TreeRenaming::new(&input_fmt, &output_fmt, output_path, &opts)
             .with_parse_options(parse_opts)
             .with_write_options(write_opts)
             .with_progress(monitor)
             .with_report_context(current_report_context())
             .rename_with_report(&input_files, false, &auxiliary)?;
         utils::print_execution_time(time.elapsed());
-        Ok(())
+        Ok(written.path.display().to_string())
     }
 
     fn rename_parameters(&self) -> anyhow::Result<(TreeRenameParameters, Vec<(String, PathBuf)>)> {
@@ -287,7 +289,8 @@ impl TreeInferenceServices {
     }
 
     /// Infer one tree per alignment. `monitor` reports progress and can cancel the run.
-    pub fn infer(&self, monitor: &RunMonitor) -> anyhow::Result<()> {
+    /// Returns the path of the JSON report, if one was written.
+    pub fn infer(&self, monitor: &RunMonitor) -> anyhow::Result<Option<String>> {
         let time = Instant::now();
         let input_files: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
         if input_files.is_empty() {
@@ -299,12 +302,12 @@ impl TreeInferenceServices {
         AlignSeqLogger::new(None, &input_fmt, &datatype, input_files.len())
             .log("Phylogenetic tree inference");
         let output_path = Path::new(&self.output_dir);
-        TreeEstimation::new(&input_fmt, &datatype, options)
+        let (files, _) = TreeEstimation::new(&input_fmt, &datatype, options)
             .with_progress(monitor)
             .with_report_context(current_report_context())
             .estimate_with_report(&input_files, output_path, self.prefix.as_deref())?;
         utils::print_execution_time(time.elapsed());
-        Ok(())
+        Ok(files.report.map(|path| path.display().to_string()))
     }
 
     fn options(&self) -> anyhow::Result<TreeEstimateOptions> {
@@ -417,7 +420,8 @@ impl TreeSummaryServices {
 
     /// Summarize tree files into one summary tree with clade and topology
     /// tables. `monitor` reports progress and can cancel the run.
-    pub fn summarize(&self, monitor: &RunMonitor) -> anyhow::Result<()> {
+    /// Returns the path of the JSON report, if one was written.
+    pub fn summarize(&self, monitor: &RunMonitor) -> anyhow::Result<Option<String>> {
         let time = Instant::now();
         let input_files: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
         if input_files.is_empty() {
@@ -435,12 +439,12 @@ impl TreeSummaryServices {
         log::info!("{:18}: {}\n", "Task", "Phylogenetic tree summary");
         let output_path = Path::new(&self.output_dir);
         std::fs::create_dir_all(output_path)?;
-        TreeSummarization::new(&input_fmt, options)
+        let (files, _) = TreeSummarization::new(&input_fmt, options)
             .with_progress(monitor)
             .with_report_context(current_report_context())
             .summarize_with_report(&input_files, output_path, self.prefix.as_deref())?;
         utils::print_execution_time(time.elapsed());
-        Ok(())
+        Ok(files.report.map(|path| path.display().to_string()))
     }
 
     fn options(&self) -> anyhow::Result<TreeSummaryOptions> {
@@ -533,7 +537,8 @@ impl TreeDistanceServices {
 
     /// Compute pairwise distances between trees. `monitor` reports progress
     /// and can cancel the run.
-    pub fn compute(&self, monitor: &RunMonitor) -> anyhow::Result<()> {
+    /// Returns the path of the JSON report, if one was written.
+    pub fn compute(&self, monitor: &RunMonitor) -> anyhow::Result<Option<String>> {
         let time = Instant::now();
         let input_files: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
         if input_files.is_empty() {
@@ -552,12 +557,12 @@ impl TreeDistanceServices {
         log::info!("{:18}: {}\n", "Task", "Phylogenetic tree distance");
         let output_path = Path::new(&self.output_dir);
         std::fs::create_dir_all(output_path)?;
-        TreeDistance::new(&input_fmt, options)
+        let (files, _) = TreeDistance::new(&input_fmt, options)
             .with_progress(monitor)
             .with_report_context(current_report_context())
             .compute_with_report(&input_files, output_path, self.prefix.as_deref())?;
         utils::print_execution_time(time.elapsed());
-        Ok(())
+        Ok(files.report.map(|path| path.display().to_string()))
     }
 
     fn options(&self) -> anyhow::Result<TreeDistanceOptions> {

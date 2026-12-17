@@ -57,7 +57,8 @@ impl MafConversionServices {
     }
 
     /// Convert MAF files. `monitor` reports progress and can cancel the run.
-    pub fn convert(&self, monitor: &RunMonitor) -> anyhow::Result<()> {
+    /// Returns the path of the JSON report.
+    pub fn convert(&self, monitor: &RunMonitor) -> anyhow::Result<String> {
         let time = Instant::now();
         let input_files: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
         let output_path = Path::new(&self.output_dir);
@@ -92,9 +93,9 @@ impl MafConversionServices {
             converter = converter.with_bed(Path::new(bed));
             aux.push((String::from("bed"), PathBuf::from(bed)));
         }
-        converter.convert_with_report(&aux)?;
+        let written = converter.convert_with_report(&aux)?;
         utils::print_execution_time(time.elapsed());
-        Ok(())
+        Ok(written.path.display().to_string())
     }
 
     fn match_output_fmt(&self) -> anyhow::Result<OutputFmt> {
@@ -134,7 +135,8 @@ impl MafSummaryServices {
     }
 
     /// Summarize MAF files. `monitor` reports progress and can cancel the run.
-    pub fn summarize(&self, monitor: &RunMonitor) -> anyhow::Result<()> {
+    /// Returns the path of the JSON report.
+    pub fn summarize(&self, monitor: &RunMonitor) -> anyhow::Result<String> {
         let time = Instant::now();
         let input_files: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
         log::info!(
@@ -144,7 +146,7 @@ impl MafSummaryServices {
         );
         log::info!("{:18}: {}", "Input format", "MAF");
         log::info!("{:18}: {}\n", "Task", "MAF Summary");
-        MafSummary::new(
+        let files = MafSummary::new(
             &input_files,
             Path::new(&self.output_dir),
             self.prefix.as_deref(),
@@ -155,7 +157,7 @@ impl MafSummaryServices {
         .with_report_context(current_report_context())
         .try_summarize_with_report()?;
         utils::print_execution_time(time.elapsed());
-        Ok(())
+        Ok(files.report.display().to_string())
     }
 }
 

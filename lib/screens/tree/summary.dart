@@ -540,7 +540,7 @@ class TreeSummaryPageState extends ConsumerState<TreeSummaryPage>
     final RunMonitor monitor = progress.start();
     try {
       _setRunning();
-      await TreeSummaryRunner(
+      final String? report = await TreeSummaryRunner(
         inputFiles: inputFiles,
         outputDir: outputDir,
         inputFormat: _inputFormat,
@@ -565,7 +565,7 @@ class TreeSummaryPageState extends ConsumerState<TreeSummaryPage>
         isGzipped: _isGzipped,
         monitor: monitor,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(monitor.isCancelled() ? runCancelledMessage : e.toString());
     } finally {
@@ -634,8 +634,11 @@ class TreeSummaryPageState extends ConsumerState<TreeSummaryPage>
     });
   }
 
-  void _setSuccess(Directory outputDir) {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(Directory outputDir, String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -22,11 +22,10 @@ Future<List<List<String>>> readDelimitedTable({required String inputPath}) =>
 Future<List<List<String>>> readDelimitedTableAs({
   required String inputPath,
   required TableDelimiter delimiter,
-}) =>
-    RustLib.instance.api.crateApiCsvReadDelimitedTableAs(
-      inputPath: inputPath,
-      delimiter: delimiter,
-    );
+}) => RustLib.instance.api.crateApiCsvReadDelimitedTableAs(
+  inputPath: inputPath,
+  delimiter: delimiter,
+);
 
 enum CsvSegulType {
   /// Locus summary from alignment summary
@@ -63,14 +62,14 @@ class CsvSummaryServices {
   static Future<CsvSummaryServices> newInstance({
     required String inputPath,
     required CsvSegulType segulType,
-  }) =>
-      RustLib.instance.api.crateApiCsvCsvSummaryServicesNew(
-        inputPath: inputPath,
-        segulType: segulType,
-      );
+  }) => RustLib.instance.api.crateApiCsvCsvSummaryServicesNew(
+    inputPath: inputPath,
+    segulType: segulType,
+  );
 
   Future<Map<String, String>> parseColumns({required String colName}) => RustLib
-      .instance.api
+      .instance
+      .api
       .crateApiCsvCsvSummaryServicesParseColumns(that: this, colName: colName);
 
   @override

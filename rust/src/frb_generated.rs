@@ -6333,14 +6333,14 @@ fn wire__crate__api__sequence__alignment__alignment_services_concat_alignment_im
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
+                    let output_ok = Ok::<_, ()>(
                         crate::api::sequence::alignment::AlignmentServices::concat_alignment(
                             &api_that,
                             api_prefix,
                             api_out_fmt_str,
                             api_partition_fmt,
-                        );
-                    })?;
+                        ),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -6568,9 +6568,9 @@ fn wire__crate__api__sequence__alignment__alignment_trimming_services_trim_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::alignment::AlignmentTrimmingServices::trim(&api_that);
-                    })?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::alignment::AlignmentTrimmingServices::trim(&api_that),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -8242,9 +8242,9 @@ fn wire__crate__api__sequence__alignment__filtering_services_filter_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::alignment::FilteringServices::filter(&api_that);
-                    })?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::alignment::FilteringServices::filter(&api_that),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -8409,9 +8409,9 @@ fn wire__crate__api__sequence__id_extraction_services_extract_id_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::IDExtractionServices::extract_id(&api_that);
-                    })?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::IDExtractionServices::extract_id(&api_that),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -10219,9 +10219,9 @@ fn wire__crate__api__sequence__sequence_addition_services_add_sequence_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::SequenceAdditionServices::add_sequence(&api_that);
-                    })?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::SequenceAdditionServices::add_sequence(&api_that),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -10256,12 +10256,12 @@ fn wire__crate__api__sequence__sequence_addition_services_add_sequence_to_single
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
+                    let output_ok = Ok::<_, ()>(
                         crate::api::sequence::SequenceAdditionServices::add_sequence_to_single_file(
                             &api_that,
                             api_include_filename,
-                        );
-                    })?;
+                        ),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -10361,11 +10361,11 @@ fn wire__crate__api__sequence__sequence_conversion_services_convert_sequence_imp
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
+                    let output_ok = Ok::<_, ()>(
                         crate::api::sequence::SequenceConversionServices::convert_sequence(
                             &api_that,
-                        );
-                    })?;
+                        ),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -10498,9 +10498,8 @@ fn wire__crate__api__sequence__sequence_extraction_extract_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::SequenceExtraction::extract(&api_that);
-                    })?;
+                    let output_ok =
+                        Ok::<_, ()>(crate::api::sequence::SequenceExtraction::extract(&api_that))?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -10599,9 +10598,9 @@ fn wire__crate__api__sequence__sequence_filtering_services_filter_sequence_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::SequenceFilteringServices::filter_sequence(&api_that);
-                    })?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::SequenceFilteringServices::filter_sequence(&api_that),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -10731,9 +10730,9 @@ fn wire__crate__api__sequence__sequence_removal_remove_sequence_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::SequenceRemoval::remove_sequence(&api_that);
-                    })?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::SequenceRemoval::remove_sequence(&api_that),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -10830,9 +10829,9 @@ fn wire__crate__api__sequence__sequence_renaming_rename_sequence_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::SequenceRenaming::rename_sequence(&api_that);
-                    })?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::SequenceRenaming::rename_sequence(&api_that),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -10932,9 +10931,9 @@ fn wire__crate__api__sequence__sequence_transpose_services_transpose_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::SequenceTransposeServices::transpose(&api_that);
-                    })?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::SequenceTransposeServices::transpose(&api_that),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -11656,9 +11655,9 @@ fn wire__crate__api__sequence__translation_services_translate_sequence_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::TranslationServices::translate_sequence(&api_that);
-                    })?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::TranslationServices::translate_sequence(&api_that),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -11692,11 +11691,11 @@ fn wire__crate__api__sequence__translation_services_translate_sequence_auto_fram
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
+                    let output_ok = Ok::<_, ()>(
                         crate::api::sequence::TranslationServices::translate_sequence_auto_frame(
                             &api_that,
-                        );
-                    })?;
+                        ),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -12522,9 +12521,9 @@ fn wire__crate__api__sequence__alignment__unalignment_services_unalign_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>({
-                        crate::api::sequence::alignment::UnalignmentServices::unalign(&api_that);
-                    })?;
+                    let output_ok = Ok::<_, ()>(
+                        crate::api::sequence::alignment::UnalignmentServices::unalign(&api_that),
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }

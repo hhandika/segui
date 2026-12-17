@@ -51,7 +51,13 @@ impl AlignmentServices {
         }
     }
 
-    pub fn concat_alignment(&self, prefix: String, out_fmt_str: String, partition_fmt: String) {
+    /// Returns the path of the JSON report.
+    pub fn concat_alignment(
+        &self,
+        prefix: String,
+        out_fmt_str: String,
+        partition_fmt: String,
+    ) -> String {
         let time = Instant::now();
         let output_dir = Path::new(&self.output_dir);
         let output_prefix = Path::new(&prefix);
@@ -72,11 +78,12 @@ impl AlignmentServices {
             output_prefix,
         )
         .with_report_context(current_report_context());
-        concat
+        let written = concat
             .concat_with_report(&mut input_files, &datatype, prefix_name)
             .expect("Failed writing concatenation report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 
     /// Returns the path of the JSON report, which the app opens as the
@@ -161,7 +168,8 @@ impl SplitAlignmentServices {
         }
     }
 
-    pub fn split_alignment(&self) -> anyhow::Result<()> {
+    /// Returns the path of the JSON report.
+    pub fn split_alignment(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -175,7 +183,7 @@ impl SplitAlignmentServices {
         let split =
             AlignmentSplitting::new(input_path, &datatype, &input_fmt, output_path, &output_fmt)
                 .with_report_context(current_report_context());
-        split.try_split_with_report(
+        let written = split.try_split_with_report(
             &input_partition_path,
             &partition_fmt,
             &self.prefix,
@@ -183,7 +191,7 @@ impl SplitAlignmentServices {
         )?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        Ok(())
+        Ok(written.path.display().to_string())
     }
 
     // Assume the partition in the input file if none supplied.
@@ -248,7 +256,8 @@ impl FilteringServices {
         }
     }
 
-    pub fn filter(&self) {
+    /// Returns the path of the JSON report.
+    pub fn filter(&self) -> String {
         let time = Instant::now();
         let output_path = PathBuf::from(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -300,7 +309,7 @@ impl FilteringServices {
             AlignmentFiltering::new(&input_files, &input_fmt, &datatype, &output_path, &params)
                 .with_report_context(current_report_context());
 
-        if self.is_concat {
+        let written = if self.is_concat {
             let output_fmt =
                 self.match_output_fmt(self.output_fmt.as_ref().expect("No output format"));
             let partition_fmt =
@@ -323,7 +332,7 @@ impl FilteringServices {
             filter.set_concat(&output_fmt, &partition_fmt, prefix);
             filter
                 .filter_with_report(report_params, &[])
-                .expect("Failed writing alignment filter report");
+                .expect("Failed writing alignment filter report")
         } else {
             let report_params = AlignFilterParams {
                 input_format: canonical::input_fmt(&input_fmt).to_string(),
@@ -336,11 +345,12 @@ impl FilteringServices {
             };
             filter
                 .filter_with_report(report_params, &[])
-                .expect("Failed writing alignment filter report");
-        }
+                .expect("Failed writing alignment filter report")
+        };
 
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 
     pub(super) fn match_parameters(
@@ -430,7 +440,8 @@ impl PartitionServices {
         }
     }
 
-    pub fn convert_partition(&self) -> anyhow::Result<()> {
+    /// Returns the path of the JSON report, or none without input files.
+    pub fn convert_partition(&self) -> anyhow::Result<Option<String>> {
         let time = Instant::now();
         let input_dir = None::<PathBuf>;
         let output = Path::new(&self.output);
@@ -450,6 +461,7 @@ impl PartitionServices {
             converter.try_convert(&datatype, self.is_uncheck)?;
             outputs.push(("partition", final_path));
         }
+        let mut report = None;
         if !primary_inputs.is_empty() {
             let report_params = PartitionConvertParams {
                 datatype: canonical::datatype(&datatype).to_string(),
@@ -463,7 +475,7 @@ impl PartitionServices {
                 items_processed: Some(outputs.len()),
                 items_skipped: None,
             };
-            write_task_report(
+            let (path, _) = write_task_report(
                 &current_report_context(),
                 TaskKind::PartitionConvert,
                 &primary_inputs,
@@ -474,10 +486,11 @@ impl PartitionServices {
                 Some(&counts),
                 None,
             )?;
+            report = Some(path.display().to_string());
         }
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        Ok(())
+        Ok(report)
     }
 
     pub(super) fn extract_partition_fname(&self, input: &Path) -> String {
@@ -533,7 +546,8 @@ impl AlignmentTrimmingServices {
         }
     }
 
-    pub fn trim(&self) {
+    /// Returns the path of the JSON report.
+    pub fn trim(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -552,10 +566,12 @@ impl AlignmentTrimmingServices {
             &params,
         )
         .with_report_context(current_report_context());
-        trim.trim_with_report()
+        let written = trim
+            .trim_with_report()
             .expect("Failed writing alignment trimming report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 
     pub(super) fn match_params(&self) -> TrimmingParameters {
@@ -602,7 +618,8 @@ impl UnalignmentServices {
         }
     }
 
-    pub fn unalign(&self) {
+    /// Returns the path of the JSON report.
+    pub fn unalign(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -619,10 +636,11 @@ impl UnalignmentServices {
             &output_fmt,
         )
         .with_report_context(current_report_context());
-        unalign
+        let written = unalign
             .unalign_with_report()
             .expect("Failed writing unalignment report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 }

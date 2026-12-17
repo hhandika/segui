@@ -257,7 +257,7 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
               .firstWhere((e) => e.type == SegulType.alignmentPartition)
               .file
               .path;
-      await SplitAlignmentRunner(
+      final String report = await SplitAlignmentRunner(
         inputFile: inputSequence.file.path,
         inputFmt: _ctr.inputFormatController!,
         inputPartitionFmt: _partitionFormatController!,
@@ -268,7 +268,7 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
         outputFmt: _ctr.outputFormatController!,
         isUncheck: !_checkPartition,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -324,8 +324,11 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
     }
   }
 
-  void _setSuccess(Directory directory) {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(Directory directory, String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

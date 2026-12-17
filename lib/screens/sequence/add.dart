@@ -284,7 +284,7 @@ class SequenceAdditionPageState extends ConsumerState<SequenceAdditionPage>
       List<SegulInputFile> inputFiles, Directory outputDir) async {
     try {
       _setRunning();
-      await SequenceAdditionRunner(
+      final String report = await SequenceAdditionRunner(
         inputFiles: inputFiles,
         inputFmt: _ctr.inputFormatController!,
         datatype: _ctr.dataTypeController,
@@ -295,7 +295,7 @@ class SequenceAdditionPageState extends ConsumerState<SequenceAdditionPage>
         isSingleDestination: _isSingleDestination,
         isFilenameIncluded: _isFilenameIncluded,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -344,8 +344,11 @@ class SequenceAdditionPageState extends ConsumerState<SequenceAdditionPage>
     });
   }
 
-  void _setSuccess(Directory outputDir) {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(Directory outputDir, String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

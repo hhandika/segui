@@ -6,7 +6,6 @@ import 'package:path/path.dart' as p;
 import 'package:segui/services/home_features.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
-import 'package:segui/services/io/io.dart';
 import 'package:segui/services/io/output.dart';
 import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/providers/recent_reports.dart';
@@ -186,8 +185,16 @@ class RunParameter {
 
 /// Tool and settings of the last successful run on the current tool page.
 class ToolRun {
-  const ToolRun({required this.tool, required this.parameters, this.report});
+  const ToolRun({
+    required this.id,
+    required this.tool,
+    required this.parameters,
+    this.report,
+  });
 
+  /// Counts up with each run, so a rerun that writes the same report still
+  /// reads as new.
+  final int id;
   final HomeTool tool;
   final List<RunParameter> parameters;
 
@@ -222,6 +229,9 @@ final lastRunProvider = NotifierProvider<LastRun, ToolRun?>(LastRun.new);
 
 /// Keeps the last successful run until the tool or its input changes.
 class LastRun extends Notifier<ToolRun?> {
+  /// Number of runs recorded this session, which gives each its id.
+  int _count = 0;
+
   @override
   ToolRun? build() {
     ref.watch(currentToolProvider);
@@ -236,36 +246,19 @@ class LastRun extends Notifier<ToolRun?> {
     if (tool == null) {
       return;
     }
-    File? resolvedReport = report;
-    if (resolvedReport == null) {
-      final SegulOutputFile? output =
-          ref.read(fileOutputProvider).asData?.value;
-      if (output != null) {
-        final List<File> candidateNew = getNewFilesFromOutput(output);
-        resolvedReport = _findReportFile(candidateNew) ??
-            _findReportFile(output.files.map((e) => e.file).toList());
-      }
-    }
+    _count++;
     state = ToolRun(
+      id: _count,
       tool: tool,
       parameters: [
         for (final parameter in parameters)
           if (parameter.value.trim().isNotEmpty) parameter,
       ],
-      report: resolvedReport,
+      report: report,
     );
-    if (resolvedReport != null && isRunReportFile(resolvedReport)) {
-      ref.read(workbenchRunHistoryProvider.notifier).add(resolvedReport);
+    if (report != null && isRunReportFile(report)) {
+      ref.read(workbenchRunHistoryProvider.notifier).add(report);
     }
-  }
-
-  File? _findReportFile(List<File> files) {
-    for (final file in files) {
-      if (isRunReportFile(file)) {
-        return file;
-      }
-    }
-    return null;
   }
 }
 

@@ -22,14 +22,13 @@ abstract class TreeDensityHandle implements RustOpaqueInterface {
     required int maxTrees,
     required TreeDensityAlign align,
     required TreeDensityOrder order,
-  }) =>
-      RustLib.instance.api.crateApiTreeDensityTreeDensityHandleOpen(
-        path: path,
-        burninPercent: burninPercent,
-        maxTrees: maxTrees,
-        align: align,
-        order: order,
-      );
+  }) => RustLib.instance.api.crateApiTreeDensityTreeDensityHandleOpen(
+    path: path,
+    burninPercent: burninPercent,
+    maxTrees: maxTrees,
+    align: align,
+    order: order,
+  );
 
   /// Point index of each node's parent within its tree, or -1 for roots.
   Int32List parents();

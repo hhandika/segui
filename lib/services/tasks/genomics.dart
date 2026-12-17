@@ -189,7 +189,8 @@ class MafConversionRunner {
   /// Reports file progress and cancels the run. Null runs untracked.
   final RunMonitor? monitor;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     final List<String> mafFiles = _mafPaths(inputFiles);
     final List<String> bedFiles =
         IOServices().convertPathsToString(inputFiles, SegulType.bed);
@@ -199,7 +200,7 @@ class MafConversionRunner {
     if (bedFiles.isNotEmpty && !isBedPath(bedFiles.first)) {
       throw 'Not a BED file: ${p.basename(bedFiles.first)}';
     }
-    await MafConversionServices(
+    return MafConversionServices(
       inputFiles: mafFiles,
       bedFile: bedFiles.isEmpty ? null : bedFiles.first,
       outputDir: outputDir.path,
@@ -237,8 +238,9 @@ class MafSummaryRunner {
   /// Comma-separated species to report. Empty reports every species.
   final String species;
 
-  Future<void> run() async {
-    await MafSummaryServices(
+  /// Returns the path of the report.
+  Future<String> run() async {
+    return MafSummaryServices(
       inputFiles: _mafPaths(inputFiles),
       outputDir: outputDir.path,
       prefix: _optionalText(prefix),

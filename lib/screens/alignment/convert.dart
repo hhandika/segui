@@ -237,7 +237,7 @@ class ConvertPageState extends ConsumerState<ConvertPage>
   ) async {
     try {
       _setRunning();
-      await ConversionRunnerServices(
+      final String report = await ConversionRunnerServices(
         inputFiles: inputFiles,
         inputFormat: _ctr.inputFormatController!,
         datatype: _ctr.dataTypeController,
@@ -246,7 +246,7 @@ class ConvertPageState extends ConsumerState<ConvertPage>
         isInterleave: _isInterleave,
         isSorted: _isSortSequence,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -286,8 +286,11 @@ class ConvertPageState extends ConsumerState<ConvertPage>
     });
   }
 
-  void _setSuccess(Directory outputDir) {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(Directory outputDir, String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

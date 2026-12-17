@@ -332,7 +332,7 @@ class SequenceRenamingPageState extends ConsumerState<SequenceRenamingPage>
       List<SegulInputFile> inputFiles, Directory outputDir) async {
     try {
       _setRunning();
-      await SequenceRenamingRunner(
+      final String report = await SequenceRenamingRunner(
         inputFiles: inputFiles,
         datatype: _ctr.dataTypeController,
         inputFmt: _ctr.inputFormatController!,
@@ -343,7 +343,7 @@ class SequenceRenamingPageState extends ConsumerState<SequenceRenamingPage>
         replaceWithValue: _paramReplaceWithController.text,
         isRegexMatchAll: _isRegexMatchAll,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -391,8 +391,11 @@ class SequenceRenamingPageState extends ConsumerState<SequenceRenamingPage>
     });
   }
 
-  Future<void> _setSuccess(Directory directory) async {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  Future<void> _setSuccess(Directory directory, String? report) async {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -41,7 +41,8 @@ class MafConversionServices {
   });
 
   /// Convert MAF files. `monitor` reports progress and can cancel the run.
-  Future<void> convert({required RunMonitor monitor}) => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> convert({required RunMonitor monitor}) => RustLib.instance.api
       .crateApiMafMafConversionServicesConvert(that: this, monitor: monitor);
 
   static Future<MafConversionServices> default_() =>
@@ -108,7 +109,10 @@ class MafSummaryServices {
       RustLib.instance.api.crateApiMafMafSummaryServicesNew();
 
   /// Summarize MAF files. `monitor` reports progress and can cancel the run.
-  Future<void> summarize({required RunMonitor monitor}) => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> summarize({required RunMonitor monitor}) => RustLib
+      .instance
+      .api
       .crateApiMafMafSummaryServicesSummarize(that: this, monitor: monitor);
 
   @override

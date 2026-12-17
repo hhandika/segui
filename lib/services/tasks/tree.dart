@@ -55,8 +55,9 @@ class TreeConversionRunner {
   /// Reports file progress and cancels the run. Null runs untracked.
   final RunMonitor? monitor;
 
-  Future<void> run() async {
-    await TreeConversionServices(
+  /// Returns the path of the report.
+  Future<String> run() async {
+    return TreeConversionServices(
       inputFiles: treePaths(inputFiles),
       inputFmt: inputFormat,
       outputDir: outputDir.path,
@@ -114,8 +115,9 @@ class TreeRenamingRunner {
   /// Reports file progress and cancels the run. Null runs untracked.
   final RunMonitor? monitor;
 
-  Future<void> run() async {
-    await TreeRenamingServices(
+  /// Returns the path of the report.
+  Future<String> run() async {
+    return TreeRenamingServices(
       inputFiles: treePaths(inputFiles),
       inputFmt: inputFormat,
       outputDir: outputDir.path,
@@ -213,13 +215,14 @@ class TreeInferenceRunner {
   /// Reports file progress and cancels the run. Null runs untracked.
   final RunMonitor? monitor;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String?> run() async {
     final List<String> paths = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
     if (paths.isEmpty) {
       throw 'No input files';
     }
-    await TreeInferenceServices(
+    return TreeInferenceServices(
       inputFiles: paths,
       inputFmt: inputFmt,
       datatype: datatype,
@@ -322,8 +325,9 @@ class TreeSummaryRunner {
   /// Reports file progress and cancels the run. Null runs untracked.
   final RunMonitor? monitor;
 
-  Future<void> run() async {
-    await TreeSummaryServices(
+  /// Returns the path of the report.
+  Future<String?> run() async {
+    return TreeSummaryServices(
       inputFiles: treePaths(inputFiles),
       inputFmt: inputFormat,
       outputDir: outputDir.path,
@@ -412,11 +416,12 @@ class TreeDistanceRunner {
   /// Reports file progress and cancels the run. Null runs untracked.
   final RunMonitor? monitor;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String?> run() async {
     if (metrics.isEmpty) {
       throw 'No distance metrics';
     }
-    await TreeDistanceServices(
+    return TreeDistanceServices(
       inputFiles: treePaths(inputFiles),
       inputFmt: inputFormat,
       outputDir: outputDir.path,

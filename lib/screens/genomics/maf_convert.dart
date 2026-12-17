@@ -360,7 +360,7 @@ class MafConversionPageState extends ConsumerState<MafConversionPage>
     final RunMonitor monitor = progress.start();
     try {
       _setRunning();
-      await MafConversionRunner(
+      final String report = await MafConversionRunner(
         inputFiles: inputFiles,
         outputDir: outputDir,
         outputFormat: _ctr.outputFormatController!,
@@ -375,7 +375,7 @@ class MafConversionPageState extends ConsumerState<MafConversionPage>
         species: _species.text,
         monitor: monitor,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(monitor.isCancelled() ? runCancelledMessage : e.toString());
     } finally {
@@ -437,8 +437,11 @@ class MafConversionPageState extends ConsumerState<MafConversionPage>
     });
   }
 
-  void _setSuccess(Directory outputDir) {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(Directory outputDir, String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

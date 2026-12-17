@@ -270,7 +270,7 @@ class PartitionConversionPageState
   ) async {
     try {
       _setRunning();
-      await PartConversionRunnerServices(
+      final String? report = await PartConversionRunnerServices(
         inputFiles: inputFiles,
         inputFormat: _partitionFormatController!,
         outputDir: directory,
@@ -279,7 +279,7 @@ class PartitionConversionPageState
         isUnchecked: !_checkPartition,
         isCodonModel: _isCodonModel,
       ).run();
-      _setSuccess(directory);
+      _setSuccess(directory, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -336,8 +336,11 @@ class PartitionConversionPageState
     }
   }
 
-  void _setSuccess(Directory directory) {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(Directory directory, String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -33,7 +33,8 @@ class TreeConversionServices {
   });
 
   /// Convert tree files. `monitor` reports progress and can cancel the run.
-  Future<void> convert({required RunMonitor monitor}) => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> convert({required RunMonitor monitor}) => RustLib.instance.api
       .crateApiTreeTreeConversionServicesConvert(that: this, monitor: monitor);
 
   static Future<TreeConversionServices> default_() =>
@@ -102,7 +103,8 @@ class TreeDistanceServices {
 
   /// Compute pairwise distances between trees. `monitor` reports progress
   /// and can cancel the run.
-  Future<void> compute({required RunMonitor monitor}) => RustLib.instance.api
+  /// Returns the path of the JSON report, if one was written.
+  Future<String?> compute({required RunMonitor monitor}) => RustLib.instance.api
       .crateApiTreeTreeDistanceServicesCompute(that: this, monitor: monitor);
 
   static Future<TreeDistanceServices> default_() =>
@@ -199,7 +201,8 @@ class TreeInferenceServices {
       RustLib.instance.api.crateApiTreeTreeInferenceServicesDefault();
 
   /// Infer one tree per alignment. `monitor` reports progress and can cancel the run.
-  Future<void> infer({required RunMonitor monitor}) => RustLib.instance.api
+  /// Returns the path of the JSON report, if one was written.
+  Future<String?> infer({required RunMonitor monitor}) => RustLib.instance.api
       .crateApiTreeTreeInferenceServicesInfer(that: this, monitor: monitor);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
@@ -303,7 +306,8 @@ class TreeRenamingServices {
       RustLib.instance.api.crateApiTreeTreeRenamingServicesNew(params: params);
 
   /// Rename tree tips. `monitor` reports progress and can cancel the run.
-  Future<void> rename({required RunMonitor monitor}) => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> rename({required RunMonitor monitor}) => RustLib.instance.api
       .crateApiTreeTreeRenamingServicesRename(that: this, monitor: monitor);
 
   @override
@@ -390,7 +394,10 @@ class TreeSummaryServices {
 
   /// Summarize tree files into one summary tree with clade and topology
   /// tables. `monitor` reports progress and can cancel the run.
-  Future<void> summarize({required RunMonitor monitor}) => RustLib.instance.api
+  /// Returns the path of the JSON report, if one was written.
+  Future<String?> summarize({required RunMonitor monitor}) => RustLib
+      .instance
+      .api
       .crateApiTreeTreeSummaryServicesSummarize(that: this, monitor: monitor);
 
   @override

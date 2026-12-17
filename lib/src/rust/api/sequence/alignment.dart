@@ -24,13 +24,13 @@ class AlignmentServices {
     required this.outputDir,
   });
 
-  Future<void> concatAlignment({
+  /// Returns the path of the JSON report.
+  Future<String> concatAlignment({
     required String prefix,
     required String outFmtStr,
     required String partitionFmt,
-  }) =>
-      RustLib.instance.api
-          .crateApiSequenceAlignmentAlignmentServicesConcatAlignment(
+  }) => RustLib.instance.api
+      .crateApiSequenceAlignmentAlignmentServicesConcatAlignment(
         that: this,
         prefix: prefix,
         outFmtStr: outFmtStr,
@@ -49,9 +49,8 @@ class AlignmentServices {
   Future<String> summarizeAlignment({
     required String outputPrefix,
     required BigInt interval,
-  }) =>
-      RustLib.instance.api
-          .crateApiSequenceAlignmentAlignmentServicesSummarizeAlignment(
+  }) => RustLib.instance.api
+      .crateApiSequenceAlignmentAlignmentServicesSummarizeAlignment(
         that: this,
         outputPrefix: outputPrefix,
         interval: interval,
@@ -62,9 +61,8 @@ class AlignmentServices {
   Future<String> summarizeAlignmentPerLocus({
     String? outputPrefix,
     required BigInt interval,
-  }) =>
-      RustLib.instance.api
-          .crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus(
+  }) => RustLib.instance.api
+      .crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus(
         that: this,
         outputPrefix: outputPrefix,
         interval: interval,
@@ -112,7 +110,8 @@ class AlignmentTrimmingServices {
   static Future<AlignmentTrimmingServices> newInstance() => RustLib.instance.api
       .crateApiSequenceAlignmentAlignmentTrimmingServicesNew();
 
-  Future<void> trim() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> trim() => RustLib.instance.api
       .crateApiSequenceAlignmentAlignmentTrimmingServicesTrim(that: this);
 
   @override
@@ -184,7 +183,8 @@ class FilteringServices {
   static Future<FilteringServices> default_() =>
       RustLib.instance.api.crateApiSequenceAlignmentFilteringServicesDefault();
 
-  Future<void> filter() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> filter() => RustLib.instance.api
       .crateApiSequenceAlignmentFilteringServicesFilter(that: this);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
@@ -236,7 +236,8 @@ class PartitionServices {
     required this.isUncheck,
   });
 
-  Future<void> convertPartition() => RustLib.instance.api
+  /// Returns the path of the JSON report, or none without input files.
+  Future<String?> convertPartition() => RustLib.instance.api
       .crateApiSequenceAlignmentPartitionServicesConvertPartition(that: this);
 
   static Future<PartitionServices> default_() =>
@@ -298,8 +299,9 @@ class SplitAlignmentServices {
   static Future<SplitAlignmentServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceAlignmentSplitAlignmentServicesNew();
 
-  Future<void> splitAlignment() => RustLib.instance.api
-          .crateApiSequenceAlignmentSplitAlignmentServicesSplitAlignment(
+  /// Returns the path of the JSON report.
+  Future<String> splitAlignment() => RustLib.instance.api
+      .crateApiSequenceAlignmentSplitAlignmentServicesSplitAlignment(
         that: this,
       );
 
@@ -363,7 +365,8 @@ class UnalignmentServices {
   static Future<UnalignmentServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceAlignmentUnalignmentServicesNew();
 
-  Future<void> unalign() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> unalign() => RustLib.instance.api
       .crateApiSequenceAlignmentUnalignmentServicesUnalign(that: this);
 
   @override

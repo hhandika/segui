@@ -19,9 +19,10 @@ abstract class DatabaseDownloadJob implements RustOpaqueInterface {
   /// Discards staged files and resets the job.
   Future<void> discard();
 
-  factory DatabaseDownloadJob({required FrbDownloadRequest request}) =>
-      RustLib.instance.api
-          .crateApiDownloadDatabaseDownloadJobNew(request: request);
+  factory DatabaseDownloadJob({required FrbDownloadRequest request}) => RustLib
+      .instance
+      .api
+      .crateApiDownloadDatabaseDownloadJobNew(request: request);
 
   /// Runs or retries pending downloads and streams progress through `monitor`.
   Future<FrbDownloadReport> run({required DownloadMonitor monitor});

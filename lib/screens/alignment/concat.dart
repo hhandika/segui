@@ -252,7 +252,7 @@ class ConcatPageState extends ConsumerState<ConcatPage>
   ) async {
     try {
       _setRunning();
-      await ConcatRunnerServices(
+      final String report = await ConcatRunnerServices(
         inputFiles: inputFiles,
         inputFormat: _ctr.inputFormatController!,
         datatype: _ctr.dataTypeController,
@@ -263,7 +263,7 @@ class ConcatPageState extends ConsumerState<ConcatPage>
         isCodonModel: isCodon,
         isInterleave: isInterleave,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -311,8 +311,11 @@ class ConcatPageState extends ConsumerState<ConcatPage>
     });
   }
 
-  Future<void> _setSuccess(Directory directory) async {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  Future<void> _setSuccess(Directory directory, String? report) async {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -18,12 +18,11 @@ Future<void> exportChart({
   required String path,
   required FigureChart chart,
   required FigureOptions options,
-}) =>
-    RustLib.instance.api.crateApiFigureExportChart(
-      path: path,
-      chart: chart,
-      options: options,
-    );
+}) => RustLib.instance.api.crateApiFigureExportChart(
+  path: path,
+  chart: chart,
+  options: options,
+);
 
 /// Stops the figure export started with `export_id` at its next step,
 /// without writing its files. Does nothing once the export ended.

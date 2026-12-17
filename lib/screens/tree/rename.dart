@@ -383,7 +383,7 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
     final RunMonitor monitor = progress.start();
     try {
       _setRunning();
-      await TreeRenamingRunner(
+      final String report = await TreeRenamingRunner(
         inputFiles: inputFiles,
         outputDir: outputDir,
         inputFormat: _inputFormat,
@@ -398,7 +398,7 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
         isGzipped: _isGzipped,
         monitor: monitor,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(monitor.isCancelled() ? runCancelledMessage : e.toString());
     } finally {
@@ -458,8 +458,11 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
     });
   }
 
-  void _setSuccess(Directory outputDir) {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(Directory outputDir, String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

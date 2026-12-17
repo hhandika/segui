@@ -25,13 +25,12 @@ class FileListServices {
     required FileSortKey key,
     required bool ascending,
     required List<PlatformInt64?> sizes,
-  }) =>
-      RustLib.instance.api.crateApiFileSortFileListServicesOrder(
-        that: this,
-        key: key,
-        ascending: ascending,
-        sizes: sizes,
-      );
+  }) => RustLib.instance.api.crateApiFileSortFileListServicesOrder(
+    that: this,
+    key: key,
+    ascending: ascending,
+    sizes: sizes,
+  );
 
   /// Size in bytes of each path, or none when it cannot be read.
   Future<List<PlatformInt64?>> sizes() =>

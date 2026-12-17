@@ -183,7 +183,7 @@ class IDExtractionPageState extends ConsumerState<IDExtractionPage>
       List<SegulInputFile> inputFiles, Directory outputDir) async {
     try {
       _setRunning();
-      await SequenceIdExtractionRunner(
+      final String report = await SequenceIdExtractionRunner(
         inputFiles: inputFiles,
         inputFmt: _ctr.inputFormatController!,
         datatype: _ctr.dataTypeController,
@@ -191,7 +191,7 @@ class IDExtractionPageState extends ConsumerState<IDExtractionPage>
         prefix: _ctr.prefixController.text,
         isMap: _isMap,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -230,8 +230,11 @@ class IDExtractionPageState extends ConsumerState<IDExtractionPage>
     });
   }
 
-  void _setSuccess(Directory outputDir) {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(Directory outputDir, String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

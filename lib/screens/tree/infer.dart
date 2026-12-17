@@ -451,7 +451,7 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
     final RunMonitor monitor = progress.start();
     try {
       _setRunning();
-      await TreeInferenceRunner(
+      final String? report = await TreeInferenceRunner(
         inputFiles: inputFiles,
         inputFmt: _ctr.inputFormatController!,
         datatype: datatype,
@@ -474,7 +474,7 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
         isGzipped: _isGzipped,
         monitor: monitor,
       ).run();
-      _setSuccess();
+      _setSuccess(report);
     } catch (e) {
       _showError(monitor.isCancelled() ? runCancelledMessage : e.toString());
     } finally {
@@ -539,8 +539,11 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
     });
   }
 
-  void _setSuccess() {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

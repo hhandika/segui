@@ -133,7 +133,8 @@ impl TranslationServices {
         }
     }
 
-    pub fn translate_sequence(&self) {
+    /// Returns the path of the JSON report.
+    pub fn translate_sequence(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -147,16 +148,18 @@ impl TranslationServices {
         let translate =
             SequenceTranslation::new(&input_fmt, &translation_table, &datatype, &output_fmt)
                 .with_report_context(current_report_context());
-        translate
+        let written = translate
             .translate_with_report(&input_files, self.reading_frame, output_path)
             .expect("Failed writing sequence translation report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 
     // Detect the reading frame of each file automatically.
     // Ignores the `reading_frame` field.
-    pub fn translate_sequence_auto_frame(&self) {
+    /// Returns the path of the JSON report.
+    pub fn translate_sequence_auto_frame(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -170,11 +173,12 @@ impl TranslationServices {
         let translate =
             SequenceTranslation::new(&input_fmt, &translation_table, &datatype, &output_fmt)
                 .with_report_context(current_report_context());
-        translate
+        let written = translate
             .translate_all_autoframe_with_report(&input_files, output_path)
             .expect("Failed writing sequence translation report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 
     fn match_translation_table(&self, table: &str) -> GeneticCodes {
@@ -213,7 +217,8 @@ impl SequenceConversionServices {
         }
     }
 
-    pub fn convert_sequence(&self) {
+    /// Returns the path of the JSON report.
+    pub fn convert_sequence(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -225,11 +230,12 @@ impl SequenceConversionServices {
         AlignSeqLogger::new(None, &input_fmt, &datatype, input_files.len()).log(task);
         let convert = AlignmentConversion::new(&input_fmt, &output_fmt, &datatype, self.sort)
             .with_report_context(current_report_context());
-        convert
+        let written = convert
             .convert_with_report(&input_files, output_path)
             .expect("Failed writing conversion report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 }
 
@@ -262,7 +268,8 @@ impl IDExtractionServices {
         }
     }
 
-    pub fn extract_id(&self) {
+    /// Returns the path of the JSON report.
+    pub fn extract_id(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -279,11 +286,13 @@ impl IDExtractionServices {
             self.prefix.as_deref(),
         )
         .with_report_context(current_report_context());
-        id.run_with_report(self.is_map)
+        let written = id
+            .run_with_report(self.is_map)
             .expect("Failed writing sequence ID report");
 
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 }
 
@@ -318,7 +327,8 @@ impl SequenceRemoval {
         }
     }
 
-    pub fn remove_sequence(&self) {
+    /// Returns the path of the JSON report.
+    pub fn remove_sequence(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -337,11 +347,12 @@ impl SequenceRemoval {
             &remove_opts,
         )
         .with_report_context(current_report_context());
-        remove_handle
+        let written = remove_handle
             .remove_with_report(&input_files)
             .expect("Failed writing sequence removal report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 
     fn match_removal_type(&self) -> SeqRemovalParameters {
@@ -408,7 +419,8 @@ impl SequenceRenaming {
         }
     }
 
-    pub fn rename_sequence(&self) {
+    /// Returns the path of the JSON report.
+    pub fn rename_sequence(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -470,11 +482,12 @@ impl SequenceRenaming {
         let rename_handle =
             rename::SequenceRenaming::new(&input_fmt, &datatype, output_path, &output_fmt, &params)
                 .with_report_context(current_report_context());
-        rename_handle
+        let written = rename_handle
             .rename_with_report(&input_files, report_params, &auxiliary)
             .expect("Failed writing sequence renaming report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 
     fn match_params(&self) -> SeqRenamingParameters {
@@ -551,7 +564,8 @@ impl SequenceExtraction {
         }
     }
 
-    pub fn extract(&self) {
+    /// Returns the path of the JSON report.
+    pub fn extract(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -593,11 +607,12 @@ impl SequenceExtraction {
             &output_fmt,
         )
         .with_report_context(current_report_context());
-        extract_handle
+        let written = extract_handle
             .extract_with_report(&input_files, report_params, &auxiliary)
             .expect("Failed writing sequence extraction report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 
     fn match_params(&self) -> SeqExtractionParameters {
@@ -662,7 +677,8 @@ impl SequenceAdditionServices {
     }
 
     // Add sequences to destination files with the same name.
-    pub fn add_sequence(&self) {
+    /// Returns the path of the JSON report.
+    pub fn add_sequence(&self) -> String {
         let time = Instant::now();
         let input_fmt = self.match_input_fmt(&self.input_fmt);
         let dest_fmt = self.match_input_fmt(&self.destination_fmt);
@@ -684,14 +700,17 @@ impl SequenceAdditionServices {
             self.is_added_only,
         )
         .with_report_context(current_report_context());
-        add.add_with_report(&dest_files, &dest_fmt, false, false)
+        let written = add
+            .add_with_report(&dest_files, &dest_fmt, false, false)
             .expect("Failed writing sequence addition report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 
     // Add every input sequence to the first destination file.
-    pub fn add_sequence_to_single_file(&self, include_filename: bool) {
+    /// Returns the path of the JSON report.
+    pub fn add_sequence_to_single_file(&self, include_filename: bool) -> String {
         let time = Instant::now();
         let input_fmt = self.match_input_fmt(&self.input_fmt);
         let datatype = self.match_datatype(&self.datatype);
@@ -713,10 +732,12 @@ impl SequenceAdditionServices {
             self.is_added_only,
         )
         .with_report_context(current_report_context());
-        add.add_with_report(&[dest_file], &input_fmt, true, include_filename)
+        let written = add
+            .add_with_report(&[dest_file], &input_fmt, true, include_filename)
             .expect("Failed writing sequence addition report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 }
 
@@ -761,7 +782,8 @@ impl SequenceFilteringServices {
         }
     }
 
-    pub fn filter_sequence(&self) {
+    /// Returns the path of the JSON report.
+    pub fn filter_sequence(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -780,11 +802,12 @@ impl SequenceFilteringServices {
             &params,
         )
         .with_report_context(current_report_context());
-        filter
+        let written = filter
             .filter_with_report()
             .expect("Failed writing sequence filtering report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 
     fn match_params(&self) -> SeqFilteringParameters {
@@ -835,7 +858,8 @@ impl SequenceTransposeServices {
         }
     }
 
-    pub fn transpose(&self) {
+    /// Returns the path of the JSON report.
+    pub fn transpose(&self) -> String {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -844,12 +868,13 @@ impl SequenceTransposeServices {
         let output_fmt = self.match_fasta_output_fmt(&self.output_fmt);
         let task = "Sequence Transposition";
         AlignSeqLogger::new(None, &input_fmt, &datatype, input_files.len()).log(task);
-        SequenceTranspose::new(&input_fmt, &datatype, output_path, &output_fmt)
+        let written = SequenceTranspose::new(&input_fmt, &datatype, output_path, &output_fmt)
             .with_report_context(current_report_context())
             .transpose_with_report(&input_files)
             .expect("Failed writing sequence transposition report");
         let duration = time.elapsed();
         utils::print_execution_time(duration);
+        written.path.display().to_string()
     }
 }
 

@@ -25,10 +25,11 @@ class SequenceIdExtractionRunner {
   final String prefix;
   final bool isMap;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
-    await IDExtractionServices(
+    return IDExtractionServices(
       inputFiles: finalInputFiles,
       inputFmt: inputFmt,
       datatype: datatype,
@@ -66,7 +67,8 @@ class SequenceTranslationRunner {
   /// Detect the reading frame of each file instead of using [readingFrame].
   final bool isAutoFrame;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     String table = translationTableMap[tableIndex]!;
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
@@ -80,9 +82,9 @@ class SequenceTranslationRunner {
       readingFrame: BigInt.parse(readingFrame),
     );
     if (isAutoFrame) {
-      await services.translateSequenceAutoFrame();
+      return services.translateSequenceAutoFrame();
     } else {
-      await services.translateSequence();
+      return services.translateSequence();
     }
   }
 }
@@ -116,11 +118,12 @@ class SequenceExtractionRunner {
   final ExtractionOptions params;
   final String paramsText;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
 
-    await SequenceExtraction(
+    return SequenceExtraction(
       inputFiles: finalInputFiles,
       inputFmt: inputFmt,
       datatype: datatype,
@@ -195,11 +198,12 @@ class SequenceRemovalRunner {
   final RemovalOptions params;
   final String paramsText;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
 
-    await SequenceRemoval(
+    return SequenceRemoval(
       inputFiles: finalInputFiles,
       inputFmt: inputFmt,
       datatype: datatype,
@@ -284,11 +288,12 @@ class SequenceRenamingRunner {
   final String? replaceWithValue;
   final bool isRegexMatchAll;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
 
-    await SequenceRenaming(
+    return SequenceRenaming(
       inputFiles: finalInputFiles,
       inputFmt: inputFmt,
       datatype: datatype,
@@ -353,7 +358,8 @@ class SequenceAdditionRunner {
   /// Only used with [isSingleDestination].
   final bool isFilenameIncluded;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     final io = IOServices();
     List<String> sources =
         io.convertPathsToString(inputFiles, SegulType.standardSequence);
@@ -379,11 +385,11 @@ class SequenceAdditionRunner {
       isAddedOnly: isAddedOnly,
     );
     if (isSingleDestination) {
-      await services.addSequenceToSingleFile(
+      return services.addSequenceToSingleFile(
         includeFilename: isFilenameIncluded,
       );
     } else {
-      await services.addSequence();
+      return services.addSequence();
     }
   }
 }
@@ -429,13 +435,14 @@ class SequenceFilteringRunner {
   final SequenceFilteringOptions option;
   final String paramValue;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
     if (finalInputFiles.isEmpty) {
       throw 'No input files';
     }
-    await SequenceFilteringServices(
+    return SequenceFilteringServices(
       inputFiles: finalInputFiles,
       inputFmt: inputFmt,
       datatype: datatype,
@@ -474,13 +481,14 @@ class SequenceTranspositionRunner {
   final Directory outputDir;
   final bool isInterleave;
 
-  Future<void> run() async {
+  /// Returns the path of the report.
+  Future<String> run() async {
     List<String> finalInputFiles = IOServices()
         .convertPathsToString(inputFiles, SegulType.standardSequence);
     if (finalInputFiles.isEmpty) {
       throw 'No input files';
     }
-    await SequenceTransposeServices(
+    return SequenceTransposeServices(
       inputFiles: finalInputFiles,
       inputFmt: inputFmt,
       datatype: datatype,

@@ -244,7 +244,7 @@ class SequenceRemovalPageState extends ConsumerState<SequenceRemovalPage>
       List<SegulInputFile> inputFiles, Directory outputDir) async {
     try {
       _setRunning();
-      await SequenceRemovalRunner(
+      final String report = await SequenceRemovalRunner(
         inputFiles: inputFiles,
         inputFmt: _ctr.inputFormatController!,
         datatype: _ctr.dataTypeController,
@@ -253,7 +253,7 @@ class SequenceRemovalPageState extends ConsumerState<SequenceRemovalPage>
         params: _removalMethodController,
         paramsText: _idRegexController.text,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -301,8 +301,11 @@ class SequenceRemovalPageState extends ConsumerState<SequenceRemovalPage>
     });
   }
 
-  Future<void> _setSuccess(Directory directory) async {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  Future<void> _setSuccess(Directory directory, String? report) async {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

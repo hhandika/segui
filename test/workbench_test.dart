@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/alignment/entry_page.dart';
+import 'package:segui/screens/shared/report_gull.dart';
 import 'package:segui/screens/shared/io/summary_view.dart';
 import 'package:segui/screens/shared/io/workbench_view.dart';
 import 'package:segui/services/home_features.dart';
@@ -270,6 +271,30 @@ void main() {
       expect(container.read(lastRunProvider), isNull);
     });
 
+    test('Each run gets its own id and only the report it names', () async {
+      final keep = container.listen(lastRunProvider, (_, __) {});
+      addTearDown(keep.close);
+      // A report left by an earlier run in the output folder.
+      final Directory outputDir = Directory(p.join(dir.path, 'out'))
+        ..createSync();
+      File(p.join(outputDir.path, 'report.json')).writeAsStringSync(
+        '{"schema_version": 3, "kind": "align.filter", "run": {}, '
+        '"inputs": {}, "outputs": {}}',
+      );
+      await container.read(fileOutputProvider.notifier).add(outputDir);
+
+      container.read(lastRunProvider.notifier).record(const []);
+      final ToolRun first = container.read(lastRunProvider)!;
+      expect(first.report, isNull);
+
+      final File report = File(p.join(outputDir.path, 'report.json'));
+      container.read(lastRunProvider.notifier).record(const [], report: report);
+      container.read(lastRunProvider.notifier).record(const [], report: report);
+      final ToolRun rerun = container.read(lastRunProvider)!;
+      expect(rerun.report?.path, report.path);
+      expect(rerun.id, first.id + 2);
+    });
+
     test('Opening a step switches tools and sets its input', () async {
       final WorkbenchStep step = WorkbenchStep(
         tool: contigSummaryTool,
@@ -340,7 +365,7 @@ void main() {
 
     expect(find.byType(NextStepsHint), findsNothing);
     expect(find.byType(RunParametersCard), findsOneWidget);
-    // Filtering writes no report.
+    // A run that names no report shows no report card.
     expect(find.byType(RunReportCard), findsNothing);
     expect(find.text('Minimum length'), findsOneWidget);
     // The tool and output folder read as card content, not captions.
@@ -423,6 +448,33 @@ void main() {
     expect(find.text('Report ready'), findsOneWidget);
     expect(find.text('a_long_prefix_read-report.json'), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'View report'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Report card replays for each run of the same report',
+      (tester) async {
+    final File report = File(p.join('out', 'report.json'));
+    Future<void> pumpRun(int id) {
+      return tester.pumpWidget(MaterialApp(
+        theme: SeguiTheme.lightTheme(),
+        home: Scaffold(
+          body: SizedBox(
+            width: SeguiContentWidth.panel,
+            child: RunReportCard(report: report, playKey: id),
+          ),
+        ),
+      ));
+    }
+
+    await pumpRun(1);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<Object>(1)), findsOneWidget);
+
+    await pumpRun(2);
+    expect(find.byKey(const ValueKey<Object>(1)), findsNothing);
+    expect(find.byKey(const ValueKey<Object>(2)), findsOneWidget);
+    expect(tester.widget<ReportGull>(find.byType(ReportGull)).playKey, 2);
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 }

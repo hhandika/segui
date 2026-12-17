@@ -265,7 +265,7 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
       List<SegulInputFile> inputFiles, Directory outputDir) async {
     try {
       _setRunning();
-      await AlignmentTrimmingRunner(
+      final String report = await AlignmentTrimmingRunner(
         inputFiles: inputFiles,
         inputFmt: _ctr.inputFormatController!,
         datatype: _ctr.dataTypeController,
@@ -275,7 +275,7 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
         option: _option,
         paramValue: _valueController.text,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -324,8 +324,11 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
     });
   }
 
-  void _setSuccess(Directory outputDir) {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(Directory outputDir, String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

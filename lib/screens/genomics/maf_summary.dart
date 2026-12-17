@@ -208,7 +208,7 @@ class MafSummaryPageState extends ConsumerState<MafSummaryPage>
     final RunMonitor monitor = progress.start();
     try {
       _setRunning();
-      await MafSummaryRunner(
+      final String report = await MafSummaryRunner(
         inputFiles: inputFiles,
         outputDir: outputDir,
         prefix: _ctr.prefixController.text,
@@ -216,7 +216,7 @@ class MafSummaryPageState extends ConsumerState<MafSummaryPage>
         species: _species.text,
         monitor: monitor,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(monitor.isCancelled() ? runCancelledMessage : e.toString());
     } finally {
@@ -268,8 +268,11 @@ class MafSummaryPageState extends ConsumerState<MafSummaryPage>
     });
   }
 
-  void _setSuccess(Directory outputDir) {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  void _setSuccess(Directory outputDir, String? report) {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

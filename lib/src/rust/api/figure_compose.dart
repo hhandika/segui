@@ -25,14 +25,13 @@ Future<String> chartFigureSource({
   required String chart,
   String? sample,
   required FigureChart data,
-}) =>
-    RustLib.instance.api.crateApiFigureComposeChartFigureSource(
-      reportPath: reportPath,
-      report: report,
-      chart: chart,
-      sample: sample,
-      data: data,
-    );
+}) => RustLib.instance.api.crateApiFigureComposeChartFigureSource(
+  reportPath: reportPath,
+  report: report,
+  chart: chart,
+  sample: sample,
+  data: data,
+);
 
 /// The image at `path` as a figure source, with its size. Fails when the
 /// file is not a PNG, JPEG, GIF, WebP, or SVG image.
@@ -49,12 +48,11 @@ Future<List<Uint8List>> renderFigurePreview({
   required String recipe,
   String? recipeDir,
   required double scale,
-}) =>
-    RustLib.instance.api.crateApiFigureComposeRenderFigurePreview(
-      recipe: recipe,
-      recipeDir: recipeDir,
-      scale: scale,
-    );
+}) => RustLib.instance.api.crateApiFigureComposeRenderFigurePreview(
+  recipe: recipe,
+  recipeDir: recipeDir,
+  scale: scale,
+);
 
 /// Exports `recipe` to `path` and writes its recipe beside it, as
 /// `<name>.segul-figure.json`. Returns the files written. With `export_id`,
@@ -65,14 +63,13 @@ Future<List<String>> exportFigure({
   required String path,
   required FigureExportOptions options,
   int? exportId,
-}) =>
-    RustLib.instance.api.crateApiFigureComposeExportFigure(
-      recipe: recipe,
-      recipeDir: recipeDir,
-      path: path,
-      options: options,
-      exportId: exportId,
-    );
+}) => RustLib.instance.api.crateApiFigureComposeExportFigure(
+  recipe: recipe,
+  recipeDir: recipeDir,
+  path: path,
+  options: options,
+  exportId: exportId,
+);
 
 /// Reads the recipe at `path` as JSON, with source paths made absolute.
 Future<String> readFigureRecipe({required String path}) =>
@@ -83,21 +80,19 @@ Future<String> readFigureRecipe({required String path}) =>
 Future<void> writeFigureRecipe({
   required String path,
   required String recipe,
-}) =>
-    RustLib.instance.api.crateApiFigureComposeWriteFigureRecipe(
-      path: path,
-      recipe: recipe,
-    );
+}) => RustLib.instance.api.crateApiFigureComposeWriteFigureRecipe(
+  path: path,
+  recipe: recipe,
+);
 
 /// Whether each source of `recipe` still matches its file.
 Future<List<FigureSourceCheck>> checkFigureSources({
   required String recipe,
   String? recipeDir,
-}) =>
-    RustLib.instance.api.crateApiFigureComposeCheckFigureSources(
-      recipe: recipe,
-      recipeDir: recipeDir,
-    );
+}) => RustLib.instance.api.crateApiFigureComposeCheckFigureSources(
+  recipe: recipe,
+  recipeDir: recipeDir,
+);
 
 /// The SHA-256 of the file at `path`.
 Future<String> figureFileSha256({required String path}) =>

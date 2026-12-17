@@ -46,7 +46,7 @@ class WorkbenchView extends ConsumerWidget {
         const FileSummaryTiles(),
         if (run?.report != null) ...[
           const SizedBox(height: SeguiSpacing.md),
-          RunReportCard(report: run!.report!),
+          RunReportCard(report: run!.report!, playKey: run.id),
         ],
         if (run != null && run.parameters.isNotEmpty) ...[
           const SizedBox(height: SeguiSpacing.md),
@@ -230,9 +230,13 @@ class NextStepsHint extends StatelessWidget {
 /// button that opens it. Plays a short entrance for each new report so it
 /// stands out from the cards around it.
 class RunReportCard extends StatelessWidget {
-  const RunReportCard({super.key, required this.report});
+  const RunReportCard({super.key, required this.report, this.playKey});
 
   final File report;
+
+  /// Replays the entrance when it changes, such as for each run. Defaults
+  /// to the report path.
+  final Object? playKey;
 
   @override
   Widget build(BuildContext context) {
@@ -252,7 +256,7 @@ class RunReportCard extends StatelessWidget {
     );
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
-      key: ValueKey(report.path),
+      key: ValueKey(playKey ?? report.path),
       tween: Tween(begin: reduceMotion ? 0 : 1, end: 0),
       duration: reduceMotion ? Duration.zero : ReportGull.duration,
       curve: Curves.easeOut,
@@ -267,7 +271,7 @@ class RunReportCard extends StatelessWidget {
           Row(
             children: [
               ReportGull(
-                playKey: report.path,
+                playKey: playKey ?? report.path,
                 size: SeguiControlSize.illustration,
               ),
               const SizedBox(width: SeguiSpacing.md),

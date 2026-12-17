@@ -35,7 +35,8 @@ class IDExtractionServices {
   static Future<IDExtractionServices> default_() =>
       RustLib.instance.api.crateApiSequenceIdExtractionServicesDefault();
 
-  Future<void> extractId() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> extractId() => RustLib.instance.api
       .crateApiSequenceIdExtractionServicesExtractId(that: this);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
@@ -85,15 +86,17 @@ class SequenceAdditionServices {
     required this.isAddedOnly,
   });
 
-  Future<void> addSequence() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> addSequence() => RustLib.instance.api
       .crateApiSequenceSequenceAdditionServicesAddSequence(that: this);
 
-  Future<void> addSequenceToSingleFile({required bool includeFilename}) =>
+  /// Returns the path of the JSON report.
+  Future<String> addSequenceToSingleFile({required bool includeFilename}) =>
       RustLib.instance.api
           .crateApiSequenceSequenceAdditionServicesAddSequenceToSingleFile(
-        that: this,
-        includeFilename: includeFilename,
-      );
+            that: this,
+            includeFilename: includeFilename,
+          );
 
   static Future<SequenceAdditionServices> default_() =>
       RustLib.instance.api.crateApiSequenceSequenceAdditionServicesDefault();
@@ -145,7 +148,8 @@ class SequenceConversionServices {
     required this.sort,
   });
 
-  Future<void> convertSequence() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> convertSequence() => RustLib.instance.api
       .crateApiSequenceSequenceConversionServicesConvertSequence(that: this);
 
   static Future<SequenceConversionServices> default_() =>
@@ -197,7 +201,8 @@ class SequenceExtraction {
   static Future<SequenceExtraction> default_() =>
       RustLib.instance.api.crateApiSequenceSequenceExtractionDefault();
 
-  Future<void> extract() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> extract() => RustLib.instance.api
       .crateApiSequenceSequenceExtractionExtract(that: this);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
@@ -272,7 +277,8 @@ class SequenceFilteringServices {
   static Future<SequenceFilteringServices> default_() =>
       RustLib.instance.api.crateApiSequenceSequenceFilteringServicesDefault();
 
-  Future<void> filterSequence() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> filterSequence() => RustLib.instance.api
       .crateApiSequenceSequenceFilteringServicesFilterSequence(that: this);
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
@@ -327,7 +333,8 @@ class SequenceRemoval {
   static Future<SequenceRemoval> newInstance() =>
       RustLib.instance.api.crateApiSequenceSequenceRemovalNew();
 
-  Future<void> removeSequence() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> removeSequence() => RustLib.instance.api
       .crateApiSequenceSequenceRemovalRemoveSequence(that: this);
 
   @override
@@ -378,7 +385,8 @@ class SequenceRenaming {
   static Future<SequenceRenaming> newInstance() =>
       RustLib.instance.api.crateApiSequenceSequenceRenamingNew();
 
-  Future<void> renameSequence() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> renameSequence() => RustLib.instance.api
       .crateApiSequenceSequenceRenamingRenameSequence(that: this);
 
   @override
@@ -447,7 +455,8 @@ class SequenceTransposeServices {
   static Future<SequenceTransposeServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceSequenceTransposeServicesNew();
 
-  Future<void> transpose() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> transpose() => RustLib.instance.api
       .crateApiSequenceSequenceTransposeServicesTranspose(that: this);
 
   @override
@@ -496,11 +505,13 @@ class TranslationServices {
   static Future<TranslationServices> newInstance() =>
       RustLib.instance.api.crateApiSequenceTranslationServicesNew();
 
-  Future<void> translateSequence() => RustLib.instance.api
+  /// Returns the path of the JSON report.
+  Future<String> translateSequence() => RustLib.instance.api
       .crateApiSequenceTranslationServicesTranslateSequence(that: this);
 
-  Future<void> translateSequenceAutoFrame() => RustLib.instance.api
-          .crateApiSequenceTranslationServicesTranslateSequenceAutoFrame(
+  /// Returns the path of the JSON report.
+  Future<String> translateSequenceAutoFrame() => RustLib.instance.api
+      .crateApiSequenceTranslationServicesTranslateSequenceAutoFrame(
         that: this,
       );
 

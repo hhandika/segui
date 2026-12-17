@@ -348,7 +348,7 @@ class AlignmentFilteringPageState extends ConsumerState<AlignmentFilteringPage>
       List<SegulInputFile> inputFiles, Directory outputDir) async {
     try {
       _setRunning();
-      await FilteringRunner(
+      final String report = await FilteringRunner(
         inputFiles: inputFiles,
         inputFormat: _ctr.inputFormatController!,
         datatype: _ctr.dataTypeController,
@@ -360,7 +360,7 @@ class AlignmentFilteringPageState extends ConsumerState<AlignmentFilteringPage>
         outputFormat: _ctr.outputFormatController!,
         partitionFormat: _outputPartitionFmtController,
       ).run();
-      _setSuccess(outputDir);
+      _setSuccess(outputDir, report);
     } catch (e) {
       _showError(e.toString());
     }
@@ -408,8 +408,11 @@ class AlignmentFilteringPageState extends ConsumerState<AlignmentFilteringPage>
     });
   }
 
-  Future<void> _setSuccess(Directory directory) async {
-    ref.read(lastRunProvider.notifier).record(_parameters);
+  Future<void> _setSuccess(Directory directory, String? report) async {
+    ref.read(lastRunProvider.notifier).record(
+          _parameters,
+          report: report == null ? null : File(report),
+        );
     ref.read(fileOutputProvider.notifier).refresh();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
