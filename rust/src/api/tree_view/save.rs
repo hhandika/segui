@@ -97,8 +97,8 @@ impl TreeHandle {
     /// Writes the tree as shown, with its root, clade order, collapsed
     /// branches, and edited tip names, to `path` in `format`. With
     /// `all_trees`, the file's other trees are written too, in place.
-    /// Saving over the file it came from replaces it only once the new one
-    /// is written. Fails for a format in neither [`Self::save_formats`] nor
+    /// Saving over an existing file, such as the one it came from, replaces
+    /// it only once the new one is written. Fails for a format in neither [`Self::save_formats`] nor
     /// the extension of `path`. Returns the trees written.
     pub fn save(
         &self,
@@ -128,7 +128,10 @@ impl TreeHandle {
             vec![self.current_tree()]
         };
         let is_overwrite = same_file(&target, &self.path);
-        let written = if is_overwrite {
+        // The save dialog confirms replacing a file, and SEGUL never
+        // replaces one, so write beside it and rename over it.
+        let is_replace = is_overwrite || target.exists();
+        let written = if is_replace {
             target.with_file_name(format!(
                 ".{}.segui-save",
                 target
@@ -139,18 +142,23 @@ impl TreeHandle {
         } else {
             target.clone()
         };
+        if is_replace {
+            let _ = fs::remove_file(&written);
+        }
         let opts = TreeWriteOptions {
             gzip: is_gzip || (is_overwrite && self.is_gzip),
             ..TreeWriteOptions::default()
         };
         if let Err(e) = TreeWriter::new(&written, format.output(), opts).write_trees(&trees) {
-            if is_overwrite {
+            if is_replace {
                 let _ = fs::remove_file(&written);
             }
             return Err(e);
         }
-        if is_overwrite {
+        if is_replace {
             fs::rename(&written, &target)?;
+        }
+        if is_overwrite {
             if let Ok(mut saved) = self.saved_names.lock() {
                 saved.clone_from(&self.tip_names);
             }
@@ -240,6 +248,22 @@ mod test {
         assert!(!second
             .find_tips(String::from("Gorilla_beringei"))
             .is_empty());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn test_save_as_replaces_existing_file() {
+        let dir = temp_dir("save-replace");
+        let target = dir.join("copy.nwk");
+        fs::write(&target, "(Old_tip_one,Old_tip_two);").expect("Failed writing old file");
+        let handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
+        let target = target.to_string_lossy().into_owned();
+        let written = handle
+            .save(target.clone(), TreeSaveFormat::Newick, false)
+            .expect("Failed saving");
+        assert_eq!(written, 1);
+        let copy = TreeHandle::open(target, 0).expect("Failed opening copy");
+        assert!(copy.find_tips(String::from("Old_tip_one")).is_empty());
         let _ = fs::remove_dir_all(dir);
     }
 

@@ -2291,9 +2291,9 @@ dependencies = [
 
 [[package]]
 name = "kurbo"
-version = "0.13.1"
+version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b60dfc32f652b926df6192e55525b16d186c69d47876c3ead4da5cc9f8450e2"
+checksum = "d81955189231c3ba88324091588384f55ff31b2b651958892675a852cc0237ed"
 dependencies = [
  "arrayvec",
  "euclid",
@@ -4400,7 +4400,7 @@ dependencies = [
 [[package]]
 name = "segul-core"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#1156fc5318afe376cf781eaf7a533e3e142cdcc2"
+source = "git+https://github.com/hhandika/segul?branch=dev#5eab0ddca93ac4150618cc0d31769f6e10141d87"
 dependencies = [
  "ahash",
  "alphanumeric-sort",
@@ -4444,7 +4444,7 @@ dependencies = [
 [[package]]
 name = "segul-plot"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#1156fc5318afe376cf781eaf7a533e3e142cdcc2"
+source = "git+https://github.com/hhandika/segul?branch=dev#5eab0ddca93ac4150618cc0d31769f6e10141d87"
 dependencies = [
  "anyhow",
  "colorous",

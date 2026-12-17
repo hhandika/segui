@@ -140,7 +140,7 @@ impl AlignmentDistanceServices {
         if let Some(grouping) = grouping {
             handle = handle.with_grouping(grouping);
         }
-        let outputs = handle.compute(&input_files, self.prefix.as_deref());
+        let outputs = handle.try_compute(&input_files, self.prefix.as_deref())?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
         Ok(outputs.report.display().to_string())

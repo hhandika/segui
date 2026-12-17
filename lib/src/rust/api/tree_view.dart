@@ -191,8 +191,8 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Writes the tree as shown, with its root, clade order, collapsed
   /// branches, and edited tip names, to `path` in `format`. With
   /// `all_trees`, the file's other trees are written too, in place.
-  /// Saving over the file it came from replaces it only once the new one
-  /// is written. Fails for a format in neither [`Self::save_formats`] nor
+  /// Saving over an existing file, such as the one it came from, replaces
+  /// it only once the new one is written. Fails for a format in neither [`Self::save_formats`] nor
   /// the extension of `path`. Returns the trees written.
   Future<int> save({
     required String path,
