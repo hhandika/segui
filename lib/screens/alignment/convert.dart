@@ -15,6 +15,7 @@ import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/workbench.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.alignmentConversion;
 
@@ -248,7 +249,7 @@ class ConvertPageState extends ConsumerState<ConvertPage>
       ).run();
       _setSuccess(outputDir, report);
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
@@ -266,7 +267,7 @@ class ConvertPageState extends ConsumerState<ConvertPage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

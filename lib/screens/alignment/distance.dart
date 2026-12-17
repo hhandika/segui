@@ -18,6 +18,7 @@ import 'package:segui/services/types.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/src/rust/api/sequence/distance.dart';
 import 'package:segui/services/workbench.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.alignmentDistance;
 
@@ -350,7 +351,7 @@ class AlignmentDistancePageState extends ConsumerState<AlignmentDistancePage>
       setState(() {
         _isPreviewing = false;
       });
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
@@ -443,7 +444,7 @@ class AlignmentDistancePageState extends ConsumerState<AlignmentDistancePage>
             }
           },
           loading: () => null,
-          error: (e, s) => _showError(e.toString()),
+          error: (e, s) => _showError(runErrorMessage(e)),
         );
   }
 
@@ -471,7 +472,7 @@ class AlignmentDistancePageState extends ConsumerState<AlignmentDistancePage>
       ).run();
       _setSuccess(report);
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
@@ -504,7 +505,7 @@ class AlignmentDistancePageState extends ConsumerState<AlignmentDistancePage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

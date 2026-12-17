@@ -6332,17 +6332,18 @@ fn wire__crate__api__sequence__alignment__alignment_services_concat_alignment_im
             let api_partition_fmt = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::alignment::AlignmentServices::concat_alignment(
-                            &api_that,
-                            api_prefix,
-                            api_out_fmt_str,
-                            api_partition_fmt,
-                        ),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::alignment::AlignmentServices::concat_alignment(
+                                &api_that,
+                                api_prefix,
+                                api_out_fmt_str,
+                                api_partition_fmt,
+                            )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -6419,41 +6420,16 @@ fn wire__crate__api__sequence__alignment__alignment_services_summarize_alignment
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "alignment_services_summarize_alignment",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that =
-                <crate::api::sequence::alignment::AlignmentServices>::sse_decode(&mut deserializer);
-            let api_output_prefix = <String>::sse_decode(&mut deserializer);
-            let api_interval = <usize>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::alignment::AlignmentServices::summarize_alignment(
-                            &api_that,
-                            api_output_prefix,
-                            api_interval,
-                        ),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "alignment_services_summarize_alignment", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <crate::api::sequence::alignment::AlignmentServices>::sse_decode(&mut deserializer);
+let api_output_prefix = <String>::sse_decode(&mut deserializer);
+let api_interval = <usize>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
+                         let output_ok = crate::api::sequence::alignment::AlignmentServices::summarize_alignment(&api_that, api_output_prefix, api_interval)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
 }
 fn wire__crate__api__sequence__alignment__alignment_services_summarize_alignment_per_locus_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
@@ -6467,8 +6443,8 @@ fn wire__crate__api__sequence__alignment__alignment_services_summarize_alignment
             let api_that = <crate::api::sequence::alignment::AlignmentServices>::sse_decode(&mut deserializer);
 let api_output_prefix = <Option<String>>::sse_decode(&mut deserializer);
 let api_interval = <usize>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
-                    transform_result_sse::<_, ()>((move ||  {
-                         let output_ok = Ok::<_, ()>(crate::api::sequence::alignment::AlignmentServices::summarize_alignment_per_locus(&api_that, api_output_prefix, api_interval))?;   std::result::Result::Ok(output_ok)
+                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
+                         let output_ok = crate::api::sequence::alignment::AlignmentServices::summarize_alignment_per_locus(&api_that, api_output_prefix, api_interval)?;   std::result::Result::Ok(output_ok)
                     })())
                 } })
 }
@@ -6567,12 +6543,15 @@ fn wire__crate__api__sequence__alignment__alignment_trimming_services_trim_impl(
             );
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::alignment::AlignmentTrimmingServices::trim(&api_that),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::alignment::AlignmentTrimmingServices::trim(
+                                &api_that,
+                            )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -8241,12 +8220,13 @@ fn wire__crate__api__sequence__alignment__filtering_services_filter_impl(
                 <crate::api::sequence::alignment::FilteringServices>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::alignment::FilteringServices::filter(&api_that),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::alignment::FilteringServices::filter(&api_that)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -8408,12 +8388,13 @@ fn wire__crate__api__sequence__id_extraction_services_extract_id_impl(
                 <crate::api::sequence::IDExtractionServices>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::IDExtractionServices::extract_id(&api_that),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::IDExtractionServices::extract_id(&api_that)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -10218,12 +10199,15 @@ fn wire__crate__api__sequence__sequence_addition_services_add_sequence_impl(
                 <crate::api::sequence::SequenceAdditionServices>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::SequenceAdditionServices::add_sequence(&api_that),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::SequenceAdditionServices::add_sequence(
+                                &api_that,
+                            )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -10234,39 +10218,15 @@ fn wire__crate__api__sequence__sequence_addition_services_add_sequence_to_single
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "sequence_addition_services_add_sequence_to_single_file",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that =
-                <crate::api::sequence::SequenceAdditionServices>::sse_decode(&mut deserializer);
-            let api_include_filename = <bool>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::SequenceAdditionServices::add_sequence_to_single_file(
-                            &api_that,
-                            api_include_filename,
-                        ),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "sequence_addition_services_add_sequence_to_single_file", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <crate::api::sequence::SequenceAdditionServices>::sse_decode(&mut deserializer);
+let api_include_filename = <bool>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
+                         let output_ok = crate::api::sequence::SequenceAdditionServices::add_sequence_to_single_file(&api_that, api_include_filename)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
 }
 fn wire__crate__api__sequence__sequence_addition_services_default_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
@@ -10360,14 +10320,15 @@ fn wire__crate__api__sequence__sequence_conversion_services_convert_sequence_imp
                 <crate::api::sequence::SequenceConversionServices>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::SequenceConversionServices::convert_sequence(
-                            &api_that,
-                        ),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::SequenceConversionServices::convert_sequence(
+                                &api_that,
+                            )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -10497,11 +10458,13 @@ fn wire__crate__api__sequence__sequence_extraction_extract_impl(
                 <crate::api::sequence::SequenceExtraction>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok =
-                        Ok::<_, ()>(crate::api::sequence::SequenceExtraction::extract(&api_that))?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::SequenceExtraction::extract(&api_that)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -10597,12 +10560,15 @@ fn wire__crate__api__sequence__sequence_filtering_services_filter_sequence_impl(
                 <crate::api::sequence::SequenceFilteringServices>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::SequenceFilteringServices::filter_sequence(&api_that),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::SequenceFilteringServices::filter_sequence(
+                                &api_that,
+                            )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -10729,12 +10695,13 @@ fn wire__crate__api__sequence__sequence_removal_remove_sequence_impl(
             let api_that = <crate::api::sequence::SequenceRemoval>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::SequenceRemoval::remove_sequence(&api_that),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::SequenceRemoval::remove_sequence(&api_that)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -10828,12 +10795,13 @@ fn wire__crate__api__sequence__sequence_renaming_rename_sequence_impl(
             let api_that = <crate::api::sequence::SequenceRenaming>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::SequenceRenaming::rename_sequence(&api_that),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::SequenceRenaming::rename_sequence(&api_that)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -10930,12 +10898,13 @@ fn wire__crate__api__sequence__sequence_transpose_services_transpose_impl(
                 <crate::api::sequence::SequenceTransposeServices>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::SequenceTransposeServices::transpose(&api_that),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::SequenceTransposeServices::transpose(&api_that)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -11654,12 +11623,15 @@ fn wire__crate__api__sequence__translation_services_translate_sequence_impl(
                 <crate::api::sequence::TranslationServices>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::TranslationServices::translate_sequence(&api_that),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::TranslationServices::translate_sequence(
+                                &api_that,
+                            )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -11670,37 +11642,14 @@ fn wire__crate__api__sequence__translation_services_translate_sequence_auto_fram
     rust_vec_len_: i32,
     data_len_: i32,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "translation_services_translate_sequence_auto_frame",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that =
-                <crate::api::sequence::TranslationServices>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::TranslationServices::translate_sequence_auto_frame(
-                            &api_that,
-                        ),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
-            }
-        },
-    )
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "translation_services_translate_sequence_auto_frame", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || {
+            let message = unsafe { flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(ptr_, rust_vec_len_, data_len_) };
+            let mut deserializer = flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <crate::api::sequence::TranslationServices>::sse_decode(&mut deserializer);deserializer.end(); move |context|  {
+                    transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>((move ||  {
+                         let output_ok = crate::api::sequence::TranslationServices::translate_sequence_auto_frame(&api_that)?;   std::result::Result::Ok(output_ok)
+                    })())
+                } })
 }
 fn wire__crate__api__tree__tree_conversion_services_convert_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
@@ -12520,12 +12469,15 @@ fn wire__crate__api__sequence__alignment__unalignment_services_unalign_impl(
             );
             deserializer.end();
             move |context| {
-                transform_result_sse::<_, ()>((move || {
-                    let output_ok = Ok::<_, ()>(
-                        crate::api::sequence::alignment::UnalignmentServices::unalign(&api_that),
-                    )?;
-                    std::result::Result::Ok(output_ok)
-                })())
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::sequence::alignment::UnalignmentServices::unalign(
+                                &api_that,
+                            )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )

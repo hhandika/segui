@@ -15,6 +15,7 @@ import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/workbench.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.alignmentUnalignment;
 
@@ -174,7 +175,7 @@ class UnalignmentPageState extends ConsumerState<UnalignmentPage>
             }
           },
           loading: () => null,
-          error: (e, s) => _showError(e.toString()),
+          error: (e, s) => _showError(runErrorMessage(e)),
         );
   }
 
@@ -191,7 +192,7 @@ class UnalignmentPageState extends ConsumerState<UnalignmentPage>
       ).run();
       _setSuccess(outputDir, report);
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
@@ -218,7 +219,7 @@ class UnalignmentPageState extends ConsumerState<UnalignmentPage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

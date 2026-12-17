@@ -134,7 +134,7 @@ impl TranslationServices {
     }
 
     /// Returns the path of the JSON report.
-    pub fn translate_sequence(&self) -> String {
+    pub fn translate_sequence(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -148,18 +148,17 @@ impl TranslationServices {
         let translate =
             SequenceTranslation::new(&input_fmt, &translation_table, &datatype, &output_fmt)
                 .with_report_context(current_report_context());
-        let written = translate
-            .translate_with_report(&input_files, self.reading_frame, output_path)
-            .expect("Failed writing sequence translation report");
+        let written =
+            translate.translate_with_report(&input_files, self.reading_frame, output_path)?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 
     // Detect the reading frame of each file automatically.
     // Ignores the `reading_frame` field.
     /// Returns the path of the JSON report.
-    pub fn translate_sequence_auto_frame(&self) -> String {
+    pub fn translate_sequence_auto_frame(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -173,12 +172,10 @@ impl TranslationServices {
         let translate =
             SequenceTranslation::new(&input_fmt, &translation_table, &datatype, &output_fmt)
                 .with_report_context(current_report_context());
-        let written = translate
-            .translate_all_autoframe_with_report(&input_files, output_path)
-            .expect("Failed writing sequence translation report");
+        let written = translate.translate_all_autoframe_with_report(&input_files, output_path)?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 
     fn match_translation_table(&self, table: &str) -> GeneticCodes {
@@ -218,7 +215,7 @@ impl SequenceConversionServices {
     }
 
     /// Returns the path of the JSON report.
-    pub fn convert_sequence(&self) -> String {
+    pub fn convert_sequence(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -230,12 +227,10 @@ impl SequenceConversionServices {
         AlignSeqLogger::new(None, &input_fmt, &datatype, input_files.len()).log(task);
         let convert = AlignmentConversion::new(&input_fmt, &output_fmt, &datatype, self.sort)
             .with_report_context(current_report_context());
-        let written = convert
-            .convert_with_report(&input_files, output_path)
-            .expect("Failed writing conversion report");
+        let written = convert.convert_with_report(&input_files, output_path)?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 }
 
@@ -269,7 +264,7 @@ impl IDExtractionServices {
     }
 
     /// Returns the path of the JSON report.
-    pub fn extract_id(&self) -> String {
+    pub fn extract_id(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -286,13 +281,11 @@ impl IDExtractionServices {
             self.prefix.as_deref(),
         )
         .with_report_context(current_report_context());
-        let written = id
-            .run_with_report(self.is_map)
-            .expect("Failed writing sequence ID report");
+        let written = id.run_with_report(self.is_map)?;
 
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 }
 
@@ -328,7 +321,7 @@ impl SequenceRemoval {
     }
 
     /// Returns the path of the JSON report.
-    pub fn remove_sequence(&self) -> String {
+    pub fn remove_sequence(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -347,12 +340,10 @@ impl SequenceRemoval {
             &remove_opts,
         )
         .with_report_context(current_report_context());
-        let written = remove_handle
-            .remove_with_report(&input_files)
-            .expect("Failed writing sequence removal report");
+        let written = remove_handle.remove_with_report(&input_files)?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 
     fn match_removal_type(&self) -> SeqRemovalParameters {
@@ -420,7 +411,7 @@ impl SequenceRenaming {
     }
 
     /// Returns the path of the JSON report.
-    pub fn rename_sequence(&self) -> String {
+    pub fn rename_sequence(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -482,12 +473,10 @@ impl SequenceRenaming {
         let rename_handle =
             rename::SequenceRenaming::new(&input_fmt, &datatype, output_path, &output_fmt, &params)
                 .with_report_context(current_report_context());
-        let written = rename_handle
-            .rename_with_report(&input_files, report_params, &auxiliary)
-            .expect("Failed writing sequence renaming report");
+        let written = rename_handle.rename_with_report(&input_files, report_params, &auxiliary)?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 
     fn match_params(&self) -> SeqRenamingParameters {
@@ -565,7 +554,7 @@ impl SequenceExtraction {
     }
 
     /// Returns the path of the JSON report.
-    pub fn extract(&self) -> String {
+    pub fn extract(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -607,12 +596,11 @@ impl SequenceExtraction {
             &output_fmt,
         )
         .with_report_context(current_report_context());
-        let written = extract_handle
-            .extract_with_report(&input_files, report_params, &auxiliary)
-            .expect("Failed writing sequence extraction report");
+        let written =
+            extract_handle.extract_with_report(&input_files, report_params, &auxiliary)?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 
     fn match_params(&self) -> SeqExtractionParameters {
@@ -678,7 +666,7 @@ impl SequenceAdditionServices {
 
     // Add sequences to destination files with the same name.
     /// Returns the path of the JSON report.
-    pub fn add_sequence(&self) -> String {
+    pub fn add_sequence(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let input_fmt = self.match_input_fmt(&self.input_fmt);
         let dest_fmt = self.match_input_fmt(&self.destination_fmt);
@@ -700,17 +688,15 @@ impl SequenceAdditionServices {
             self.is_added_only,
         )
         .with_report_context(current_report_context());
-        let written = add
-            .add_with_report(&dest_files, &dest_fmt, false, false)
-            .expect("Failed writing sequence addition report");
+        let written = add.add_with_report(&dest_files, &dest_fmt, false, false)?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 
     // Add every input sequence to the first destination file.
     /// Returns the path of the JSON report.
-    pub fn add_sequence_to_single_file(&self, include_filename: bool) -> String {
+    pub fn add_sequence_to_single_file(&self, include_filename: bool) -> anyhow::Result<String> {
         let time = Instant::now();
         let input_fmt = self.match_input_fmt(&self.input_fmt);
         let datatype = self.match_datatype(&self.datatype);
@@ -732,12 +718,10 @@ impl SequenceAdditionServices {
             self.is_added_only,
         )
         .with_report_context(current_report_context());
-        let written = add
-            .add_with_report(&[dest_file], &input_fmt, true, include_filename)
-            .expect("Failed writing sequence addition report");
+        let written = add.add_with_report(&[dest_file], &input_fmt, true, include_filename)?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 }
 
@@ -783,7 +767,7 @@ impl SequenceFilteringServices {
     }
 
     /// Returns the path of the JSON report.
-    pub fn filter_sequence(&self) -> String {
+    pub fn filter_sequence(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -802,12 +786,10 @@ impl SequenceFilteringServices {
             &params,
         )
         .with_report_context(current_report_context());
-        let written = filter
-            .filter_with_report()
-            .expect("Failed writing sequence filtering report");
+        let written = filter.filter_with_report()?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 
     fn match_params(&self) -> SeqFilteringParameters {
@@ -859,7 +841,7 @@ impl SequenceTransposeServices {
     }
 
     /// Returns the path of the JSON report.
-    pub fn transpose(&self) -> String {
+    pub fn transpose(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -870,11 +852,10 @@ impl SequenceTransposeServices {
         AlignSeqLogger::new(None, &input_fmt, &datatype, input_files.len()).log(task);
         let written = SequenceTranspose::new(&input_fmt, &datatype, output_path, &output_fmt)
             .with_report_context(current_report_context())
-            .transpose_with_report(&input_files)
-            .expect("Failed writing sequence transposition report");
+            .transpose_with_report(&input_files)?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 }
 
@@ -1051,6 +1032,25 @@ mod test {
     }
 
     #[test]
+    fn test_summary_rerun_returns_error() {
+        let output = output_dir("summary-rerun");
+        let mut services = AlignmentServices::new();
+        services.input_files = alignment_files();
+        services.input_fmt = String::from("fasta");
+        services.datatype = String::from("dna");
+        services.output_dir = output.to_string_lossy().into_owned();
+        let report = services
+            .summarize_alignment(String::from("run"), 5)
+            .unwrap();
+        assert!(Path::new(&report).is_file());
+        let err = services
+            .summarize_alignment(String::from("run"), 5)
+            .unwrap_err();
+        assert!(err.to_string().contains("already exists"), "{err}");
+        clean(&output);
+    }
+
+    #[test]
     fn test_trim_alignment() {
         let output = output_dir("trim");
         let mut services = AlignmentTrimmingServices::new();
@@ -1060,7 +1060,7 @@ mod test {
         services.output_dir = output.to_string_lossy().into_owned();
         services.output_fmt = String::from("fasta");
         services.params = TrimmingParams::MissingData(0.2);
-        services.trim();
+        services.trim().unwrap();
         // Two trimmed alignments, a trimming summary, and report.json.
         assert_eq!(count_files(&output), 4);
         assert!(output.join("report.json").is_file());
@@ -1076,7 +1076,7 @@ mod test {
         services.datatype = String::from("dna");
         services.output_dir = output.to_string_lossy().into_owned();
         services.output_fmt = String::from("fasta");
-        services.unalign();
+        services.unalign().unwrap();
         let files: Vec<PathBuf> = walk(&output)
             .into_iter()
             .filter(|f| f.extension().and_then(|e| e.to_str()) == Some("fas"))
@@ -1099,7 +1099,7 @@ mod test {
         services.input_fmt = String::from("fasta");
         services.datatype = String::from("dna");
         services.output_fmt = String::from("nexus");
-        services.unalign();
+        services.unalign().unwrap();
     }
 
     #[test]
@@ -1112,7 +1112,7 @@ mod test {
         services.output_dir = output.to_string_lossy().into_owned();
         services.output_fmt = String::from("fasta");
         services.params = SequenceFilteringParams::MaxGap(0.2);
-        services.filter_sequence();
+        services.filter_sequence().unwrap();
         let content: String = walk(&output)
             .into_iter()
             .filter(|f| f.extension().and_then(|e| e.to_str()) == Some("fas"))
@@ -1135,7 +1135,7 @@ mod test {
         services.datatype = String::from("dna");
         services.output_dir = output.to_string_lossy().into_owned();
         services.output_fmt = String::from("fasta");
-        services.transpose();
+        services.transpose().unwrap();
         // One file per sample (sample_a..sample_d) plus report.json.
         assert_eq!(count_files(&output), 5);
         assert!(output.join("report.json").is_file());
@@ -1155,7 +1155,7 @@ mod test {
         services.output_dir = output.to_string_lossy().into_owned();
         services.output_fmt = String::from("fasta");
         services.is_added_only = true;
-        services.add_sequence();
+        services.add_sequence().unwrap();
         let files: Vec<PathBuf> = walk(&output)
             .into_iter()
             .filter(|f| f.extension().and_then(|e| e.to_str()) == Some("fas"))
@@ -1177,7 +1177,7 @@ mod test {
         services.datatype = String::from("dna");
         services.output_dir = output.to_string_lossy().into_owned();
         services.params = FilteringParams::MaxAlnLen(12);
-        services.filter();
+        services.filter().unwrap();
         let files: Vec<PathBuf> = walk(&output)
             .into_iter()
             .filter(|f| f.extension().and_then(|e| e.to_str()) == Some("fas"))

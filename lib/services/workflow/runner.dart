@@ -2,9 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
-    show AnyhowException;
 import 'package:segui/services/providers/recent_reports.dart';
+import 'package:segui/services/utils.dart';
 import 'package:segui/services/workflow/workflow.dart';
 import 'package:segui/src/rust/api/report.dart';
 
@@ -402,11 +401,5 @@ class WorkflowRunController extends Notifier<WorkflowRunState> {
     }
   }
 
-  String _message(Object error) {
-    if (error is AnyhowException) {
-      // The core's message comes first; drop the backtrace below it.
-      return error.message.split('\n\nStack backtrace').first.trim();
-    }
-    return error.toString();
-  }
+  String _message(Object error) => runErrorMessage(error);
 }

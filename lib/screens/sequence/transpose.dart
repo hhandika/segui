@@ -15,6 +15,7 @@ import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/tasks/sequences.dart';
 import 'package:segui/services/workbench.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.sequenceTransposition;
 
@@ -177,7 +178,7 @@ class SequenceTranspositionPageState
             }
           },
           loading: () => null,
-          error: (e, s) => _showError(e.toString()),
+          error: (e, s) => _showError(runErrorMessage(e)),
         );
   }
 
@@ -194,7 +195,7 @@ class SequenceTranspositionPageState
       ).run();
       _setSuccess(outputDir, report);
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
@@ -221,7 +222,7 @@ class SequenceTranspositionPageState
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

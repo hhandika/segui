@@ -20,6 +20,7 @@ import 'package:segui/services/tasks/tree.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/workbench.dart';
 import 'package:segui/src/rust/api/progress.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.treeRenaming;
 
@@ -373,7 +374,7 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
             }
           },
           loading: () => null,
-          error: (e, s) => _showError(e.toString()),
+          error: (e, s) => _showError(runErrorMessage(e)),
         );
   }
 
@@ -439,7 +440,7 @@ class TreeRenamingPageState extends ConsumerState<TreeRenamingPage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

@@ -16,6 +16,7 @@ import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/workbench.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.alignmentSplitting;
 
@@ -270,7 +271,7 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
       ).run();
       _setSuccess(outputDir, report);
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
@@ -288,7 +289,7 @@ class SplitAlignmentPageState extends ConsumerState<SplitAlignmentPage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

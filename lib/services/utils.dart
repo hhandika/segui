@@ -1,9 +1,22 @@
+import 'package:flutter_rust_bridge/flutter_rust_bridge.dart'
+    show AnyhowException, PanicException;
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:segui/src/rust/api/common.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const String segulDocUrl = 'https://www.segul.app/';
+
+/// Message of a failed run, without the bridge's wrapper or the Rust
+/// backtrace below it.
+String runErrorMessage(Object error) {
+  final String message = switch (error) {
+    AnyhowException(:final String message) => message,
+    PanicException(:final String message) => message,
+    _ => error.toString(),
+  };
+  return message.split('\n\nStack backtrace').first.trim();
+}
 
 /// The viewer's guide on the SEGUL website.
 const String viewerGuideUrl = '${segulDocUrl}docs/gui-usage/viewer/';

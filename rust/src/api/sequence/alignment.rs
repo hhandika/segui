@@ -57,7 +57,7 @@ impl AlignmentServices {
         prefix: String,
         out_fmt_str: String,
         partition_fmt: String,
-    ) -> String {
+    ) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_dir = Path::new(&self.output_dir);
         let output_prefix = Path::new(&prefix);
@@ -78,17 +78,19 @@ impl AlignmentServices {
             output_prefix,
         )
         .with_report_context(current_report_context());
-        let written = concat
-            .concat_with_report(&mut input_files, &datatype, prefix_name)
-            .expect("Failed writing concatenation report");
+        let written = concat.concat_with_report(&mut input_files, &datatype, prefix_name)?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 
     /// Returns the path of the JSON report, which the app opens as the
     /// interactive alignment report.
-    pub fn summarize_alignment(&self, output_prefix: String, interval: usize) -> String {
+    pub fn summarize_alignment(
+        &self,
+        output_prefix: String,
+        interval: usize,
+    ) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = PathBuf::from(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -98,10 +100,10 @@ impl AlignmentServices {
         AlignSeqLogger::new(None, &input_fmt, &datatype, input_files.len()).log(task);
         let mut summary = AlignmentSummary::new(&input_fmt, &output_path, interval, &datatype)
             .with_report_context(current_report_context());
-        let outputs = summary.summarize_all(&input_files, Some(output_prefix).as_deref());
+        let outputs = summary.try_summarize_all(&input_files, Some(output_prefix).as_deref())?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        outputs.report.display().to_string()
+        Ok(outputs.report.display().to_string())
     }
 
     /// Write the combined summary plus a taxon summary for each locus.
@@ -110,7 +112,7 @@ impl AlignmentServices {
         &self,
         output_prefix: Option<String>,
         interval: usize,
-    ) -> String {
+    ) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = PathBuf::from(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -120,12 +122,10 @@ impl AlignmentServices {
         AlignSeqLogger::new(None, &input_fmt, &datatype, input_files.len()).log(task);
         let mut summary = AlignmentSummary::new(&input_fmt, &output_path, interval, &datatype)
             .with_report_context(current_report_context());
-        let outputs = summary
-            .summarize_per_locus(&input_files, output_prefix.as_deref())
-            .expect("Failed writing per-locus summary");
+        let outputs = summary.summarize_per_locus(&input_files, output_prefix.as_deref())?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        outputs.report.display().to_string()
+        Ok(outputs.report.display().to_string())
     }
 }
 
@@ -257,7 +257,7 @@ impl FilteringServices {
     }
 
     /// Returns the path of the JSON report.
-    pub fn filter(&self) -> String {
+    pub fn filter(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = PathBuf::from(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -330,9 +330,7 @@ impl FilteringServices {
                 prefix: prefix_name,
             };
             filter.set_concat(&output_fmt, &partition_fmt, prefix);
-            filter
-                .filter_with_report(report_params, &[])
-                .expect("Failed writing alignment filter report")
+            filter.filter_with_report(report_params, &[])?
         } else {
             let report_params = AlignFilterParams {
                 input_format: canonical::input_fmt(&input_fmt).to_string(),
@@ -343,14 +341,12 @@ impl FilteringServices {
                 partition_format: None,
                 prefix: None,
             };
-            filter
-                .filter_with_report(report_params, &[])
-                .expect("Failed writing alignment filter report")
+            filter.filter_with_report(report_params, &[])?
         };
 
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 
     pub(super) fn match_parameters(
@@ -547,7 +543,7 @@ impl AlignmentTrimmingServices {
     }
 
     /// Returns the path of the JSON report.
-    pub fn trim(&self) -> String {
+    pub fn trim(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -566,12 +562,10 @@ impl AlignmentTrimmingServices {
             &params,
         )
         .with_report_context(current_report_context());
-        let written = trim
-            .trim_with_report()
-            .expect("Failed writing alignment trimming report");
+        let written = trim.trim_with_report()?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 
     pub(super) fn match_params(&self) -> TrimmingParameters {
@@ -619,7 +613,7 @@ impl UnalignmentServices {
     }
 
     /// Returns the path of the JSON report.
-    pub fn unalign(&self) -> String {
+    pub fn unalign(&self) -> anyhow::Result<String> {
         let time = Instant::now();
         let output_path = Path::new(&self.output_dir);
         let input_fmt = self.match_input_fmt(&self.input_fmt);
@@ -636,11 +630,9 @@ impl UnalignmentServices {
             &output_fmt,
         )
         .with_report_context(current_report_context());
-        let written = unalign
-            .unalign_with_report()
-            .expect("Failed writing unalignment report");
+        let written = unalign.unalign_with_report()?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
-        written.path.display().to_string()
+        Ok(written.path.display().to_string())
     }
 }

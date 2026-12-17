@@ -15,6 +15,7 @@ import 'package:segui/services/io/io.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/workbench.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.alignmentFiltering;
 
@@ -341,7 +342,7 @@ class AlignmentFilteringPageState extends ConsumerState<AlignmentFilteringPage>
           }
         },
         loading: () => null,
-        error: (e, _) => _showError(e.toString()));
+        error: (e, _) => _showError(runErrorMessage(e)));
   }
 
   Future<void> _filter(
@@ -362,7 +363,7 @@ class AlignmentFilteringPageState extends ConsumerState<AlignmentFilteringPage>
       ).run();
       _setSuccess(outputDir, report);
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
@@ -380,7 +381,7 @@ class AlignmentFilteringPageState extends ConsumerState<AlignmentFilteringPage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

@@ -15,6 +15,7 @@ import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/workbench.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.alignmentTrimming;
 
@@ -257,7 +258,7 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
             }
           },
           loading: () => null,
-          error: (e, s) => _showError(e.toString()),
+          error: (e, s) => _showError(runErrorMessage(e)),
         );
   }
 
@@ -277,7 +278,7 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
       ).run();
       _setSuccess(outputDir, report);
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
@@ -305,7 +306,7 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

@@ -4400,7 +4400,7 @@ dependencies = [
 [[package]]
 name = "segul-core"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#3fb9007b5c44c840ef30523997c741431cfc13eb"
+source = "git+https://github.com/hhandika/segul?branch=dev#1156fc5318afe376cf781eaf7a533e3e142cdcc2"
 dependencies = [
  "ahash",
  "alphanumeric-sort",
@@ -4444,7 +4444,7 @@ dependencies = [
 [[package]]
 name = "segul-plot"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#3fb9007b5c44c840ef30523997c741431cfc13eb"
+source = "git+https://github.com/hhandika/segul?branch=dev#1156fc5318afe376cf781eaf7a533e3e142cdcc2"
 dependencies = [
  "anyhow",
  "colorous",

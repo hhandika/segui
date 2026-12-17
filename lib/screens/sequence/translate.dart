@@ -15,6 +15,7 @@ import 'package:segui/services/tasks/sequences.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/workbench.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.sequenceTranslation;
 
@@ -251,7 +252,7 @@ class TranslatePageState extends ConsumerState<TranslatePage>
           },
           loading: () => null,
           error: (e, s) {
-            _showError(e.toString());
+            _showError(runErrorMessage(e));
           },
         );
   }
@@ -272,7 +273,7 @@ class TranslatePageState extends ConsumerState<TranslatePage>
       ).run();
       _setSuccess(outputDir, report);
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
@@ -290,7 +291,7 @@ class TranslatePageState extends ConsumerState<TranslatePage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

@@ -18,6 +18,7 @@ import 'package:segui/services/tasks/tree.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/workbench.dart';
 import 'package:segui/src/rust/api/progress.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.treeSummary;
 
@@ -530,7 +531,7 @@ class TreeSummaryPageState extends ConsumerState<TreeSummaryPage>
             }
           },
           loading: () => null,
-          error: (e, s) => _showError(e.toString()),
+          error: (e, s) => _showError(runErrorMessage(e)),
         );
   }
 
@@ -615,7 +616,7 @@ class TreeSummaryPageState extends ConsumerState<TreeSummaryPage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

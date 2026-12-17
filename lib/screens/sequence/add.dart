@@ -16,6 +16,7 @@ import 'package:segui/services/types.dart';
 import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/services/tasks/sequences.dart';
 import 'package:segui/services/workbench.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.sequenceAddition;
 
@@ -276,7 +277,7 @@ class SequenceAdditionPageState extends ConsumerState<SequenceAdditionPage>
             }
           },
           loading: () => null,
-          error: (e, s) => _showError(e.toString()),
+          error: (e, s) => _showError(runErrorMessage(e)),
         );
   }
 
@@ -297,7 +298,7 @@ class SequenceAdditionPageState extends ConsumerState<SequenceAdditionPage>
       ).run();
       _setSuccess(outputDir, report);
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
@@ -325,7 +326,7 @@ class SequenceAdditionPageState extends ConsumerState<SequenceAdditionPage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 

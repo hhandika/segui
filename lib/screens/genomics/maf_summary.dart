@@ -17,6 +17,7 @@ import 'package:segui/services/tasks/genomics.dart';
 import 'package:segui/services/tasks/progress.dart';
 import 'package:segui/src/rust/api/progress.dart';
 import 'package:segui/services/workbench.dart';
+import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.genomicMafSummary;
 
@@ -198,7 +199,7 @@ class MafSummaryPageState extends ConsumerState<MafSummaryPage>
             }
           },
           loading: () => null,
-          error: (e, s) => _showError(e.toString()),
+          error: (e, s) => _showError(runErrorMessage(e)),
         );
   }
 
@@ -249,7 +250,7 @@ class MafSummaryPageState extends ConsumerState<MafSummaryPage>
         await io.shareFile(context, outputPath);
       }
     } catch (e) {
-      _showError(e.toString());
+      _showError(runErrorMessage(e));
     }
   }
 
