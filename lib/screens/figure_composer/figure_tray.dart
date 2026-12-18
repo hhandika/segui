@@ -26,11 +26,7 @@ class FigureTrayPanel extends StatelessWidget {
       child: ListView(
         key: const ValueKey('figure-tray-panel'),
         padding: const EdgeInsets.all(SeguiSpacing.lg),
-        children: const [
-          FigureTraySection(),
-          SizedBox(height: SeguiSpacing.xl),
-          SavedFiguresSection(),
-        ],
+        children: const [FigureTrayTabs()],
       ),
     );
   }
@@ -55,11 +51,62 @@ class FigureTraySheet extends StatelessWidget {
             FigureAddControls(isLabeled: true, onAdded: close),
             const SizedBox(height: SeguiSpacing.xl),
           ],
-          FigureTraySection(onAdded: close),
-          const SizedBox(height: SeguiSpacing.xl),
-          SavedFiguresSection(onOpened: close),
+          FigureTrayTabs(onAdded: close, onOpened: close),
         ],
       ),
+    );
+  }
+}
+
+/// What the tray panel lists.
+enum FigureTrayTab { tray, saved }
+
+/// The tray or saved figures, picked with a segmented button.
+class FigureTrayTabs extends StatefulWidget {
+  const FigureTrayTabs({super.key, this.onAdded, this.onOpened});
+
+  /// Called after a tray item is added, such as to close a sheet.
+  final VoidCallback? onAdded;
+
+  /// Called after a saved figure opens, such as to close a sheet.
+  final VoidCallback? onOpened;
+
+  @override
+  State<FigureTrayTabs> createState() => _FigureTrayTabsState();
+}
+
+class _FigureTrayTabsState extends State<FigureTrayTabs> {
+  FigureTrayTab _tab = FigureTrayTab.tray;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.md,
+      children: [
+        SegmentedButton<FigureTrayTab>(
+          key: const ValueKey('figure-tray-tabs'),
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(
+              value: FigureTrayTab.tray,
+              icon: Icon(Icons.inbox_outlined),
+              label: Text('Tray'),
+            ),
+            ButtonSegment(
+              value: FigureTrayTab.saved,
+              icon: Icon(Icons.bookmark_border_rounded),
+              label: Text('Saved'),
+            ),
+          ],
+          selected: {_tab},
+          onSelectionChanged: (tabs) => setState(() => _tab = tabs.first),
+        ),
+        switch (_tab) {
+          FigureTrayTab.tray => FigureTraySection(onAdded: widget.onAdded),
+          FigureTrayTab.saved => SavedFiguresSection(onOpened: widget.onOpened),
+        },
+      ],
     );
   }
 }
@@ -77,18 +124,17 @@ class FigureTraySection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          title: 'Tray',
-          action: tray.isEmpty
-              ? null
-              : TextButton(
-                  onPressed: () =>
-                      ref.read(figureTrayProvider.notifier).clear(),
-                  child: const Text('Clear'),
-                ),
-        ),
+        if (tray.isNotEmpty)
+          SectionHeader(
+            title: tray.length == 1 ? '1 item' : '${tray.length} items',
+            action: TextButton(
+              onPressed: () => ref.read(figureTrayProvider.notifier).clear(),
+              child: const Text('Clear'),
+            ),
+          ),
         if (tray.isEmpty)
-          const FigurePanelNote(text: 'Add trees and charts from Export figure')
+          const FigurePanelNote(
+              text: 'Add trees, charts, and overviews from viewers')
         else
           for (final MapEntry<String, FigureSource> e in tray.entries)
             // Material keeps ink splashes above the panel background.

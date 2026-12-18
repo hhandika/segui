@@ -4,7 +4,6 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/dialogs.dart';
-import 'package:segui/screens/shared/panel_page.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
@@ -13,7 +12,7 @@ import 'package:segui/styles/design_tokens.dart';
 
 enum _SavedFigureMenu { rename, duplicate, delete }
 
-/// Saved figures section of the composer's side panel and tray sheet.
+/// Saved figures in the composer's side panel and tray sheet.
 class SavedFiguresSection extends ConsumerWidget {
   const SavedFiguresSection({super.key, this.onOpened});
 
@@ -28,7 +27,6 @@ class SavedFiguresSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(title: 'Saved figures'),
         if (figures.isLoading && saved.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: SeguiSpacing.md),

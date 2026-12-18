@@ -5,12 +5,18 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/services/viewers/tree_overview_figure.dart';
+import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
+import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/themes.dart';
 
 /// The overview plot in its own tinted box, apart from the controls above
 /// it. The plot names itself.
@@ -592,4 +598,103 @@ TreeOverviewKind treeOverviewKind(
   return kinds.contains(style.overview)
       ? style.overview
       : TreeOverviewKind.profile;
+}
+
+/// Adds the overview plot shown to the composer as a chart: an icon button
+/// in the toolbar, or a list tile in the settings sheet, which closes it.
+/// Off for tip depth along rows, which only guides scrolling.
+class TreeOverviewFigureButton extends ConsumerWidget {
+  const TreeOverviewFigureButton({
+    super.key,
+    required this.controller,
+    this.path,
+    this.isSheet = false,
+  });
+
+  final TreeViewController controller;
+
+  /// The tree file, recorded with the panel.
+  final String? path;
+  final bool isSheet;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    final TreeOverviewKind kind =
+        treeOverviewKind(style, controller.summary.overviews);
+    final bool canAdd = controller.rowCount > 0 && isTreeOverviewGraph(kind);
+    if (isSheet) {
+      return ListTile(
+        key: const ValueKey('tree-overview-figure'),
+        contentPadding: EdgeInsets.zero,
+        enabled: canAdd,
+        leading: const Icon(Icons.dashboard_customize_outlined),
+        title: const Text('Add overview to composer'),
+        subtitle: canAdd ? null : const Text('Pick another overview'),
+        onTap: () async {
+          final NavigatorState navigator = Navigator.of(context);
+          await _add(context, ref, kind);
+          if (context.mounted) navigator.pop();
+        },
+      );
+    }
+    return IconButton(
+      key: const ValueKey('tree-overview-figure'),
+      tooltip: canAdd
+          ? 'Add overview to composer'
+          : 'Add overview to composer · pick another overview',
+      visualDensity: controlDensity(context),
+      icon: const Icon(Icons.dashboard_customize_outlined),
+      onPressed: canAdd ? () => _add(context, ref, kind) : null,
+    );
+  }
+
+  // Draws the plot as a chart and adds it to the figure tray.
+  Future<void> _add(
+    BuildContext context,
+    WidgetRef ref,
+    TreeOverviewKind kind,
+  ) async {
+    final ScaffoldMessengerState? messenger =
+        ScaffoldMessenger.maybeOf(context);
+    final NavigatorState navigator = Navigator.of(context);
+    final SeguiColors colors = SeguiColors.of(context);
+    final TreeLayoutScale scale = controller.scale;
+    final FigureChart? chart;
+    try {
+      final TreeOverviewPlot plot = await controller.source
+          .overviewPlot(kind, treeOverviewFigureBins, scale);
+      chart = treeOverviewFigure(
+        plot: plot,
+        kind: kind,
+        scale: scale,
+        title: treeOverviewNames[kind] ?? kind.name,
+        color: colors.seriesAt(0).toARGB32(),
+        secondColor: colors.seriesAt(1).toARGB32(),
+      );
+    } catch (e) {
+      messenger?.showSnackBar(SnackBar(content: Text('$e')));
+      return;
+    }
+    if (chart == null) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('No overview values to add')),
+      );
+      return;
+    }
+    final ({String? source, String? error}) result = await chartFigureSourceFor(
+      reportPath: path,
+      report: 'tree-overview',
+      chart: chart,
+    );
+    if (!context.mounted) return;
+    addToFigureTray(
+      ref,
+      messenger: messenger,
+      navigator: navigator,
+      json: result.source,
+      error: result.error,
+      isNew: true,
+    );
+  }
 }

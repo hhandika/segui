@@ -536,11 +536,15 @@ class TreeSettingsSheet extends StatelessWidget {
     required this.treeIndex,
     required this.treeCount,
     required this.onOpenTree,
+    this.path,
     this.onCompare,
     this.onDensity,
   });
 
   final TreeViewController controller;
+
+  /// The tree file, recorded with overview plots added to the composer.
+  final String? path;
 
   /// Opens the picker of a second tree to compare.
   final VoidCallback? onCompare;
@@ -589,7 +593,18 @@ class TreeSettingsSheet extends StatelessWidget {
               TreeLayerBar(controller: controller, isSheet: true),
               SheetSection(
                 label: 'Overview',
-                child: TreeOverviewMenu(controller: controller, isSheet: true),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TreeOverviewMenu(controller: controller, isSheet: true),
+                    TreeOverviewFigureButton(
+                      controller: controller,
+                      path: path,
+                      isSheet: true,
+                    ),
+                  ],
+                ),
               ),
               if (onCompare case final VoidCallback compare)
                 TreeActionTile(

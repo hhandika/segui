@@ -611,7 +611,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                 ),
                               ),
                               const SizedBox(height: SeguiSpacing.md),
-                              TreeLayerBar(controller: controller),
+                              TreeLayerBar(
+                                  controller: controller, path: widget.path),
                               const SizedBox(height: SeguiSpacing.md),
                               TreeOverviewPanel(child: overview),
                             ],
@@ -665,6 +666,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           controller: _controller,
           treeIndex: () => widget.data.index,
           treeCount: widget.treeCount,
+          path: widget.path,
           // The sheet follows this tree's controller, so it closes before
           // another tree opens.
           onOpenTree: (index) {

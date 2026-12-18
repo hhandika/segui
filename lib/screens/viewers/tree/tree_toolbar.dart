@@ -677,10 +677,14 @@ class TreeLayerBar extends StatelessWidget {
   const TreeLayerBar({
     super.key,
     required this.controller,
+    this.path,
     this.isSheet = false,
   });
 
   final TreeViewController controller;
+
+  /// The tree file, recorded with overview plots added to the composer.
+  final String? path;
 
   /// Whether the groups stack as sections, as in the settings sheet.
   final bool isSheet;
@@ -782,7 +786,14 @@ class TreeLayerBar extends StatelessWidget {
         ViewerToolbarGroup(label: 'Color by', child: colorBy),
         ViewerToolbarGroup(
           label: 'Overview',
-          child: TreeOverviewMenu(controller: controller, showLabel: false),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: SeguiSpacing.xs,
+            children: [
+              TreeOverviewMenu(controller: controller, showLabel: false),
+              TreeOverviewFigureButton(controller: controller, path: path),
+            ],
+          ),
         ),
         if (hasBars) ViewerToolbarGroup(label: 'Node bars', child: bars),
       ],

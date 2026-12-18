@@ -139,10 +139,50 @@ void main() {
         size: const Size(390, 844),
       );
       expect(find.text('Tree A'), findsOneWidget);
-      expect(find.text('Saved figures'), findsOneWidget);
+      expect(find.text('1 item'), findsOneWidget);
+      // Saved figures show only once picked.
+      expect(find.text('No saved figures'), findsNothing);
+      Finder segment(String label) => find.descendant(
+            of: find.byKey(const ValueKey('figure-tray-tabs')),
+            matching: find.text(label),
+          );
+      await tester.tap(segment('Saved'));
+      await tester.pumpAndSettle();
+      expect(find.text('No saved figures'), findsOneWidget);
+      expect(find.text('Tree A'), findsNothing);
+      await tester.tap(segment('Tray'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Clear'));
       await tester.pumpAndSettle();
       expect(container.read(figureTrayProvider), isEmpty);
+    });
+
+    testWidgets('Side panel fits the tray and saved figures switch',
+        (tester) async {
+      container.dispose();
+      final SharedPreferences preferences =
+          await SharedPreferences.getInstance();
+      container = ProviderContainer(overrides: [
+        settingProvider.overrideWithValue(preferences),
+        savedFiguresProvider.overrideWith((ref) async => const []),
+      ]);
+      await pump(
+        tester,
+        const Scaffold(body: Row(children: [FigureTrayPanel()])),
+        size: const Size(1280, 800),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey('figure-tray-tabs')), findsOneWidget);
+      expect(
+          find.text('Add trees, charts, and overviews from viewers'), findsOne);
+      // Each segment label stays on one line.
+      for (final String label in ['Tray', 'Saved']) {
+        final Finder text = find.descendant(
+          of: find.byKey(const ValueKey('figure-tray-tabs')),
+          matching: find.text(label),
+        );
+        expect(tester.getSize(text).height, lessThan(24));
+      }
     });
   });
 

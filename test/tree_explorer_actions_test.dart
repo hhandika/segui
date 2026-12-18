@@ -277,6 +277,11 @@ void main() {
         find.descendant(of: menu, matching: find.text('Root-to-tip')),
         findsOneWidget,
       );
+      IconButton figureButton() => tester.widget<IconButton>(
+            find.byKey(const ValueKey('tree-overview-figure')),
+          );
+      // Tip depth along rows only guides scrolling.
+      expect(figureButton().onPressed, isNull);
       await tester.tap(find.byType(DropdownButton<int>));
       await tester.pumpAndSettle();
       // The memory tree offers the profile and lineages through time.
@@ -291,6 +296,7 @@ void main() {
         find.descendant(of: menu, matching: find.text('Lineages through time')),
         findsOneWidget,
       );
+      expect(figureButton().onPressed, isNotNull);
       container
           .read(treeViewStyleProvider.notifier)
           .update(const TreeViewStyle());
