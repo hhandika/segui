@@ -396,8 +396,7 @@ class TreeSummaryServices {
   /// tables. `monitor` reports progress and can cancel the run.
   /// Returns the path of the JSON report, if one was written.
   Future<String?> summarize({required RunMonitor monitor}) => RustLib
-      .instance
-      .api
+      .instance.api
       .crateApiTreeTreeSummaryServicesSummarize(that: this, monitor: monitor);
 
   @override

@@ -7,6 +7,7 @@ import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_edit.dart';
 import 'package:segui/screens/viewers/alignment/alignment_overview.dart';
+import 'package:segui/screens/viewers/alignment/alignment_selection.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/services/providers/alignment_view.dart';
 import 'package:segui/services/types.dart'
@@ -157,19 +158,25 @@ class _HeaderDivider extends StatelessWidget {
 
 /// Display settings: color, translation, zoom, window, and overview, then,
 /// on a row of their own, the reading frame, genetic code, and stop codon
-/// tools while translating, and the edit tools while editing.
+/// tools while translating, the edit tools while editing, and what to do
+/// with selected sequences otherwise.
 class AlignmentToolbar extends ConsumerWidget {
   const AlignmentToolbar({
     super.key,
     required this.data,
     required this.onPrevious,
     required this.onNext,
+    this.path,
     this.onStepStop,
     this.editActions,
     this.editNote,
   });
 
   final AlignmentViewData data;
+
+  /// The alignment file, recorded with overview graphs added to the
+  /// composer.
+  final String? path;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
 
@@ -191,6 +198,8 @@ class AlignmentToolbar extends ConsumerWidget {
     final AlignmentEditActions? editActions = this.editActions;
     final bool isEditing = editActions != null &&
         ref.watch(alignmentViewSettingsProvider.select((s) => s.isEditing));
+    final bool hasSelection = !isEditing &&
+        ref.watch(alignmentRowSelectionProvider.select((s) => !s.isEmpty));
     final List<Widget> groups = [
       const ViewerToolbarGroup(
         isFirst: true,
@@ -213,7 +222,14 @@ class AlignmentToolbar extends ConsumerWidget {
       ),
       ViewerToolbarGroup(
         label: 'Overview',
-        child: AlignmentOverviewModeControl(isDna: data.isDna),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: SeguiSpacing.xs,
+          children: [
+            AlignmentOverviewModeControl(isDna: data.isDna),
+            AlignmentOverviewFigureButton(data: data, path: path),
+          ],
+        ),
       ),
     ];
     final List<Widget> secondRow = [
@@ -248,6 +264,12 @@ class AlignmentToolbar extends ConsumerWidget {
         ),
         ViewerToolbarGroup(child: AlignmentEditNote(note: editNote)),
       ],
+      if (hasSelection)
+        ViewerToolbarGroup(
+          isFirst: !isTranslated,
+          label: 'Selected',
+          child: AlignmentSelectionControls(data: data),
+        ),
     ];
     if (secondRow.isEmpty) {
       return ViewerToolbar(wrapWidth: mediumScreenSize, children: groups);
@@ -964,11 +986,16 @@ class AlignmentSettingsSheet extends ConsumerWidget {
     required this.onNext,
     required this.onGoToSite,
     required this.onGoToPartition,
+    this.path,
     this.onLoadPartitions,
     this.onStepStop,
   });
 
   final AlignmentViewData data;
+
+  /// The alignment file, recorded with overview graphs added to the
+  /// composer.
+  final String? path;
   final TextEditingController siteController;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
@@ -1046,6 +1073,7 @@ class AlignmentSettingsSheet extends ConsumerWidget {
           label: 'Overview',
           child: AlignmentOverviewModeControl(isSheet: true, isDna: data.isDna),
         ),
+        AlignmentOverviewFigureButton(data: data, path: path, isSheet: true),
         AlignmentGoToField(
           controller: siteController,
           data: data,

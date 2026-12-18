@@ -39,7 +39,7 @@ Large text files show their first 2 MB.
 
 MAF files from whole-genome aligners, such as LASTZ and Progressive Cactus, open as a list of alignment blocks. Each block's first sequence is its reference.
 
-- **Overview**: bars along the reference, or in file order when blocks sit on several references. Bars show the block score or the number of sequences. Click a bar to open its block.
+- **Overview**: bars along the reference, or in file order when blocks sit on several references. Bars show the block score, sequences, aligned bases, block density, insertion ratio, or reverse strand blocks; `Species presence` shows a heatmap. Click a bar to open its block. `Add overview to composer` beside `Overview` adds the bars to the [composer](/docs/gui-usage/viewer-figures/) as a chart with position and value axes.
 - **Block list**: each block's reference range, score, and how many sequences it holds.
 - **Grid**: the residues of the block, with the same colors and zoom as the alignment viewer. `Diff to first` compares each sequence with the reference. `Reference gaps` › `Hide` leaves out columns where the reference has a gap.
 - **Notes** under the grid: species missing from the block (`e` lines) and how sequences join the blocks around it (`i` lines).
@@ -61,8 +61,9 @@ Trees and charts can be exported as figures, alone or composed with others. See 
 
 ## Viewer actions
 
-The top right of every viewer has these actions. In narrower windows, `File info` stays there and the rest open from ⋮: as a sheet on phones, and as a menu on tablets in portrait.
+The top right of every viewer has these actions. In narrower windows, `Home` and `File info` stay there and the rest open from ⋮: as a sheet on phones, and as a menu on tablets in portrait.
 
+- **Home**: closes every open screen and returns home, such as from a viewer opened from the composer. A screen with unsaved edits asks first, and `Home` stops there.
 - **Send to tool**: opens a tool with the file as its input. Text, tables, and reports are view only.
 
 | Viewer shows | Tools |

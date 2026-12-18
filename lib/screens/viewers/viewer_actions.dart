@@ -11,6 +11,7 @@ import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/settings/colors.dart';
 import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/home_button.dart';
 import 'package:segui/screens/shared/io/info.dart';
 import 'package:segui/screens/shared/panel_page.dart';
 import 'package:segui/services/io/export.dart';
@@ -42,7 +43,8 @@ enum ViewerAction {
 }
 
 /// Viewer actions in groups set apart by dividers: icon buttons on wider
-/// screens, and on phones File info with the rest in a menu.
+/// screens, and on phones File info with the rest in a menu. Home leads
+/// the actions on every screen.
 class ViewerActions extends ConsumerWidget {
   const ViewerActions({
     super.key,
@@ -83,6 +85,7 @@ class ViewerActions extends ConsumerWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const HomeButton(),
           ViewerActionButton(
             action: ViewerAction.info,
             onPressed: () => _run(context, ref, ViewerAction.info),
@@ -125,6 +128,10 @@ class ViewerActions extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (!(ModalRoute.of(context)?.isFirst ?? true)) ...const [
+          HomeButton(),
+          ViewerActionDivider(),
+        ],
         for (final (int i, List<ViewerAction> group) in groups.indexed) ...[
           if (i > 0) const ViewerActionDivider(),
           for (final ViewerAction action in group)

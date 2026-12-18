@@ -29,8 +29,9 @@ class AlignmentServices {
     required String prefix,
     required String outFmtStr,
     required String partitionFmt,
-  }) => RustLib.instance.api
-      .crateApiSequenceAlignmentAlignmentServicesConcatAlignment(
+  }) =>
+      RustLib.instance.api
+          .crateApiSequenceAlignmentAlignmentServicesConcatAlignment(
         that: this,
         prefix: prefix,
         outFmtStr: outFmtStr,
@@ -49,8 +50,9 @@ class AlignmentServices {
   Future<String> summarizeAlignment({
     required String outputPrefix,
     required BigInt interval,
-  }) => RustLib.instance.api
-      .crateApiSequenceAlignmentAlignmentServicesSummarizeAlignment(
+  }) =>
+      RustLib.instance.api
+          .crateApiSequenceAlignmentAlignmentServicesSummarizeAlignment(
         that: this,
         outputPrefix: outputPrefix,
         interval: interval,
@@ -61,8 +63,9 @@ class AlignmentServices {
   Future<String> summarizeAlignmentPerLocus({
     String? outputPrefix,
     required BigInt interval,
-  }) => RustLib.instance.api
-      .crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus(
+  }) =>
+      RustLib.instance.api
+          .crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus(
         that: this,
         outputPrefix: outputPrefix,
         interval: interval,
@@ -301,7 +304,7 @@ class SplitAlignmentServices {
 
   /// Returns the path of the JSON report.
   Future<String> splitAlignment() => RustLib.instance.api
-      .crateApiSequenceAlignmentSplitAlignmentServicesSplitAlignment(
+          .crateApiSequenceAlignmentSplitAlignmentServicesSplitAlignment(
         that: this,
       );
 

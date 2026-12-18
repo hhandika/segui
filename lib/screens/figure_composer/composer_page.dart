@@ -17,6 +17,7 @@ import 'package:segui/screens/figure_composer/page_canvas.dart';
 import 'package:segui/screens/shared/color_vision.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
+import 'package:segui/screens/shared/home_button.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/figure_export.dart';
@@ -76,6 +77,7 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
         title: const Text('Figure Composer'),
         backgroundColor: background,
         actions: [
+          const HomeButton(),
           const ColorVisionButton(),
           IconButton(
             tooltip: 'Guide',

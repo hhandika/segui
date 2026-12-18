@@ -12,9 +12,10 @@ import 'package:segui/styles/design_tokens.dart';
 
 final NumberFormat alignmentSiteFormat = NumberFormat('#,###');
 
-/// Count of selected sequences and what to do with them.
-class AlignmentSelectionBar extends ConsumerWidget {
-  const AlignmentSelectionBar({super.key, required this.data});
+/// Count of selected sequences and what to do with them, as toolbar
+/// controls.
+class AlignmentSelectionControls extends ConsumerWidget {
+  const AlignmentSelectionControls({super.key, required this.data});
 
   final AlignmentViewData data;
 
@@ -23,6 +24,7 @@ class AlignmentSelectionBar extends ConsumerWidget {
     final RowSelection selection = ref.watch(alignmentRowSelectionProvider);
     final AlignmentRowSelectionNotifier notifier =
         ref.read(alignmentRowSelectionProvider.notifier);
+    final VisualDensity density = controlDensity(context);
     final int count = selection.rows.length;
     return Wrap(
       spacing: SeguiSpacing.sm,
@@ -30,28 +32,36 @@ class AlignmentSelectionBar extends ConsumerWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          '${alignmentSiteFormat.format(count)} selected',
-          style: Theme.of(context).textTheme.labelLarge,
+          '${alignmentSiteFormat.format(count)} '
+          '${count == 1 ? 'sequence' : 'sequences'}',
+          style: Theme.of(context).textTheme.labelMedium,
         ),
-        TextButton.icon(
-          icon:
-              const Icon(Icons.copy_rounded, size: SeguiControlSize.iconSmall),
-          label: const Text('Copy as FASTA'),
+        IconButton(
+          key: const ValueKey('alignment-selection-copy'),
+          tooltip: 'Copy as FASTA',
+          visualDensity: density,
+          icon: const Icon(Icons.copy_rounded),
           onPressed: () => copyAlignmentSequences(context, data, selection),
         ),
         FilterChip(
           label: const Text('Only selected'),
-          visualDensity: controlDensity(context),
+          visualDensity: density,
           selected: selection.showOnlySelected,
           onSelected: notifier.setShowOnlySelected,
         ),
         FilterChip(
           label: const Text('Pin to top'),
-          visualDensity: controlDensity(context),
+          visualDensity: density,
           selected: selection.pinSelected,
           onSelected: notifier.setPinSelected,
         ),
-        TextButton(onPressed: notifier.clear, child: const Text('Clear')),
+        IconButton(
+          key: const ValueKey('alignment-selection-clear'),
+          tooltip: 'Clear selection',
+          visualDensity: density,
+          icon: const Icon(Icons.clear_rounded),
+          onPressed: notifier.clear,
+        ),
       ],
     );
   }

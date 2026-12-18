@@ -77,10 +77,11 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   static Future<AlignmentHandle> openAs({
     required String path,
     required AlignmentFileFormat format,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleOpenAs(
-    path: path,
-    format: format,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleOpenAs(
+        path: path,
+        format: format,
+      );
 
   /// Name of the partition holding `site`, naming the exact codon subset.
   String? partitionAt({required int site});

@@ -13,10 +13,11 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 Future<void> setReportConfig({
   required String checksumMode,
   required String appVersion,
-}) => RustLib.instance.api.crateApiReportSetReportConfig(
-  checksumMode: checksumMode,
-  appVersion: appVersion,
-);
+}) =>
+    RustLib.instance.api.crateApiReportSetReportConfig(
+      checksumMode: checksumMode,
+      appVersion: appVersion,
+    );
 
 /// Parent report lineage reference recorded inside `report.json`.
 class ParentReportDto {
@@ -187,8 +188,9 @@ class RunReportServices {
     required String workflowPath,
     required String stepId,
     required String path,
-  }) => RustLib.instance.api
-      .crateApiReportRunReportServicesCollectWorkflowStepFiles(
+  }) =>
+      RustLib.instance.api
+          .crateApiReportRunReportServicesCollectWorkflowStepFiles(
         workflowPath: workflowPath,
         stepId: stepId,
         path: path,
@@ -200,8 +202,9 @@ class RunReportServices {
     required String workflowPath,
     required String dir,
     required String layout,
-  }) => RustLib.instance.api
-      .crateApiReportRunReportServicesDiscoverWorkflowSamples(
+  }) =>
+      RustLib.instance.api
+          .crateApiReportRunReportServicesDiscoverWorkflowSamples(
         workflowPath: workflowPath,
         dir: dir,
         layout: layout,
@@ -213,31 +216,34 @@ class RunReportServices {
     required String format,
     required bool includeChain,
     String? outputPath,
-  }) => RustLib.instance.api.crateApiReportRunReportServicesExportMethods(
-    reportPath: reportPath,
-    format: format,
-    includeChain: includeChain,
-    outputPath: outputPath,
-  );
+  }) =>
+      RustLib.instance.api.crateApiReportRunReportServicesExportMethods(
+        reportPath: reportPath,
+        format: format,
+        includeChain: includeChain,
+        outputPath: outputPath,
+      );
 
   /// Export a multi-step `segul-workflow.json` by walking `parent_reports` from `report_path`.
   static Future<String> exportWorkflow({
     required String reportPath,
     required String outputPath,
     String? name,
-  }) => RustLib.instance.api.crateApiReportRunReportServicesExportWorkflow(
-    reportPath: reportPath,
-    outputPath: outputPath,
-    name: name,
-  );
+  }) =>
+      RustLib.instance.api.crateApiReportRunReportServicesExportWorkflow(
+        reportPath: reportPath,
+        outputPath: outputPath,
+        name: name,
+      );
 
   /// Export a `segul-workflow.json` from an ordered list of `report.json` paths.
   static Future<String> exportWorkflowFromReports({
     required List<String> reportPaths,
     required String outputPath,
     String? name,
-  }) => RustLib.instance.api
-      .crateApiReportRunReportServicesExportWorkflowFromReports(
+  }) =>
+      RustLib.instance.api
+          .crateApiReportRunReportServicesExportWorkflowFromReports(
         reportPaths: reportPaths,
         outputPath: outputPath,
         name: name,
@@ -268,13 +274,14 @@ class RunReportServices {
     String? inputDir,
     String? checksumMode,
     required bool verifyInputs,
-  }) => RustLib.instance.api.crateApiReportRunReportServicesRerun(
-    reportPath: reportPath,
-    outputDir: outputDir,
-    inputDir: inputDir,
-    checksumMode: checksumMode,
-    verifyInputs: verifyInputs,
-  );
+  }) =>
+      RustLib.instance.api.crateApiReportRunReportServicesRerun(
+        reportPath: reportPath,
+        outputDir: outputDir,
+        inputDir: inputDir,
+        checksumMode: checksumMode,
+        verifyInputs: verifyInputs,
+      );
 
   /// Run step `index` of a workflow into `output_dir/<step folder>`, returning
   /// the path of the new report. Earlier steps must have run into `output_dir`.
@@ -283,23 +290,25 @@ class RunReportServices {
     required BigInt index,
     required String outputDir,
     required List<WorkflowInputDto> inputs,
-  }) => RustLib.instance.api.crateApiReportRunReportServicesRunWorkflowStep(
-    workflowPath: workflowPath,
-    index: index,
-    outputDir: outputDir,
-    inputs: inputs,
-  );
+  }) =>
+      RustLib.instance.api.crateApiReportRunReportServicesRunWorkflowStep(
+        workflowPath: workflowPath,
+        index: index,
+        outputDir: outputDir,
+        inputs: inputs,
+      );
 
   /// Apply `edit` to the workflow at `workflow_path` and write it to `output_path`.
   static Future<String> saveWorkflow({
     required String workflowPath,
     required String outputPath,
     required WorkflowEditDto edit,
-  }) => RustLib.instance.api.crateApiReportRunReportServicesSaveWorkflow(
-    workflowPath: workflowPath,
-    outputPath: outputPath,
-    edit: edit,
-  );
+  }) =>
+      RustLib.instance.api.crateApiReportRunReportServicesSaveWorkflow(
+        workflowPath: workflowPath,
+        outputPath: outputPath,
+        edit: edit,
+      );
 
   /// Verify SHA-256 checksums and file sizes recorded in `report_path`.
   static Future<VerifyReportDto> verify({
@@ -307,12 +316,13 @@ class RunReportServices {
     required String scope,
     String? inputDir,
     String? outputDir,
-  }) => RustLib.instance.api.crateApiReportRunReportServicesVerify(
-    reportPath: reportPath,
-    scope: scope,
-    inputDir: inputDir,
-    outputDir: outputDir,
-  );
+  }) =>
+      RustLib.instance.api.crateApiReportRunReportServicesVerify(
+        reportPath: reportPath,
+        scope: scope,
+        inputDir: inputDir,
+        outputDir: outputDir,
+      );
 
   /// Write `batch-summary.csv` in `output_dir` from the sample folders in it.
   /// `errors` lines up with `sample_names`; an empty string means no error.
@@ -321,8 +331,9 @@ class RunReportServices {
     required String outputDir,
     required List<String> sampleNames,
     required List<String> errors,
-  }) => RustLib.instance.api
-      .crateApiReportRunReportServicesWriteWorkflowBatchSummary(
+  }) =>
+      RustLib.instance.api
+          .crateApiReportRunReportServicesWriteWorkflowBatchSummary(
         workflowPath: workflowPath,
         outputDir: outputDir,
         sampleNames: sampleNames,

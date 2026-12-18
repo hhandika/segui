@@ -19,7 +19,7 @@ FASTA, NEXUS, and PHYLIP files open here. Only the part on screen is drawn, so a
 ## Move around
 
 - **Switch files** {% ref id="A" /%}: arrows, `Alt` + `↑`/`↓` (`Option` on macOS), or click the name to search. The list button shows every file beside the viewer, with filter and sort. Zoom, colors, and window size stay; selections reset.
-- **Overview** {% ref id="B" /%}: the strip above the grid shows the whole alignment. Tap or drag it to jump. `Overview` switches it between `Residues`, `Site occupancy`, `Variable sites`, `Missing data`, and `Stop codons`.
+- **Overview** {% ref id="B" /%}: the strip above the grid shows the whole alignment. Tap or drag it to jump. `Overview` switches it between `Residues`, `Site occupancy`, `Variable sites`, `Missing data`, and `Stop codons`. For the three graphs, `Add overview to composer` beside it adds the graph to the [composer](/docs/gui-usage/viewer-figures/) as a chart with site and value axes.
 - **Windows**: the alignment is split into windows (`Auto`: 1,000 sites, or about 100 windows for long alignments; or 250–2,000 or `Custom…`). The window list shows each window's gaps, variable sites, and informative sites.
 - **Partitions**: concatenated alignments show partitions above the site numbers, read from a NEXUS `sets` block or a `<name>_partition` file beside it. `Load partitions` picks another file. The side list then filters and sorts partitions; select one to go to it.
 - **Go to site**: enter a site number.
@@ -57,12 +57,12 @@ Hover over or select a cell for its taxon, site, ungapped position, residue, and
 
 ## Select sequences
 
-Click a name to select it; `Shift` selects a range, `Ctrl` (`Cmd`) adds or removes one. Below the grid:
+Click a name to select it; `Shift` selects a range, `Ctrl` (`Cmd`) adds or removes one. The toolbar then shows a `Selected` group, even with the display settings hidden:
 
 - `Copy as FASTA`
 - `Only selected` hides the rest.
 - `Pin to top`, such as to compare with `Diff to first`.
-- `Clear`
+- `Clear selection`
 
 ## Edit and save
 

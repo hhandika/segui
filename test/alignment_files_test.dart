@@ -205,7 +205,7 @@ void main() {
       await tester.tap(find.byTooltip('Zoom in'));
       container.read(alignmentRowSelectionProvider.notifier).tap(0, [0, 1]);
       await tester.pump();
-      expect(find.text('1 selected'), findsOneWidget);
+      expect(find.text('1 sequence'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Previous file (Alt + ↑)'));
       await tester.pump();
@@ -215,7 +215,7 @@ void main() {
         container.read(alignmentViewSettingsProvider).cellSize,
         SeguiAlignmentLayout.cellDefault + SeguiAlignmentLayout.cellStep,
       );
-      expect(find.textContaining('selected'), findsNothing);
+      expect(find.text('1 sequence'), findsNothing);
     });
 
     testWidgets('File list filters and opens files', (tester) async {

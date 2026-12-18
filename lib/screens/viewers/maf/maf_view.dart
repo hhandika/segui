@@ -174,7 +174,7 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
                       const SizedBox(height: SeguiSpacing.md),
                       const Divider(height: SeguiStroke.thin),
                       const SizedBox(height: SeguiSpacing.md),
-                      const MafToolbar(),
+                      MafToolbar(file: _file),
                       const SizedBox(height: SeguiSpacing.lg),
                       MafOverviewStrip(
                         file: _file,
@@ -643,9 +643,12 @@ String mafFileLabel(MafFileSummary summary) {
       '${summary.reference == null ? '' : ' · reference ${summary.reference}'}';
 }
 
-/// Color, zoom, reference gaps, and overview measure.
+/// Color, zoom, reference gaps, and overview measure, with a button that
+/// adds the overview to the composer.
 class MafToolbar extends ConsumerWidget {
-  const MafToolbar({super.key});
+  const MafToolbar({super.key, required this.file});
+
+  final MafViewFile file;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -676,19 +679,26 @@ class MafToolbar extends ConsumerWidget {
         ),
         ViewerToolbarGroup(
           label: 'Overview',
-          child: DropdownButton<MafOverviewMeasure>(
-            value: settings.overview,
-            isDense: true,
-            underline: const SizedBox.shrink(),
-            padding: dropdownPadding,
-            borderRadius: BorderRadius.circular(SeguiRadius.sm),
-            items: [
-              for (final MafOverviewMeasure m in MafOverviewMeasure.values)
-                DropdownMenuItem(value: m, child: Text(m.label)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: SeguiSpacing.xs,
+            children: [
+              DropdownButton<MafOverviewMeasure>(
+                value: settings.overview,
+                isDense: true,
+                underline: const SizedBox.shrink(),
+                padding: dropdownPadding,
+                borderRadius: BorderRadius.circular(SeguiRadius.sm),
+                items: [
+                  for (final MafOverviewMeasure m in MafOverviewMeasure.values)
+                    DropdownMenuItem(value: m, child: Text(m.label)),
+                ],
+                onChanged: (m) {
+                  if (m != null) notifier.setOverview(m);
+                },
+              ),
+              MafOverviewFigureButton(file: file),
             ],
-            onChanged: (m) {
-              if (m != null) notifier.setOverview(m);
-            },
           ),
         ),
       ],

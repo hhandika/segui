@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/file_error_view.dart';
 import 'package:segui/screens/shared/file_loading.dart';
+import 'package:segui/screens/shared/home_button.dart';
 import 'package:segui/screens/viewers/alignment/alignment_view.dart';
 import 'package:segui/screens/viewers/alignment_report.dart';
 import 'package:segui/screens/viewers/contig_report.dart';
@@ -24,6 +25,7 @@ import 'package:segui/services/viewers/file_open.dart';
 import 'package:segui/services/viewers/inspector.dart';
 import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/styles/decoration.dart';
+import 'package:segui/styles/design_tokens.dart';
 
 class FileView extends StatelessWidget {
   const FileView({
@@ -187,6 +189,7 @@ class _FileOpenPageState extends ConsumerState<FileOpenPage> {
       appBar: AppBar(
         title: Text(widget.title),
         backgroundColor: getSEGULBackgroundColor(context),
+        actions: const [HomeButton(), SizedBox(width: SeguiSpacing.md)],
       ),
       backgroundColor: getSEGULBackgroundColor(context),
       body: SafeArea(

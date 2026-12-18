@@ -741,23 +741,36 @@ void main() {
       const double row = SeguiAlignmentLayout.cellDefault;
       await tester.tapAt(topLeft + const Offset(20, row * 2.5));
       await tester.pump();
-      expect(find.text('1 selected'), findsOneWidget);
+      expect(find.text('1 sequence'), findsOneWidget);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
       await tester.tapAt(topLeft + const Offset(20, row * 5.5));
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
       await tester.pump();
-      expect(find.text('4 selected'), findsOneWidget);
+      expect(find.text('4 sequences'), findsOneWidget);
       await tester.tap(find.text('Only selected'));
       await tester.pump();
       final AlignmentGrid grid = tester.widget(find.byType(AlignmentGrid));
       expect(grid.rowOrder, [2, 3, 4, 5]);
-      await tester.tap(find.text('Clear'));
+      await tester.tap(find.byTooltip('Clear selection'));
       await tester.pump();
-      expect(find.textContaining('selected'), findsNothing);
+      expect(find.byType(AlignmentSelectionControls), findsNothing);
       expect(
         tester.widget<AlignmentGrid>(find.byType(AlignmentGrid)).rowOrder,
         hasLength(20),
       );
+    });
+
+    testWidgets('Graph overviews can be added to the composer', (tester) async {
+      await pumpExplorer(tester);
+      IconButton button() => tester.widget<IconButton>(
+            find.byKey(const ValueKey('alignment-overview-figure')),
+          );
+      expect(button().onPressed, isNull);
+      ProviderScope.containerOf(tester.element(find.byType(AlignmentExplorer)))
+          .read(alignmentViewSettingsProvider.notifier)
+          .setOverviewMode(AlignmentOverviewMode.occupancy);
+      await tester.pump();
+      expect(button().onPressed, isNotNull);
     });
 
     testWidgets('Copy as FASTA copies the selected sequences', (tester) async {
@@ -778,7 +791,7 @@ void main() {
         tester.getTopLeft(find.byType(AlignmentNames)) + const Offset(20, 4),
       );
       await tester.pump();
-      await tester.tap(find.text('Copy as FASTA'));
+      await tester.tap(find.byTooltip('Copy as FASTA'));
       await tester.pump();
       expect(copied, startsWith('>taxon_0\nACGT-'));
       expect(find.text('Copied 1 sequence'), findsOneWidget);
@@ -913,12 +926,12 @@ void main() {
         await tapName(1);
         await tester.sendKeyUpEvent(other);
         await tester.pump();
-        expect(find.text('1 selected'), findsOneWidget, reason: '$platform');
+        expect(find.text('1 sequence'), findsOneWidget, reason: '$platform');
         await tester.sendKeyDownEvent(key);
         await tapName(2);
         await tester.sendKeyUpEvent(key);
         await tester.pump();
-        expect(find.text('2 selected'), findsOneWidget, reason: '$platform');
+        expect(find.text('2 sequences'), findsOneWidget, reason: '$platform');
         await tester.pumpWidget(const SizedBox());
       }
       debugDefaultTargetPlatformOverride = null;

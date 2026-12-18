@@ -120,11 +120,12 @@ abstract class TreeHandle implements RustOpaqueInterface {
     required String path,
     required int index,
     required TreeLoadProgress progress,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleOpenWithProgress(
-    path: path,
-    index: index,
-    progress: progress,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleOpenWithProgress(
+        path: path,
+        index: index,
+        progress: progress,
+      );
 
   /// Mean tip distance from the root for `bins` runs of rows, from 0 to 1.
   Future<Float64List> overview({

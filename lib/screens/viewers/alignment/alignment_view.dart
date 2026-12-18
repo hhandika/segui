@@ -741,6 +741,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                             const SizedBox(height: SeguiSpacing.md),
                             AlignmentToolbar(
                               data: data,
+                              path: widget.path,
                               onPrevious: () =>
                                   _goToWindow(settings.window - 1),
                               onNext: () => _goToWindow(settings.window + 1),
@@ -758,7 +759,26 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                             ),
                           ],
                         )
-                      : const SizedBox(width: double.infinity),
+                      // Selected sequences keep their tools with the
+                      // settings hidden.
+                      : !isEditing && !rowSelection.isEmpty
+                          ? Padding(
+                              padding:
+                                  const EdgeInsets.only(top: SeguiSpacing.md),
+                              child: ViewerToolbar(
+                                wrapWidth: mediumScreenSize,
+                                children: [
+                                  ViewerToolbarGroup(
+                                    isFirst: true,
+                                    label: 'Selected',
+                                    child: AlignmentSelectionControls(
+                                      data: data,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : const SizedBox(width: double.infinity),
                 ),
               ],
             ),
@@ -786,16 +806,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                       SeguiSpacing.lg,
                       0,
                     ),
-                    child: Wrap(
-                      spacing: SeguiSpacing.lg,
-                      runSpacing: SeguiSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        status,
-                        if (!isEditing && !rowSelection.isEmpty)
-                          AlignmentSelectionBar(data: data),
-                      ],
-                    ),
+                    child: status,
                   ),
                 ],
               ),
@@ -815,6 +826,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
         hasDone: true,
         child: AlignmentSettingsSheet(
           data: _data,
+          path: widget.path,
           siteController: _siteController,
           onPrevious: () => _goToWindow(_settings.window - 1),
           onNext: () => _goToWindow(_settings.window + 1),

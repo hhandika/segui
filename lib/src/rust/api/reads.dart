@@ -108,15 +108,16 @@ class RawReadServices {
     int? dupSketchSize,
     String? qcProfile,
     required RunMonitor monitor,
-  }) => RustLib.instance.api.crateApiReadsRawReadServicesSummarize(
-    that: this,
-    mode: mode,
-    prefix: prefix,
-    phred: phred,
-    dupSketchSize: dupSketchSize,
-    qcProfile: qcProfile,
-    monitor: monitor,
-  );
+  }) =>
+      RustLib.instance.api.crateApiReadsRawReadServicesSummarize(
+        that: this,
+        mode: mode,
+        prefix: prefix,
+        phred: phred,
+        dupSketchSize: dupSketchSize,
+        qcProfile: qcProfile,
+        monitor: monitor,
+      );
 
   @override
   int get hashCode => files.hashCode ^ fileFmt.hashCode ^ outputDir.hashCode;

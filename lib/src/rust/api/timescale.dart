@@ -27,19 +27,21 @@ Future<String> latestTimescaleRelease() =>
 Future<TimescaleUpdate> updateTimescale({
   required String cacheDir,
   required bool force,
-}) => RustLib.instance.api.crateApiTimescaleUpdateTimescale(
-  cacheDir: cacheDir,
-  force: force,
-);
+}) =>
+    RustLib.instance.api.crateApiTimescaleUpdateTimescale(
+      cacheDir: cacheDir,
+      force: force,
+    );
 
 /// Validates the chart file at `path` and uses it as the downloaded chart.
 TimescaleInfo importTimescale({
   required String path,
   required String cacheDir,
-}) => RustLib.instance.api.crateApiTimescaleImportTimescale(
-  path: path,
-  cacheDir: cacheDir,
-);
+}) =>
+    RustLib.instance.api.crateApiTimescaleImportTimescale(
+      path: path,
+      cacheDir: cacheDir,
+    );
 
 /// Removes the downloaded chart, so the bundled one is used.
 void clearTimescale({required String cacheDir}) =>
@@ -62,10 +64,11 @@ String timescaleUnitLabel({required TimescaleAgeUnit unit}) =>
 List<TimescaleRank> toggleTimescaleRank({
   required List<TimescaleRank> ranks,
   required TimescaleRank rank,
-}) => RustLib.instance.api.crateApiTimescaleToggleTimescaleRank(
-  ranks: ranks,
-  rank: rank,
-);
+}) =>
+    RustLib.instance.api.crateApiTimescaleToggleTimescaleRank(
+      ranks: ranks,
+      rank: rank,
+    );
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<TimescaleChart>>
 abstract class TimescaleChart implements RustOpaqueInterface {

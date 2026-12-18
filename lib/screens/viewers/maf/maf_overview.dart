@@ -2,11 +2,17 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/actions.dart';
+import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/providers/maf_view.dart';
 import 'package:segui/services/viewers/maf.dart';
+import 'package:segui/services/viewers/maf_overview_figure.dart';
+import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/maf_view.dart';
+import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 
@@ -348,4 +354,65 @@ class _OverviewPainter extends CustomPainter {
       old.bar != bar ||
       old.currentBar != currentBar ||
       old.track != track;
+}
+
+/// Adds the overview bars to the composer as a chart.
+class MafOverviewFigureButton extends ConsumerWidget {
+  const MafOverviewFigureButton({super.key, required this.file});
+
+  final MafViewFile file;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final MafOverviewMeasure measure =
+        ref.watch(mafViewSettingsProvider.select((s) => s.overview));
+    final bool canAdd = file.blockCount > 0 && isMafOverviewGraph(measure);
+    return IconButton(
+      key: const ValueKey('maf-overview-figure'),
+      tooltip: canAdd
+          ? 'Add overview to composer'
+          : 'Add overview to composer · pick a bar overview',
+      visualDensity: controlDensity(context),
+      icon: const Icon(Icons.dashboard_customize_outlined),
+      onPressed: canAdd ? () => _add(context, ref, measure) : null,
+    );
+  }
+
+  Future<void> _add(
+    BuildContext context,
+    WidgetRef ref,
+    MafOverviewMeasure measure,
+  ) async {
+    final ScaffoldMessengerState? messenger =
+        ScaffoldMessenger.maybeOf(context);
+    final NavigatorState navigator = Navigator.of(context);
+    final FigureChart? chart = mafOverviewFigure(
+      overview: file.handle.overview(bins: mafOverviewFigureBins),
+      measure: measure,
+      blockCount: file.blockCount,
+      title: measure.label,
+      color: SeguiColors.of(context).seriesAt(0).toARGB32(),
+      reference: file.summary.reference,
+    );
+    if (chart == null) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('No overview bars to add')),
+      );
+      return;
+    }
+    final ({String? source, String? error}) result = await chartFigureSourceFor(
+      reportPath: file.path,
+      report: 'maf-overview',
+      chart: chart,
+    );
+    if (!context.mounted) return;
+    addToFigureTray(
+      ref,
+      messenger: messenger,
+      navigator: navigator,
+      json: result.source,
+      error: result.error,
+      isNew: true,
+    );
+  }
 }

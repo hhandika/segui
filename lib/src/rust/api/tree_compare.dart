@@ -20,22 +20,24 @@ Future<TreeCompareData> compareTrees({
   required TreeHandle left,
   required TreeHandle right,
   required TreeCompareOptions options,
-}) => RustLib.instance.api.crateApiTreeCompareCompareTrees(
-  left: left,
-  right: right,
-  options: options,
-);
+}) =>
+    RustLib.instance.api.crateApiTreeCompareCompareTrees(
+      left: left,
+      right: right,
+      options: options,
+    );
 
 /// Lines in `links` that cross, after folding or rotating either tree.
 int countLinkCrossings({
   required TreeHandle left,
   required TreeHandle right,
   required List<TreeTipLink> links,
-}) => RustLib.instance.api.crateApiTreeCompareCountLinkCrossings(
-  left: left,
-  right: right,
-  links: links,
-);
+}) =>
+    RustLib.instance.api.crateApiTreeCompareCountLinkCrossings(
+      left: left,
+      right: right,
+      links: links,
+    );
 
 /// Height in rows of each node, or of the folded clade hiding it. Unknown
 /// nodes get -1.
@@ -54,13 +56,14 @@ int? matchingRoot({
   required List<TreeTipLink> links,
   required bool fromIsLeft,
   required int node,
-}) => RustLib.instance.api.crateApiTreeCompareMatchingRoot(
-  from: from,
-  to: to,
-  links: links,
-  fromIsLeft: fromIsLeft,
-  node: node,
-);
+}) =>
+    RustLib.instance.api.crateApiTreeCompareMatchingRoot(
+      from: from,
+      to: to,
+      links: links,
+      fromIsLeft: fromIsLeft,
+      node: node,
+    );
 
 /// Indexes into `links` of the links whose tip in `handle` is `node` or
 /// below it. `is_left` says which side `handle` is in `links`.
@@ -69,12 +72,13 @@ Uint32List linksBelow({
   required List<TreeTipLink> links,
   required bool isLeft,
   required int node,
-}) => RustLib.instance.api.crateApiTreeCompareLinksBelow(
-  handle: handle,
-  links: links,
-  isLeft: isLeft,
-  node: node,
-);
+}) =>
+    RustLib.instance.api.crateApiTreeCompareLinksBelow(
+      handle: handle,
+      links: links,
+      isLeft: isLeft,
+      node: node,
+    );
 
 /// Exports both trees as shown, with lines between linked tips, as a
 /// figure at `path`. Each tree is drawn with its own rows, as
@@ -90,17 +94,18 @@ Future<void> exportTanglegram({
   required TreeFigureSettings settings,
   required FigureOptions options,
   int? exportId,
-}) => RustLib.instance.api.crateApiTreeCompareExportTanglegram(
-  left: left,
-  right: right,
-  leftRows: leftRows,
-  rightRows: rightRows,
-  links: links,
-  path: path,
-  settings: settings,
-  options: options,
-  exportId: exportId,
-);
+}) =>
+    RustLib.instance.api.crateApiTreeCompareExportTanglegram(
+      left: left,
+      right: right,
+      leftRows: leftRows,
+      rightRows: rightRows,
+      links: links,
+      path: path,
+      settings: settings,
+      options: options,
+      exportId: exportId,
+    );
 
 /// Size of the figure [`export_tanglegram`] draws, sized to its content.
 Future<FigureSize> tanglegramSize({
@@ -110,14 +115,15 @@ Future<FigureSize> tanglegramSize({
   required TreeFigureRows rightRows,
   required List<TreeLinkPaint> links,
   required TreeFigureSettings settings,
-}) => RustLib.instance.api.crateApiTreeCompareTanglegramSize(
-  left: left,
-  right: right,
-  leftRows: leftRows,
-  rightRows: rightRows,
-  links: links,
-  settings: settings,
-);
+}) =>
+    RustLib.instance.api.crateApiTreeCompareTanglegramSize(
+      left: left,
+      right: right,
+      leftRows: leftRows,
+      rightRows: rightRows,
+      links: links,
+      settings: settings,
+    );
 
 /// Both trees and their lines as shown, as a figure source in JSON for the
 /// figure composer. The arguments match [`export_tanglegram`], with the
@@ -130,15 +136,16 @@ Future<String> tanglegramFigureSource({
   required List<TreeLinkPaint> links,
   required TreeFigureSettings settings,
   required TreeCompareOptions options,
-}) => RustLib.instance.api.crateApiTreeCompareTanglegramFigureSource(
-  left: left,
-  right: right,
-  leftRows: leftRows,
-  rightRows: rightRows,
-  links: links,
-  settings: settings,
-  options: options,
-);
+}) =>
+    RustLib.instance.api.crateApiTreeCompareTanglegramFigureSource(
+      left: left,
+      right: right,
+      leftRows: leftRows,
+      rightRows: rightRows,
+      links: links,
+      settings: settings,
+      options: options,
+    );
 
 /// How a clade differs from the other tree.
 enum TreeCladeStatus {

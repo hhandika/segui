@@ -1,10 +1,17 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
+import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/providers/alignment_view.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
+import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/services/viewers/alignment.dart';
+import 'package:segui/services/viewers/alignment_overview_figure.dart';
+import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 
@@ -598,6 +605,100 @@ class _LegendText extends StatelessWidget {
       style: theme.textTheme.labelSmall!.copyWith(
         color: theme.colorScheme.onSurfaceVariant,
       ),
+    );
+  }
+}
+
+/// Adds the overview graph to the composer: an icon button in the toolbar,
+/// or a list row in the phone settings sheet that closes the sheet once
+/// the graph is added.
+class AlignmentOverviewFigureButton extends ConsumerWidget {
+  const AlignmentOverviewFigureButton({
+    super.key,
+    required this.data,
+    this.path,
+    this.isSheet = false,
+  });
+
+  final AlignmentViewData data;
+
+  /// The alignment file, recorded with the panel.
+  final String? path;
+  final bool isSheet;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AlignmentOverviewMode rawMode =
+        ref.watch(alignmentViewSettingsProvider.select((s) => s.overviewMode));
+    final AlignmentOverviewMode mode =
+        !data.isDna && rawMode == AlignmentOverviewMode.stops
+            ? AlignmentOverviewMode.residues
+            : rawMode;
+    final bool canAdd = data.length > 0 && isAlignmentOverviewGraph(mode);
+    if (isSheet) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        enabled: canAdd,
+        leading: const Icon(Icons.dashboard_customize_outlined),
+        title: const Text('Add overview to composer'),
+        subtitle: canAdd ? null : const Text('Pick a graph overview'),
+        onTap: () async {
+          final NavigatorState navigator = Navigator.of(context);
+          await _add(context, ref, mode);
+          if (context.mounted) navigator.pop();
+        },
+      );
+    }
+    return IconButton(
+      key: const ValueKey('alignment-overview-figure'),
+      tooltip: canAdd
+          ? 'Add overview to composer'
+          : 'Add overview to composer · pick a graph overview',
+      visualDensity: controlDensity(context),
+      icon: const Icon(Icons.dashboard_customize_outlined),
+      onPressed: canAdd ? () => _add(context, ref, mode) : null,
+    );
+  }
+
+  // Draws the graph as a chart and adds it to the figure tray.
+  Future<void> _add(
+    BuildContext context,
+    WidgetRef ref,
+    AlignmentOverviewMode mode,
+  ) async {
+    final ScaffoldMessengerState? messenger =
+        ScaffoldMessenger.maybeOf(context);
+    final NavigatorState navigator = Navigator.of(context);
+    final SeguiColors colors = SeguiColors.of(context);
+    final FigureChart? chart = await alignmentOverviewFigure(
+      data: data,
+      mode: mode,
+      title: mode.label,
+      colors: mode == AlignmentOverviewMode.stops
+          ? [Theme.of(context).colorScheme.error.toARGB32()]
+          : [colors.seriesAt(0).toARGB32(), colors.seriesAt(1).toARGB32()],
+      codonSettings: ref.read(alignmentViewSettingsProvider).codonSettings,
+    );
+    if (!context.mounted) return;
+    if (chart == null) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('No overview graph to add')),
+      );
+      return;
+    }
+    final ({String? source, String? error}) result = await chartFigureSourceFor(
+      reportPath: path,
+      report: 'alignment-overview',
+      chart: chart,
+    );
+    if (!context.mounted) return;
+    addToFigureTray(
+      ref,
+      messenger: messenger,
+      navigator: navigator,
+      json: result.source,
+      error: result.error,
+      isNew: true,
     );
   }
 }

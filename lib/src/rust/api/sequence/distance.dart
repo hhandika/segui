@@ -39,7 +39,7 @@ class AlignmentDistanceServices {
   /// Returns the path of the JSON report, which the app opens as the
   /// interactive distance report.
   Future<String> computeDistance() => RustLib.instance.api
-      .crateApiSequenceDistanceAlignmentDistanceServicesComputeDistance(
+          .crateApiSequenceDistanceAlignmentDistanceServicesComputeDistance(
         that: this,
       );
 
@@ -51,7 +51,7 @@ class AlignmentDistanceServices {
       .crateApiSequenceDistanceAlignmentDistanceServicesNew();
 
   Future<DistanceGroupPreview> previewGroups() => RustLib.instance.api
-      .crateApiSequenceDistanceAlignmentDistanceServicesPreviewGroups(
+          .crateApiSequenceDistanceAlignmentDistanceServicesPreviewGroups(
         that: this,
       );
 

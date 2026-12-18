@@ -24,11 +24,12 @@ PaletteColors paletteColors({
   required String name,
   required int n,
   required int background,
-}) => RustLib.instance.api.crateApiColorsPaletteColors(
-  name: name,
-  n: n,
-  background: background,
-);
+}) =>
+    RustLib.instance.api.crateApiColorsPaletteColors(
+      name: name,
+      n: n,
+      background: background,
+    );
 
 /// Black, grays, and white, then nine hues in light, mid, and deep shades.
 List<SwatchGroupData> swatchGroups() =>
@@ -45,11 +46,12 @@ ResidueColors residueColors({
   required String scheme,
   required bool dark,
   required bool isDna,
-}) => RustLib.instance.api.crateApiColorsResidueColors(
-  scheme: scheme,
-  dark: dark,
-  isDna: isDna,
-);
+}) =>
+    RustLib.instance.api.crateApiColorsResidueColors(
+      scheme: scheme,
+      dark: dark,
+      isDna: isDna,
+    );
 
 /// WCAG 2.2 contrast ratio, from 1 to 21. Alpha is ignored.
 double contrastRatio({required int a, required int b}) =>
@@ -60,11 +62,12 @@ int ensureContrast({
   required int color,
   required int background,
   required double min,
-}) => RustLib.instance.api.crateApiColorsEnsureContrast(
-  color: color,
-  background: background,
-  min: min,
-);
+}) =>
+    RustLib.instance.api.crateApiColorsEnsureContrast(
+      color: color,
+      background: background,
+      min: min,
+    );
 
 /// Black or white, whichever reads better on `background`.
 int bestTextOn({required int background}) =>

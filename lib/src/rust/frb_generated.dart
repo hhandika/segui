@@ -98,11 +98,11 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
-        stem: 'rust_lib',
-        ioDirectory: 'rust/target/release/',
-        webPrefix: 'pkg/',
-        wasmBindgenName: 'wasm_bindgen',
-      );
+    stem: 'rust_lib',
+    ioDirectory: 'rust/target/release/',
+    webPrefix: 'pkg/',
+    wasmBindgenName: 'wasm_bindgen',
+  );
 }
 
 abstract class RustLibApi extends BaseApi {
@@ -135,7 +135,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<AlignmentPartitions?>
-  crateApiAlignmentViewAlignmentHandleLoadPartitions({
+      crateApiAlignmentViewAlignmentHandleLoadPartitions({
     required AlignmentHandle that,
     required String path,
   });
@@ -180,7 +180,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<List<AlignmentWindowStat>>
-  crateApiAlignmentViewAlignmentHandlePartitionStats({
+      crateApiAlignmentViewAlignmentHandlePartitionStats({
     required AlignmentHandle that,
   });
 
@@ -222,7 +222,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<List<AlignmentWindowStat>>
-  crateApiAlignmentViewAlignmentHandleSiteProfile({
+      crateApiAlignmentViewAlignmentHandleSiteProfile({
     required AlignmentHandle that,
     required int bins,
   });
@@ -265,7 +265,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<List<AlignmentWindowStat>>
-  crateApiAlignmentViewAlignmentHandleWindowStats({
+      crateApiAlignmentViewAlignmentHandleWindowStats({
     required AlignmentHandle that,
     required int windowSize,
     required int first,
@@ -682,7 +682,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<AlignReportServices>
-  crateApiAlignmentReportAlignReportServicesDefault();
+      crateApiAlignmentReportAlignReportServicesDefault();
 
   Future<AlignReportData> crateApiAlignmentReportAlignReportServicesLoad({
     required AlignReportServices that,
@@ -691,18 +691,18 @@ abstract class RustLibApi extends BaseApi {
   Future<AlignReportServices> crateApiAlignmentReportAlignReportServicesNew();
 
   Future<String>
-  crateApiSequenceDistanceAlignmentDistanceServicesComputeDistance({
+      crateApiSequenceDistanceAlignmentDistanceServicesComputeDistance({
     required AlignmentDistanceServices that,
   });
 
   Future<AlignmentDistanceServices>
-  crateApiSequenceDistanceAlignmentDistanceServicesDefault();
+      crateApiSequenceDistanceAlignmentDistanceServicesDefault();
 
   Future<AlignmentDistanceServices>
-  crateApiSequenceDistanceAlignmentDistanceServicesNew();
+      crateApiSequenceDistanceAlignmentDistanceServicesNew();
 
   Future<DistanceGroupPreview>
-  crateApiSequenceDistanceAlignmentDistanceServicesPreviewGroups({
+      crateApiSequenceDistanceAlignmentDistanceServicesPreviewGroups({
     required AlignmentDistanceServices that,
   });
 
@@ -724,17 +724,17 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<String>
-  crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus({
+      crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus({
     required AlignmentServices that,
     String? outputPrefix,
     required BigInt interval,
   });
 
   Future<AlignmentTrimmingServices>
-  crateApiSequenceAlignmentAlignmentTrimmingServicesDefault();
+      crateApiSequenceAlignmentAlignmentTrimmingServicesDefault();
 
   Future<AlignmentTrimmingServices>
-  crateApiSequenceAlignmentAlignmentTrimmingServicesNew();
+      crateApiSequenceAlignmentAlignmentTrimmingServicesNew();
 
   Future<String> crateApiSequenceAlignmentAlignmentTrimmingServicesTrim({
     required AlignmentTrimmingServices that,
@@ -781,7 +781,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<ContigReportServices>
-  crateApiContigReportContigReportServicesDefault();
+      crateApiContigReportContigReportServicesDefault();
 
   Future<ContigReportData> crateApiContigReportContigReportServicesLoad({
     required ContigReportServices that,
@@ -832,14 +832,14 @@ abstract class RustLibApi extends BaseApi {
   List<ColorOption> crateApiColorsCvdOptions();
 
   Future<DistanceReportServices>
-  crateApiDistanceReportDistanceReportServicesDefault();
+      crateApiDistanceReportDistanceReportServicesDefault();
 
   Future<DistanceReportData> crateApiDistanceReportDistanceReportServicesLoad({
     required DistanceReportServices that,
   });
 
   Future<DistanceReportServices>
-  crateApiDistanceReportDistanceReportServicesNew();
+      crateApiDistanceReportDistanceReportServicesNew();
 
   int crateApiColorsEnsureContrast({
     required int color,
@@ -1054,7 +1054,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<List<WorkflowSampleDto>>
-  crateApiReportRunReportServicesDiscoverWorkflowSamples({
+      crateApiReportRunReportServicesDiscoverWorkflowSamples({
     required String workflowPath,
     required String dir,
     required String layout,
@@ -1131,26 +1131,26 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<String>
-  crateApiSequenceSequenceAdditionServicesAddSequenceToSingleFile({
+      crateApiSequenceSequenceAdditionServicesAddSequenceToSingleFile({
     required SequenceAdditionServices that,
     required bool includeFilename,
   });
 
   Future<SequenceAdditionServices>
-  crateApiSequenceSequenceAdditionServicesDefault();
+      crateApiSequenceSequenceAdditionServicesDefault();
 
   Future<SequenceAdditionServices>
-  crateApiSequenceSequenceAdditionServicesNew();
+      crateApiSequenceSequenceAdditionServicesNew();
 
   Future<String> crateApiSequenceSequenceConversionServicesConvertSequence({
     required SequenceConversionServices that,
   });
 
   Future<SequenceConversionServices>
-  crateApiSequenceSequenceConversionServicesDefault();
+      crateApiSequenceSequenceConversionServicesDefault();
 
   Future<SequenceConversionServices>
-  crateApiSequenceSequenceConversionServicesNew();
+      crateApiSequenceSequenceConversionServicesNew();
 
   Future<SequenceExtraction> crateApiSequenceSequenceExtractionDefault();
 
@@ -1161,14 +1161,14 @@ abstract class RustLibApi extends BaseApi {
   Future<SequenceExtraction> crateApiSequenceSequenceExtractionNew();
 
   Future<SequenceFilteringServices>
-  crateApiSequenceSequenceFilteringServicesDefault();
+      crateApiSequenceSequenceFilteringServicesDefault();
 
   Future<String> crateApiSequenceSequenceFilteringServicesFilterSequence({
     required SequenceFilteringServices that,
   });
 
   Future<SequenceFilteringServices>
-  crateApiSequenceSequenceFilteringServicesNew();
+      crateApiSequenceSequenceFilteringServicesNew();
 
   Future<SequenceRemoval> crateApiSequenceSequenceRemovalDefault();
 
@@ -1187,10 +1187,10 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<SequenceTransposeServices>
-  crateApiSequenceSequenceTransposeServicesDefault();
+      crateApiSequenceSequenceTransposeServicesDefault();
 
   Future<SequenceTransposeServices>
-  crateApiSequenceSequenceTransposeServicesNew();
+      crateApiSequenceSequenceTransposeServicesNew();
 
   Future<String> crateApiSequenceSequenceTransposeServicesTranspose({
     required SequenceTransposeServices that,
@@ -1206,10 +1206,10 @@ abstract class RustLibApi extends BaseApi {
   int crateApiColorsSimulateCvd({required int color, required String kind});
 
   Future<SplitAlignmentServices>
-  crateApiSequenceAlignmentSplitAlignmentServicesDefault();
+      crateApiSequenceAlignmentSplitAlignmentServicesDefault();
 
   Future<SplitAlignmentServices>
-  crateApiSequenceAlignmentSplitAlignmentServicesNew();
+      crateApiSequenceAlignmentSplitAlignmentServicesNew();
 
   Future<String> crateApiSequenceAlignmentSplitAlignmentServicesSplitAlignment({
     required SplitAlignmentServices that,
@@ -1288,7 +1288,7 @@ abstract class RustLibApi extends BaseApi {
   Future<TreeDistanceServices> crateApiTreeTreeDistanceServicesNew();
 
   Future<TreeFigureScaleBarAlign>
-  crateApiFigureTreeFigureScaleBarAlignDefault();
+      crateApiFigureTreeFigureScaleBarAlignDefault();
 
   Future<TreeInferenceServices> crateApiTreeTreeInferenceServicesDefault();
 
@@ -1326,7 +1326,7 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<UnalignmentServices>
-  crateApiSequenceAlignmentUnalignmentServicesDefault();
+      crateApiSequenceAlignmentUnalignmentServicesDefault();
 
   Future<UnalignmentServices> crateApiSequenceAlignmentUnalignmentServicesNew();
 
@@ -1347,82 +1347,82 @@ abstract class RustLibApi extends BaseApi {
   });
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_AlignmentHandle;
+      get rust_arc_increment_strong_count_AlignmentHandle;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_AlignmentHandle;
+      get rust_arc_decrement_strong_count_AlignmentHandle;
 
   CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_AlignmentHandlePtr;
+      get rust_arc_decrement_strong_count_AlignmentHandlePtr;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_DatabaseDownloadJob;
+      get rust_arc_increment_strong_count_DatabaseDownloadJob;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_DatabaseDownloadJob;
+      get rust_arc_decrement_strong_count_DatabaseDownloadJob;
 
   CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_DatabaseDownloadJobPtr;
+      get rust_arc_decrement_strong_count_DatabaseDownloadJobPtr;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_DownloadMonitor;
+      get rust_arc_increment_strong_count_DownloadMonitor;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_DownloadMonitor;
+      get rust_arc_decrement_strong_count_DownloadMonitor;
 
   CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_DownloadMonitorPtr;
+      get rust_arc_decrement_strong_count_DownloadMonitorPtr;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_MafHandle;
+      get rust_arc_increment_strong_count_MafHandle;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_MafHandle;
+      get rust_arc_decrement_strong_count_MafHandle;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_MafHandlePtr;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_RunMonitor;
+      get rust_arc_increment_strong_count_RunMonitor;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_RunMonitor;
+      get rust_arc_decrement_strong_count_RunMonitor;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_RunMonitorPtr;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_TimescaleChart;
+      get rust_arc_increment_strong_count_TimescaleChart;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_TimescaleChart;
+      get rust_arc_decrement_strong_count_TimescaleChart;
 
   CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_TimescaleChartPtr;
+      get rust_arc_decrement_strong_count_TimescaleChartPtr;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_TreeDensityHandle;
+      get rust_arc_increment_strong_count_TreeDensityHandle;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_TreeDensityHandle;
+      get rust_arc_decrement_strong_count_TreeDensityHandle;
 
   CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_TreeDensityHandlePtr;
+      get rust_arc_decrement_strong_count_TreeDensityHandlePtr;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_TreeHandle;
+      get rust_arc_increment_strong_count_TreeHandle;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_TreeHandle;
+      get rust_arc_decrement_strong_count_TreeHandle;
 
   CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_TreeHandlePtr;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_TreeLoadProgress;
+      get rust_arc_increment_strong_count_TreeLoadProgress;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_TreeLoadProgress;
+      get rust_arc_decrement_strong_count_TreeLoadProgress;
 
   CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_TreeLoadProgressPtr;
+      get rust_arc_decrement_strong_count_TreeLoadProgressPtr;
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -1633,7 +1633,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<AlignmentPartitions?>
-  crateApiAlignmentViewAlignmentHandleLoadPartitions({
+      crateApiAlignmentViewAlignmentHandleLoadPartitions({
     required AlignmentHandle that,
     required String path,
   }) {
@@ -1665,11 +1665,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAlignmentViewAlignmentHandleLoadPartitionsConstMeta =>
-      const TaskConstMeta(
-        debugName: "AlignmentHandle_load_partitions",
-        argNames: ["that", "path"],
-      );
+      get kCrateApiAlignmentViewAlignmentHandleLoadPartitionsConstMeta =>
+          const TaskConstMeta(
+            debugName: "AlignmentHandle_load_partitions",
+            argNames: ["that", "path"],
+          );
 
   @override
   Future<AlignmentEditState> crateApiAlignmentViewAlignmentHandleMoveRows({
@@ -1792,11 +1792,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAlignmentViewAlignmentHandleOccupancyGridConstMeta =>
-      const TaskConstMeta(
-        debugName: "AlignmentHandle_occupancy_grid",
-        argNames: ["that", "rowBins", "siteBins"],
-      );
+      get kCrateApiAlignmentViewAlignmentHandleOccupancyGridConstMeta =>
+          const TaskConstMeta(
+            debugName: "AlignmentHandle_occupancy_grid",
+            argNames: ["that", "rowBins", "siteBins"],
+          );
 
   @override
   Future<AlignmentHandle> crateApiAlignmentViewAlignmentHandleOpen({
@@ -1927,15 +1927,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAlignmentViewAlignmentHandlePartitionErrorConstMeta =>
-      const TaskConstMeta(
-        debugName: "AlignmentHandle_partition_error",
-        argNames: ["that"],
-      );
+      get kCrateApiAlignmentViewAlignmentHandlePartitionErrorConstMeta =>
+          const TaskConstMeta(
+            debugName: "AlignmentHandle_partition_error",
+            argNames: ["that"],
+          );
 
   @override
   Future<List<AlignmentWindowStat>>
-  crateApiAlignmentViewAlignmentHandlePartitionStats({
+      crateApiAlignmentViewAlignmentHandlePartitionStats({
     required AlignmentHandle that,
   }) {
     return handler.executeNormal(
@@ -1965,11 +1965,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAlignmentViewAlignmentHandlePartitionStatsConstMeta =>
-      const TaskConstMeta(
-        debugName: "AlignmentHandle_partition_stats",
-        argNames: ["that"],
-      );
+      get kCrateApiAlignmentViewAlignmentHandlePartitionStatsConstMeta =>
+          const TaskConstMeta(
+            debugName: "AlignmentHandle_partition_stats",
+            argNames: ["that"],
+          );
 
   @override
   AlignmentPartitions? crateApiAlignmentViewAlignmentHandlePartitions({
@@ -2238,7 +2238,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<List<AlignmentWindowStat>>
-  crateApiAlignmentViewAlignmentHandleSiteProfile({
+      crateApiAlignmentViewAlignmentHandleSiteProfile({
     required AlignmentHandle that,
     required int bins,
   }) {
@@ -2459,11 +2459,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAlignmentViewAlignmentHandleTrimGapSitesConstMeta =>
-      const TaskConstMeta(
-        debugName: "AlignmentHandle_trim_gap_sites",
-        argNames: ["that"],
-      );
+      get kCrateApiAlignmentViewAlignmentHandleTrimGapSitesConstMeta =>
+          const TaskConstMeta(
+            debugName: "AlignmentHandle_trim_gap_sites",
+            argNames: ["that"],
+          );
 
   @override
   Future<AlignmentEditState> crateApiAlignmentViewAlignmentHandleUndo({
@@ -2532,15 +2532,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAlignmentViewAlignmentHandleUngappedPositionConstMeta =>
-      const TaskConstMeta(
-        debugName: "AlignmentHandle_ungapped_position",
-        argNames: ["that", "row", "site"],
-      );
+      get kCrateApiAlignmentViewAlignmentHandleUngappedPositionConstMeta =>
+          const TaskConstMeta(
+            debugName: "AlignmentHandle_ungapped_position",
+            argNames: ["that", "row", "site"],
+          );
 
   @override
   Future<List<AlignmentWindowStat>>
-  crateApiAlignmentViewAlignmentHandleWindowStats({
+      crateApiAlignmentViewAlignmentHandleWindowStats({
     required AlignmentHandle that,
     required int windowSize,
     required int first,
@@ -3620,11 +3620,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiTreeDensityTreeDensityHandleSummaryParentsConstMeta =>
-      const TaskConstMeta(
-        debugName: "TreeDensityHandle_summary_parents",
-        argNames: ["that"],
-      );
+      get kCrateApiTreeDensityTreeDensityHandleSummaryParentsConstMeta =>
+          const TaskConstMeta(
+            debugName: "TreeDensityHandle_summary_parents",
+            argNames: ["that"],
+          );
 
   @override
   Float32List crateApiTreeDensityTreeDensityHandleSummaryPoints({
@@ -3652,11 +3652,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiTreeDensityTreeDensityHandleSummaryPointsConstMeta =>
-      const TaskConstMeta(
-        debugName: "TreeDensityHandle_summary_points",
-        argNames: ["that"],
-      );
+      get kCrateApiTreeDensityTreeDensityHandleSummaryPointsConstMeta =>
+          const TaskConstMeta(
+            debugName: "TreeDensityHandle_summary_points",
+            argNames: ["that"],
+          );
 
   @override
   Uint32List crateApiTreeDensityTreeDensityHandleTopologyRanks({
@@ -3684,11 +3684,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiTreeDensityTreeDensityHandleTopologyRanksConstMeta =>
-      const TaskConstMeta(
-        debugName: "TreeDensityHandle_topology_ranks",
-        argNames: ["that"],
-      );
+      get kCrateApiTreeDensityTreeDensityHandleTopologyRanksConstMeta =>
+          const TaskConstMeta(
+            debugName: "TreeDensityHandle_topology_ranks",
+            argNames: ["that"],
+          );
 
   @override
   Uint32List crateApiTreeDensityTreeDensityHandleTreeOffsets({
@@ -5673,7 +5673,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<AlignReportServices>
-  crateApiAlignmentReportAlignReportServicesDefault() {
+      crateApiAlignmentReportAlignReportServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5697,11 +5697,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiAlignmentReportAlignReportServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "align_report_services_default",
-        argNames: [],
-      );
+      get kCrateApiAlignmentReportAlignReportServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "align_report_services_default",
+            argNames: [],
+          );
 
   @override
   Future<AlignReportData> crateApiAlignmentReportAlignReportServicesLoad({
@@ -5765,7 +5765,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<String>
-  crateApiSequenceDistanceAlignmentDistanceServicesComputeDistance({
+      crateApiSequenceDistanceAlignmentDistanceServicesComputeDistance({
     required AlignmentDistanceServices that,
   }) {
     return handler.executeNormal(
@@ -5793,15 +5793,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceDistanceAlignmentDistanceServicesComputeDistanceConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_distance_services_compute_distance",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceDistanceAlignmentDistanceServicesComputeDistanceConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_distance_services_compute_distance",
+            argNames: ["that"],
+          );
 
   @override
   Future<AlignmentDistanceServices>
-  crateApiSequenceDistanceAlignmentDistanceServicesDefault() {
+      crateApiSequenceDistanceAlignmentDistanceServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5826,15 +5826,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceDistanceAlignmentDistanceServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_distance_services_default",
-        argNames: [],
-      );
+      get kCrateApiSequenceDistanceAlignmentDistanceServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_distance_services_default",
+            argNames: [],
+          );
 
   @override
   Future<AlignmentDistanceServices>
-  crateApiSequenceDistanceAlignmentDistanceServicesNew() {
+      crateApiSequenceDistanceAlignmentDistanceServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5859,15 +5859,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceDistanceAlignmentDistanceServicesNewConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_distance_services_new",
-        argNames: [],
-      );
+      get kCrateApiSequenceDistanceAlignmentDistanceServicesNewConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_distance_services_new",
+            argNames: [],
+          );
 
   @override
   Future<DistanceGroupPreview>
-  crateApiSequenceDistanceAlignmentDistanceServicesPreviewGroups({
+      crateApiSequenceDistanceAlignmentDistanceServicesPreviewGroups({
     required AlignmentDistanceServices that,
   }) {
     return handler.executeNormal(
@@ -5895,11 +5895,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceDistanceAlignmentDistanceServicesPreviewGroupsConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_distance_services_preview_groups",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceDistanceAlignmentDistanceServicesPreviewGroupsConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_distance_services_preview_groups",
+            argNames: ["that"],
+          );
 
   @override
   Future<String> crateApiSequenceAlignmentAlignmentServicesConcatAlignment({
@@ -5936,15 +5936,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentAlignmentServicesConcatAlignmentConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_services_concat_alignment",
-        argNames: ["that", "prefix", "outFmtStr", "partitionFmt"],
-      );
+      get kCrateApiSequenceAlignmentAlignmentServicesConcatAlignmentConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_services_concat_alignment",
+            argNames: ["that", "prefix", "outFmtStr", "partitionFmt"],
+          );
 
   @override
   Future<AlignmentServices>
-  crateApiSequenceAlignmentAlignmentServicesDefault() {
+      crateApiSequenceAlignmentAlignmentServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -5968,11 +5968,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentAlignmentServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_services_default",
-        argNames: [],
-      );
+      get kCrateApiSequenceAlignmentAlignmentServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_services_default",
+            argNames: [],
+          );
 
   @override
   Future<AlignmentServices> crateApiSequenceAlignmentAlignmentServicesNew() {
@@ -6034,15 +6034,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_services_summarize_alignment",
-        argNames: ["that", "outputPrefix", "interval"],
-      );
+      get kCrateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_services_summarize_alignment",
+            argNames: ["that", "outputPrefix", "interval"],
+          );
 
   @override
   Future<String>
-  crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus({
+      crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus({
     required AlignmentServices that,
     String? outputPrefix,
     required BigInt interval,
@@ -6074,15 +6074,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocusConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_services_summarize_alignment_per_locus",
-        argNames: ["that", "outputPrefix", "interval"],
-      );
+      get kCrateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocusConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_services_summarize_alignment_per_locus",
+            argNames: ["that", "outputPrefix", "interval"],
+          );
 
   @override
   Future<AlignmentTrimmingServices>
-  crateApiSequenceAlignmentAlignmentTrimmingServicesDefault() {
+      crateApiSequenceAlignmentAlignmentTrimmingServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -6107,15 +6107,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentAlignmentTrimmingServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_trimming_services_default",
-        argNames: [],
-      );
+      get kCrateApiSequenceAlignmentAlignmentTrimmingServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_trimming_services_default",
+            argNames: [],
+          );
 
   @override
   Future<AlignmentTrimmingServices>
-  crateApiSequenceAlignmentAlignmentTrimmingServicesNew() {
+      crateApiSequenceAlignmentAlignmentTrimmingServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -6140,11 +6140,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentAlignmentTrimmingServicesNewConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_trimming_services_new",
-        argNames: [],
-      );
+      get kCrateApiSequenceAlignmentAlignmentTrimmingServicesNewConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_trimming_services_new",
+            argNames: [],
+          );
 
   @override
   Future<String> crateApiSequenceAlignmentAlignmentTrimmingServicesTrim({
@@ -6175,11 +6175,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentAlignmentTrimmingServicesTrimConstMeta =>
-      const TaskConstMeta(
-        debugName: "alignment_trimming_services_trim",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceAlignmentAlignmentTrimmingServicesTrimConstMeta =>
+          const TaskConstMeta(
+            debugName: "alignment_trimming_services_trim",
+            argNames: ["that"],
+          );
 
   @override
   Future<ArchiveServices> crateApiArchiveArchiveServicesDefault() {
@@ -6530,7 +6530,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<ContigReportServices>
-  crateApiContigReportContigReportServicesDefault() {
+      crateApiContigReportContigReportServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7005,7 +7005,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<DistanceReportServices>
-  crateApiDistanceReportDistanceReportServicesDefault() {
+      crateApiDistanceReportDistanceReportServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7030,11 +7030,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiDistanceReportDistanceReportServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "distance_report_services_default",
-        argNames: [],
-      );
+      get kCrateApiDistanceReportDistanceReportServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "distance_report_services_default",
+            argNames: [],
+          );
 
   @override
   Future<DistanceReportData> crateApiDistanceReportDistanceReportServicesLoad({
@@ -7064,15 +7064,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiDistanceReportDistanceReportServicesLoadConstMeta =>
-      const TaskConstMeta(
-        debugName: "distance_report_services_load",
-        argNames: ["that"],
-      );
+      get kCrateApiDistanceReportDistanceReportServicesLoadConstMeta =>
+          const TaskConstMeta(
+            debugName: "distance_report_services_load",
+            argNames: ["that"],
+          );
 
   @override
   Future<DistanceReportServices>
-  crateApiDistanceReportDistanceReportServicesNew() {
+      crateApiDistanceReportDistanceReportServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7169,9 +7169,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiFigureExportChartConstMeta => const TaskConstMeta(
-    debugName: "export_chart",
-    argNames: ["path", "chart", "options"],
-  );
+        debugName: "export_chart",
+        argNames: ["path", "chart", "options"],
+      );
 
   @override
   Future<List<String>> crateApiFigureComposeExportFigure({
@@ -7388,11 +7388,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiArchiveExtractServicesExtractWithMonitorConstMeta =>
-      const TaskConstMeta(
-        debugName: "extract_services_extract_with_monitor",
-        argNames: ["that", "monitor"],
-      );
+      get kCrateApiArchiveExtractServicesExtractWithMonitorConstMeta =>
+          const TaskConstMeta(
+            debugName: "extract_services_extract_with_monitor",
+            argNames: ["that", "monitor"],
+          );
 
   @override
   Future<String> crateApiFigureComposeFigureFileSha256({required String path}) {
@@ -7589,7 +7589,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<FilteringServices>
-  crateApiSequenceAlignmentFilteringServicesDefault() {
+      crateApiSequenceAlignmentFilteringServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -7613,11 +7613,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentFilteringServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "filtering_services_default",
-        argNames: [],
-      );
+      get kCrateApiSequenceAlignmentFilteringServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "filtering_services_default",
+            argNames: [],
+          );
 
   @override
   Future<String> crateApiSequenceAlignmentFilteringServicesFilter({
@@ -7647,11 +7647,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentFilteringServicesFilterConstMeta =>
-      const TaskConstMeta(
-        debugName: "filtering_services_filter",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceAlignmentFilteringServicesFilterConstMeta =>
+          const TaskConstMeta(
+            debugName: "filtering_services_filter",
+            argNames: ["that"],
+          );
 
   @override
   Future<FilteringServices> crateApiSequenceAlignmentFilteringServicesNew() {
@@ -8380,15 +8380,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentPartitionServicesConvertPartitionConstMeta =>
-      const TaskConstMeta(
-        debugName: "partition_services_convert_partition",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceAlignmentPartitionServicesConvertPartitionConstMeta =>
+          const TaskConstMeta(
+            debugName: "partition_services_convert_partition",
+            argNames: ["that"],
+          );
 
   @override
   Future<PartitionServices>
-  crateApiSequenceAlignmentPartitionServicesDefault() {
+      crateApiSequenceAlignmentPartitionServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -8412,11 +8412,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentPartitionServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "partition_services_default",
-        argNames: [],
-      );
+      get kCrateApiSequenceAlignmentPartitionServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "partition_services_default",
+            argNames: [],
+          );
 
   @override
   Future<PartitionServices> crateApiSequenceAlignmentPartitionServicesNew() {
@@ -8881,15 +8881,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiReportRunReportServicesCollectWorkflowStepFilesConstMeta =>
-      const TaskConstMeta(
-        debugName: "run_report_services_collect_workflow_step_files",
-        argNames: ["workflowPath", "stepId", "path"],
-      );
+      get kCrateApiReportRunReportServicesCollectWorkflowStepFilesConstMeta =>
+          const TaskConstMeta(
+            debugName: "run_report_services_collect_workflow_step_files",
+            argNames: ["workflowPath", "stepId", "path"],
+          );
 
   @override
   Future<List<WorkflowSampleDto>>
-  crateApiReportRunReportServicesDiscoverWorkflowSamples({
+      crateApiReportRunReportServicesDiscoverWorkflowSamples({
     required String workflowPath,
     required String dir,
     required String layout,
@@ -8921,11 +8921,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiReportRunReportServicesDiscoverWorkflowSamplesConstMeta =>
-      const TaskConstMeta(
-        debugName: "run_report_services_discover_workflow_samples",
-        argNames: ["workflowPath", "dir", "layout"],
-      );
+      get kCrateApiReportRunReportServicesDiscoverWorkflowSamplesConstMeta =>
+          const TaskConstMeta(
+            debugName: "run_report_services_discover_workflow_samples",
+            argNames: ["workflowPath", "dir", "layout"],
+          );
 
   @override
   Future<String> crateApiReportRunReportServicesExportMethods({
@@ -9036,11 +9036,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiReportRunReportServicesExportWorkflowFromReportsConstMeta =>
-      const TaskConstMeta(
-        debugName: "run_report_services_export_workflow_from_reports",
-        argNames: ["reportPaths", "outputPath", "name"],
-      );
+      get kCrateApiReportRunReportServicesExportWorkflowFromReportsConstMeta =>
+          const TaskConstMeta(
+            debugName: "run_report_services_export_workflow_from_reports",
+            argNames: ["reportPaths", "outputPath", "name"],
+          );
 
   @override
   Future<RunReportSummary> crateApiReportRunReportServicesInspect({
@@ -9344,11 +9344,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiReportRunReportServicesWriteWorkflowBatchSummaryConstMeta =>
-      const TaskConstMeta(
-        debugName: "run_report_services_write_workflow_batch_summary",
-        argNames: ["workflowPath", "outputDir", "sampleNames", "errors"],
-      );
+      get kCrateApiReportRunReportServicesWriteWorkflowBatchSummaryConstMeta =>
+          const TaskConstMeta(
+            debugName: "run_report_services_write_workflow_batch_summary",
+            argNames: ["workflowPath", "outputDir", "sampleNames", "errors"],
+          );
 
   @override
   Future<String> crateApiSequenceSequenceAdditionServicesAddSequence({
@@ -9379,15 +9379,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceSequenceAdditionServicesAddSequenceConstMeta =>
-      const TaskConstMeta(
-        debugName: "sequence_addition_services_add_sequence",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceSequenceAdditionServicesAddSequenceConstMeta =>
+          const TaskConstMeta(
+            debugName: "sequence_addition_services_add_sequence",
+            argNames: ["that"],
+          );
 
   @override
   Future<String>
-  crateApiSequenceSequenceAdditionServicesAddSequenceToSingleFile({
+      crateApiSequenceSequenceAdditionServicesAddSequenceToSingleFile({
     required SequenceAdditionServices that,
     required bool includeFilename,
   }) {
@@ -9417,15 +9417,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceSequenceAdditionServicesAddSequenceToSingleFileConstMeta =>
-      const TaskConstMeta(
-        debugName: "sequence_addition_services_add_sequence_to_single_file",
-        argNames: ["that", "includeFilename"],
-      );
+      get kCrateApiSequenceSequenceAdditionServicesAddSequenceToSingleFileConstMeta =>
+          const TaskConstMeta(
+            debugName: "sequence_addition_services_add_sequence_to_single_file",
+            argNames: ["that", "includeFilename"],
+          );
 
   @override
   Future<SequenceAdditionServices>
-  crateApiSequenceSequenceAdditionServicesDefault() {
+      crateApiSequenceSequenceAdditionServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -9456,7 +9456,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<SequenceAdditionServices>
-  crateApiSequenceSequenceAdditionServicesNew() {
+      crateApiSequenceSequenceAdditionServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -9514,15 +9514,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceSequenceConversionServicesConvertSequenceConstMeta =>
-      const TaskConstMeta(
-        debugName: "sequence_conversion_services_convert_sequence",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceSequenceConversionServicesConvertSequenceConstMeta =>
+          const TaskConstMeta(
+            debugName: "sequence_conversion_services_convert_sequence",
+            argNames: ["that"],
+          );
 
   @override
   Future<SequenceConversionServices>
-  crateApiSequenceSequenceConversionServicesDefault() {
+      crateApiSequenceSequenceConversionServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -9546,15 +9546,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceSequenceConversionServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "sequence_conversion_services_default",
-        argNames: [],
-      );
+      get kCrateApiSequenceSequenceConversionServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "sequence_conversion_services_default",
+            argNames: [],
+          );
 
   @override
   Future<SequenceConversionServices>
-  crateApiSequenceSequenceConversionServicesNew() {
+      crateApiSequenceSequenceConversionServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -9675,7 +9675,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<SequenceFilteringServices>
-  crateApiSequenceSequenceFilteringServicesDefault() {
+      crateApiSequenceSequenceFilteringServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -9699,11 +9699,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceSequenceFilteringServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "sequence_filtering_services_default",
-        argNames: [],
-      );
+      get kCrateApiSequenceSequenceFilteringServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "sequence_filtering_services_default",
+            argNames: [],
+          );
 
   @override
   Future<String> crateApiSequenceSequenceFilteringServicesFilterSequence({
@@ -9734,15 +9734,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceSequenceFilteringServicesFilterSequenceConstMeta =>
-      const TaskConstMeta(
-        debugName: "sequence_filtering_services_filter_sequence",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceSequenceFilteringServicesFilterSequenceConstMeta =>
+          const TaskConstMeta(
+            debugName: "sequence_filtering_services_filter_sequence",
+            argNames: ["that"],
+          );
 
   @override
   Future<SequenceFilteringServices>
-  crateApiSequenceSequenceFilteringServicesNew() {
+      crateApiSequenceSequenceFilteringServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -9947,7 +9947,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<SequenceTransposeServices>
-  crateApiSequenceSequenceTransposeServicesDefault() {
+      crateApiSequenceSequenceTransposeServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -9971,15 +9971,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceSequenceTransposeServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "sequence_transpose_services_default",
-        argNames: [],
-      );
+      get kCrateApiSequenceSequenceTransposeServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "sequence_transpose_services_default",
+            argNames: [],
+          );
 
   @override
   Future<SequenceTransposeServices>
-  crateApiSequenceSequenceTransposeServicesNew() {
+      crateApiSequenceSequenceTransposeServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -10036,11 +10036,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceSequenceTransposeServicesTransposeConstMeta =>
-      const TaskConstMeta(
-        debugName: "sequence_transpose_services_transpose",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceSequenceTransposeServicesTransposeConstMeta =>
+          const TaskConstMeta(
+            debugName: "sequence_transpose_services_transpose",
+            argNames: ["that"],
+          );
 
   @override
   Future<void> crateApiReportSetReportConfig({
@@ -10130,13 +10130,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta get kCrateApiColorsSimulateCvdConstMeta => const TaskConstMeta(
-    debugName: "simulate_cvd",
-    argNames: ["color", "kind"],
-  );
+        debugName: "simulate_cvd",
+        argNames: ["color", "kind"],
+      );
 
   @override
   Future<SplitAlignmentServices>
-  crateApiSequenceAlignmentSplitAlignmentServicesDefault() {
+      crateApiSequenceAlignmentSplitAlignmentServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -10161,15 +10161,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentSplitAlignmentServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "split_alignment_services_default",
-        argNames: [],
-      );
+      get kCrateApiSequenceAlignmentSplitAlignmentServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "split_alignment_services_default",
+            argNames: [],
+          );
 
   @override
   Future<SplitAlignmentServices>
-  crateApiSequenceAlignmentSplitAlignmentServicesNew() {
+      crateApiSequenceAlignmentSplitAlignmentServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -10193,11 +10193,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentSplitAlignmentServicesNewConstMeta =>
-      const TaskConstMeta(
-        debugName: "split_alignment_services_new",
-        argNames: [],
-      );
+      get kCrateApiSequenceAlignmentSplitAlignmentServicesNewConstMeta =>
+          const TaskConstMeta(
+            debugName: "split_alignment_services_new",
+            argNames: [],
+          );
 
   @override
   Future<String> crateApiSequenceAlignmentSplitAlignmentServicesSplitAlignment({
@@ -10228,11 +10228,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentSplitAlignmentServicesSplitAlignmentConstMeta =>
-      const TaskConstMeta(
-        debugName: "split_alignment_services_split_alignment",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceAlignmentSplitAlignmentServicesSplitAlignmentConstMeta =>
+          const TaskConstMeta(
+            debugName: "split_alignment_services_split_alignment",
+            argNames: ["that"],
+          );
 
   @override
   StatusColorsData crateApiColorsStatusColors({required int background}) {
@@ -10695,11 +10695,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceTranslationServicesTranslateSequenceConstMeta =>
-      const TaskConstMeta(
-        debugName: "translation_services_translate_sequence",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceTranslationServicesTranslateSequenceConstMeta =>
+          const TaskConstMeta(
+            debugName: "translation_services_translate_sequence",
+            argNames: ["that"],
+          );
 
   @override
   Future<String> crateApiSequenceTranslationServicesTranslateSequenceAutoFrame({
@@ -10730,11 +10730,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceTranslationServicesTranslateSequenceAutoFrameConstMeta =>
-      const TaskConstMeta(
-        debugName: "translation_services_translate_sequence_auto_frame",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceTranslationServicesTranslateSequenceAutoFrameConstMeta =>
+          const TaskConstMeta(
+            debugName: "translation_services_translate_sequence_auto_frame",
+            argNames: ["that"],
+          );
 
   @override
   Future<String> crateApiTreeTreeConversionServicesConvert({
@@ -10934,7 +10934,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<TreeFigureScaleBarAlign>
-  crateApiFigureTreeFigureScaleBarAlignDefault() {
+      crateApiFigureTreeFigureScaleBarAlignDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -11319,7 +11319,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<UnalignmentServices>
-  crateApiSequenceAlignmentUnalignmentServicesDefault() {
+      crateApiSequenceAlignmentUnalignmentServicesDefault() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -11344,15 +11344,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentUnalignmentServicesDefaultConstMeta =>
-      const TaskConstMeta(
-        debugName: "unalignment_services_default",
-        argNames: [],
-      );
+      get kCrateApiSequenceAlignmentUnalignmentServicesDefaultConstMeta =>
+          const TaskConstMeta(
+            debugName: "unalignment_services_default",
+            argNames: [],
+          );
 
   @override
   Future<UnalignmentServices>
-  crateApiSequenceAlignmentUnalignmentServicesNew() {
+      crateApiSequenceAlignmentUnalignmentServicesNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -11407,11 +11407,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   TaskConstMeta
-  get kCrateApiSequenceAlignmentUnalignmentServicesUnalignConstMeta =>
-      const TaskConstMeta(
-        debugName: "unalignment_services_unalign",
-        argNames: ["that"],
-      );
+      get kCrateApiSequenceAlignmentUnalignmentServicesUnalignConstMeta =>
+          const TaskConstMeta(
+            debugName: "unalignment_services_unalign",
+            argNames: ["that"],
+          );
 
   @override
   Future<TimescaleUpdate> crateApiTimescaleUpdateTimescale({
@@ -11514,76 +11514,76 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_AlignmentHandle => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle;
+      get rust_arc_increment_strong_count_AlignmentHandle => wire
+          .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_AlignmentHandle => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle;
+      get rust_arc_decrement_strong_count_AlignmentHandle => wire
+          .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_DatabaseDownloadJob => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob;
+      get rust_arc_increment_strong_count_DatabaseDownloadJob => wire
+          .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_DatabaseDownloadJob => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob;
+      get rust_arc_decrement_strong_count_DatabaseDownloadJob => wire
+          .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_DownloadMonitor => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor;
+      get rust_arc_increment_strong_count_DownloadMonitor => wire
+          .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_DownloadMonitor => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor;
+      get rust_arc_decrement_strong_count_DownloadMonitor => wire
+          .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_MafHandle => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle;
+      get rust_arc_increment_strong_count_MafHandle => wire
+          .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_MafHandle => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle;
+      get rust_arc_decrement_strong_count_MafHandle => wire
+          .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_RunMonitor => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor;
+      get rust_arc_increment_strong_count_RunMonitor => wire
+          .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_RunMonitor => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor;
+      get rust_arc_decrement_strong_count_RunMonitor => wire
+          .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_TimescaleChart => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart;
+      get rust_arc_increment_strong_count_TimescaleChart => wire
+          .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_TimescaleChart => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart;
+      get rust_arc_decrement_strong_count_TimescaleChart => wire
+          .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_TreeDensityHandle => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle;
+      get rust_arc_increment_strong_count_TreeDensityHandle => wire
+          .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_TreeDensityHandle => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle;
+      get rust_arc_decrement_strong_count_TreeDensityHandle => wire
+          .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_TreeHandle => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle;
+      get rust_arc_increment_strong_count_TreeHandle => wire
+          .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_TreeHandle => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle;
+      get rust_arc_decrement_strong_count_TreeHandle => wire
+          .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_TreeLoadProgress => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress;
+      get rust_arc_increment_strong_count_TreeLoadProgress => wire
+          .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_TreeLoadProgress => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress;
+      get rust_arc_decrement_strong_count_TreeLoadProgress => wire
+          .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress;
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
@@ -11593,7 +11593,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   AlignmentHandle
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11602,7 +11602,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DatabaseDownloadJob
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11611,7 +11611,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DownloadMonitor
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11620,7 +11620,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   MafHandle
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11629,7 +11629,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RunMonitor
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11638,7 +11638,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TimescaleChart
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11647,7 +11647,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeDensityHandle
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11656,7 +11656,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeHandle
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11665,7 +11665,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeLoadProgress
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
+      dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11674,7 +11674,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   AlignmentHandle
-  dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11683,7 +11683,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeHandle
-  dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11692,7 +11692,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   AlignmentHandle
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11701,7 +11701,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DatabaseDownloadJob
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11710,7 +11710,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DownloadMonitor
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11719,7 +11719,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   MafHandle
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11728,7 +11728,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RunMonitor
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11737,7 +11737,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TimescaleChart
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11746,7 +11746,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeDensityHandle
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11755,7 +11755,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeHandle
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11764,7 +11764,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeLoadProgress
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
+      dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11782,7 +11782,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   AlignmentHandle
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11791,7 +11791,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DatabaseDownloadJob
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11800,7 +11800,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DownloadMonitor
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11809,7 +11809,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   MafHandle
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11818,7 +11818,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RunMonitor
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11827,7 +11827,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TimescaleChart
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11836,7 +11836,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeDensityHandle
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11845,7 +11845,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeHandle
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11854,7 +11854,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeLoadProgress
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
+      dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -11863,7 +11863,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RustStreamSink<FrbDownloadProgress>
-  dco_decode_StreamSink_frb_download_progress_Sse(dynamic raw) {
+      dco_decode_StreamSink_frb_download_progress_Sse(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     throw UnimplementedError();
   }
@@ -12428,7 +12428,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   SequenceConversionServices
-  dco_decode_box_autoadd_sequence_conversion_services(dynamic raw) {
+      dco_decode_box_autoadd_sequence_conversion_services(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_sequence_conversion_services(raw);
   }
@@ -16433,7 +16433,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   AlignmentHandle
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16445,7 +16445,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DatabaseDownloadJob
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16457,7 +16457,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DownloadMonitor
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16469,7 +16469,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   MafHandle
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16481,7 +16481,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RunMonitor
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16493,7 +16493,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TimescaleChart
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16505,7 +16505,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeDensityHandle
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16517,7 +16517,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeHandle
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16529,7 +16529,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeLoadProgress
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
+      sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16541,7 +16541,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   AlignmentHandle
-  sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16553,7 +16553,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeHandle
-  sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16565,7 +16565,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   AlignmentHandle
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16577,7 +16577,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DatabaseDownloadJob
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16589,7 +16589,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DownloadMonitor
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16601,7 +16601,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   MafHandle
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16613,7 +16613,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RunMonitor
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16625,7 +16625,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TimescaleChart
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16637,7 +16637,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeDensityHandle
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16649,7 +16649,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeHandle
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16661,7 +16661,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeLoadProgress
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
+      sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16682,7 +16682,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   AlignmentHandle
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16694,7 +16694,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DatabaseDownloadJob
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16706,7 +16706,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   DownloadMonitor
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16718,7 +16718,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   MafHandle
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16730,7 +16730,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RunMonitor
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16742,7 +16742,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TimescaleChart
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16754,7 +16754,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeDensityHandle
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16766,7 +16766,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeHandle
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16778,7 +16778,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   TreeLoadProgress
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
+      sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -16790,7 +16790,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   RustStreamSink<FrbDownloadProgress>
-  sse_decode_StreamSink_frb_download_progress_Sse(
+      sse_decode_StreamSink_frb_download_progress_Sse(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -17466,7 +17466,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   SequenceConversionServices
-  sse_decode_box_autoadd_sequence_conversion_services(
+      sse_decode_box_autoadd_sequence_conversion_services(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -22983,7 +22983,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     AlignmentHandle self,
     SseSerializer serializer,
   ) {
@@ -22996,7 +22996,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
     DatabaseDownloadJob self,
     SseSerializer serializer,
   ) {
@@ -23009,7 +23009,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
     DownloadMonitor self,
     SseSerializer serializer,
   ) {
@@ -23022,7 +23022,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
     MafHandle self,
     SseSerializer serializer,
   ) {
@@ -23035,7 +23035,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
     RunMonitor self,
     SseSerializer serializer,
   ) {
@@ -23048,7 +23048,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
     TimescaleChart self,
     SseSerializer serializer,
   ) {
@@ -23061,7 +23061,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
     TreeDensityHandle self,
     SseSerializer serializer,
   ) {
@@ -23074,7 +23074,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     TreeHandle self,
     SseSerializer serializer,
   ) {
@@ -23087,7 +23087,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
+      sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
     TreeLoadProgress self,
     SseSerializer serializer,
   ) {
@@ -23100,7 +23100,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     AlignmentHandle self,
     SseSerializer serializer,
   ) {
@@ -23113,7 +23113,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     TreeHandle self,
     SseSerializer serializer,
   ) {
@@ -23126,7 +23126,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     AlignmentHandle self,
     SseSerializer serializer,
   ) {
@@ -23139,7 +23139,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
     DatabaseDownloadJob self,
     SseSerializer serializer,
   ) {
@@ -23152,7 +23152,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
     DownloadMonitor self,
     SseSerializer serializer,
   ) {
@@ -23165,7 +23165,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
     MafHandle self,
     SseSerializer serializer,
   ) {
@@ -23178,7 +23178,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
     RunMonitor self,
     SseSerializer serializer,
   ) {
@@ -23191,7 +23191,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
     TimescaleChart self,
     SseSerializer serializer,
   ) {
@@ -23204,7 +23204,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
     TreeDensityHandle self,
     SseSerializer serializer,
   ) {
@@ -23217,7 +23217,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     TreeHandle self,
     SseSerializer serializer,
   ) {
@@ -23230,7 +23230,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
+      sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
     TreeLoadProgress self,
     SseSerializer serializer,
   ) {
@@ -23255,7 +23255,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
     AlignmentHandle self,
     SseSerializer serializer,
   ) {
@@ -23268,7 +23268,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
     DatabaseDownloadJob self,
     SseSerializer serializer,
   ) {
@@ -23281,7 +23281,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
     DownloadMonitor self,
     SseSerializer serializer,
   ) {
@@ -23294,7 +23294,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
     MafHandle self,
     SseSerializer serializer,
   ) {
@@ -23307,7 +23307,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
     RunMonitor self,
     SseSerializer serializer,
   ) {
@@ -23320,7 +23320,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
     TimescaleChart self,
     SseSerializer serializer,
   ) {
@@ -23333,7 +23333,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
     TreeDensityHandle self,
     SseSerializer serializer,
   ) {
@@ -23346,7 +23346,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
     TreeHandle self,
     SseSerializer serializer,
   ) {
@@ -23359,7 +23359,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
+      sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
     TreeLoadProgress self,
     SseSerializer serializer,
   ) {
@@ -24450,9 +24450,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
       case DistanceGroupingParams_Delimiter(
-        delimiter: final delimiter,
-        fields: final fields,
-      ):
+          delimiter: final delimiter,
+          fields: final fields,
+        ):
         sse_encode_i_32(0, serializer);
         sse_encode_String(delimiter, serializer);
         sse_encode_usize(fields, serializer);
@@ -27032,24 +27032,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(1, serializer);
         sse_encode_String(field0, serializer);
       case SequenceRenamingParams_RemoveRegex(
-        field0: final field0,
-        field1: final field1,
-      ):
+          field0: final field0,
+          field1: final field1,
+        ):
         sse_encode_i_32(2, serializer);
         sse_encode_String(field0, serializer);
         sse_encode_bool(field1, serializer);
       case SequenceRenamingParams_ReplaceStr(
-        field0: final field0,
-        field1: final field1,
-      ):
+          field0: final field0,
+          field1: final field1,
+        ):
         sse_encode_i_32(3, serializer);
         sse_encode_String(field0, serializer);
         sse_encode_String(field1, serializer);
       case SequenceRenamingParams_ReplaceRegex(
-        field0: final field0,
-        field1: final field1,
-        field2: final field2,
-      ):
+          field0: final field0,
+          field1: final field1,
+          field2: final field2,
+        ):
         sse_encode_i_32(4, serializer);
         sse_encode_String(field0, serializer);
         sse_encode_String(field1, serializer);
@@ -27542,19 +27542,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
       case TreeFigureLegendEntry_Symbols(
-        strong: final strong,
-        weak: final weak,
-        label: final label,
-      ):
+          strong: final strong,
+          weak: final weak,
+          label: final label,
+        ):
         sse_encode_i_32(0, serializer);
         sse_encode_String(strong, serializer);
         sse_encode_String(weak, serializer);
         sse_encode_String(label, serializer);
       case TreeFigureLegendEntry_Colors(
-        label: final label,
-        min: final min,
-        max: final max,
-      ):
+          label: final label,
+          min: final min,
+          max: final max,
+        ):
         sse_encode_i_32(1, serializer);
         sse_encode_String(label, serializer);
         sse_encode_String(min, serializer);
@@ -27882,24 +27882,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_i_32(1, serializer);
         sse_encode_String(field0, serializer);
       case TreeRenamingParams_RemoveRegex(
-        field0: final field0,
-        field1: final field1,
-      ):
+          field0: final field0,
+          field1: final field1,
+        ):
         sse_encode_i_32(2, serializer);
         sse_encode_String(field0, serializer);
         sse_encode_bool(field1, serializer);
       case TreeRenamingParams_ReplaceStr(
-        field0: final field0,
-        field1: final field1,
-      ):
+          field0: final field0,
+          field1: final field1,
+        ):
         sse_encode_i_32(3, serializer);
         sse_encode_String(field0, serializer);
         sse_encode_String(field1, serializer);
       case TreeRenamingParams_ReplaceRegex(
-        field0: final field0,
-        field1: final field1,
-        field2: final field2,
-      ):
+          field0: final field0,
+          field1: final field1,
+          field2: final field2,
+        ):
         sse_encode_i_32(4, serializer);
         sse_encode_String(field0, serializer);
         sse_encode_String(field1, serializer);
@@ -28361,11 +28361,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 class AlignmentHandleImpl extends RustOpaque implements AlignmentHandle {
   // Not to be used by end users
   AlignmentHandleImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+      : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   AlignmentHandleImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+      : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
     rustArcIncrementStrongCount:
@@ -28383,30 +28383,31 @@ class AlignmentHandleImpl extends RustOpaque implements AlignmentHandle {
     required int siteStart,
     required int siteCount,
     required AlignmentCodonSettings settings,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleCodonTile(
-    that: this,
-    rowStart: rowStart,
-    rowCount: rowCount,
-    siteStart: siteStart,
-    siteCount: siteCount,
-    settings: settings,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleCodonTile(
+        that: this,
+        rowStart: rowStart,
+        rowCount: rowCount,
+        siteStart: siteStart,
+        siteCount: siteCount,
+        settings: settings,
+      );
 
   /// Deletes `rows`; at least one must stay.
   /// Editing and saving.
   Future<AlignmentEditState> deleteRows({required List<int> rows}) => RustLib
-      .instance
-      .api
+      .instance.api
       .crateApiAlignmentViewAlignmentHandleDeleteRows(that: this, rows: rows);
 
   /// Deletes `ranges` of sites from every row; at least one must stay.
   /// Editing and saving.
   Future<AlignmentEditState> deleteSites({
     required List<AlignmentSiteSpan> ranges,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleDeleteSites(
-    that: this,
-    ranges: ranges,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleDeleteSites(
+        that: this,
+        ranges: ranges,
+      );
 
   /// The alignment as it stands, with what can be undone and saved.
   /// Editing and saving.
@@ -28432,11 +28433,12 @@ class AlignmentHandleImpl extends RustOpaque implements AlignmentHandle {
   Future<AlignmentEditState> moveRows({
     required List<int> rows,
     required int delta,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleMoveRows(
-    that: this,
-    rows: rows,
-    delta: delta,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleMoveRows(
+        that: this,
+        rows: rows,
+        delta: delta,
+      );
 
   /// Nearest stop codon after (or, with `forward` false, before) `row` at
   /// `site`, going site by site and, within a codon, row by row. When
@@ -28447,14 +28449,15 @@ class AlignmentHandleImpl extends RustOpaque implements AlignmentHandle {
     required int site,
     required bool forward,
     required bool inclusive,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleNextStop(
-    that: this,
-    settings: settings,
-    row: row,
-    site: site,
-    forward: forward,
-    inclusive: inclusive,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleNextStop(
+        that: this,
+        settings: settings,
+        row: row,
+        site: site,
+        forward: forward,
+        inclusive: inclusive,
+      );
 
   /// Share of cells with data in each taxon bin and site bin, bin row after
   /// bin row, for the missing-data overview. Bins are capped at the taxa
@@ -28462,11 +28465,12 @@ class AlignmentHandleImpl extends RustOpaque implements AlignmentHandle {
   Future<Float32List> occupancyGrid({
     required int rowBins,
     required int siteBins,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleOccupancyGrid(
-    that: this,
-    rowBins: rowBins,
-    siteBins: siteBins,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleOccupancyGrid(
+        that: this,
+        rowBins: rowBins,
+        siteBins: siteBins,
+      );
 
   /// Name of the partition holding `site`, naming the exact codon subset.
   String? partitionAt({required int site}) => RustLib.instance.api
@@ -28491,11 +28495,12 @@ class AlignmentHandleImpl extends RustOpaque implements AlignmentHandle {
   Future<AlignmentWindowStat> rangeStats({
     required int start,
     required int end,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleRangeStats(
-    that: this,
-    start: start,
-    end: end,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleRangeStats(
+        that: this,
+        start: start,
+        end: end,
+      );
 
   /// Editing and saving.
   Future<AlignmentEditState> redo() =>
@@ -28506,11 +28511,12 @@ class AlignmentHandleImpl extends RustOpaque implements AlignmentHandle {
   Future<AlignmentEditState> renameRow({
     required int row,
     required String name,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleRenameRow(
-    that: this,
-    row: row,
-    name: name,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleRenameRow(
+        that: this,
+        row: row,
+        name: name,
+      );
 
   /// Residues of `rows` at `width` evenly spaced sites, row after row, for
   /// the overview. Cells past a row's end are zero.
@@ -28537,38 +28543,40 @@ class AlignmentHandleImpl extends RustOpaque implements AlignmentHandle {
     required String path,
     required String format,
     String? partitionFormat,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleSaveAs(
-    that: this,
-    path: path,
-    format: format,
-    partitionFormat: partitionFormat,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleSaveAs(
+        that: this,
+        path: path,
+        format: format,
+        partitionFormat: partitionFormat,
+      );
 
   /// Statistics of the whole alignment split into `bins` even runs of
   /// sites, for the overview graphs. Counts are shared with `window_stats`.
   Future<List<AlignmentWindowStat>> siteProfile({required int bins}) => RustLib
-      .instance
-      .api
+      .instance.api
       .crateApiAlignmentViewAlignmentHandleSiteProfile(that: this, bins: bins);
 
   /// Stop codons in `bins` even runs of sites, for the overview.
   Future<Uint32List> stopProfile({
     required AlignmentCodonSettings settings,
     required int bins,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleStopProfile(
-    that: this,
-    settings: settings,
-    bins: bins,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleStopProfile(
+        that: this,
+        settings: settings,
+        bins: bins,
+      );
 
   /// Stop codons per row and in total, with totals for all three frames.
   /// The first call for a genetic code scans the alignment once.
   Future<AlignmentStopSummary> stopSummary({
     required AlignmentCodonSettings settings,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleStopSummary(
-    that: this,
-    settings: settings,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleStopSummary(
+        that: this,
+        settings: settings,
+      );
 
   AlignmentSummary summary() => RustLib.instance.api
       .crateApiAlignmentViewAlignmentHandleSummary(that: this);
@@ -28580,13 +28588,14 @@ class AlignmentHandleImpl extends RustOpaque implements AlignmentHandle {
     required int rowCount,
     required int siteStart,
     required int siteCount,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleTile(
-    that: this,
-    rowStart: rowStart,
-    rowCount: rowCount,
-    siteStart: siteStart,
-    siteCount: siteCount,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleTile(
+        that: this,
+        rowStart: rowStart,
+        rowCount: rowCount,
+        siteStart: siteStart,
+        siteCount: siteCount,
+      );
 
   /// Deletes sites that are gaps or missing data in every row.
   /// Editing and saving.
@@ -28612,12 +28621,13 @@ class AlignmentHandleImpl extends RustOpaque implements AlignmentHandle {
     required int windowSize,
     required int first,
     required int count,
-  }) => RustLib.instance.api.crateApiAlignmentViewAlignmentHandleWindowStats(
-    that: this,
-    windowSize: windowSize,
-    first: first,
-    count: count,
-  );
+  }) =>
+      RustLib.instance.api.crateApiAlignmentViewAlignmentHandleWindowStats(
+        that: this,
+        windowSize: windowSize,
+        first: first,
+        count: count,
+      );
 }
 
 @sealed
@@ -28625,7 +28635,7 @@ class DatabaseDownloadJobImpl extends RustOpaque
     implements DatabaseDownloadJob {
   // Not to be used by end users
   DatabaseDownloadJobImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+      : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   DatabaseDownloadJobImpl.frbInternalSseDecode(
@@ -28635,17 +28645,11 @@ class DatabaseDownloadJobImpl extends RustOpaque
 
   static final _kStaticData = RustArcStaticData(
     rustArcIncrementStrongCount: RustLib
-        .instance
-        .api
-        .rust_arc_increment_strong_count_DatabaseDownloadJob,
+        .instance.api.rust_arc_increment_strong_count_DatabaseDownloadJob,
     rustArcDecrementStrongCount: RustLib
-        .instance
-        .api
-        .rust_arc_decrement_strong_count_DatabaseDownloadJob,
+        .instance.api.rust_arc_decrement_strong_count_DatabaseDownloadJob,
     rustArcDecrementStrongCountPtr: RustLib
-        .instance
-        .api
-        .rust_arc_decrement_strong_count_DatabaseDownloadJobPtr,
+        .instance.api.rust_arc_decrement_strong_count_DatabaseDownloadJobPtr,
   );
 
   /// Commits staged files and `sources.tsv` into their final download directory.
@@ -28657,21 +28661,20 @@ class DatabaseDownloadJobImpl extends RustOpaque
       .crateApiDownloadDatabaseDownloadJobDiscard(that: this);
 
   /// Runs or retries pending downloads and streams progress through `monitor`.
-  Future<FrbDownloadReport> run({required DownloadMonitor monitor}) => RustLib
-      .instance
-      .api
-      .crateApiDownloadDatabaseDownloadJobRun(that: this, monitor: monitor);
+  Future<FrbDownloadReport> run({required DownloadMonitor monitor}) =>
+      RustLib.instance.api
+          .crateApiDownloadDatabaseDownloadJobRun(that: this, monitor: monitor);
 }
 
 @sealed
 class DownloadMonitorImpl extends RustOpaque implements DownloadMonitor {
   // Not to be used by end users
   DownloadMonitorImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+      : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   DownloadMonitorImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+      : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
     rustArcIncrementStrongCount:
@@ -28702,11 +28705,11 @@ class DownloadMonitorImpl extends RustOpaque implements DownloadMonitor {
 class MafHandleImpl extends RustOpaque implements MafHandle {
   // Not to be used by end users
   MafHandleImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+      : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   MafHandleImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+      : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
     rustArcIncrementStrongCount:
@@ -28725,11 +28728,12 @@ class MafHandleImpl extends RustOpaque implements MafHandle {
   List<MafBlockSummary> blockSummaries({
     required int start,
     required int count,
-  }) => RustLib.instance.api.crateApiMafViewMafHandleBlockSummaries(
-    that: this,
-    start: start,
-    count: count,
-  );
+  }) =>
+      RustLib.instance.api.crateApiMafViewMafHandleBlockSummaries(
+        that: this,
+        start: start,
+        count: count,
+      );
 
   /// The block holding `position` on the reference, or the nearest block
   /// after it. With `reference`, only blocks on that sequence count (exact
@@ -28750,11 +28754,12 @@ class MafHandleImpl extends RustOpaque implements MafHandle {
   Future<Float32List> speciesGrid({
     required int speciesBins,
     required int siteBins,
-  }) => RustLib.instance.api.crateApiMafViewMafHandleSpeciesGrid(
-    that: this,
-    speciesBins: speciesBins,
-    siteBins: siteBins,
-  );
+  }) =>
+      RustLib.instance.api.crateApiMafViewMafHandleSpeciesGrid(
+        that: this,
+        speciesBins: speciesBins,
+        siteBins: siteBins,
+      );
 
   MafFileSummary summary() =>
       RustLib.instance.api.crateApiMafViewMafHandleSummary(that: this);
@@ -28764,11 +28769,11 @@ class MafHandleImpl extends RustOpaque implements MafHandle {
 class RunMonitorImpl extends RustOpaque implements RunMonitor {
   // Not to be used by end users
   RunMonitorImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+      : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   RunMonitorImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+      : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
     rustArcIncrementStrongCount:
@@ -28801,11 +28806,11 @@ class RunMonitorImpl extends RustOpaque implements RunMonitor {
 class TimescaleChartImpl extends RustOpaque implements TimescaleChart {
   // Not to be used by end users
   TimescaleChartImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+      : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   TimescaleChartImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+      : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
     rustArcIncrementStrongCount:
@@ -28827,16 +28832,17 @@ class TimescaleChartImpl extends RustOpaque implements TimescaleChart {
     required double xMax,
     required double width,
     required double minWidth,
-  }) => RustLib.instance.api.crateApiTimescaleTimescaleChartBands(
-    that: this,
-    theme: theme,
-    ranks: ranks,
-    ages: ages,
-    xMin: xMin,
-    xMax: xMax,
-    width: width,
-    minWidth: minWidth,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTimescaleTimescaleChartBands(
+        that: this,
+        theme: theme,
+        ranks: ranks,
+        ages: ages,
+        xMin: xMin,
+        xMax: xMax,
+        width: width,
+        minWidth: minWidth,
+      );
 
   TimescaleInfo info() =>
       RustLib.instance.api.crateApiTimescaleTimescaleChartInfo(that: this);
@@ -28846,7 +28852,7 @@ class TimescaleChartImpl extends RustOpaque implements TimescaleChart {
 class TreeDensityHandleImpl extends RustOpaque implements TreeDensityHandle {
   // Not to be used by end users
   TreeDensityHandleImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+      : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   TreeDensityHandleImpl.frbInternalSseDecode(
@@ -28860,9 +28866,7 @@ class TreeDensityHandleImpl extends RustOpaque implements TreeDensityHandle {
     rustArcDecrementStrongCount:
         RustLib.instance.api.rust_arc_decrement_strong_count_TreeDensityHandle,
     rustArcDecrementStrongCountPtr: RustLib
-        .instance
-        .api
-        .rust_arc_decrement_strong_count_TreeDensityHandlePtr,
+        .instance.api.rust_arc_decrement_strong_count_TreeDensityHandlePtr,
   );
 
   /// Position in the file of the first drawn tree with topology `rank`.
@@ -28901,11 +28905,11 @@ class TreeDensityHandleImpl extends RustOpaque implements TreeDensityHandle {
 class TreeHandleImpl extends RustOpaque implements TreeHandle {
   // Not to be used by end users
   TreeHandleImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+      : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   TreeHandleImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
-    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+      : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
     rustArcIncrementStrongCount:
@@ -28945,17 +28949,15 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
 
   /// Marked clades placed on the rows as shown on `scale`, leaving out
   /// clades hidden in folded clades or split by rerooting.
-  List<TreeCladeMark> cladeMarks({required TreeLayoutScale scale}) => RustLib
-      .instance
-      .api
-      .crateApiTreeViewTreeHandleCladeMarks(that: this, scale: scale);
+  List<TreeCladeMark> cladeMarks({required TreeLayoutScale scale}) =>
+      RustLib.instance.api
+          .crateApiTreeViewTreeHandleCladeMarks(that: this, scale: scale);
 
   /// The marks on the clades of `nodes`, as
   /// [`Self::remove_clade_marks`] finds them, with their settings.
-  List<TreeMarkEntry> cladeMarksOn({required List<int> nodes}) => RustLib
-      .instance
-      .api
-      .crateApiTreeViewTreeHandleCladeMarksOn(that: this, nodes: nodes);
+  List<TreeMarkEntry> cladeMarksOn({required List<int> nodes}) =>
+      RustLib.instance.api
+          .crateApiTreeViewTreeHandleCladeMarksOn(that: this, nodes: nodes);
 
   /// Names in the file of the tips below `node`, to draw its clade alone.
   /// Empty for tips and clades with unnamed tips.
@@ -28979,25 +28981,27 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
     required TreeFigureSettings settings,
     required FigureOptions options,
     int? exportId,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleExportFigure(
-    that: this,
-    path: path,
-    rows: rows,
-    settings: settings,
-    options: options,
-    exportId: exportId,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleExportFigure(
+        that: this,
+        path: path,
+        rows: rows,
+        settings: settings,
+        options: options,
+        exportId: exportId,
+      );
 
   /// Size of the figure [`TreeHandle::export_figure`] draws, sized to its
   /// content, to check a PNG export before drawing it.
   Future<FigureSize> figureSize({
     required TreeFigureRows rows,
     required TreeFigureSettings settings,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleFigureSize(
-    that: this,
-    rows: rows,
-    settings: settings,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleFigureSize(
+        that: this,
+        rows: rows,
+        settings: settings,
+      );
 
   /// The tree as shown, as a figure source in JSON: the file, its
   /// checksum, and every setting that draws it again. The row arguments
@@ -29007,12 +29011,13 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
     required TreeFigureRows rows,
     required TreeFigureSettings settings,
     List<String>? clade,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleFigureSource(
-    that: this,
-    rows: rows,
-    settings: settings,
-    clade: clade,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleFigureSource(
+        that: this,
+        rows: rows,
+        settings: settings,
+        clade: clade,
+      );
 
   /// Name of the tip `node` in the file, or `None` for internal nodes and
   /// tips without a name.
@@ -29049,23 +29054,25 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
   Future<Float64List> overview({
     required int bins,
     required TreeLayoutScale scale,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleOverview(
-    that: this,
-    bins: bins,
-    scale: scale,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleOverview(
+        that: this,
+        bins: bins,
+        scale: scale,
+      );
 
   /// Overview `kind` in `bins` bars, with positions along `scale`.
   Future<TreeOverviewPlot> overviewPlot({
     required TreeOverviewKind kind,
     required int bins,
     required TreeLayoutScale scale,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleOverviewPlot(
-    that: this,
-    kind: kind,
-    bins: bins,
-    scale: scale,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleOverviewPlot(
+        that: this,
+        kind: kind,
+        bins: bins,
+        scale: scale,
+      );
 
   /// Removes the marks on the clades of `nodes`: highlights of those
   /// clades, and labels whose tips all lie in them. Returns how many.
@@ -29077,8 +29084,7 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
   /// `settings` are those of a tree figure source, in JSON. The support
   /// source, tip format, and symbols stay as set.
   TreeRestoredView restoreFigure({required String settings}) => RustLib
-      .instance
-      .api
+      .instance.api
       .crateApiTreeViewTreeHandleRestoreFigure(that: this, settings: settings);
 
   /// Goes back to the root from the file. Returns the root.
@@ -29125,16 +29131,17 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
     TreeColorBy? color,
     int? barLayer,
     int? decimals,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleRows(
-    that: this,
-    first: first,
-    count: count,
-    scale: scale,
-    layers: layers,
-    color: color,
-    barLayer: barLayer,
-    decimals: decimals,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleRows(
+        that: this,
+        first: first,
+        count: count,
+        scale: scale,
+        layers: layers,
+        color: color,
+        barLayer: barLayer,
+        decimals: decimals,
+      );
 
   /// Writes the tree as shown, with its root, clade order, collapsed
   /// branches, and edited tip names, to `path` in `format`. With
@@ -29146,12 +29153,13 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
     required String path,
     required TreeSaveFormat format,
     required bool allTrees,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleSave(
-    that: this,
-    path: path,
-    format: format,
-    allTrees: allTrees,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleSave(
+        that: this,
+        path: path,
+        format: format,
+        allTrees: allTrees,
+      );
 
   /// Formats that hold this tree without losing parts of it, the file's
   /// own first: networks only fit Extended Newick, and annotations such as
@@ -29195,13 +29203,14 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
     required double weak,
     required double strong,
     int? partIndex,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleSetSupportSymbols(
-    that: this,
-    preset: preset,
-    weak: weak,
-    strong: strong,
-    partIndex: partIndex,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleSetSupportSymbols(
+        that: this,
+        preset: preset,
+        weak: weak,
+        strong: strong,
+        partIndex: partIndex,
+      );
 
   /// Shows tip names with `format`. Fails on an invalid regex, keeping
   /// the last format.
@@ -29221,12 +29230,13 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
     required TreeShapeKind shape,
     required TreeLayoutScale scale,
     required double openAngle,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleShapeLayout(
-    that: this,
-    shape: shape,
-    scale: scale,
-    openAngle: openAngle,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleShapeLayout(
+        that: this,
+        shape: shape,
+        scale: scale,
+        openAngle: openAngle,
+      );
 
   /// Format of the file the tree came from.
   TreeSaveFormat sourceFormat() =>
@@ -29247,13 +29257,14 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
     required double weak,
     required double strong,
     int? partIndex,
-  }) => RustLib.instance.api.crateApiTreeViewTreeHandleSupportInfo(
-    that: this,
-    preset: preset,
-    weak: weak,
-    strong: strong,
-    partIndex: partIndex,
-  );
+  }) =>
+      RustLib.instance.api.crateApiTreeViewTreeHandleSupportInfo(
+        that: this,
+        preset: preset,
+        weak: weak,
+        strong: strong,
+        partIndex: partIndex,
+      );
 
   /// Where support is read from now, one of [`TreeHandle::support_sources`].
   String supportSource() =>
@@ -29267,10 +29278,9 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
 
   /// Names on every row that may end farthest right on `scale`, to find
   /// where the tree's names end.
-  List<TreeNameTip> tipNameFrontier({required TreeLayoutScale scale}) => RustLib
-      .instance
-      .api
-      .crateApiTreeViewTreeHandleTipNameFrontier(that: this, scale: scale);
+  List<TreeNameTip> tipNameFrontier({required TreeLayoutScale scale}) =>
+      RustLib.instance.api
+          .crateApiTreeViewTreeHandleTipNameFrontier(that: this, scale: scale);
 
   /// `label` as shown, in italic and regular runs.
   List<TreeTipSpan> tipSpans({required String label}) => RustLib.instance.api
@@ -29298,7 +29308,7 @@ class TreeHandleImpl extends RustOpaque implements TreeHandle {
 class TreeLoadProgressImpl extends RustOpaque implements TreeLoadProgress {
   // Not to be used by end users
   TreeLoadProgressImpl.frbInternalDcoDecode(List<dynamic> wire)
-    : super.frbInternalDcoDecode(wire, _kStaticData);
+      : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
   TreeLoadProgressImpl.frbInternalSseDecode(
@@ -29312,9 +29322,7 @@ class TreeLoadProgressImpl extends RustOpaque implements TreeLoadProgress {
     rustArcDecrementStrongCount:
         RustLib.instance.api.rust_arc_decrement_strong_count_TreeLoadProgress,
     rustArcDecrementStrongCountPtr: RustLib
-        .instance
-        .api
-        .rust_arc_decrement_strong_count_TreeLoadProgressPtr,
+        .instance.api.rust_arc_decrement_strong_count_TreeLoadProgressPtr,
   );
 
   /// Where opening the tree has got to.

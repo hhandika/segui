@@ -94,9 +94,9 @@ class SequenceAdditionServices {
   Future<String> addSequenceToSingleFile({required bool includeFilename}) =>
       RustLib.instance.api
           .crateApiSequenceSequenceAdditionServicesAddSequenceToSingleFile(
-            that: this,
-            includeFilename: includeFilename,
-          );
+        that: this,
+        includeFilename: includeFilename,
+      );
 
   static Future<SequenceAdditionServices> default_() =>
       RustLib.instance.api.crateApiSequenceSequenceAdditionServicesDefault();
@@ -511,7 +511,7 @@ class TranslationServices {
 
   /// Returns the path of the JSON report.
   Future<String> translateSequenceAutoFrame() => RustLib.instance.api
-      .crateApiSequenceTranslationServicesTranslateSequenceAutoFrame(
+          .crateApiSequenceTranslationServicesTranslateSequenceAutoFrame(
         that: this,
       );
 

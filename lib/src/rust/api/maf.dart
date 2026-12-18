@@ -110,10 +110,9 @@ class MafSummaryServices {
 
   /// Summarize MAF files. `monitor` reports progress and can cancel the run.
   /// Returns the path of the JSON report.
-  Future<String> summarize({required RunMonitor monitor}) => RustLib
-      .instance
-      .api
-      .crateApiMafMafSummaryServicesSummarize(that: this, monitor: monitor);
+  Future<String> summarize({required RunMonitor monitor}) =>
+      RustLib.instance.api
+          .crateApiMafMafSummaryServicesSummarize(that: this, monitor: monitor);
 
   @override
   int get hashCode =>
