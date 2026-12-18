@@ -312,6 +312,28 @@ class FigureComposer extends Notifier<FigureComposerState> {
     ));
   }
 
+  /// Draws the selected panel's source with [overrides]. A source other
+  /// panels share is copied, so only this panel changes.
+  void setPanelOverrides(FigurePanelOverrides overrides) {
+    final int? index = state.selected;
+    final FigurePanel? panel = state.selectedPanel;
+    final FigureSource? source =
+        panel == null ? null : state.recipe.sources[panel.source];
+    if (index == null || panel == null || source == null) return;
+    final FigureSource next = source.withOverrides(overrides);
+    if (next.sameAs(source)) return;
+    final int users = [
+      for (final FigurePage page in state.recipe.pages)
+        for (final FigurePanel other in page.panels)
+          if (other.source == panel.source) other,
+    ].length;
+    if (users > 1) {
+      replacePanelSource(state.page, index, next);
+    } else {
+      replaceSource(panel.source, next);
+    }
+  }
+
   /// Frames the selected panel with [border], or removes its frame with
   /// null: every panel of the figure when [appliesBorderToAll] is on.
   void setPanelBorder(FigurePanelBorder? border) {
@@ -589,8 +611,10 @@ class FigureComposer extends Notifier<FigureComposerState> {
     if (current == null || !target.accepts(current)) {
       return FigurePanelUpdate.missing;
     }
-    if (current.sameAs(source)) return FigurePanelUpdate.unchanged;
-    replacePanelSource(target.page, target.index, source);
+    // The panel keeps its overrides of the edited source.
+    final FigureSource edited = source.withOverrides(current.overrides);
+    if (current.sameAs(edited)) return FigurePanelUpdate.unchanged;
+    replacePanelSource(target.page, target.index, edited);
     return FigurePanelUpdate.updated;
   }
 

@@ -492,6 +492,82 @@ class FigurePage {
       };
 }
 
+/// Where a panel draws the legend of its tree or chart.
+enum FigureLegendPosition {
+  topRight('top-right', 'Top right'),
+  topLeft('top-left', 'Top left'),
+  bottomLeft('bottom-left', 'Bottom left'),
+  bottomRight('bottom-right', 'Bottom right'),
+  hidden('hidden', 'Hidden');
+
+  const FigureLegendPosition(this.key, this.label);
+
+  /// Name in the recipe JSON.
+  final String key;
+  final String label;
+
+  static FigureLegendPosition? fromKey(Object? key) {
+    for (final FigureLegendPosition position in values) {
+      if (position.key == key) return position;
+    }
+    return null;
+  }
+}
+
+/// What a panel changes in how its source draws: text in place of the
+/// source's and where the legend sits. Null keeps the source's; empty text
+/// draws none.
+class FigurePanelOverrides {
+  const FigurePanelOverrides({
+    this.title,
+    this.xLabel,
+    this.yLabel,
+    this.legend,
+  });
+
+  factory FigurePanelOverrides.fromJson(Object? json) => json is Map
+      ? FigurePanelOverrides(
+          title: json['title'] as String?,
+          xLabel: json['x_label'] as String?,
+          yLabel: json['y_label'] as String?,
+          legend: FigureLegendPosition.fromKey(json['legend']),
+        )
+      : const FigurePanelOverrides();
+
+  final String? title;
+
+  /// Chart x axis or tree axis title.
+  final String? xLabel;
+
+  /// Chart y axis title.
+  final String? yLabel;
+  final FigureLegendPosition? legend;
+
+  bool get isEmpty =>
+      title == null && xLabel == null && yLabel == null && legend == null;
+
+  FigurePanelOverrides copyWith({
+    String? Function()? title,
+    String? Function()? xLabel,
+    String? Function()? yLabel,
+    FigureLegendPosition? Function()? legend,
+  }) {
+    return FigurePanelOverrides(
+      title: title == null ? this.title : title(),
+      xLabel: xLabel == null ? this.xLabel : xLabel(),
+      yLabel: yLabel == null ? this.yLabel : yLabel(),
+      legend: legend == null ? this.legend : legend(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        if (title != null) 'title': title,
+        if (xLabel != null) 'x_label': xLabel,
+        if (yLabel != null) 'y_label': yLabel,
+        if (legend != null) 'legend': legend!.key,
+      };
+}
+
 /// A tree or chart a panel draws, as Rust recorded it.
 class FigureSource {
   const FigureSource(this.json);
@@ -572,6 +648,48 @@ class FigureSource {
   /// Axis title drawn with the tree.
   String? get treeAxisLabel =>
       _settingsOf(treeSettings?['figure'])?['axis_label'] as String?;
+
+  /// The chart as the report shows it; null for other sources.
+  Map<String, dynamic>? get _chartData => kind == 'chart'
+      ? _settingsOf(_settingsOf(json['settings'])?['data'])
+      : null;
+
+  /// Title the source draws, before the panel's overrides.
+  String get drawnTitle => switch (kind) {
+        'chart' => _chartData?['title'] as String? ?? '',
+        _ => treeTitle ?? '',
+      };
+
+  /// X axis title of a chart or axis title of a tree, before the panel's
+  /// overrides.
+  String get drawnXLabel => switch (kind) {
+        'chart' => _chartData?['x_label'] as String? ?? '',
+        _ => treeAxisLabel ?? '',
+      };
+
+  /// Y axis title of a chart, before the panel's overrides.
+  String get drawnYLabel => _chartData?['y_label'] as String? ?? '';
+
+  /// Whether the source draws a legend: a chart of several series or a
+  /// tree with a key.
+  bool get hasLegend => switch (kind) {
+        'chart' => ((_chartData?['series'] as List?)?.length ?? 0) > 1,
+        _ => _settingsOf(treeSettings?['figure'])?['legend'] != null,
+      };
+
+  /// Changes the panel makes to how this source draws.
+  FigurePanelOverrides get overrides => FigurePanelOverrides.fromJson(
+      _settingsOf(json['settings'])?['overrides']);
+
+  /// This source drawn with [overrides].
+  FigureSource withOverrides(FigurePanelOverrides overrides) {
+    if (overrides.isEmpty && this.overrides.isEmpty) return this;
+    final Map<String, dynamic> settings = {
+      ...?_settingsOf(json['settings']),
+    }..remove('overrides');
+    if (!overrides.isEmpty) settings['overrides'] = overrides.toJson();
+    return FigureSource({...json, 'settings': settings});
+  }
 
   static Map<String, dynamic>? _settingsOf(Object? value) =>
       value is Map<String, dynamic> ? value : null;

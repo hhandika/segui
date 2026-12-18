@@ -279,6 +279,64 @@ class FileErrorIcon extends StatelessWidget {
   }
 }
 
+/// Tabs over the content they pick. With [isPinned], the tabs stay in place
+/// and only the content scrolls, for a panel of fixed height; otherwise both
+/// sit in the parent's scroll, such as a sheet.
+class PinnedTabs extends StatelessWidget {
+  const PinnedTabs({
+    super.key,
+    required this.tabs,
+    required this.child,
+    this.isPinned = false,
+    this.scrollKey,
+  });
+
+  final Widget tabs;
+  final Widget child;
+  final bool isPinned;
+
+  /// Key of the content's scroll view when pinned.
+  final Key? scrollKey;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isPinned) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: SeguiSpacing.md,
+        children: [tabs, child],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            SeguiSpacing.lg,
+            SeguiSpacing.lg,
+            SeguiSpacing.lg,
+            SeguiSpacing.md,
+          ),
+          child: tabs,
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            key: scrollKey,
+            padding: const EdgeInsets.fromLTRB(
+              SeguiSpacing.lg,
+              0,
+              SeguiSpacing.lg,
+              SeguiSpacing.lg,
+            ),
+            child: child,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Rounded, outlined page section, the panel form of
 /// [getContainerDecoration].
 ///

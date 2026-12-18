@@ -23,10 +23,9 @@ class FigureTrayPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedPanel(
       width: toolListWidth,
-      child: ListView(
-        key: const ValueKey('figure-tray-panel'),
-        padding: const EdgeInsets.all(SeguiSpacing.lg),
-        children: const [FigureTrayTabs()],
+      child: const FigureTrayTabs(
+        isPinned: true,
+        scrollKey: ValueKey('figure-tray-panel'),
       ),
     );
   }
@@ -63,13 +62,25 @@ enum FigureTrayTab { tray, saved }
 
 /// The tray or saved figures, picked with a segmented button.
 class FigureTrayTabs extends StatefulWidget {
-  const FigureTrayTabs({super.key, this.onAdded, this.onOpened});
+  const FigureTrayTabs({
+    super.key,
+    this.onAdded,
+    this.onOpened,
+    this.isPinned = false,
+    this.scrollKey,
+  });
 
   /// Called after a tray item is added, such as to close a sheet.
   final VoidCallback? onAdded;
 
   /// Called after a saved figure opens, such as to close a sheet.
   final VoidCallback? onOpened;
+
+  /// Keeps the tabs in place and scrolls only the list, as in a panel.
+  final bool isPinned;
+
+  /// Key of the list's scroll view when pinned.
+  final Key? scrollKey;
 
   @override
   State<FigureTrayTabs> createState() => _FigureTrayTabsState();
@@ -80,33 +91,31 @@ class _FigureTrayTabsState extends State<FigureTrayTabs> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
-      children: [
-        SegmentedButton<FigureTrayTab>(
-          key: const ValueKey('figure-tray-tabs'),
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(
-              value: FigureTrayTab.tray,
-              icon: Icon(Icons.inbox_outlined),
-              label: Text('Tray'),
-            ),
-            ButtonSegment(
-              value: FigureTrayTab.saved,
-              icon: Icon(Icons.bookmark_border_rounded),
-              label: Text('Saved'),
-            ),
-          ],
-          selected: {_tab},
-          onSelectionChanged: (tabs) => setState(() => _tab = tabs.first),
-        ),
-        switch (_tab) {
-          FigureTrayTab.tray => FigureTraySection(onAdded: widget.onAdded),
-          FigureTrayTab.saved => SavedFiguresSection(onOpened: widget.onOpened),
-        },
-      ],
+    return PinnedTabs(
+      isPinned: widget.isPinned,
+      scrollKey: widget.scrollKey,
+      tabs: SegmentedButton<FigureTrayTab>(
+        key: const ValueKey('figure-tray-tabs'),
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(
+            value: FigureTrayTab.tray,
+            icon: Icon(Icons.inbox_outlined),
+            label: Text('Tray'),
+          ),
+          ButtonSegment(
+            value: FigureTrayTab.saved,
+            icon: Icon(Icons.bookmark_border_rounded),
+            label: Text('Saved'),
+          ),
+        ],
+        selected: {_tab},
+        onSelectionChanged: (tabs) => setState(() => _tab = tabs.first),
+      ),
+      child: switch (_tab) {
+        FigureTrayTab.tray => FigureTraySection(onAdded: widget.onAdded),
+        FigureTrayTab.saved => SavedFiguresSection(onOpened: widget.onOpened),
+      },
     );
   }
 }

@@ -17,6 +17,25 @@ FigureSource _source(String kind, String name) => FigureSource({
       'settings': {'name': name},
     });
 
+FigureSource _chart() => FigureSource({
+      'kind': 'chart',
+      'path': '',
+      'name': 'Sites',
+      'settings': {
+        'report': 'read-summary',
+        'chart': 'sites',
+        'data': {
+          'title': 'Sites',
+          'x_label': 'Type',
+          'y_label': 'Count',
+          'series': [
+            {'name': 'A'},
+            {'name': 'B'},
+          ],
+        },
+      },
+    });
+
 void main() {
   group('FigureRecipe', () {
     test('reads and writes the SEGUL recipe format', () {
@@ -456,6 +475,74 @@ void main() {
       expect(state().isNamed, isTrue);
       expect(state().isDirty, isTrue);
       expect(state().path, isNull);
+    });
+
+    test('overrides one panel of a shared source', () {
+      final FigureSource chart = _chart();
+      composer().addSource(chart);
+      composer().addSource(chart);
+      expect(state().recipe.sources, hasLength(1));
+      composer().select(1);
+      const FigurePanelOverrides moved = FigurePanelOverrides(
+        title: '',
+        legend: FigureLegendPosition.bottomLeft,
+      );
+      composer().setPanelOverrides(moved);
+      final List<FigurePanel> panels = state().currentPage.panels;
+      expect(panels[0].source, isNot(panels[1].source));
+      FigureSource sourceOf(int i) =>
+          state().recipe.sources[state().currentPage.panels[i].source]!;
+      expect(sourceOf(0).overrides.isEmpty, isTrue);
+      expect(sourceOf(1).overrides.legend, FigureLegendPosition.bottomLeft);
+      // Its own source now changes in place.
+      final String id = panels[1].source;
+      composer().setPanelOverrides(moved.copyWith(yLabel: () => 'Reads'));
+      expect(state().currentPage.panels[1].source, id);
+      expect(sourceOf(1).overrides.yLabel, 'Reads');
+      // Clearing every override draws the source as it came.
+      composer().setPanelOverrides(const FigurePanelOverrides());
+      expect(sourceOf(1).sameAs(chart), isTrue);
+    });
+  });
+
+  group('Figure panel overrides', () {
+    test('read the drawn text and legend of charts and trees', () {
+      final FigureSource chart = _chart();
+      expect(chart.drawnTitle, 'Sites');
+      expect(chart.drawnXLabel, 'Type');
+      expect(chart.drawnYLabel, 'Count');
+      expect(chart.hasLegend, isTrue);
+      final FigureSource tree = FigureSource({
+        'kind': 'tree',
+        'path': 'a.nwk',
+        'settings': {
+          'figure': {'title': 'Tree', 'axis_label': 'Years', 'legend': {}},
+        },
+      });
+      expect(tree.drawnTitle, 'Tree');
+      expect(tree.drawnXLabel, 'Years');
+      expect(tree.hasLegend, isTrue);
+      expect(_source('tree', 'b.nwk').hasLegend, isFalse);
+    });
+
+    test('write only what they change', () {
+      const FigurePanelOverrides overrides = FigurePanelOverrides(
+        xLabel: 'Kind',
+        legend: FigureLegendPosition.hidden,
+      );
+      final FigureSource source = _chart().withOverrides(overrides);
+      expect(
+        source.json['settings']['overrides'],
+        {'x_label': 'Kind', 'legend': 'hidden'},
+      );
+      expect(source.overrides.xLabel, 'Kind');
+      expect(source.overrides.title, isNull);
+      // Empty overrides leave a source without them as it is.
+      final FigureSource plain = _chart();
+      expect(
+        identical(plain.withOverrides(const FigurePanelOverrides()), plain),
+        isTrue,
+      );
     });
   });
 

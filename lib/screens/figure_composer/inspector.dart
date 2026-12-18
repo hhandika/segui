@@ -27,10 +27,9 @@ class FigureInspectorPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedPanel(
       width: SeguiContentWidth.panel,
-      child: ListView(
-        key: const ValueKey('figure-settings-panel'),
-        padding: const EdgeInsets.all(SeguiSpacing.lg),
-        children: const [FigureInspector()],
+      child: const FigureInspector(
+        isPinned: true,
+        scrollKey: ValueKey('figure-settings-panel'),
       ),
     );
   }
@@ -56,7 +55,13 @@ enum FigureSettingsTab { page, panel, item }
 /// Tabs for the page and the selected panel or item, with the settings of
 /// the one shown below.
 class FigureInspector extends ConsumerWidget {
-  const FigureInspector({super.key});
+  const FigureInspector({super.key, this.isPinned = false, this.scrollKey});
+
+  /// Keeps the tabs in place and scrolls only the settings, as in a panel.
+  final bool isPinned;
+
+  /// Key of the settings' scroll view when pinned.
+  final Key? scrollKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,40 +79,38 @@ class FigureInspector extends ConsumerWidget {
             ? FigureSettingsTab.panel
             : FigureSettingsTab.page;
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
-      children: [
-        SegmentedButton<FigureSettingsTab>(
-          key: const ValueKey('figure-settings-tabs'),
-          showSelectedIcon: false,
-          style: ButtonStyle(visualDensity: controlDensity(context)),
-          segments: [
-            ButtonSegment(
-              value: FigureSettingsTab.page,
-              label: Text('Page ${page + 1}'),
-            ),
-            ButtonSegment(
-              value: FigureSettingsTab.panel,
-              enabled: canSelect,
-              label: const Text('Panel'),
-            ),
-            if (item != null)
-              ButtonSegment(value: FigureSettingsTab.item, label: Text(item)),
-          ],
-          selected: {tab},
-          onSelectionChanged: (tabs) => switch (tabs.first) {
-            FigureSettingsTab.page => composer.select(null),
-            FigureSettingsTab.panel => composer.selectLastPanel(),
-            FigureSettingsTab.item => null,
-          },
-        ),
-        switch (tab) {
-          FigureSettingsTab.page => const FigurePageSettings(),
-          FigureSettingsTab.panel => const FigurePanelSettings(),
-          FigureSettingsTab.item => const FigureItemSettings(),
+    return PinnedTabs(
+      isPinned: isPinned,
+      scrollKey: scrollKey,
+      tabs: SegmentedButton<FigureSettingsTab>(
+        key: const ValueKey('figure-settings-tabs'),
+        showSelectedIcon: false,
+        style: ButtonStyle(visualDensity: controlDensity(context)),
+        segments: [
+          ButtonSegment(
+            value: FigureSettingsTab.page,
+            label: Text('Page ${page + 1}'),
+          ),
+          ButtonSegment(
+            value: FigureSettingsTab.panel,
+            enabled: canSelect,
+            label: const Text('Panel'),
+          ),
+          if (item != null)
+            ButtonSegment(value: FigureSettingsTab.item, label: Text(item)),
+        ],
+        selected: {tab},
+        onSelectionChanged: (tabs) => switch (tabs.first) {
+          FigureSettingsTab.page => composer.select(null),
+          FigureSettingsTab.panel => composer.selectLastPanel(),
+          FigureSettingsTab.item => null,
         },
-      ],
+      ),
+      child: switch (tab) {
+        FigureSettingsTab.page => const FigurePageSettings(),
+        FigureSettingsTab.panel => const FigurePanelSettings(),
+        FigureSettingsTab.item => const FigureItemSettings(),
+      },
     );
   }
 }
@@ -283,6 +286,11 @@ class FigurePanelSettings extends ConsumerWidget {
           key: ValueKey('panel-border-${state.page}-$index'),
           border: panel.border,
         ),
+        if (source != null && source.kind != 'image')
+          FigurePanelOverrideSettings(
+            key: ValueKey('panel-overrides-${state.page}-$index'),
+            source: source,
+          ),
         if (status == FigureSourceStatus.changed ||
             status == FigureSourceStatus.missing)
           FigureSourceWarning(
@@ -614,11 +622,15 @@ class FigureTextField extends StatefulWidget {
     required this.onChanged,
     this.hint,
     this.isMultiline = false,
+    this.suffix,
   });
 
   final String label;
   final String value;
   final ValueChanged<String> onChanged;
+
+  /// Shown at the end of the field, such as a reset button.
+  final Widget? suffix;
 
   /// Shown while the field is empty.
   final String? hint;
@@ -656,6 +668,7 @@ class _FigureTextFieldState extends State<FigureTextField> {
       decoration: InputDecoration(
         labelText: widget.label,
         hintText: widget.hint,
+        suffixIcon: widget.suffix,
       ),
       maxLines: widget.isMultiline ? null : 1,
       onSubmitted: (_) => _commit(),

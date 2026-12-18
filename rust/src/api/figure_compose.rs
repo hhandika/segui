@@ -13,9 +13,9 @@ use std::time::SystemTime;
 
 use anyhow::{bail, Context};
 use flutter_rust_bridge::frb;
-use segul_core::core::tree::figure::{TreeFigure, TreeScene};
+use segul_core::core::tree::figure::{TreeFigure, TreeFigureStyle, TreeLegendCorner, TreeScene};
 use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene};
-use segul_core::plot::spec::PlotFormat;
+use segul_core::plot::spec::{LegendPosition, PlotFormat, PlotSpec};
 use segul_core::plot::typst::compose::{Composition, PanelBox, PanelContent};
 use segul_core::plot::typst::items::ImageAsset;
 use segul_core::plot::typst::recipe::{
@@ -111,6 +111,75 @@ struct ChartSourceSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     sample: Option<String>,
     data: FigureChart,
+}
+
+/// What a panel changes in how its source draws, kept in the source's
+/// settings under `overrides`: text in place of the source's, where empty
+/// text draws none, and where the legend sits. Unset fields keep the
+/// source's.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+struct PanelOverrides {
+    title: Option<String>,
+    /// Chart x axis or tree axis title.
+    x_label: Option<String>,
+    /// Chart y axis title.
+    y_label: Option<String>,
+    legend: Option<LegendPosition>,
+}
+
+impl PanelOverrides {
+    /// The overrides of `source`; none when unset or unreadable.
+    fn of(source: &RecipeSource) -> Self {
+        source
+            .settings
+            .get("overrides")
+            .and_then(|v| serde_json::from_value(v.clone()).ok())
+            .unwrap_or_default()
+    }
+
+    fn apply_to_chart(&self, spec: &mut PlotSpec) {
+        if let Some(title) = &self.title {
+            spec.title = title.trim().to_string();
+        }
+        if let Some(label) = &self.x_label {
+            spec.x_axis.label = label.trim().to_string();
+        }
+        if let Some(label) = &self.y_label {
+            spec.y_axis.label = label.trim().to_string();
+        }
+        if let Some(legend) = self.legend {
+            spec.legend = legend;
+        }
+    }
+
+    fn apply_to_tree(&self, style: &mut TreeFigureStyle) {
+        let text = |t: &String| Some(t.trim().to_string()).filter(|t| !t.is_empty());
+        if let Some(title) = &self.title {
+            style.title = text(title);
+        }
+        if let Some(label) = &self.x_label {
+            style.axis_label = text(label);
+        }
+        match self.legend {
+            Some(LegendPosition::Hidden) => style.legend = None,
+            Some(position) => {
+                if let Some(legend) = style.legend.as_mut() {
+                    legend.corner = tree_legend_corner(position);
+                }
+            }
+            None => {}
+        }
+    }
+}
+
+fn tree_legend_corner(position: LegendPosition) -> TreeLegendCorner {
+    match position {
+        LegendPosition::TopLeft => TreeLegendCorner::TopLeft,
+        LegendPosition::BottomLeft => TreeLegendCorner::BottomLeft,
+        LegendPosition::BottomRight => TreeLegendCorner::BottomRight,
+        LegendPosition::TopRight | LegendPosition::Hidden => TreeLegendCorner::TopRight,
+    }
 }
 
 /// An empty recipe with SEGUL's default layout, as JSON.
@@ -456,7 +525,8 @@ fn recipe_images(
 fn draw_chart(source: &RecipeSource) -> anyhow::Result<PanelContent> {
     let settings: ChartSourceSettings = serde_json::from_value(source.settings.clone())
         .context("Failed reading the chart settings")?;
-    let spec = chart_spec(settings.data, 2.0);
+    let mut spec = chart_spec(settings.data, 2.0);
+    PanelOverrides::of(source).apply_to_chart(&mut spec);
     spec.validate()?;
     Ok(PanelContent::Chart(Box::new(spec)))
 }
@@ -472,6 +542,7 @@ fn draw_tree(
         .context("Failed reading the tree settings")?;
     let scene = tree_scene(source, path, &settings)?;
     let mut style = tree_style_for(settings.figure, theme, Some(b.width_pt))?;
+    PanelOverrides::of(source).apply_to_tree(&mut style);
     // Panels sit on the page, so they take its background.
     style.background = background;
     // The panel shrinks tall trees to fit; drawing them at that scale skips
@@ -494,6 +565,7 @@ fn draw_tanglegram(
         .context("Failed reading the tanglegram settings")?;
     let scene = tanglegram_scene(source, path, &settings)?;
     let mut tree = tree_style_for(settings.left.figure.clone(), theme, Some(b.width_pt))?;
+    PanelOverrides::of(source).apply_to_tree(&mut tree);
     tree.background = background;
     let mut style = tanglegram_style(tree);
     let (width_pt, height_pt) = TanglegramFigure::new(&scene, &style).size_pt();
@@ -512,7 +584,10 @@ fn tanglegram_scene(
     static CACHE: OnceLock<Mutex<HashMap<String, Arc<TanglegramScene>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let mut view_settings = source.settings.clone();
-    // Figure styling does not change the scene.
+    // Figure styling and panel overrides do not change the scene.
+    if let Some(map) = view_settings.as_object_mut() {
+        map.remove("overrides");
+    }
     for side in ["left", "right"] {
         if let Some(map) = view_settings
             .get_mut(side)
@@ -557,9 +632,10 @@ fn tree_scene(
     static CACHE: OnceLock<Mutex<HashMap<String, Arc<TreeScene>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let mut view_settings = source.settings.clone();
-    // Figure styling does not change the scene.
+    // Figure styling and panel overrides do not change the scene.
     if let Some(map) = view_settings.as_object_mut() {
         map.remove("figure");
+        map.remove("overrides");
     }
     let key = format!(
         "{}\n{}\n{}",
@@ -761,6 +837,55 @@ mod tests {
             assert_eq!(pages.len(), 2);
         }
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn with_overrides(overrides: serde_json::Value) -> RecipeSource {
+        let mut source = RecipeSource::new("chart", Path::new(""));
+        source.settings = serde_json::json!({ "overrides": overrides });
+        source
+    }
+
+    #[test]
+    fn test_chart_overrides() {
+        let source = with_overrides(serde_json::json!({
+            "title": "",
+            "x_label": " Kind ",
+            "legend": "bottom-left",
+        }));
+        let mut spec = chart_spec(chart(), 2.0);
+        PanelOverrides::of(&source).apply_to_chart(&mut spec);
+        assert_eq!(spec.title, "");
+        assert_eq!(spec.x_axis.label, "Kind");
+        // Unset fields keep the source's.
+        assert_eq!(spec.y_axis.label, "Count");
+        assert_eq!(spec.legend, LegendPosition::BottomLeft);
+        // Sources without overrides draw as they are.
+        let plain = RecipeSource::new("chart", Path::new(""));
+        assert_eq!(PanelOverrides::of(&plain), PanelOverrides::default());
+    }
+
+    #[test]
+    fn test_tree_overrides() {
+        let style = || TreeFigureStyle {
+            title: Some("Tree".to_string()),
+            legend: Some(Default::default()),
+            ..TreeFigureStyle::default()
+        };
+        let mut moved = style();
+        PanelOverrides::of(&with_overrides(serde_json::json!({
+            "title": " ",
+            "x_label": "Years",
+            "legend": "bottom-right",
+        })))
+        .apply_to_tree(&mut moved);
+        assert_eq!(moved.title, None);
+        assert_eq!(moved.axis_label.as_deref(), Some("Years"));
+        assert_eq!(moved.legend.unwrap().corner, TreeLegendCorner::BottomRight);
+        let mut hidden = style();
+        PanelOverrides::of(&with_overrides(serde_json::json!({ "legend": "hidden" })))
+            .apply_to_tree(&mut hidden);
+        assert!(hidden.legend.is_none());
+        assert_eq!(hidden.title.as_deref(), Some("Tree"));
     }
 
     #[test]

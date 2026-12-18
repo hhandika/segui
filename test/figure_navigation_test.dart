@@ -327,6 +327,35 @@ void main() {
     FigureLayout layoutAt(int index) =>
         figure().recipe.layoutOf(figure().recipe.pages[index]);
 
+    testWidgets('settings tabs stay in place while settings scroll',
+        (tester) async {
+      await pump(
+        tester,
+        const Scaffold(body: Row(children: [FigureInspectorPanel()])),
+        size: const Size(1200, 400),
+      );
+      final Finder tabs = find.byKey(const ValueKey('figure-settings-tabs'));
+      final double top = tester.getTopLeft(tabs).dy;
+      await tester.drag(
+        find.byKey(const ValueKey('figure-settings-panel')),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(tabs).dy, top);
+      expect(
+        tester
+            .state<ScrollableState>(find
+                .descendant(
+                  of: find.byKey(const ValueKey('figure-settings-panel')),
+                  matching: find.byType(Scrollable),
+                )
+                .first)
+            .position
+            .pixels,
+        greaterThan(0),
+      );
+    });
+
     testWidgets('page settings hold every setting in one tab', (tester) async {
       await pump(tester, withSettings(), size: const Size(1200, 1600));
       final List<double> tops = [

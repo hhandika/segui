@@ -670,7 +670,11 @@ class ChartExportButton extends ConsumerWidget {
     return Align(
       alignment: Alignment.centerRight,
       child: Padding(
-        padding: const EdgeInsets.only(right: SeguiChartLayout.actionInset),
+        // A gap below keeps the buttons off the plot's top edge.
+        padding: const EdgeInsets.only(
+          right: SeguiChartLayout.actionInset,
+          bottom: SeguiSpacing.sm,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

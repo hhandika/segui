@@ -10,6 +10,7 @@ import 'package:segui/screens/figure_composer/shape_icon.dart';
 import 'package:segui/screens/shared/color_picker.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/services/figures/items.dart';
+import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
 import 'package:segui/styles/decoration.dart';
@@ -739,6 +740,105 @@ class FigurePanelBorderSettings extends ConsumerWidget {
             onChanged: composer.setAppliesBorderToAll,
           ),
       ],
+    );
+  }
+}
+
+/// Text and legend of the selected panel in place of its source's, so a
+/// panel can differ from the viewer it came from.
+class FigurePanelOverrideSettings extends ConsumerWidget {
+  const FigurePanelOverrideSettings({super.key, required this.source});
+
+  final FigureSource source;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    final FigurePanelOverrides overrides = source.overrides;
+    final bool isChart = source.kind == 'chart';
+    void set(FigurePanelOverrides next) => composer.setPanelOverrides(next);
+    return Column(
+      key: const ValueKey('figure-panel-overrides'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.md,
+      children: [
+        ViewerSectionHeading(isChart ? 'Plot' : 'Tree'),
+        _OverrideField(
+          fieldKey: const ValueKey('figure-override-title'),
+          label: isChart ? 'Plot title' : 'Tree title',
+          drawn: source.drawnTitle,
+          overrideText: overrides.title,
+          onChanged: (text) => set(overrides.copyWith(title: () => text)),
+        ),
+        _OverrideField(
+          fieldKey: const ValueKey('figure-override-x-label'),
+          label: isChart ? 'X axis title' : 'Axis title',
+          drawn: source.drawnXLabel,
+          overrideText: overrides.xLabel,
+          onChanged: (text) => set(overrides.copyWith(xLabel: () => text)),
+        ),
+        if (isChart)
+          _OverrideField(
+            fieldKey: const ValueKey('figure-override-y-label'),
+            label: 'Y axis title',
+            drawn: source.drawnYLabel,
+            overrideText: overrides.yLabel,
+            onChanged: (text) => set(overrides.copyWith(yLabel: () => text)),
+          ),
+        if (source.hasLegend)
+          DropdownButtonFormField<FigureLegendPosition?>(
+            key: const ValueKey('figure-override-legend'),
+            isExpanded: true,
+            initialValue: overrides.legend,
+            decoration: const InputDecoration(labelText: 'Legend'),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Default')),
+              for (final FigureLegendPosition position
+                  in FigureLegendPosition.values)
+                DropdownMenuItem(value: position, child: Text(position.label)),
+            ],
+            onChanged: (position) =>
+                set(overrides.copyWith(legend: () => position)),
+          ),
+      ],
+    );
+  }
+}
+
+// A text of the source the panel can replace, with a button to go back to
+// the source's. Null [onChanged] text restores it.
+class _OverrideField extends StatelessWidget {
+  const _OverrideField({
+    required this.fieldKey,
+    required this.label,
+    required this.drawn,
+    required this.overrideText,
+    required this.onChanged,
+  });
+
+  final Key fieldKey;
+  final String label;
+
+  /// The source's text.
+  final String drawn;
+  final String? overrideText;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return FigureTextField(
+      key: fieldKey,
+      label: label,
+      hint: 'None',
+      value: overrideText ?? drawn,
+      onChanged: (text) => onChanged(text == drawn ? null : text),
+      suffix: overrideText == null
+          ? null
+          : IconButton(
+              tooltip: 'Reset $label',
+              icon: const Icon(Icons.restart_alt_rounded),
+              onPressed: () => onChanged(null),
+            ),
     );
   }
 }
