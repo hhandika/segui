@@ -654,8 +654,9 @@ class ReadBarChart extends StatelessWidget {
   }
 }
 
-/// A button above a chart, on the right, that exports the chart as a
-/// figure. It shows only when the chart is in a report section.
+/// Buttons above a chart, on the right, that add the chart to the composer
+/// or export it as a figure. They show only when the chart is in a report
+/// section.
 class ChartExportButton extends ConsumerWidget {
   const ChartExportButton({super.key, required this.figure});
 
@@ -670,11 +671,23 @@ class ChartExportButton extends ConsumerWidget {
       alignment: Alignment.centerRight,
       child: Padding(
         padding: const EdgeInsets.only(right: SeguiChartLayout.actionInset),
-        child: IconButton(
-          tooltip: 'Export chart',
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.save_alt_rounded),
-          onPressed: () => _export(context, ref, scope),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              key: const ValueKey('chart-add-to-composer'),
+              tooltip: 'Add to composer',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.dashboard_customize_outlined),
+              onPressed: () => _addToFigure(context, ref, scope, scope.title),
+            ),
+            IconButton(
+              tooltip: 'Export chart',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(Icons.save_alt_rounded),
+              onPressed: () => _export(context, ref, scope),
+            ),
+          ],
         ),
       ),
     );

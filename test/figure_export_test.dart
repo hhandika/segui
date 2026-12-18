@@ -667,8 +667,10 @@ void main() {
     testWidgets('Shows in report sections only', (tester) async {
       await tester.pumpWidget(chart(inReport: false));
       expect(find.byTooltip('Export chart'), findsNothing);
+      expect(find.byTooltip('Add to composer'), findsNothing);
       await tester.pumpWidget(chart(inReport: true));
       expect(find.byTooltip('Export chart'), findsOneWidget);
+      expect(find.byTooltip('Add to composer'), findsOneWidget);
     });
 
     testWidgets('Lines up with the right edge of the plot', (tester) async {
