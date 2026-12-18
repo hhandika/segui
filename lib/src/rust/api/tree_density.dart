@@ -4,7 +4,6 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `flat_parents`, `flat_points`, `to_u32`
@@ -16,20 +15,18 @@ abstract class TreeDensityHandle implements RustOpaqueInterface {
 
   /// Reads the trees in `path`, leaving out the first `burnin_percent`
   /// percent and keeping at most `max_trees` (0 keeps every tree).
-  static Future<TreeDensityHandle> open({
-    required String path,
-    required double burninPercent,
-    required int maxTrees,
-    required TreeDensityAlign align,
-    required TreeDensityOrder order,
-  }) =>
+  static Future<TreeDensityHandle> open(
+          {required String path,
+          required double burninPercent,
+          required int maxTrees,
+          required TreeDensityAlign align,
+          required TreeDensityOrder order}) =>
       RustLib.instance.api.crateApiTreeDensityTreeDensityHandleOpen(
-        path: path,
-        burninPercent: burninPercent,
-        maxTrees: maxTrees,
-        align: align,
-        order: order,
-      );
+          path: path,
+          burninPercent: burninPercent,
+          maxTrees: maxTrees,
+          align: align,
+          order: order);
 
   /// Point index of each node's parent within its tree, or -1 for roots.
   Int32List parents();
@@ -58,6 +55,7 @@ enum TreeDensityAlign {
   auto,
   tips,
   root,
+  ;
 }
 
 /// Which tree sets the tip order.
@@ -68,6 +66,7 @@ enum TreeDensityOrder {
 
   /// The most common topology with clades flipped to cross fewer lines.
   fewerCrossings,
+  ;
 }
 
 /// What a density tree holds.

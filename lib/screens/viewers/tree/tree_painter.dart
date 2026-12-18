@@ -624,17 +624,21 @@ class TreePainter extends CustomPainter {
       }
       final double y1 = geometry.yCenter(mark.topY) - rowHeight / 2 + inset;
       final double y2 = geometry.yCenter(mark.bottomY) + rowHeight / 2 - inset;
+      final double bar = treeCladeBarWidth(mark);
       canvas.drawRect(
-        Rect.fromLTRB(x, y1, x + SeguiTreeLayout.cladeBar, y2),
+        Rect.fromLTRB(x, y1, x + bar, y2),
         Paint()..color = Color(mark.color),
       );
       if (mark.label.isEmpty) continue;
-      final TextPainter label = _text(mark.label, style.labelStyle);
+      final TextPainter label = _text(
+        mark.label,
+        treeCladeLabelStyle(style.labelStyle, mark),
+      );
       _paintText(
         canvas,
         label,
         Offset(
-          x + SeguiTreeLayout.cladeBar + SeguiSpacing.xs,
+          x + bar + SeguiSpacing.xs,
           switch (mark.align) {
             TreeLabelAlign.top => y1,
             TreeLabelAlign.center => (y1 + y2) / 2 - label.height / 2,

@@ -4,9 +4,7 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
-
 import 'progress.dart';
 
 // These functions are ignored because they are not marked as `pub`: `find_input_files`, `match_input_fmt`
@@ -33,10 +31,7 @@ class ContigServices {
   /// Returns the path of the contig report.
   Future<String> summarize({String? prefix, required RunMonitor monitor}) =>
       RustLib.instance.api.crateApiContigContigServicesSummarize(
-        that: this,
-        prefix: prefix,
-        monitor: monitor,
-      );
+          that: this, prefix: prefix, monitor: monitor);
 
   @override
   int get hashCode => files.hashCode ^ fileFmt.hashCode ^ outputDir.hashCode;

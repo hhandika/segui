@@ -4,7 +4,6 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'sequence.freezed.dart';
@@ -36,8 +35,10 @@ class IDExtractionServices {
       RustLib.instance.api.crateApiSequenceIdExtractionServicesDefault();
 
   /// Returns the path of the JSON report.
-  Future<String> extractId() => RustLib.instance.api
-      .crateApiSequenceIdExtractionServicesExtractId(that: this);
+  Future<String> extractId() =>
+      RustLib.instance.api.crateApiSequenceIdExtractionServicesExtractId(
+        that: this,
+      );
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<IDExtractionServices> newInstance() =>
@@ -87,16 +88,16 @@ class SequenceAdditionServices {
   });
 
   /// Returns the path of the JSON report.
-  Future<String> addSequence() => RustLib.instance.api
-      .crateApiSequenceSequenceAdditionServicesAddSequence(that: this);
+  Future<String> addSequence() =>
+      RustLib.instance.api.crateApiSequenceSequenceAdditionServicesAddSequence(
+        that: this,
+      );
 
   /// Returns the path of the JSON report.
   Future<String> addSequenceToSingleFile({required bool includeFilename}) =>
       RustLib.instance.api
           .crateApiSequenceSequenceAdditionServicesAddSequenceToSingleFile(
-        that: this,
-        includeFilename: includeFilename,
-      );
+              that: this, includeFilename: includeFilename);
 
   static Future<SequenceAdditionServices> default_() =>
       RustLib.instance.api.crateApiSequenceSequenceAdditionServicesDefault();
@@ -150,7 +151,9 @@ class SequenceConversionServices {
 
   /// Returns the path of the JSON report.
   Future<String> convertSequence() => RustLib.instance.api
-      .crateApiSequenceSequenceConversionServicesConvertSequence(that: this);
+          .crateApiSequenceSequenceConversionServicesConvertSequence(
+        that: this,
+      );
 
   static Future<SequenceConversionServices> default_() =>
       RustLib.instance.api.crateApiSequenceSequenceConversionServicesDefault();
@@ -202,8 +205,10 @@ class SequenceExtraction {
       RustLib.instance.api.crateApiSequenceSequenceExtractionDefault();
 
   /// Returns the path of the JSON report.
-  Future<String> extract() => RustLib.instance.api
-      .crateApiSequenceSequenceExtractionExtract(that: this);
+  Future<String> extract() =>
+      RustLib.instance.api.crateApiSequenceSequenceExtractionExtract(
+        that: this,
+      );
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<SequenceExtraction> newInstance() =>
@@ -235,12 +240,15 @@ class SequenceExtraction {
 sealed class SequenceExtractionParams with _$SequenceExtractionParams {
   const SequenceExtractionParams._();
 
-  const factory SequenceExtractionParams.id(List<String> field0) =
-      SequenceExtractionParams_Id;
-  const factory SequenceExtractionParams.file(String field0) =
-      SequenceExtractionParams_File;
-  const factory SequenceExtractionParams.regex(String field0) =
-      SequenceExtractionParams_Regex;
+  const factory SequenceExtractionParams.id(
+    List<String> field0,
+  ) = SequenceExtractionParams_Id;
+  const factory SequenceExtractionParams.file(
+    String field0,
+  ) = SequenceExtractionParams_File;
+  const factory SequenceExtractionParams.regex(
+    String field0,
+  ) = SequenceExtractionParams_Regex;
   const factory SequenceExtractionParams.none() = SequenceExtractionParams_None;
 }
 
@@ -248,12 +256,15 @@ sealed class SequenceExtractionParams with _$SequenceExtractionParams {
 sealed class SequenceFilteringParams with _$SequenceFilteringParams {
   const SequenceFilteringParams._();
 
-  const factory SequenceFilteringParams.minLength(BigInt field0) =
-      SequenceFilteringParams_MinLength;
-  const factory SequenceFilteringParams.maxLength(BigInt field0) =
-      SequenceFilteringParams_MaxLength;
-  const factory SequenceFilteringParams.maxGap(double field0) =
-      SequenceFilteringParams_MaxGap;
+  const factory SequenceFilteringParams.minLength(
+    BigInt field0,
+  ) = SequenceFilteringParams_MinLength;
+  const factory SequenceFilteringParams.maxLength(
+    BigInt field0,
+  ) = SequenceFilteringParams_MaxLength;
+  const factory SequenceFilteringParams.maxGap(
+    double field0,
+  ) = SequenceFilteringParams_MaxGap;
   const factory SequenceFilteringParams.none() = SequenceFilteringParams_None;
 }
 
@@ -279,7 +290,9 @@ class SequenceFilteringServices {
 
   /// Returns the path of the JSON report.
   Future<String> filterSequence() => RustLib.instance.api
-      .crateApiSequenceSequenceFilteringServicesFilterSequence(that: this);
+          .crateApiSequenceSequenceFilteringServicesFilterSequence(
+        that: this,
+      );
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<SequenceFilteringServices> newInstance() =>
@@ -334,8 +347,10 @@ class SequenceRemoval {
       RustLib.instance.api.crateApiSequenceSequenceRemovalNew();
 
   /// Returns the path of the JSON report.
-  Future<String> removeSequence() => RustLib.instance.api
-      .crateApiSequenceSequenceRemovalRemoveSequence(that: this);
+  Future<String> removeSequence() =>
+      RustLib.instance.api.crateApiSequenceSequenceRemovalRemoveSequence(
+        that: this,
+      );
 
   @override
   int get hashCode =>
@@ -386,8 +401,10 @@ class SequenceRenaming {
       RustLib.instance.api.crateApiSequenceSequenceRenamingNew();
 
   /// Returns the path of the JSON report.
-  Future<String> renameSequence() => RustLib.instance.api
-      .crateApiSequenceSequenceRenamingRenameSequence(that: this);
+  Future<String> renameSequence() =>
+      RustLib.instance.api.crateApiSequenceSequenceRenamingRenameSequence(
+        that: this,
+      );
 
   @override
   int get hashCode =>
@@ -415,12 +432,16 @@ class SequenceRenaming {
 sealed class SequenceRenamingParams with _$SequenceRenamingParams {
   const SequenceRenamingParams._();
 
-  const factory SequenceRenamingParams.renameId(String field0) =
-      SequenceRenamingParams_RenameId;
-  const factory SequenceRenamingParams.removeStr(String field0) =
-      SequenceRenamingParams_RemoveStr;
-  const factory SequenceRenamingParams.removeRegex(String field0, bool field1) =
-      SequenceRenamingParams_RemoveRegex;
+  const factory SequenceRenamingParams.renameId(
+    String field0,
+  ) = SequenceRenamingParams_RenameId;
+  const factory SequenceRenamingParams.removeStr(
+    String field0,
+  ) = SequenceRenamingParams_RemoveStr;
+  const factory SequenceRenamingParams.removeRegex(
+    String field0,
+    bool field1,
+  ) = SequenceRenamingParams_RemoveRegex;
   const factory SequenceRenamingParams.replaceStr(
     String field0,
     String field1,
@@ -456,8 +477,10 @@ class SequenceTransposeServices {
       RustLib.instance.api.crateApiSequenceSequenceTransposeServicesNew();
 
   /// Returns the path of the JSON report.
-  Future<String> transpose() => RustLib.instance.api
-      .crateApiSequenceSequenceTransposeServicesTranspose(that: this);
+  Future<String> transpose() =>
+      RustLib.instance.api.crateApiSequenceSequenceTransposeServicesTranspose(
+        that: this,
+      );
 
   @override
   int get hashCode =>
@@ -506,8 +529,10 @@ class TranslationServices {
       RustLib.instance.api.crateApiSequenceTranslationServicesNew();
 
   /// Returns the path of the JSON report.
-  Future<String> translateSequence() => RustLib.instance.api
-      .crateApiSequenceTranslationServicesTranslateSequence(that: this);
+  Future<String> translateSequence() =>
+      RustLib.instance.api.crateApiSequenceTranslationServicesTranslateSequence(
+        that: this,
+      );
 
   /// Returns the path of the JSON report.
   Future<String> translateSequenceAutoFrame() => RustLib.instance.api

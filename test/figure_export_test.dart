@@ -192,6 +192,23 @@ void main() {
       expect(legend.namesLast, isFalse);
       expect(legend.namesHidden, isFalse);
       expect(legend.fontSize, treeFigureLegendFontSize * 1.5);
+      expect((legend.bold, legend.italic), (false, false));
+      // A custom size scales from the small legend; bold and italic carry.
+      final TreeFigureLegend custom = legendFor(style.copyWith(
+        legendSize: TreeLegendSize.custom,
+        legendFontSize: 24,
+        legendBold: true,
+        legendItalic: true,
+      ))!;
+      expect(
+        custom.fontSize,
+        treeFigureLegendFontSize * 24 / treeLegendBaseFont,
+      );
+      expect((custom.bold, custom.italic), (true, true));
+      expect(
+        style.copyWith(legendFontSize: 99).legendFontSize,
+        treeLegendFontMax,
+      );
       expect(
         legendFor(style.copyWith(legendNames: TreeLegendNames.last))!.namesLast,
         isTrue,

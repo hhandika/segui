@@ -770,6 +770,10 @@ class MemoryTreeSource implements TreeSource {
           radius: spec.radius,
           align: spec.align,
           alignTo: spec.alignTo,
+          textSize: spec.textSize,
+          bold: spec.bold,
+          italic: spec.italic,
+          barWidth: spec.barWidth,
         ),
       ));
       return 1;
@@ -840,6 +844,10 @@ class MemoryTreeSource implements TreeSource {
         radius: spec.radius,
         align: spec.align,
         alignTo: spec.alignTo,
+        textSize: spec.textSize,
+        bold: spec.bold,
+        italic: spec.italic,
+        barWidth: spec.barWidth,
       ),
     );
     return true;
@@ -933,6 +941,10 @@ class MemoryTreeSource implements TreeSource {
         topY: top,
         bottomY: bottom,
         column: column,
+        textSize: mark.spec.textSize,
+        bold: mark.spec.bold,
+        italic: mark.spec.italic,
+        barWidth: mark.spec.barWidth,
         nodes: Uint32List.fromList(
           mark.spec.style == TreeMarkStyle.branches ? clade : const [],
         ),

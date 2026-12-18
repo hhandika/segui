@@ -345,15 +345,33 @@ void main() {
       await tester.pump();
       expect(c.selectionCount, 1);
 
-      await tester.tap(find.byKey(const ValueKey('tree-multi-select')));
+      final Finder multi = find.byKey(const ValueKey('tree-multi-select'));
+      // Outlined when off, filled when on.
+      expect(
+        find.descendant(
+          of: multi,
+          matching: find.byIcon(Icons.library_add_check_outlined),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(multi);
       await tester.pump();
       expect(c.isMultiSelect, isTrue);
+      expect(
+        find.descendant(
+          of: multi,
+          matching: find.byIcon(Icons.library_add_check_rounded),
+        ),
+        findsOneWidget,
+      );
       await tester.tapAt(origin + const Offset(1100, 20 + 10));
       await tester.pump();
       expect(c.selectionCount, 2);
 
-      // The box button boxes each selected clade.
-      await tester.tap(find.byKey(const ValueKey('tree-box-button')));
+      // Add box, in Highlight and label, boxes each selected clade.
+      await tester.tap(find.byKey(const ValueKey('tree-mark-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tree-box-item')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tip ends'));
       await tester.pump();
@@ -402,11 +420,21 @@ void main() {
       );
       await tester.tap(find.text('Whole tree'));
       await tester.pump();
+      // Labels set their text style, text size, and bar width.
+      for (final String key in ['tree-mark-bold', 'tree-mark-italic']) {
+        await tester.ensureVisible(find.byKey(ValueKey(key)));
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pump();
+      }
+      expect(find.byKey(const ValueKey('tree-mark-text-size')), findsOne);
+      expect(find.byKey(const ValueKey('tree-mark-bar-width')), findsOne);
       await tester.tap(find.byKey(const ValueKey('tree-mark-apply')));
       await tester.pumpAndSettle();
       final TreeCladeMark edited =
           c.cladeMarks.singleWhere((m) => m.style == TreeMarkStyle.label);
       expect(edited.label, 'Clade Y');
+      expect((edited.bold, edited.italic), (true, true));
+      expect((edited.textSize, edited.barWidth), (100, 100));
       expect(edited.alignTo, TreeMarkAlign.tree);
       expect(edited.align, TreeLabelAlign.bottom);
       expect(c.cladeMarks, hasLength(3));
@@ -469,12 +497,12 @@ void main() {
           tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
       final Finder fold = find.byKey(const ValueKey('tree-fold-button'));
       double left(Finder finder) => tester.getTopLeft(finder).dx;
-      final Finder box = find.byKey(const ValueKey('tree-box-button'));
+      // Boxes are in Highlight and label, not a button of their own.
+      expect(find.byKey(const ValueKey('tree-box-button')), findsNothing);
       expect(
         left(find.byKey(const ValueKey('tree-multi-select'))),
-        lessThan(left(box)),
+        lessThan(left(fold)),
       );
-      expect(left(box), lessThan(left(fold)));
       expect(tester.widget<IconButton>(fold).onPressed, isNull);
       c.select(4, reveal: false);
       await tester.pump();
@@ -922,9 +950,30 @@ void main() {
       await tester.ensureVisible(bars);
       await tester.tap(bars);
       await tester.pumpAndSettle();
+      // Custom shows a text size; bold and italic style the text.
+      expect(find.byKey(const ValueKey('tree-legend-font-size')), findsNothing);
+      final Finder custom = find.descendant(
+        of: find.byKey(const ValueKey('tree-legend-size')),
+        matching: find.text('Custom'),
+      );
+      await tester.ensureVisible(custom);
+      await tester.tap(custom);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tree-legend-font-size')), findsOne);
+      for (final String key in ['tree-legend-bold', 'tree-legend-italic']) {
+        await tester.ensureVisible(find.byKey(ValueKey(key)));
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+      }
       final TreeViewStyle style = container.read(treeViewStyleProvider);
       expect(style.legendBackground, TreeLegendBackground.outline);
       expect(style.legendItems.contains(TreeLegendItem.bars), isFalse);
+      expect(style.legendSize, TreeLegendSize.custom);
+      expect((style.legendBold, style.legendItalic), (true, true));
+      expect(tester.takeException(), isNull);
+      container
+          .read(treeViewStyleProvider.notifier)
+          .update(const TreeViewStyle());
     });
   });
 

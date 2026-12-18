@@ -485,6 +485,12 @@ pub struct TreeMarkSpec {
     pub radius: u8,
     pub align: TreeLabelAlign,
     pub align_to: TreeMarkAlign,
+    /// Label text size in percent of the tip names.
+    pub text_size: u16,
+    pub bold: bool,
+    pub italic: bool,
+    /// Label bar width in percent of the usual bar.
+    pub bar_width: u16,
 }
 
 /// A mark on the selected clades, with its settings, for editing.
@@ -533,6 +539,12 @@ pub struct TreeCladeMark {
     pub bottom_y: f64,
     /// Bar column of a label, counted outward from the tip names.
     pub column: u32,
+    /// Label text size in percent of the tip names.
+    pub text_size: u16,
+    pub bold: bool,
+    pub italic: bool,
+    /// Label bar width in percent of the usual bar.
+    pub bar_width: u16,
     /// Nodes whose branches a branch highlight colors; empty for others.
     pub nodes: Vec<u32>,
     /// Names on the mark's rows that may end farthest right, for labels
@@ -1089,6 +1101,10 @@ mod test {
             radius: 0,
             align: TreeLabelAlign::Center,
             align_to: TreeMarkAlign::Clade,
+            text_size: 100,
+            bold: false,
+            italic: false,
+            bar_width: 100,
         }
     }
 

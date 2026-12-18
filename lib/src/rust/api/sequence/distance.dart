@@ -4,7 +4,6 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'distance.freezed.dart';
@@ -89,7 +88,10 @@ class DistanceGroupCount {
   final String name;
   final BigInt count;
 
-  const DistanceGroupCount({required this.name, required this.count});
+  const DistanceGroupCount({
+    required this.name,
+    required this.count,
+  });
 
   @override
   int get hashCode => name.hashCode ^ count.hashCode;
@@ -146,10 +148,12 @@ sealed class DistanceGroupingParams with _$DistanceGroupingParams {
     required String delimiter,
     required BigInt fields,
   }) = DistanceGroupingParams_Delimiter;
-  const factory DistanceGroupingParams.regex(String field0) =
-      DistanceGroupingParams_Regex;
-  const factory DistanceGroupingParams.mapFile(String field0) =
-      DistanceGroupingParams_MapFile;
+  const factory DistanceGroupingParams.regex(
+    String field0,
+  ) = DistanceGroupingParams_Regex;
+  const factory DistanceGroupingParams.mapFile(
+    String field0,
+  ) = DistanceGroupingParams_MapFile;
   const factory DistanceGroupingParams.auto() = DistanceGroupingParams_Auto;
   const factory DistanceGroupingParams.none() = DistanceGroupingParams_None;
 }

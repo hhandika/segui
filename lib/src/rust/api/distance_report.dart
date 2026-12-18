@@ -4,7 +4,6 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `nan`
@@ -125,7 +124,10 @@ class DistanceMatrixData {
   final List<String> names;
   final Float64List values;
 
-  const DistanceMatrixData({required this.names, required this.values});
+  const DistanceMatrixData({
+    required this.names,
+    required this.values,
+  });
 
   @override
   int get hashCode => names.hashCode ^ values.hashCode;
@@ -270,13 +272,17 @@ class DistanceReportData {
 class DistanceReportServices {
   final String path;
 
-  const DistanceReportServices({required this.path});
+  const DistanceReportServices({
+    required this.path,
+  });
 
   static Future<DistanceReportServices> default_() => RustLib.instance.api
       .crateApiDistanceReportDistanceReportServicesDefault();
 
-  Future<DistanceReportData> load() => RustLib.instance.api
-      .crateApiDistanceReportDistanceReportServicesLoad(that: this);
+  Future<DistanceReportData> load() =>
+      RustLib.instance.api.crateApiDistanceReportDistanceReportServicesLoad(
+        that: this,
+      );
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<DistanceReportServices> newInstance() =>

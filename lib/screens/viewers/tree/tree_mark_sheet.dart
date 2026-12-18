@@ -114,6 +114,10 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
   int _radius = 20;
   TreeLabelAlign _align = TreeLabelAlign.center;
   TreeMarkAlign _alignTo = TreeMarkAlign.clade;
+  int _textSize = 100;
+  bool _bold = false;
+  bool _italic = false;
+  int _barWidth = 100;
 
   /// Mark edited, as a position in the entries; null adds a mark.
   int? _editing;
@@ -222,6 +226,48 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
                     setState(() => _align = value.first),
               ),
             ),
+            SheetSection(
+              label: 'Text size',
+              child: TreePercentSlider(
+                key: const ValueKey('tree-mark-text-size'),
+                value: _textSize,
+                min: 50,
+                max: 300,
+                step: 10,
+                onChanged: (v) => setState(() => _textSize = v),
+              ),
+            ),
+            SheetSection(
+              label: 'Text style',
+              child: Wrap(
+                spacing: SeguiSpacing.xs,
+                children: [
+                  FilterChip(
+                    key: const ValueKey('tree-mark-bold'),
+                    label: const Text('Bold'),
+                    selected: _bold,
+                    onSelected: (v) => setState(() => _bold = v),
+                  ),
+                  FilterChip(
+                    key: const ValueKey('tree-mark-italic'),
+                    label: const Text('Italic'),
+                    selected: _italic,
+                    onSelected: (v) => setState(() => _italic = v),
+                  ),
+                ],
+              ),
+            ),
+            SheetSection(
+              label: 'Bar width',
+              child: TreePercentSlider(
+                key: const ValueKey('tree-mark-bar-width'),
+                value: _barWidth,
+                min: 50,
+                max: 400,
+                step: 25,
+                onChanged: (v) => setState(() => _barWidth = v),
+              ),
+            ),
           ],
           if (_style == TreeMarkStyle.box) ...[
             SheetSection(
@@ -304,6 +350,10 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
     _radius = spec.radius;
     _align = spec.align;
     _alignTo = spec.alignTo;
+    _textSize = spec.textSize;
+    _bold = spec.bold;
+    _italic = spec.italic;
+    _barWidth = spec.barWidth;
     _picked = Color(spec.color);
   }
 
@@ -325,6 +375,10 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
         radius: _radius,
         align: _align,
         alignTo: _alignTo,
+        textSize: _textSize,
+        bold: _bold,
+        italic: _italic,
+        barWidth: _barWidth,
       ),
     ));
   }
@@ -341,5 +395,50 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
           surface: scheme.surface,
           text: isBox ? scheme.onSurface : null,
         );
+  }
+}
+
+/// A slider of a size in percent from [min] to [max] in [step]s, with the
+/// value after it.
+class TreePercentSlider extends StatelessWidget {
+  const TreePercentSlider({
+    super.key,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.step,
+    required this.onChanged,
+  });
+
+  final int value;
+  final int min;
+  final int max;
+  final int step;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final int shown = value.clamp(min, max);
+    return Row(
+      children: [
+        Expanded(
+          child: Slider(
+            value: shown.toDouble(),
+            min: min.toDouble(),
+            max: max.toDouble(),
+            divisions: (max - min) ~/ step,
+            label: '$shown%',
+            onChanged: (v) => onChanged(v.round()),
+          ),
+        ),
+        SizedBox(
+          width: SeguiSpacing.xxxl,
+          child: Text(
+            '$shown%',
+            style: Theme.of(context).textTheme.labelMedium,
+          ),
+        ),
+      ],
+    );
   }
 }

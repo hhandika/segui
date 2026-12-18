@@ -139,6 +139,22 @@ double treeNameWidth(
   return width;
 }
 
+/// Width of the bar of clade label [mark], scaled from the usual bar.
+double treeCladeBarWidth(TreeCladeMark mark) =>
+    SeguiTreeLayout.cladeBar * mark.barWidth.clamp(25, 400) / 100;
+
+/// Text of the label of [mark]: the tip label [base] scaled to the mark's
+/// size, bold and italic only when the mark says.
+TextStyle treeCladeLabelStyle(TextStyle base, TreeCladeMark mark) {
+  final double? size = base.fontSize;
+  // Bold and italic come from the mark alone, as in exported figures.
+  return base.copyWith(
+    fontSize: size == null ? null : size * mark.textSize.clamp(25, 400) / 100,
+    fontWeight: mark.bold ? FontWeight.bold : FontWeight.normal,
+    fontStyle: mark.italic ? FontStyle.italic : FontStyle.normal,
+  );
+}
+
 /// Width of each clade bar column of [marks], counted outward from the tip
 /// names: the gap before it, the bar, and its widest label.
 List<double> treeMarkColumns(
@@ -158,7 +174,10 @@ List<double> treeMarkColumns(
     double label = 0;
     if (mark.label.isNotEmpty) {
       final TextPainter painter = TextPainter(
-        text: TextSpan(text: mark.label, style: labelStyle),
+        text: TextSpan(
+          text: mark.label,
+          style: treeCladeLabelStyle(labelStyle, mark),
+        ),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
         maxLines: 1,
@@ -168,7 +187,7 @@ List<double> treeMarkColumns(
     }
     columns[mark.column] = math.max(
       columns[mark.column],
-      SeguiTreeLayout.cladeBarGap + SeguiTreeLayout.cladeBar + label,
+      SeguiTreeLayout.cladeBarGap + treeCladeBarWidth(mark) + label,
     );
   }
   return columns;

@@ -31,13 +31,10 @@ import 'api/tree_density.dart';
 import 'api/tree_load.dart';
 import 'api/tree_report.dart';
 import 'api/tree_view.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
-
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -87,122 +84,102 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   AlignmentHandle
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   DatabaseDownloadJob
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   DownloadMonitor
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   MafHandle
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   RunMonitor
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TimescaleChart
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TreeDensityHandle
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TreeHandle
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TreeLoadProgress
       dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   AlignmentHandle
       dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TreeHandle
       dco_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   AlignmentHandle
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   DatabaseDownloadJob
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   DownloadMonitor
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   MafHandle
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   RunMonitor
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TimescaleChart
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TreeDensityHandle
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TreeHandle
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TreeLoadProgress
       dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   Map<String, String> dco_decode_Map_String_String_None(dynamic raw);
@@ -210,56 +187,47 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   AlignmentHandle
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   DatabaseDownloadJob
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   DownloadMonitor
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   MafHandle
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   RunMonitor
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TimescaleChart
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TreeDensityHandle
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TreeHandle
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   TreeLoadProgress
       dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
-    dynamic raw,
-  );
+          dynamic raw);
 
   @protected
   RustStreamSink<FrbDownloadProgress>
@@ -267,8 +235,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<TaskProgress> dco_decode_StreamSink_task_progress_Sse(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   String dco_decode_String(dynamic raw);
@@ -344,13 +311,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentCodonSettings dco_decode_box_autoadd_alignment_codon_settings(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   AlignmentDistanceServices dco_decode_box_autoadd_alignment_distance_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   AlignmentPartitions dco_decode_box_autoadd_alignment_partitions(dynamic raw);
@@ -363,16 +328,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentTrimmingServices dco_decode_box_autoadd_alignment_trimming_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   ArchiveServices dco_decode_box_autoadd_archive_services(dynamic raw);
 
   @protected
   ContigReportServices dco_decode_box_autoadd_contig_report_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   ContigServices dco_decode_box_autoadd_contig_services(dynamic raw);
@@ -388,8 +351,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DistanceReportServices dco_decode_box_autoadd_distance_report_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   ExportServices dco_decode_box_autoadd_export_services(dynamic raw);
@@ -426,13 +388,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   IDExtractionServices dco_decode_box_autoadd_id_extraction_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   MafConversionServices dco_decode_box_autoadd_maf_conversion_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   MafSummaryServices dco_decode_box_autoadd_maf_summary_services(dynamic raw);
@@ -454,8 +414,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequenceAdditionServices dco_decode_box_autoadd_sequence_addition_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   SequenceConversionServices
@@ -466,8 +425,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequenceFilteringServices dco_decode_box_autoadd_sequence_filtering_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   SequenceRemoval dco_decode_box_autoadd_sequence_removal(dynamic raw);
@@ -477,13 +435,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequenceTransposeServices dco_decode_box_autoadd_sequence_transpose_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   SplitAlignmentServices dco_decode_box_autoadd_split_alignment_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TaskCountsDto dco_decode_box_autoadd_task_counts_dto(dynamic raw);
@@ -502,18 +458,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeConversionServices dco_decode_box_autoadd_tree_conversion_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeDistanceReportData dco_decode_box_autoadd_tree_distance_report_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeDistanceServices dco_decode_box_autoadd_tree_distance_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeFigureLegend dco_decode_box_autoadd_tree_figure_legend(dynamic raw);
@@ -526,13 +479,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeInferReportData dco_decode_box_autoadd_tree_infer_report_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeInferenceServices dco_decode_box_autoadd_tree_inference_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeMarkSpec dco_decode_box_autoadd_tree_mark_spec(dynamic raw);
@@ -545,8 +496,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeRenamingServices dco_decode_box_autoadd_tree_renaming_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeReportServices dco_decode_box_autoadd_tree_report_services(dynamic raw);
@@ -556,8 +506,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeSummaryReportData dco_decode_box_autoadd_tree_summary_report_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeSummaryServices dco_decode_box_autoadd_tree_summary_services(dynamic raw);
@@ -822,8 +771,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FrbRecordStatusEntry> dco_decode_list_frb_record_status_entry(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   List<FrbRemoteFile> dco_decode_list_frb_remote_file(dynamic raw);
@@ -884,18 +832,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ReadCohortOutlierData> dco_decode_list_read_cohort_outlier_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   List<ReadExpectedErrorData> dco_decode_list_read_expected_error_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   List<ReadLengthQualityData> dco_decode_list_read_length_quality_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   List<ReadPairData> dco_decode_list_read_pair_data(dynamic raw);
@@ -947,13 +892,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TreeDistanceMetricData> dco_decode_list_tree_distance_metric_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   List<TreeFigureLegendEntry> dco_decode_list_tree_figure_legend_entry(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   List<TreeLayerValue> dco_decode_list_tree_layer_value(dynamic raw);
@@ -1047,21 +990,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentPartitions? dco_decode_opt_box_autoadd_alignment_partitions(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   AlignmentStop? dco_decode_opt_box_autoadd_alignment_stop(dynamic raw);
 
   @protected
   DistanceGroupsData? dco_decode_opt_box_autoadd_distance_groups_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   DistanceMatrixData? dco_decode_opt_box_autoadd_distance_matrix_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
@@ -1077,8 +1017,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReadDuplicationData? dco_decode_opt_box_autoadd_read_duplication_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TaskCountsDto? dco_decode_opt_box_autoadd_task_counts_dto(dynamic raw);
@@ -1088,8 +1027,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeDistanceReportData? dco_decode_opt_box_autoadd_tree_distance_report_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeFigureLegend? dco_decode_opt_box_autoadd_tree_figure_legend(dynamic raw);
@@ -1099,8 +1037,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeInferReportData? dco_decode_opt_box_autoadd_tree_infer_report_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeNodeInfo? dco_decode_opt_box_autoadd_tree_node_info(dynamic raw);
@@ -1110,16 +1047,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeSummaryReportData? dco_decode_opt_box_autoadd_tree_summary_report_data(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeSupportClass? dco_decode_opt_box_autoadd_tree_support_class(dynamic raw);
 
   @protected
   TreeSupportPreset? dco_decode_opt_box_autoadd_tree_support_preset(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -1231,8 +1166,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequenceConversionServices dco_decode_sequence_conversion_services(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   SequenceExtraction dco_decode_sequence_extraction(dynamic raw);
@@ -1365,8 +1299,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeFigureLegendBackground dco_decode_tree_figure_legend_background(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   TreeFigureLegendCorner dco_decode_tree_figure_legend_corner(dynamic raw);
@@ -1510,6 +1443,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TrimmingParams dco_decode_trimming_params(dynamic raw);
 
   @protected
+  int dco_decode_u_16(dynamic raw);
+
+  @protected
   int dco_decode_u_32(dynamic raw);
 
   @protected
@@ -1560,181 +1496,151 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   AlignmentHandle
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   DatabaseDownloadJob
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   DownloadMonitor
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   MafHandle
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   RunMonitor
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TimescaleChart
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TreeDensityHandle
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TreeHandle
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TreeLoadProgress
       sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   AlignmentHandle
       sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TreeHandle
       sse_decode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   AlignmentHandle
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   DatabaseDownloadJob
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   DownloadMonitor
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   MafHandle
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   RunMonitor
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TimescaleChart
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TreeDensityHandle
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TreeHandle
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TreeLoadProgress
       sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   Map<String, String> sse_decode_Map_String_String_None(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentHandle
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   DatabaseDownloadJob
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   DownloadMonitor
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   MafHandle
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   RunMonitor
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TimescaleChart
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TreeDensityHandle
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TreeHandle
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   TreeLoadProgress
       sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   RustStreamSink<FrbDownloadProgress>
@@ -1743,99 +1649,84 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RustStreamSink<TaskProgress> sse_decode_StreamSink_task_progress_Sse(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
   AdapterContentData sse_decode_adapter_content_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignLociData sse_decode_align_loci_data(SseDeserializer deserializer);
 
   @protected
   AlignOverviewData sse_decode_align_overview_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignReportData sse_decode_align_report_data(SseDeserializer deserializer);
 
   @protected
   AlignReportServices sse_decode_align_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignTaxaData sse_decode_align_taxa_data(SseDeserializer deserializer);
 
   @protected
   AlignmentCodonSettings sse_decode_alignment_codon_settings(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentCodonTile sse_decode_alignment_codon_tile(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentDistanceServices sse_decode_alignment_distance_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentEditState sse_decode_alignment_edit_state(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentFileFormat sse_decode_alignment_file_format(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentPartition sse_decode_alignment_partition(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentPartitions sse_decode_alignment_partitions(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentServices sse_decode_alignment_services(SseDeserializer deserializer);
 
   @protected
   AlignmentSiteSpan sse_decode_alignment_site_span(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentStop sse_decode_alignment_stop(SseDeserializer deserializer);
 
   @protected
   AlignmentStopSummary sse_decode_alignment_stop_summary(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentSummary sse_decode_alignment_summary(SseDeserializer deserializer);
 
   @protected
   AlignmentTrimmingServices sse_decode_alignment_trimming_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentWindowStat sse_decode_alignment_window_stat(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ArchiveServices sse_decode_archive_services(SseDeserializer deserializer);
@@ -1845,83 +1736,67 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignReportServices sse_decode_box_autoadd_align_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentCodonSettings sse_decode_box_autoadd_alignment_codon_settings(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentDistanceServices sse_decode_box_autoadd_alignment_distance_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentPartitions sse_decode_box_autoadd_alignment_partitions(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentServices sse_decode_box_autoadd_alignment_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentStop sse_decode_box_autoadd_alignment_stop(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentTrimmingServices sse_decode_box_autoadd_alignment_trimming_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ArchiveServices sse_decode_box_autoadd_archive_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ContigReportServices sse_decode_box_autoadd_contig_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ContigServices sse_decode_box_autoadd_contig_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   CsvSummaryServices sse_decode_box_autoadd_csv_summary_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceGroupsData sse_decode_box_autoadd_distance_groups_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceMatrixData sse_decode_box_autoadd_distance_matrix_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceReportServices sse_decode_box_autoadd_distance_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ExportServices sse_decode_box_autoadd_export_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ExtractServices sse_decode_box_autoadd_extract_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
@@ -1931,235 +1806,190 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FigureExportOptions sse_decode_box_autoadd_figure_export_options(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FigureOptions sse_decode_box_autoadd_figure_options(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FileListServices sse_decode_box_autoadd_file_list_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FilteringServices sse_decode_box_autoadd_filtering_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbDownloadRequest sse_decode_box_autoadd_frb_download_request(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   HistogramData sse_decode_box_autoadd_histogram_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   IDExtractionServices sse_decode_box_autoadd_id_extraction_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   MafConversionServices sse_decode_box_autoadd_maf_conversion_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   MafSummaryServices sse_decode_box_autoadd_maf_summary_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   PartitionServices sse_decode_box_autoadd_partition_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   RawReadServices sse_decode_box_autoadd_raw_read_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReadCohortData sse_decode_box_autoadd_read_cohort_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReadDuplicationData sse_decode_box_autoadd_read_duplication_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReadReportServices sse_decode_box_autoadd_read_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceAdditionServices sse_decode_box_autoadd_sequence_addition_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceConversionServices
       sse_decode_box_autoadd_sequence_conversion_services(
-    SseDeserializer deserializer,
-  );
+          SseDeserializer deserializer);
 
   @protected
   SequenceExtraction sse_decode_box_autoadd_sequence_extraction(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceFilteringServices sse_decode_box_autoadd_sequence_filtering_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceRemoval sse_decode_box_autoadd_sequence_removal(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceRenaming sse_decode_box_autoadd_sequence_renaming(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceTransposeServices sse_decode_box_autoadd_sequence_transpose_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SplitAlignmentServices sse_decode_box_autoadd_split_alignment_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TaskCountsDto sse_decode_box_autoadd_task_counts_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TimescaleAges sse_decode_box_autoadd_timescale_ages(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TranslationServices sse_decode_box_autoadd_translation_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeColorBy sse_decode_box_autoadd_tree_color_by(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeCompareOptions sse_decode_box_autoadd_tree_compare_options(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeConversionServices sse_decode_box_autoadd_tree_conversion_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeDistanceReportData sse_decode_box_autoadd_tree_distance_report_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeDistanceServices sse_decode_box_autoadd_tree_distance_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureLegend sse_decode_box_autoadd_tree_figure_legend(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureRows sse_decode_box_autoadd_tree_figure_rows(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureSettings sse_decode_box_autoadd_tree_figure_settings(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeInferReportData sse_decode_box_autoadd_tree_infer_report_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeInferenceServices sse_decode_box_autoadd_tree_inference_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeMarkSpec sse_decode_box_autoadd_tree_mark_spec(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeNodeInfo sse_decode_box_autoadd_tree_node_info(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeRenamingParams sse_decode_box_autoadd_tree_renaming_params(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeRenamingServices sse_decode_box_autoadd_tree_renaming_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeReportServices sse_decode_box_autoadd_tree_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeSpan sse_decode_box_autoadd_tree_span(SseDeserializer deserializer);
 
   @protected
   TreeSummaryReportData sse_decode_box_autoadd_tree_summary_report_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeSummaryServices sse_decode_box_autoadd_tree_summary_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeSupportClass sse_decode_box_autoadd_tree_support_class(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeSupportPreset sse_decode_box_autoadd_tree_support_preset(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeTipFormat sse_decode_box_autoadd_tree_tip_format(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
@@ -2169,16 +1999,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UnalignmentServices sse_decode_box_autoadd_unalignment_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   BigInt sse_decode_box_autoadd_usize(SseDeserializer deserializer);
 
   @protected
   WorkflowEditDto sse_decode_box_autoadd_workflow_edit_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ColorOption sse_decode_color_option(SseDeserializer deserializer);
@@ -2188,21 +2016,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ContigOverviewData sse_decode_contig_overview_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ContigReportData sse_decode_contig_report_data(SseDeserializer deserializer);
 
   @protected
   ContigReportServices sse_decode_contig_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ContigSamplesData sse_decode_contig_samples_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ContigServices sse_decode_contig_services(SseDeserializer deserializer);
@@ -2212,56 +2037,46 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CsvSummaryServices sse_decode_csv_summary_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceGroupCount sse_decode_distance_group_count(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceGroupPreview sse_decode_distance_group_preview(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceGroupingParams sse_decode_distance_grouping_params(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceGroupsData sse_decode_distance_groups_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceLociData sse_decode_distance_loci_data(SseDeserializer deserializer);
 
   @protected
   DistanceMatrixData sse_decode_distance_matrix_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceOverviewData sse_decode_distance_overview_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceReportData sse_decode_distance_report_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceReportServices sse_decode_distance_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceSamplesData sse_decode_distance_samples_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ExportFormat sse_decode_export_format(SseDeserializer deserializer);
@@ -2286,16 +2101,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FigureExportOptions sse_decode_figure_export_options(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FigureFormat sse_decode_figure_format(SseDeserializer deserializer);
 
   @protected
   FigureImageSource sse_decode_figure_image_source(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FigureOptions sse_decode_figure_options(SseDeserializer deserializer);
@@ -2314,13 +2127,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FigureSourceCheck sse_decode_figure_source_check(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FigureSourceStatus sse_decode_figure_source_status(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FigureTheme sse_decode_figure_theme(SseDeserializer deserializer);
@@ -2342,53 +2153,43 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FrbCompletedDownload sse_decode_frb_completed_download(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbConcurrencyProfile sse_decode_frb_concurrency_profile(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbDatabaseSource sse_decode_frb_database_source(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbDownloadContent sse_decode_frb_download_content(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbDownloadFailure sse_decode_frb_download_failure(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbDownloadOptions sse_decode_frb_download_options(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbDownloadProgress sse_decode_frb_download_progress(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbDownloadRecord sse_decode_frb_download_record(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbDownloadReport sse_decode_frb_download_report(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbDownloadRequest sse_decode_frb_download_request(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbDownloadStage sse_decode_frb_download_stage(SseDeserializer deserializer);
@@ -2398,21 +2199,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FrbRecordStatusEntry sse_decode_frb_record_status_entry(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbRemoteFile sse_decode_frb_remote_file(SseDeserializer deserializer);
 
   @protected
   FrbSequenceGrouping sse_decode_frb_sequence_grouping(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   FrbSequenceNaming sse_decode_frb_sequence_naming(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   HistogramData sse_decode_histogram_data(SseDeserializer deserializer);
@@ -2425,31 +2223,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   IDExtractionServices sse_decode_id_extraction_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
   List<AdapterContentData> sse_decode_list_adapter_content_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<AlignmentPartition> sse_decode_list_alignment_partition(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<AlignmentSiteSpan> sse_decode_list_alignment_site_span(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<AlignmentWindowStat> sse_decode_list_alignment_window_stat(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<bool> sse_decode_list_bool(SseDeserializer deserializer);
@@ -2459,74 +2252,61 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ColormapOption> sse_decode_list_colormap_option(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<DistanceGroupCount> sse_decode_list_distance_group_count(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<FigurePageBoxes> sse_decode_list_figure_page_boxes(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<FigurePanelBox> sse_decode_list_figure_panel_box(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<FigureSeries> sse_decode_list_figure_series(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<FigureSourceCheck> sse_decode_list_figure_source_check(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<FigureZone> sse_decode_list_figure_zone(SseDeserializer deserializer);
 
   @protected
   List<FrbDownloadFailure> sse_decode_list_frb_download_failure(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<FrbDownloadRecord> sse_decode_list_frb_download_record(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<FrbRecordStatusEntry> sse_decode_list_frb_record_status_entry(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<FrbRemoteFile> sse_decode_list_frb_remote_file(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<List<String>> sse_decode_list_list_String(SseDeserializer deserializer);
 
   @protected
   List<Float64List> sse_decode_list_list_prim_f_64_strict(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<Uint8List> sse_decode_list_list_prim_u_8_strict(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<MafBlockSummary> sse_decode_list_maf_block_summary(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<MafContext> sse_decode_list_maf_context(SseDeserializer deserializer);
@@ -2536,31 +2316,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<MafOverviewBin> sse_decode_list_maf_overview_bin(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<MafRow> sse_decode_list_maf_row(SseDeserializer deserializer);
 
   @protected
   List<PlatformInt64?> sse_decode_list_opt_box_autoadd_i_64(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<OverrepresentedData> sse_decode_list_overrepresented_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<PaletteOption> sse_decode_list_palette_option(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ParentReportDto> sse_decode_list_parent_report_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
@@ -2582,73 +2357,59 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ReadCohortOutlierData> sse_decode_list_read_cohort_outlier_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ReadExpectedErrorData> sse_decode_list_read_expected_error_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ReadLengthQualityData> sse_decode_list_read_length_quality_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ReadPairData> sse_decode_list_read_pair_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ReadQcCheckData> sse_decode_list_read_qc_check_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ReadQcRangeData> sse_decode_list_read_qc_range_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ReadSampleData> sse_decode_list_read_sample_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<(String, String)> sse_decode_list_record_string_string(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ReportAuxFileDto> sse_decode_list_report_aux_file_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ReportFileDto> sse_decode_list_report_file_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ReportOutputFileDto> sse_decode_list_report_output_file_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<SwatchGroupData> sse_decode_list_swatch_group_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TimescaleBand> sse_decode_list_timescale_band(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TimescaleRank> sse_decode_list_timescale_rank(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeBranch> sse_decode_list_tree_branch(SseDeserializer deserializer);
@@ -2658,79 +2419,65 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TreeCladeMark> sse_decode_list_tree_clade_mark(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeConflictArc> sse_decode_list_tree_conflict_arc(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeConnector> sse_decode_list_tree_connector(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeDistanceMetricData> sse_decode_list_tree_distance_metric_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeFigureLegendEntry> sse_decode_list_tree_figure_legend_entry(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeLayerValue> sse_decode_list_tree_layer_value(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeLinkPaint> sse_decode_list_tree_link_paint(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeLinkStatus> sse_decode_list_tree_link_status(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeMarkEntry> sse_decode_list_tree_mark_entry(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeNameTip> sse_decode_list_tree_name_tip(SseDeserializer deserializer);
 
   @protected
   List<TreeNodeMark> sse_decode_list_tree_node_mark(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeNodeStatus> sse_decode_list_tree_node_status(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeOverviewKind> sse_decode_list_tree_overview_kind(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeRowItem> sse_decode_list_tree_row_item(SseDeserializer deserializer);
 
   @protected
   List<TreeSaveFormat> sse_decode_list_tree_save_format(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeShapePoint> sse_decode_list_tree_shape_point(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TreeTipLink> sse_decode_list_tree_tip_link(SseDeserializer deserializer);
@@ -2740,33 +2487,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<VerifyFileDto> sse_decode_list_verify_file_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<WorkflowAuxDto> sse_decode_list_workflow_aux_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<WorkflowInputDto> sse_decode_list_workflow_input_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<WorkflowSampleDto> sse_decode_list_workflow_sample_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<WorkflowStepDto> sse_decode_list_workflow_step_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<WorkflowStepEditDto> sse_decode_list_workflow_step_edit_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   MafBlock sse_decode_maf_block(SseDeserializer deserializer);
@@ -2779,8 +2520,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MafConversionServices sse_decode_maf_conversion_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   MafEmptyRow sse_decode_maf_empty_row(SseDeserializer deserializer);
@@ -2799,105 +2539,87 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MafSummaryServices sse_decode_maf_summary_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
   AlignmentPartitions? sse_decode_opt_box_autoadd_alignment_partitions(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   AlignmentStop? sse_decode_opt_box_autoadd_alignment_stop(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceGroupsData? sse_decode_opt_box_autoadd_distance_groups_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   DistanceMatrixData? sse_decode_opt_box_autoadd_distance_matrix_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
   HistogramData? sse_decode_opt_box_autoadd_histogram_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
 
   @protected
   ReadCohortData? sse_decode_opt_box_autoadd_read_cohort_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReadDuplicationData? sse_decode_opt_box_autoadd_read_duplication_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TaskCountsDto? sse_decode_opt_box_autoadd_task_counts_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeColorBy? sse_decode_opt_box_autoadd_tree_color_by(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeDistanceReportData? sse_decode_opt_box_autoadd_tree_distance_report_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureLegend? sse_decode_opt_box_autoadd_tree_figure_legend(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureRows? sse_decode_opt_box_autoadd_tree_figure_rows(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeInferReportData? sse_decode_opt_box_autoadd_tree_infer_report_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeNodeInfo? sse_decode_opt_box_autoadd_tree_node_info(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeSpan? sse_decode_opt_box_autoadd_tree_span(SseDeserializer deserializer);
 
   @protected
   TreeSummaryReportData? sse_decode_opt_box_autoadd_tree_summary_report_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeSupportClass? sse_decode_opt_box_autoadd_tree_support_class(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeSupportPreset? sse_decode_opt_box_autoadd_tree_support_preset(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
@@ -2913,13 +2635,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Float64List? sse_decode_opt_list_prim_f_64_strict(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   OverrepresentedData sse_decode_overrepresented_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   PaletteColors sse_decode_palette_colors(SseDeserializer deserializer);
@@ -2941,23 +2661,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReadCohortOutlierData sse_decode_read_cohort_outlier_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReadDuplicationData sse_decode_read_duplication_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReadExpectedErrorData sse_decode_read_expected_error_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReadLengthQualityData sse_decode_read_length_quality_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReadMetricsData sse_decode_read_metrics_data(SseDeserializer deserializer);
@@ -2979,29 +2695,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReadRelativePositionData sse_decode_read_relative_position_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReadReportData sse_decode_read_report_data(SseDeserializer deserializer);
 
   @protected
   ReadReportServices sse_decode_read_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReadSampleData sse_decode_read_sample_data(SseDeserializer deserializer);
 
   @protected
   ReadSummaryOutput sse_decode_read_summary_output(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   (String, String) sse_decode_record_string_string(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   ReportAuxFileDto sse_decode_report_aux_file_dto(SseDeserializer deserializer);
@@ -3011,8 +2723,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReportOutputFileDto sse_decode_report_output_file_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   RerunSpecDto sse_decode_rerun_spec_dto(SseDeserializer deserializer);
@@ -3022,41 +2733,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RunReportServices sse_decode_run_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   RunReportSummary sse_decode_run_report_summary(SseDeserializer deserializer);
 
   @protected
   SequenceAdditionServices sse_decode_sequence_addition_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceConversionServices sse_decode_sequence_conversion_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceExtraction sse_decode_sequence_extraction(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceExtractionParams sse_decode_sequence_extraction_params(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceFilteringParams sse_decode_sequence_filtering_params(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceFilteringServices sse_decode_sequence_filtering_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceRemoval sse_decode_sequence_removal(SseDeserializer deserializer);
@@ -3066,21 +2770,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequenceRenamingParams sse_decode_sequence_renaming_params(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SequenceTransposeServices sse_decode_sequence_transpose_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   SiteTypeData sse_decode_site_type_data(SseDeserializer deserializer);
 
   @protected
   SplitAlignmentServices sse_decode_split_alignment_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   StatusColorsData sse_decode_status_colors_data(SseDeserializer deserializer);
@@ -3117,16 +2818,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TimescaleThemeKind sse_decode_timescale_theme_kind(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TimescaleUpdate sse_decode_timescale_update(SseDeserializer deserializer);
 
   @protected
   TranslationServices sse_decode_translation_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeBoxReach sse_decode_tree_box_reach(SseDeserializer deserializer);
@@ -3151,8 +2850,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeCompareOptions sse_decode_tree_compare_options(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeConflictArc sse_decode_tree_conflict_arc(SseDeserializer deserializer);
@@ -3162,8 +2860,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeConversionServices sse_decode_tree_conversion_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeDensityAlign sse_decode_tree_density_align(SseDeserializer deserializer);
@@ -3173,23 +2870,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeDensitySummary sse_decode_tree_density_summary(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeDistanceMetricData sse_decode_tree_distance_metric_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeDistanceReportData sse_decode_tree_distance_report_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeDistanceServices sse_decode_tree_distance_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureAxis sse_decode_tree_figure_axis(SseDeserializer deserializer);
@@ -3199,41 +2892,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeFigureLegendBackground sse_decode_tree_figure_legend_background(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureLegendCorner sse_decode_tree_figure_legend_corner(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureLegendEntry sse_decode_tree_figure_legend_entry(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureRows sse_decode_tree_figure_rows(SseDeserializer deserializer);
 
   @protected
   TreeFigureScaleBarAlign sse_decode_tree_figure_scale_bar_align(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeFigureSettings sse_decode_tree_figure_settings(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeInferReportData sse_decode_tree_infer_report_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeInferenceServices sse_decode_tree_inference_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeItalicRule sse_decode_tree_italic_rule(SseDeserializer deserializer);
@@ -3294,21 +2980,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeRenamingParams sse_decode_tree_renaming_params(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeRenamingServices sse_decode_tree_renaming_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeReportData sse_decode_tree_report_data(SseDeserializer deserializer);
 
   @protected
   TreeReportServices sse_decode_tree_report_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeRestoredView sse_decode_tree_restored_view(SseDeserializer deserializer);
@@ -3336,13 +3019,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeSummaryReportData sse_decode_tree_summary_report_data(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeSummaryServices sse_decode_tree_summary_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeSupportClass sse_decode_tree_support_class(SseDeserializer deserializer);
@@ -3352,8 +3033,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeSupportPreset sse_decode_tree_support_preset(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   TreeTipFormat sse_decode_tree_tip_format(SseDeserializer deserializer);
@@ -3368,6 +3048,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TrimmingParams sse_decode_trimming_params(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_32(SseDeserializer deserializer);
 
   @protected
@@ -3378,8 +3061,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   UnalignmentServices sse_decode_unalignment_services(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
@@ -3407,753 +3089,521 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WorkflowSampleDto sse_decode_workflow_sample_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   WorkflowStepDto sse_decode_workflow_step_dto(SseDeserializer deserializer);
 
   @protected
   WorkflowStepEditDto sse_decode_workflow_step_edit_dto(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
-    AnyhowException self,
-    SseSerializer serializer,
-  );
+      AnyhowException self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    AlignmentHandle self,
-    SseSerializer serializer,
-  );
+          AlignmentHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
-    DatabaseDownloadJob self,
-    SseSerializer serializer,
-  );
+          DatabaseDownloadJob self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
-    DownloadMonitor self,
-    SseSerializer serializer,
-  );
+          DownloadMonitor self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
-    MafHandle self,
-    SseSerializer serializer,
-  );
+          MafHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
-    RunMonitor self,
-    SseSerializer serializer,
-  );
+          RunMonitor self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
-    TimescaleChart self,
-    SseSerializer serializer,
-  );
+          TimescaleChart self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
-    TreeDensityHandle self,
-    SseSerializer serializer,
-  );
+          TreeDensityHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    TreeHandle self,
-    SseSerializer serializer,
-  );
+          TreeHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
-    TreeLoadProgress self,
-    SseSerializer serializer,
-  );
+          TreeLoadProgress self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    AlignmentHandle self,
-    SseSerializer serializer,
-  );
+          AlignmentHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_RefMut_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    TreeHandle self,
-    SseSerializer serializer,
-  );
+          TreeHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    AlignmentHandle self,
-    SseSerializer serializer,
-  );
+          AlignmentHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
-    DatabaseDownloadJob self,
-    SseSerializer serializer,
-  );
+          DatabaseDownloadJob self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
-    DownloadMonitor self,
-    SseSerializer serializer,
-  );
+          DownloadMonitor self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
-    MafHandle self,
-    SseSerializer serializer,
-  );
+          MafHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
-    RunMonitor self,
-    SseSerializer serializer,
-  );
+          RunMonitor self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
-    TimescaleChart self,
-    SseSerializer serializer,
-  );
+          TimescaleChart self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
-    TreeDensityHandle self,
-    SseSerializer serializer,
-  );
+          TreeDensityHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    TreeHandle self,
-    SseSerializer serializer,
-  );
+          TreeHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
-    TreeLoadProgress self,
-    SseSerializer serializer,
-  );
+          TreeLoadProgress self, SseSerializer serializer);
 
   @protected
   void sse_encode_Map_String_String_None(
-    Map<String, String> self,
-    SseSerializer serializer,
-  );
+      Map<String, String> self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle(
-    AlignmentHandle self,
-    SseSerializer serializer,
-  );
+          AlignmentHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob(
-    DatabaseDownloadJob self,
-    SseSerializer serializer,
-  );
+          DatabaseDownloadJob self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor(
-    DownloadMonitor self,
-    SseSerializer serializer,
-  );
+          DownloadMonitor self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle(
-    MafHandle self,
-    SseSerializer serializer,
-  );
+          MafHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
-    RunMonitor self,
-    SseSerializer serializer,
-  );
+          RunMonitor self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart(
-    TimescaleChart self,
-    SseSerializer serializer,
-  );
+          TimescaleChart self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle(
-    TreeDensityHandle self,
-    SseSerializer serializer,
-  );
+          TreeDensityHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle(
-    TreeHandle self,
-    SseSerializer serializer,
-  );
+          TreeHandle self, SseSerializer serializer);
 
   @protected
   void
       sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress(
-    TreeLoadProgress self,
-    SseSerializer serializer,
-  );
+          TreeLoadProgress self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_frb_download_progress_Sse(
-    RustStreamSink<FrbDownloadProgress> self,
-    SseSerializer serializer,
-  );
+      RustStreamSink<FrbDownloadProgress> self, SseSerializer serializer);
 
   @protected
   void sse_encode_StreamSink_task_progress_Sse(
-    RustStreamSink<TaskProgress> self,
-    SseSerializer serializer,
-  );
+      RustStreamSink<TaskProgress> self, SseSerializer serializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
   void sse_encode_adapter_content_data(
-    AdapterContentData self,
-    SseSerializer serializer,
-  );
+      AdapterContentData self, SseSerializer serializer);
 
   @protected
   void sse_encode_align_loci_data(AlignLociData self, SseSerializer serializer);
 
   @protected
   void sse_encode_align_overview_data(
-    AlignOverviewData self,
-    SseSerializer serializer,
-  );
+      AlignOverviewData self, SseSerializer serializer);
 
   @protected
   void sse_encode_align_report_data(
-    AlignReportData self,
-    SseSerializer serializer,
-  );
+      AlignReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_align_report_services(
-    AlignReportServices self,
-    SseSerializer serializer,
-  );
+      AlignReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_align_taxa_data(AlignTaxaData self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_codon_settings(
-    AlignmentCodonSettings self,
-    SseSerializer serializer,
-  );
+      AlignmentCodonSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_codon_tile(
-    AlignmentCodonTile self,
-    SseSerializer serializer,
-  );
+      AlignmentCodonTile self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_distance_services(
-    AlignmentDistanceServices self,
-    SseSerializer serializer,
-  );
+      AlignmentDistanceServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_edit_state(
-    AlignmentEditState self,
-    SseSerializer serializer,
-  );
+      AlignmentEditState self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_file_format(
-    AlignmentFileFormat self,
-    SseSerializer serializer,
-  );
+      AlignmentFileFormat self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_partition(
-    AlignmentPartition self,
-    SseSerializer serializer,
-  );
+      AlignmentPartition self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_partitions(
-    AlignmentPartitions self,
-    SseSerializer serializer,
-  );
+      AlignmentPartitions self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_services(
-    AlignmentServices self,
-    SseSerializer serializer,
-  );
+      AlignmentServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_site_span(
-    AlignmentSiteSpan self,
-    SseSerializer serializer,
-  );
+      AlignmentSiteSpan self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_stop(AlignmentStop self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_stop_summary(
-    AlignmentStopSummary self,
-    SseSerializer serializer,
-  );
+      AlignmentStopSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_summary(
-    AlignmentSummary self,
-    SseSerializer serializer,
-  );
+      AlignmentSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_trimming_services(
-    AlignmentTrimmingServices self,
-    SseSerializer serializer,
-  );
+      AlignmentTrimmingServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_window_stat(
-    AlignmentWindowStat self,
-    SseSerializer serializer,
-  );
+      AlignmentWindowStat self, SseSerializer serializer);
 
   @protected
   void sse_encode_archive_services(
-    ArchiveServices self,
-    SseSerializer serializer,
-  );
+      ArchiveServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_align_report_services(
-    AlignReportServices self,
-    SseSerializer serializer,
-  );
+      AlignReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_alignment_codon_settings(
-    AlignmentCodonSettings self,
-    SseSerializer serializer,
-  );
+      AlignmentCodonSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_alignment_distance_services(
-    AlignmentDistanceServices self,
-    SseSerializer serializer,
-  );
+      AlignmentDistanceServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_alignment_partitions(
-    AlignmentPartitions self,
-    SseSerializer serializer,
-  );
+      AlignmentPartitions self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_alignment_services(
-    AlignmentServices self,
-    SseSerializer serializer,
-  );
+      AlignmentServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_alignment_stop(
-    AlignmentStop self,
-    SseSerializer serializer,
-  );
+      AlignmentStop self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_alignment_trimming_services(
-    AlignmentTrimmingServices self,
-    SseSerializer serializer,
-  );
+      AlignmentTrimmingServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_archive_services(
-    ArchiveServices self,
-    SseSerializer serializer,
-  );
+      ArchiveServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_contig_report_services(
-    ContigReportServices self,
-    SseSerializer serializer,
-  );
+      ContigReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_contig_services(
-    ContigServices self,
-    SseSerializer serializer,
-  );
+      ContigServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_csv_summary_services(
-    CsvSummaryServices self,
-    SseSerializer serializer,
-  );
+      CsvSummaryServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_distance_groups_data(
-    DistanceGroupsData self,
-    SseSerializer serializer,
-  );
+      DistanceGroupsData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_distance_matrix_data(
-    DistanceMatrixData self,
-    SseSerializer serializer,
-  );
+      DistanceMatrixData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_distance_report_services(
-    DistanceReportServices self,
-    SseSerializer serializer,
-  );
+      DistanceReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_export_services(
-    ExportServices self,
-    SseSerializer serializer,
-  );
+      ExportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_extract_services(
-    ExtractServices self,
-    SseSerializer serializer,
-  );
+      ExtractServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_figure_chart(
-    FigureChart self,
-    SseSerializer serializer,
-  );
+      FigureChart self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_figure_export_options(
-    FigureExportOptions self,
-    SseSerializer serializer,
-  );
+      FigureExportOptions self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_figure_options(
-    FigureOptions self,
-    SseSerializer serializer,
-  );
+      FigureOptions self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_file_list_services(
-    FileListServices self,
-    SseSerializer serializer,
-  );
+      FileListServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_filtering_services(
-    FilteringServices self,
-    SseSerializer serializer,
-  );
+      FilteringServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_frb_download_request(
-    FrbDownloadRequest self,
-    SseSerializer serializer,
-  );
+      FrbDownloadRequest self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_histogram_data(
-    HistogramData self,
-    SseSerializer serializer,
-  );
+      HistogramData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_i_64(
-    PlatformInt64 self,
-    SseSerializer serializer,
-  );
+      PlatformInt64 self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_id_extraction_services(
-    IDExtractionServices self,
-    SseSerializer serializer,
-  );
+      IDExtractionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_maf_conversion_services(
-    MafConversionServices self,
-    SseSerializer serializer,
-  );
+      MafConversionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_maf_summary_services(
-    MafSummaryServices self,
-    SseSerializer serializer,
-  );
+      MafSummaryServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_partition_services(
-    PartitionServices self,
-    SseSerializer serializer,
-  );
+      PartitionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_raw_read_services(
-    RawReadServices self,
-    SseSerializer serializer,
-  );
+      RawReadServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_read_cohort_data(
-    ReadCohortData self,
-    SseSerializer serializer,
-  );
+      ReadCohortData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_read_duplication_data(
-    ReadDuplicationData self,
-    SseSerializer serializer,
-  );
+      ReadDuplicationData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_read_report_services(
-    ReadReportServices self,
-    SseSerializer serializer,
-  );
+      ReadReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_sequence_addition_services(
-    SequenceAdditionServices self,
-    SseSerializer serializer,
-  );
+      SequenceAdditionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_sequence_conversion_services(
-    SequenceConversionServices self,
-    SseSerializer serializer,
-  );
+      SequenceConversionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_sequence_extraction(
-    SequenceExtraction self,
-    SseSerializer serializer,
-  );
+      SequenceExtraction self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_sequence_filtering_services(
-    SequenceFilteringServices self,
-    SseSerializer serializer,
-  );
+      SequenceFilteringServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_sequence_removal(
-    SequenceRemoval self,
-    SseSerializer serializer,
-  );
+      SequenceRemoval self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_sequence_renaming(
-    SequenceRenaming self,
-    SseSerializer serializer,
-  );
+      SequenceRenaming self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_sequence_transpose_services(
-    SequenceTransposeServices self,
-    SseSerializer serializer,
-  );
+      SequenceTransposeServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_split_alignment_services(
-    SplitAlignmentServices self,
-    SseSerializer serializer,
-  );
+      SplitAlignmentServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_task_counts_dto(
-    TaskCountsDto self,
-    SseSerializer serializer,
-  );
+      TaskCountsDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_timescale_ages(
-    TimescaleAges self,
-    SseSerializer serializer,
-  );
+      TimescaleAges self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_translation_services(
-    TranslationServices self,
-    SseSerializer serializer,
-  );
+      TranslationServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_color_by(
-    TreeColorBy self,
-    SseSerializer serializer,
-  );
+      TreeColorBy self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_compare_options(
-    TreeCompareOptions self,
-    SseSerializer serializer,
-  );
+      TreeCompareOptions self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_conversion_services(
-    TreeConversionServices self,
-    SseSerializer serializer,
-  );
+      TreeConversionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_distance_report_data(
-    TreeDistanceReportData self,
-    SseSerializer serializer,
-  );
+      TreeDistanceReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_distance_services(
-    TreeDistanceServices self,
-    SseSerializer serializer,
-  );
+      TreeDistanceServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_figure_legend(
-    TreeFigureLegend self,
-    SseSerializer serializer,
-  );
+      TreeFigureLegend self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_figure_rows(
-    TreeFigureRows self,
-    SseSerializer serializer,
-  );
+      TreeFigureRows self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_figure_settings(
-    TreeFigureSettings self,
-    SseSerializer serializer,
-  );
+      TreeFigureSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_infer_report_data(
-    TreeInferReportData self,
-    SseSerializer serializer,
-  );
+      TreeInferReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_inference_services(
-    TreeInferenceServices self,
-    SseSerializer serializer,
-  );
+      TreeInferenceServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_mark_spec(
-    TreeMarkSpec self,
-    SseSerializer serializer,
-  );
+      TreeMarkSpec self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_node_info(
-    TreeNodeInfo self,
-    SseSerializer serializer,
-  );
+      TreeNodeInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_renaming_params(
-    TreeRenamingParams self,
-    SseSerializer serializer,
-  );
+      TreeRenamingParams self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_renaming_services(
-    TreeRenamingServices self,
-    SseSerializer serializer,
-  );
+      TreeRenamingServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_report_services(
-    TreeReportServices self,
-    SseSerializer serializer,
-  );
+      TreeReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_span(
-    TreeSpan self,
-    SseSerializer serializer,
-  );
+      TreeSpan self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_summary_report_data(
-    TreeSummaryReportData self,
-    SseSerializer serializer,
-  );
+      TreeSummaryReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_summary_services(
-    TreeSummaryServices self,
-    SseSerializer serializer,
-  );
+      TreeSummaryServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_support_class(
-    TreeSupportClass self,
-    SseSerializer serializer,
-  );
+      TreeSupportClass self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_support_preset(
-    TreeSupportPreset self,
-    SseSerializer serializer,
-  );
+      TreeSupportPreset self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_tip_format(
-    TreeTipFormat self,
-    SseSerializer serializer,
-  );
+      TreeTipFormat self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
@@ -4163,141 +3613,99 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_unalignment_services(
-    UnalignmentServices self,
-    SseSerializer serializer,
-  );
+      UnalignmentServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_usize(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_workflow_edit_dto(
-    WorkflowEditDto self,
-    SseSerializer serializer,
-  );
+      WorkflowEditDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_color_option(ColorOption self, SseSerializer serializer);
 
   @protected
   void sse_encode_colormap_option(
-    ColormapOption self,
-    SseSerializer serializer,
-  );
+      ColormapOption self, SseSerializer serializer);
 
   @protected
   void sse_encode_contig_overview_data(
-    ContigOverviewData self,
-    SseSerializer serializer,
-  );
+      ContigOverviewData self, SseSerializer serializer);
 
   @protected
   void sse_encode_contig_report_data(
-    ContigReportData self,
-    SseSerializer serializer,
-  );
+      ContigReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_contig_report_services(
-    ContigReportServices self,
-    SseSerializer serializer,
-  );
+      ContigReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_contig_samples_data(
-    ContigSamplesData self,
-    SseSerializer serializer,
-  );
+      ContigSamplesData self, SseSerializer serializer);
 
   @protected
   void sse_encode_contig_services(
-    ContigServices self,
-    SseSerializer serializer,
-  );
+      ContigServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_csv_segul_type(CsvSegulType self, SseSerializer serializer);
 
   @protected
   void sse_encode_csv_summary_services(
-    CsvSummaryServices self,
-    SseSerializer serializer,
-  );
+      CsvSummaryServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_distance_group_count(
-    DistanceGroupCount self,
-    SseSerializer serializer,
-  );
+      DistanceGroupCount self, SseSerializer serializer);
 
   @protected
   void sse_encode_distance_group_preview(
-    DistanceGroupPreview self,
-    SseSerializer serializer,
-  );
+      DistanceGroupPreview self, SseSerializer serializer);
 
   @protected
   void sse_encode_distance_grouping_params(
-    DistanceGroupingParams self,
-    SseSerializer serializer,
-  );
+      DistanceGroupingParams self, SseSerializer serializer);
 
   @protected
   void sse_encode_distance_groups_data(
-    DistanceGroupsData self,
-    SseSerializer serializer,
-  );
+      DistanceGroupsData self, SseSerializer serializer);
 
   @protected
   void sse_encode_distance_loci_data(
-    DistanceLociData self,
-    SseSerializer serializer,
-  );
+      DistanceLociData self, SseSerializer serializer);
 
   @protected
   void sse_encode_distance_matrix_data(
-    DistanceMatrixData self,
-    SseSerializer serializer,
-  );
+      DistanceMatrixData self, SseSerializer serializer);
 
   @protected
   void sse_encode_distance_overview_data(
-    DistanceOverviewData self,
-    SseSerializer serializer,
-  );
+      DistanceOverviewData self, SseSerializer serializer);
 
   @protected
   void sse_encode_distance_report_data(
-    DistanceReportData self,
-    SseSerializer serializer,
-  );
+      DistanceReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_distance_report_services(
-    DistanceReportServices self,
-    SseSerializer serializer,
-  );
+      DistanceReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_distance_samples_data(
-    DistanceSamplesData self,
-    SseSerializer serializer,
-  );
+      DistanceSamplesData self, SseSerializer serializer);
 
   @protected
   void sse_encode_export_format(ExportFormat self, SseSerializer serializer);
 
   @protected
   void sse_encode_export_services(
-    ExportServices self,
-    SseSerializer serializer,
-  );
+      ExportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_extract_services(
-    ExtractServices self,
-    SseSerializer serializer,
-  );
+      ExtractServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
@@ -4310,39 +3718,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_figure_chart_kind(
-    FigureChartKind self,
-    SseSerializer serializer,
-  );
+      FigureChartKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_export_options(
-    FigureExportOptions self,
-    SseSerializer serializer,
-  );
+      FigureExportOptions self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_format(FigureFormat self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_image_source(
-    FigureImageSource self,
-    SseSerializer serializer,
-  );
+      FigureImageSource self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_options(FigureOptions self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_page_boxes(
-    FigurePageBoxes self,
-    SseSerializer serializer,
-  );
+      FigurePageBoxes self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_panel_box(
-    FigurePanelBox self,
-    SseSerializer serializer,
-  );
+      FigurePanelBox self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_series(FigureSeries self, SseSerializer serializer);
@@ -4352,15 +3750,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_figure_source_check(
-    FigureSourceCheck self,
-    SseSerializer serializer,
-  );
+      FigureSourceCheck self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_source_status(
-    FigureSourceStatus self,
-    SseSerializer serializer,
-  );
+      FigureSourceStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_figure_theme(FigureTheme self, SseSerializer serializer);
@@ -4370,117 +3764,81 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_file_list_services(
-    FileListServices self,
-    SseSerializer serializer,
-  );
+      FileListServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_file_sort_key(FileSortKey self, SseSerializer serializer);
 
   @protected
   void sse_encode_filtering_params(
-    FilteringParams self,
-    SseSerializer serializer,
-  );
+      FilteringParams self, SseSerializer serializer);
 
   @protected
   void sse_encode_filtering_services(
-    FilteringServices self,
-    SseSerializer serializer,
-  );
+      FilteringServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_completed_download(
-    FrbCompletedDownload self,
-    SseSerializer serializer,
-  );
+      FrbCompletedDownload self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_concurrency_profile(
-    FrbConcurrencyProfile self,
-    SseSerializer serializer,
-  );
+      FrbConcurrencyProfile self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_database_source(
-    FrbDatabaseSource self,
-    SseSerializer serializer,
-  );
+      FrbDatabaseSource self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_download_content(
-    FrbDownloadContent self,
-    SseSerializer serializer,
-  );
+      FrbDownloadContent self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_download_failure(
-    FrbDownloadFailure self,
-    SseSerializer serializer,
-  );
+      FrbDownloadFailure self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_download_options(
-    FrbDownloadOptions self,
-    SseSerializer serializer,
-  );
+      FrbDownloadOptions self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_download_progress(
-    FrbDownloadProgress self,
-    SseSerializer serializer,
-  );
+      FrbDownloadProgress self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_download_record(
-    FrbDownloadRecord self,
-    SseSerializer serializer,
-  );
+      FrbDownloadRecord self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_download_report(
-    FrbDownloadReport self,
-    SseSerializer serializer,
-  );
+      FrbDownloadReport self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_download_request(
-    FrbDownloadRequest self,
-    SseSerializer serializer,
-  );
+      FrbDownloadRequest self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_download_stage(
-    FrbDownloadStage self,
-    SseSerializer serializer,
-  );
+      FrbDownloadStage self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_record_status(
-    FrbRecordStatus self,
-    SseSerializer serializer,
-  );
+      FrbRecordStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_record_status_entry(
-    FrbRecordStatusEntry self,
-    SseSerializer serializer,
-  );
+      FrbRecordStatusEntry self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_remote_file(FrbRemoteFile self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_sequence_grouping(
-    FrbSequenceGrouping self,
-    SseSerializer serializer,
-  );
+      FrbSequenceGrouping self, SseSerializer serializer);
 
   @protected
   void sse_encode_frb_sequence_naming(
-    FrbSequenceNaming self,
-    SseSerializer serializer,
-  );
+      FrbSequenceNaming self, SseSerializer serializer);
 
   @protected
   void sse_encode_histogram_data(HistogramData self, SseSerializer serializer);
@@ -4493,621 +3851,425 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_id_extraction_services(
-    IDExtractionServices self,
-    SseSerializer serializer,
-  );
+      IDExtractionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_adapter_content_data(
-    List<AdapterContentData> self,
-    SseSerializer serializer,
-  );
+      List<AdapterContentData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_alignment_partition(
-    List<AlignmentPartition> self,
-    SseSerializer serializer,
-  );
+      List<AlignmentPartition> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_alignment_site_span(
-    List<AlignmentSiteSpan> self,
-    SseSerializer serializer,
-  );
+      List<AlignmentSiteSpan> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_alignment_window_stat(
-    List<AlignmentWindowStat> self,
-    SseSerializer serializer,
-  );
+      List<AlignmentWindowStat> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_bool(List<bool> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_color_option(
-    List<ColorOption> self,
-    SseSerializer serializer,
-  );
+      List<ColorOption> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_colormap_option(
-    List<ColormapOption> self,
-    SseSerializer serializer,
-  );
+      List<ColormapOption> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_distance_group_count(
-    List<DistanceGroupCount> self,
-    SseSerializer serializer,
-  );
+      List<DistanceGroupCount> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_figure_page_boxes(
-    List<FigurePageBoxes> self,
-    SseSerializer serializer,
-  );
+      List<FigurePageBoxes> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_figure_panel_box(
-    List<FigurePanelBox> self,
-    SseSerializer serializer,
-  );
+      List<FigurePanelBox> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_figure_series(
-    List<FigureSeries> self,
-    SseSerializer serializer,
-  );
+      List<FigureSeries> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_figure_source_check(
-    List<FigureSourceCheck> self,
-    SseSerializer serializer,
-  );
+      List<FigureSourceCheck> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_figure_zone(
-    List<FigureZone> self,
-    SseSerializer serializer,
-  );
+      List<FigureZone> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_frb_download_failure(
-    List<FrbDownloadFailure> self,
-    SseSerializer serializer,
-  );
+      List<FrbDownloadFailure> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_frb_download_record(
-    List<FrbDownloadRecord> self,
-    SseSerializer serializer,
-  );
+      List<FrbDownloadRecord> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_frb_record_status_entry(
-    List<FrbRecordStatusEntry> self,
-    SseSerializer serializer,
-  );
+      List<FrbRecordStatusEntry> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_frb_remote_file(
-    List<FrbRemoteFile> self,
-    SseSerializer serializer,
-  );
+      List<FrbRemoteFile> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_list_String(
-    List<List<String>> self,
-    SseSerializer serializer,
-  );
+      List<List<String>> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_list_prim_f_64_strict(
-    List<Float64List> self,
-    SseSerializer serializer,
-  );
+      List<Float64List> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_list_prim_u_8_strict(
-    List<Uint8List> self,
-    SseSerializer serializer,
-  );
+      List<Uint8List> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_maf_block_summary(
-    List<MafBlockSummary> self,
-    SseSerializer serializer,
-  );
+      List<MafBlockSummary> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_maf_context(
-    List<MafContext> self,
-    SseSerializer serializer,
-  );
+      List<MafContext> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_maf_empty_row(
-    List<MafEmptyRow> self,
-    SseSerializer serializer,
-  );
+      List<MafEmptyRow> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_maf_overview_bin(
-    List<MafOverviewBin> self,
-    SseSerializer serializer,
-  );
+      List<MafOverviewBin> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_maf_row(List<MafRow> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_opt_box_autoadd_i_64(
-    List<PlatformInt64?> self,
-    SseSerializer serializer,
-  );
+      List<PlatformInt64?> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_overrepresented_data(
-    List<OverrepresentedData> self,
-    SseSerializer serializer,
-  );
+      List<OverrepresentedData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_palette_option(
-    List<PaletteOption> self,
-    SseSerializer serializer,
-  );
+      List<PaletteOption> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_parent_report_dto(
-    List<ParentReportDto> self,
-    SseSerializer serializer,
-  );
+      List<ParentReportDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_f_32_strict(
-    Float32List self,
-    SseSerializer serializer,
-  );
+      Float32List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_f_64_strict(
-    Float64List self,
-    SseSerializer serializer,
-  );
+      Float64List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_i_32_strict(
-    Int32List self,
-    SseSerializer serializer,
-  );
+      Int32List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_32_loose(
-    List<int> self,
-    SseSerializer serializer,
-  );
+      List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_32_strict(
-    Uint32List self,
-    SseSerializer serializer,
-  );
+      Uint32List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(
-    Uint8List self,
-    SseSerializer serializer,
-  );
+      Uint8List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_read_cohort_outlier_data(
-    List<ReadCohortOutlierData> self,
-    SseSerializer serializer,
-  );
+      List<ReadCohortOutlierData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_read_expected_error_data(
-    List<ReadExpectedErrorData> self,
-    SseSerializer serializer,
-  );
+      List<ReadExpectedErrorData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_read_length_quality_data(
-    List<ReadLengthQualityData> self,
-    SseSerializer serializer,
-  );
+      List<ReadLengthQualityData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_read_pair_data(
-    List<ReadPairData> self,
-    SseSerializer serializer,
-  );
+      List<ReadPairData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_read_qc_check_data(
-    List<ReadQcCheckData> self,
-    SseSerializer serializer,
-  );
+      List<ReadQcCheckData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_read_qc_range_data(
-    List<ReadQcRangeData> self,
-    SseSerializer serializer,
-  );
+      List<ReadQcRangeData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_read_sample_data(
-    List<ReadSampleData> self,
-    SseSerializer serializer,
-  );
+      List<ReadSampleData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_record_string_string(
-    List<(String, String)> self,
-    SseSerializer serializer,
-  );
+      List<(String, String)> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_report_aux_file_dto(
-    List<ReportAuxFileDto> self,
-    SseSerializer serializer,
-  );
+      List<ReportAuxFileDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_report_file_dto(
-    List<ReportFileDto> self,
-    SseSerializer serializer,
-  );
+      List<ReportFileDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_report_output_file_dto(
-    List<ReportOutputFileDto> self,
-    SseSerializer serializer,
-  );
+      List<ReportOutputFileDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_swatch_group_data(
-    List<SwatchGroupData> self,
-    SseSerializer serializer,
-  );
+      List<SwatchGroupData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_timescale_band(
-    List<TimescaleBand> self,
-    SseSerializer serializer,
-  );
+      List<TimescaleBand> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_timescale_rank(
-    List<TimescaleRank> self,
-    SseSerializer serializer,
-  );
+      List<TimescaleRank> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_branch(
-    List<TreeBranch> self,
-    SseSerializer serializer,
-  );
+      List<TreeBranch> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_clade(
-    List<TreeClade> self,
-    SseSerializer serializer,
-  );
+      List<TreeClade> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_clade_mark(
-    List<TreeCladeMark> self,
-    SseSerializer serializer,
-  );
+      List<TreeCladeMark> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_conflict_arc(
-    List<TreeConflictArc> self,
-    SseSerializer serializer,
-  );
+      List<TreeConflictArc> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_connector(
-    List<TreeConnector> self,
-    SseSerializer serializer,
-  );
+      List<TreeConnector> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_distance_metric_data(
-    List<TreeDistanceMetricData> self,
-    SseSerializer serializer,
-  );
+      List<TreeDistanceMetricData> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_figure_legend_entry(
-    List<TreeFigureLegendEntry> self,
-    SseSerializer serializer,
-  );
+      List<TreeFigureLegendEntry> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_layer_value(
-    List<TreeLayerValue> self,
-    SseSerializer serializer,
-  );
+      List<TreeLayerValue> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_link_paint(
-    List<TreeLinkPaint> self,
-    SseSerializer serializer,
-  );
+      List<TreeLinkPaint> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_link_status(
-    List<TreeLinkStatus> self,
-    SseSerializer serializer,
-  );
+      List<TreeLinkStatus> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_mark_entry(
-    List<TreeMarkEntry> self,
-    SseSerializer serializer,
-  );
+      List<TreeMarkEntry> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_name_tip(
-    List<TreeNameTip> self,
-    SseSerializer serializer,
-  );
+      List<TreeNameTip> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_node_mark(
-    List<TreeNodeMark> self,
-    SseSerializer serializer,
-  );
+      List<TreeNodeMark> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_node_status(
-    List<TreeNodeStatus> self,
-    SseSerializer serializer,
-  );
+      List<TreeNodeStatus> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_overview_kind(
-    List<TreeOverviewKind> self,
-    SseSerializer serializer,
-  );
+      List<TreeOverviewKind> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_row_item(
-    List<TreeRowItem> self,
-    SseSerializer serializer,
-  );
+      List<TreeRowItem> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_save_format(
-    List<TreeSaveFormat> self,
-    SseSerializer serializer,
-  );
+      List<TreeSaveFormat> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_shape_point(
-    List<TreeShapePoint> self,
-    SseSerializer serializer,
-  );
+      List<TreeShapePoint> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_tip_link(
-    List<TreeTipLink> self,
-    SseSerializer serializer,
-  );
+      List<TreeTipLink> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_tip_span(
-    List<TreeTipSpan> self,
-    SseSerializer serializer,
-  );
+      List<TreeTipSpan> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_verify_file_dto(
-    List<VerifyFileDto> self,
-    SseSerializer serializer,
-  );
+      List<VerifyFileDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_workflow_aux_dto(
-    List<WorkflowAuxDto> self,
-    SseSerializer serializer,
-  );
+      List<WorkflowAuxDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_workflow_input_dto(
-    List<WorkflowInputDto> self,
-    SseSerializer serializer,
-  );
+      List<WorkflowInputDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_workflow_sample_dto(
-    List<WorkflowSampleDto> self,
-    SseSerializer serializer,
-  );
+      List<WorkflowSampleDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_workflow_step_dto(
-    List<WorkflowStepDto> self,
-    SseSerializer serializer,
-  );
+      List<WorkflowStepDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_workflow_step_edit_dto(
-    List<WorkflowStepEditDto> self,
-    SseSerializer serializer,
-  );
+      List<WorkflowStepEditDto> self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_block(MafBlock self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_block_summary(
-    MafBlockSummary self,
-    SseSerializer serializer,
-  );
+      MafBlockSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_context(MafContext self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_conversion_services(
-    MafConversionServices self,
-    SseSerializer serializer,
-  );
+      MafConversionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_empty_row(MafEmptyRow self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_file_summary(
-    MafFileSummary self,
-    SseSerializer serializer,
-  );
+      MafFileSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_overview(MafOverview self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_overview_bin(
-    MafOverviewBin self,
-    SseSerializer serializer,
-  );
+      MafOverviewBin self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_row(MafRow self, SseSerializer serializer);
 
   @protected
   void sse_encode_maf_summary_services(
-    MafSummaryServices self,
-    SseSerializer serializer,
-  );
+      MafSummaryServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_alignment_partitions(
-    AlignmentPartitions? self,
-    SseSerializer serializer,
-  );
+      AlignmentPartitions? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_alignment_stop(
-    AlignmentStop? self,
-    SseSerializer serializer,
-  );
+      AlignmentStop? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_distance_groups_data(
-    DistanceGroupsData? self,
-    SseSerializer serializer,
-  );
+      DistanceGroupsData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_distance_matrix_data(
-    DistanceMatrixData? self,
-    SseSerializer serializer,
-  );
+      DistanceMatrixData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_histogram_data(
-    HistogramData? self,
-    SseSerializer serializer,
-  );
+      HistogramData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_i_64(
-    PlatformInt64? self,
-    SseSerializer serializer,
-  );
+      PlatformInt64? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_read_cohort_data(
-    ReadCohortData? self,
-    SseSerializer serializer,
-  );
+      ReadCohortData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_read_duplication_data(
-    ReadDuplicationData? self,
-    SseSerializer serializer,
-  );
+      ReadDuplicationData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_task_counts_dto(
-    TaskCountsDto? self,
-    SseSerializer serializer,
-  );
+      TaskCountsDto? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_color_by(
-    TreeColorBy? self,
-    SseSerializer serializer,
-  );
+      TreeColorBy? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_distance_report_data(
-    TreeDistanceReportData? self,
-    SseSerializer serializer,
-  );
+      TreeDistanceReportData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_figure_legend(
-    TreeFigureLegend? self,
-    SseSerializer serializer,
-  );
+      TreeFigureLegend? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_figure_rows(
-    TreeFigureRows? self,
-    SseSerializer serializer,
-  );
+      TreeFigureRows? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_infer_report_data(
-    TreeInferReportData? self,
-    SseSerializer serializer,
-  );
+      TreeInferReportData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_node_info(
-    TreeNodeInfo? self,
-    SseSerializer serializer,
-  );
+      TreeNodeInfo? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_span(
-    TreeSpan? self,
-    SseSerializer serializer,
-  );
+      TreeSpan? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_summary_report_data(
-    TreeSummaryReportData? self,
-    SseSerializer serializer,
-  );
+      TreeSummaryReportData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_support_class(
-    TreeSupportClass? self,
-    SseSerializer serializer,
-  );
+      TreeSupportClass? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_support_preset(
-    TreeSupportPreset? self,
-    SseSerializer serializer,
-  );
+      TreeSupportPreset? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
@@ -5123,15 +4285,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_list_prim_f_64_strict(
-    Float64List? self,
-    SseSerializer serializer,
-  );
+      Float64List? self, SseSerializer serializer);
 
   @protected
   void sse_encode_overrepresented_data(
-    OverrepresentedData self,
-    SseSerializer serializer,
-  );
+      OverrepresentedData self, SseSerializer serializer);
 
   @protected
   void sse_encode_palette_colors(PaletteColors self, SseSerializer serializer);
@@ -5141,132 +4299,92 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_parent_report_dto(
-    ParentReportDto self,
-    SseSerializer serializer,
-  );
+      ParentReportDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_partition_services(
-    PartitionServices self,
-    SseSerializer serializer,
-  );
+      PartitionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_raw_read_services(
-    RawReadServices self,
-    SseSerializer serializer,
-  );
+      RawReadServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_cohort_data(
-    ReadCohortData self,
-    SseSerializer serializer,
-  );
+      ReadCohortData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_cohort_outlier_data(
-    ReadCohortOutlierData self,
-    SseSerializer serializer,
-  );
+      ReadCohortOutlierData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_duplication_data(
-    ReadDuplicationData self,
-    SseSerializer serializer,
-  );
+      ReadDuplicationData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_expected_error_data(
-    ReadExpectedErrorData self,
-    SseSerializer serializer,
-  );
+      ReadExpectedErrorData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_length_quality_data(
-    ReadLengthQualityData self,
-    SseSerializer serializer,
-  );
+      ReadLengthQualityData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_metrics_data(
-    ReadMetricsData self,
-    SseSerializer serializer,
-  );
+      ReadMetricsData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_pair_data(ReadPairData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_position_data(
-    ReadPositionData self,
-    SseSerializer serializer,
-  );
+      ReadPositionData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_qc_check_data(
-    ReadQcCheckData self,
-    SseSerializer serializer,
-  );
+      ReadQcCheckData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_qc_range_data(
-    ReadQcRangeData self,
-    SseSerializer serializer,
-  );
+      ReadQcRangeData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_qc_status(ReadQcStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_relative_position_data(
-    ReadRelativePositionData self,
-    SseSerializer serializer,
-  );
+      ReadRelativePositionData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_report_data(
-    ReadReportData self,
-    SseSerializer serializer,
-  );
+      ReadReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_report_services(
-    ReadReportServices self,
-    SseSerializer serializer,
-  );
+      ReadReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_sample_data(
-    ReadSampleData self,
-    SseSerializer serializer,
-  );
+      ReadSampleData self, SseSerializer serializer);
 
   @protected
   void sse_encode_read_summary_output(
-    ReadSummaryOutput self,
-    SseSerializer serializer,
-  );
+      ReadSummaryOutput self, SseSerializer serializer);
 
   @protected
   void sse_encode_record_string_string(
-    (String, String) self,
-    SseSerializer serializer,
-  );
+      (String, String) self, SseSerializer serializer);
 
   @protected
   void sse_encode_report_aux_file_dto(
-    ReportAuxFileDto self,
-    SseSerializer serializer,
-  );
+      ReportAuxFileDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_report_file_dto(ReportFileDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_report_output_file_dto(
-    ReportOutputFileDto self,
-    SseSerializer serializer,
-  );
+      ReportOutputFileDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_rerun_spec_dto(RerunSpecDto self, SseSerializer serializer);
@@ -5276,102 +4394,70 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_run_report_services(
-    RunReportServices self,
-    SseSerializer serializer,
-  );
+      RunReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_run_report_summary(
-    RunReportSummary self,
-    SseSerializer serializer,
-  );
+      RunReportSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_addition_services(
-    SequenceAdditionServices self,
-    SseSerializer serializer,
-  );
+      SequenceAdditionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_conversion_services(
-    SequenceConversionServices self,
-    SseSerializer serializer,
-  );
+      SequenceConversionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_extraction(
-    SequenceExtraction self,
-    SseSerializer serializer,
-  );
+      SequenceExtraction self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_extraction_params(
-    SequenceExtractionParams self,
-    SseSerializer serializer,
-  );
+      SequenceExtractionParams self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_filtering_params(
-    SequenceFilteringParams self,
-    SseSerializer serializer,
-  );
+      SequenceFilteringParams self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_filtering_services(
-    SequenceFilteringServices self,
-    SseSerializer serializer,
-  );
+      SequenceFilteringServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_removal(
-    SequenceRemoval self,
-    SseSerializer serializer,
-  );
+      SequenceRemoval self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_renaming(
-    SequenceRenaming self,
-    SseSerializer serializer,
-  );
+      SequenceRenaming self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_renaming_params(
-    SequenceRenamingParams self,
-    SseSerializer serializer,
-  );
+      SequenceRenamingParams self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_transpose_services(
-    SequenceTransposeServices self,
-    SseSerializer serializer,
-  );
+      SequenceTransposeServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_site_type_data(SiteTypeData self, SseSerializer serializer);
 
   @protected
   void sse_encode_split_alignment_services(
-    SplitAlignmentServices self,
-    SseSerializer serializer,
-  );
+      SplitAlignmentServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_status_colors_data(
-    StatusColorsData self,
-    SseSerializer serializer,
-  );
+      StatusColorsData self, SseSerializer serializer);
 
   @protected
   void sse_encode_swatch_group_data(
-    SwatchGroupData self,
-    SseSerializer serializer,
-  );
+      SwatchGroupData self, SseSerializer serializer);
 
   @protected
   void sse_encode_table_delimiter(
-    TableDelimiter self,
-    SseSerializer serializer,
-  );
+      TableDelimiter self, SseSerializer serializer);
 
   @protected
   void sse_encode_task_counts_dto(TaskCountsDto self, SseSerializer serializer);
@@ -5381,9 +4467,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_timescale_age_unit(
-    TimescaleAgeUnit self,
-    SseSerializer serializer,
-  );
+      TimescaleAgeUnit self, SseSerializer serializer);
 
   @protected
   void sse_encode_timescale_ages(TimescaleAges self, SseSerializer serializer);
@@ -5396,30 +4480,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_timescale_origin(
-    TimescaleOrigin self,
-    SseSerializer serializer,
-  );
+      TimescaleOrigin self, SseSerializer serializer);
 
   @protected
   void sse_encode_timescale_rank(TimescaleRank self, SseSerializer serializer);
 
   @protected
   void sse_encode_timescale_theme_kind(
-    TimescaleThemeKind self,
-    SseSerializer serializer,
-  );
+      TimescaleThemeKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_timescale_update(
-    TimescaleUpdate self,
-    SseSerializer serializer,
-  );
+      TimescaleUpdate self, SseSerializer serializer);
 
   @protected
   void sse_encode_translation_services(
-    TranslationServices self,
-    SseSerializer serializer,
-  );
+      TranslationServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_box_reach(TreeBoxReach self, SseSerializer serializer);
@@ -5435,180 +4511,126 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tree_clade_status(
-    TreeCladeStatus self,
-    SseSerializer serializer,
-  );
+      TreeCladeStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_color_by(TreeColorBy self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_compare_data(
-    TreeCompareData self,
-    SseSerializer serializer,
-  );
+      TreeCompareData self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_compare_options(
-    TreeCompareOptions self,
-    SseSerializer serializer,
-  );
+      TreeCompareOptions self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_conflict_arc(
-    TreeConflictArc self,
-    SseSerializer serializer,
-  );
+      TreeConflictArc self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_connector(TreeConnector self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_conversion_services(
-    TreeConversionServices self,
-    SseSerializer serializer,
-  );
+      TreeConversionServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_density_align(
-    TreeDensityAlign self,
-    SseSerializer serializer,
-  );
+      TreeDensityAlign self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_density_order(
-    TreeDensityOrder self,
-    SseSerializer serializer,
-  );
+      TreeDensityOrder self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_density_summary(
-    TreeDensitySummary self,
-    SseSerializer serializer,
-  );
+      TreeDensitySummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_distance_metric_data(
-    TreeDistanceMetricData self,
-    SseSerializer serializer,
-  );
+      TreeDistanceMetricData self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_distance_report_data(
-    TreeDistanceReportData self,
-    SseSerializer serializer,
-  );
+      TreeDistanceReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_distance_services(
-    TreeDistanceServices self,
-    SseSerializer serializer,
-  );
+      TreeDistanceServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_figure_axis(
-    TreeFigureAxis self,
-    SseSerializer serializer,
-  );
+      TreeFigureAxis self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_figure_legend(
-    TreeFigureLegend self,
-    SseSerializer serializer,
-  );
+      TreeFigureLegend self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_figure_legend_background(
-    TreeFigureLegendBackground self,
-    SseSerializer serializer,
-  );
+      TreeFigureLegendBackground self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_figure_legend_corner(
-    TreeFigureLegendCorner self,
-    SseSerializer serializer,
-  );
+      TreeFigureLegendCorner self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_figure_legend_entry(
-    TreeFigureLegendEntry self,
-    SseSerializer serializer,
-  );
+      TreeFigureLegendEntry self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_figure_rows(
-    TreeFigureRows self,
-    SseSerializer serializer,
-  );
+      TreeFigureRows self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_figure_scale_bar_align(
-    TreeFigureScaleBarAlign self,
-    SseSerializer serializer,
-  );
+      TreeFigureScaleBarAlign self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_figure_settings(
-    TreeFigureSettings self,
-    SseSerializer serializer,
-  );
+      TreeFigureSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_infer_report_data(
-    TreeInferReportData self,
-    SseSerializer serializer,
-  );
+      TreeInferReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_inference_services(
-    TreeInferenceServices self,
-    SseSerializer serializer,
-  );
+      TreeInferenceServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_italic_rule(
-    TreeItalicRule self,
-    SseSerializer serializer,
-  );
+      TreeItalicRule self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_label_align(
-    TreeLabelAlign self,
-    SseSerializer serializer,
-  );
+      TreeLabelAlign self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_ladder(TreeLadder self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_layer_value(
-    TreeLayerValue self,
-    SseSerializer serializer,
-  );
+      TreeLayerValue self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_layout_scale(
-    TreeLayoutScale self,
-    SseSerializer serializer,
-  );
+      TreeLayoutScale self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_link_paint(TreeLinkPaint self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_link_status(
-    TreeLinkStatus self,
-    SseSerializer serializer,
-  );
+      TreeLinkStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_load_stage(TreeLoadStage self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_load_status(
-    TreeLoadStatus self,
-    SseSerializer serializer,
-  );
+      TreeLoadStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_mark_align(TreeMarkAlign self, SseSerializer serializer);
@@ -5633,51 +4655,35 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tree_node_status(
-    TreeNodeStatus self,
-    SseSerializer serializer,
-  );
+      TreeNodeStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_overview_kind(
-    TreeOverviewKind self,
-    SseSerializer serializer,
-  );
+      TreeOverviewKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_overview_plot(
-    TreeOverviewPlot self,
-    SseSerializer serializer,
-  );
+      TreeOverviewPlot self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_renaming_params(
-    TreeRenamingParams self,
-    SseSerializer serializer,
-  );
+      TreeRenamingParams self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_renaming_services(
-    TreeRenamingServices self,
-    SseSerializer serializer,
-  );
+      TreeRenamingServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_report_data(
-    TreeReportData self,
-    SseSerializer serializer,
-  );
+      TreeReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_report_services(
-    TreeReportServices self,
-    SseSerializer serializer,
-  );
+      TreeReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_restored_view(
-    TreeRestoredView self,
-    SseSerializer serializer,
-  );
+      TreeRestoredView self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_row_item(TreeRowItem self, SseSerializer serializer);
@@ -5687,18 +4693,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tree_save_format(
-    TreeSaveFormat self,
-    SseSerializer serializer,
-  );
+      TreeSaveFormat self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_shape_kind(TreeShapeKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_shape_point(
-    TreeShapePoint self,
-    SseSerializer serializer,
-  );
+      TreeShapePoint self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_span(TreeSpan self, SseSerializer serializer);
@@ -5708,33 +4710,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tree_summary_report_data(
-    TreeSummaryReportData self,
-    SseSerializer serializer,
-  );
+      TreeSummaryReportData self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_summary_services(
-    TreeSummaryServices self,
-    SseSerializer serializer,
-  );
+      TreeSummaryServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_support_class(
-    TreeSupportClass self,
-    SseSerializer serializer,
-  );
+      TreeSupportClass self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_support_info(
-    TreeSupportInfo self,
-    SseSerializer serializer,
-  );
+      TreeSupportInfo self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_support_preset(
-    TreeSupportPreset self,
-    SseSerializer serializer,
-  );
+      TreeSupportPreset self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_tip_format(TreeTipFormat self, SseSerializer serializer);
@@ -5747,9 +4739,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_trimming_params(
-    TrimmingParams self,
-    SseSerializer serializer,
-  );
+      TrimmingParams self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
@@ -5762,9 +4755,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unalignment_services(
-    UnalignmentServices self,
-    SseSerializer serializer,
-  );
+      UnalignmentServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
@@ -5777,48 +4768,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_verify_report_dto(
-    VerifyReportDto self,
-    SseSerializer serializer,
-  );
+      VerifyReportDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_workflow_aux_dto(
-    WorkflowAuxDto self,
-    SseSerializer serializer,
-  );
+      WorkflowAuxDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_workflow_dto(WorkflowDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_workflow_edit_dto(
-    WorkflowEditDto self,
-    SseSerializer serializer,
-  );
+      WorkflowEditDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_workflow_input_dto(
-    WorkflowInputDto self,
-    SseSerializer serializer,
-  );
+      WorkflowInputDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_workflow_sample_dto(
-    WorkflowSampleDto self,
-    SseSerializer serializer,
-  );
+      WorkflowSampleDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_workflow_step_dto(
-    WorkflowStepDto self,
-    SseSerializer serializer,
-  );
+      WorkflowStepDto self, SseSerializer serializer);
 
   @protected
   void sse_encode_workflow_step_edit_dto(
-    WorkflowStepEditDto self,
-    SseSerializer serializer,
-  );
+      WorkflowStepEditDto self, SseSerializer serializer);
 }
 
 // Section: wire_class
@@ -5846,8 +4823,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandlePtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle',
-  );
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle');
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle =
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -5863,8 +4839,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandlePtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle',
-  );
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandle =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerAlignmentHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -5880,8 +4855,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJobPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob',
-  );
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob');
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob =
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJobPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -5897,8 +4871,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJobPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob',
-  );
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJob =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDatabaseDownloadJobPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -5914,8 +4887,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitorPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor',
-  );
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor');
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor =
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitorPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -5931,8 +4903,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitorPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor',
-  );
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitor =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDownloadMonitorPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -5948,8 +4919,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandlePtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle',
-  );
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle');
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle =
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -5965,8 +4935,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandlePtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle',
-  );
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandle =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMafHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -5982,8 +4951,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitorPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor',
-  );
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor');
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor =
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitorPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -5999,8 +4967,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitorPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor',
-  );
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitorPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -6016,8 +4983,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart',
-  );
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart');
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart =
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -6033,8 +4999,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart',
-  );
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChart =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTimescaleChartPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -6050,8 +5015,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandlePtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle',
-  );
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle');
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle =
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -6067,8 +5031,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandlePtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle',
-  );
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandle =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeDensityHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -6084,8 +5047,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle',
-  );
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle');
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle =
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -6101,8 +5063,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle',
-  );
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandle =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeHandlePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -6118,8 +5079,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgressPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress',
-  );
+          'frbgen_segui_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress');
   late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress =
       _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgressPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
@@ -6135,8 +5095,7 @@ class RustLibWire implements BaseWire {
 
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgressPtr =
       _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
-    'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress',
-  );
+          'frbgen_segui_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress');
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgress =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerTreeLoadProgressPtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();

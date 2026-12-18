@@ -178,6 +178,12 @@ pub struct TreeFigureLegend {
     pub names_hidden: bool,
     /// Text size in logical pixels.
     pub font_size: f64,
+    /// Names and values in bold.
+    #[serde(default)]
+    pub bold: bool,
+    /// Names and values in italic.
+    #[serde(default)]
+    pub italic: bool,
 }
 
 /// Width and height of a figure in points.
@@ -563,6 +569,8 @@ fn tree_legend(legend: TreeFigureLegend) -> TreeLegend {
             TreeLegendNames::First
         },
         size_pt: legend.font_size * PX_TO_PT,
+        bold: legend.bold,
+        italic: legend.italic,
     }
 }
 
@@ -807,6 +815,8 @@ mod tests {
             names_last: false,
             names_hidden: false,
             font_size: 12.0,
+            bold: true,
+            italic: false,
         }
     }
 
@@ -880,6 +890,7 @@ mod tests {
         assert_eq!(legend.background, TreeLegendBackground::Outline);
         assert!(legend.is_row);
         assert_eq!(legend.size_pt, 12.0 * PX_TO_PT);
+        assert!(legend.bold && !legend.italic);
         assert_eq!(legend.entries.len(), 4);
         assert!(tree_style_for(settings(), Theme::Light, None)
             .unwrap()

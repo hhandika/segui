@@ -5,9 +5,7 @@
 
 import '../frb_generated.dart';
 import 'figure.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
-
 import 'tree_load.dart';
 
 // These functions are ignored because they are not marked as `pub`: `extensions`, `from_source`, `has_annotations`, `node`, `output`, `path`, `shown_label`, `to_scale`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
@@ -60,30 +58,26 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Exports the tree as shown, every row, as a figure at
   /// `path`. The row arguments match [`TreeHandle::rows`]. With
   /// `export_id`, [`crate::api::figure::cancel_figure_export`] stops it.
-  Future<void> exportFigure({
-    required String path,
-    required TreeFigureRows rows,
-    required TreeFigureSettings settings,
-    required FigureOptions options,
-    int? exportId,
-  });
+  Future<void> exportFigure(
+      {required String path,
+      required TreeFigureRows rows,
+      required TreeFigureSettings settings,
+      required FigureOptions options,
+      int? exportId});
 
   /// Size of the figure [`TreeHandle::export_figure`] draws, sized to its
   /// content, to check a PNG export before drawing it.
-  Future<FigureSize> figureSize({
-    required TreeFigureRows rows,
-    required TreeFigureSettings settings,
-  });
+  Future<FigureSize> figureSize(
+      {required TreeFigureRows rows, required TreeFigureSettings settings});
 
   /// The tree as shown, as a figure source in JSON: the file, its
   /// checksum, and every setting that draws it again. The row arguments
   /// match [`TreeHandle::rows`]. `clade` holds the tips of a clade to draw
   /// alone, as [`TreeHandle::clade_tips`] lists them.
-  Future<String> figureSource({
-    required TreeFigureRows rows,
-    required TreeFigureSettings settings,
-    List<String>? clade,
-  });
+  Future<String> figureSource(
+      {required TreeFigureRows rows,
+      required TreeFigureSettings settings,
+      List<String>? clade});
 
   /// Name of the tip `node` in the file, or `None` for internal nodes and
   /// tips without a name.
@@ -109,36 +103,27 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Opens tree `index` (zero-based) of a Newick, NEXUS, PhyloXML, or
   /// NeXML file, detecting the format from the contents.
   static Future<TreeHandle> open({required String path, required int index}) =>
-      RustLib.instance.api.crateApiTreeViewTreeHandleOpen(
-        path: path,
-        index: index,
-      );
+      RustLib.instance.api
+          .crateApiTreeViewTreeHandleOpen(path: path, index: index);
 
   /// Opens tree `index` like [`TreeHandle::open`], reporting to
   /// `progress` as the file is read and the tree laid out.
-  static Future<TreeHandle> openWithProgress({
-    required String path,
-    required int index,
-    required TreeLoadProgress progress,
-  }) =>
+  static Future<TreeHandle> openWithProgress(
+          {required String path,
+          required int index,
+          required TreeLoadProgress progress}) =>
       RustLib.instance.api.crateApiTreeViewTreeHandleOpenWithProgress(
-        path: path,
-        index: index,
-        progress: progress,
-      );
+          path: path, index: index, progress: progress);
 
   /// Mean tip distance from the root for `bins` runs of rows, from 0 to 1.
-  Future<Float64List> overview({
-    required int bins,
-    required TreeLayoutScale scale,
-  });
+  Future<Float64List> overview(
+      {required int bins, required TreeLayoutScale scale});
 
   /// Overview `kind` in `bins` bars, with positions along `scale`.
-  Future<TreeOverviewPlot> overviewPlot({
-    required TreeOverviewKind kind,
-    required int bins,
-    required TreeLayoutScale scale,
-  });
+  Future<TreeOverviewPlot> overviewPlot(
+      {required TreeOverviewKind kind,
+      required int bins,
+      required TreeLayoutScale scale});
 
   /// Removes the marks on the clades of `nodes`: highlights of those
   /// clades, and labels whose tips all lie in them. Returns how many.
@@ -179,15 +164,14 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// `first..first + count`. `layers` lists the shown layers in order;
   /// `bar_layer` draws its intervals as node bars. Values get `decimals`
   /// digits, or picked ones when none.
-  Future<TreeRowPage> rows({
-    required int first,
-    required int count,
-    required TreeLayoutScale scale,
-    required List<int> layers,
-    TreeColorBy? color,
-    int? barLayer,
-    int? decimals,
-  });
+  Future<TreeRowPage> rows(
+      {required int first,
+      required int count,
+      required TreeLayoutScale scale,
+      required List<int> layers,
+      TreeColorBy? color,
+      int? barLayer,
+      int? decimals});
 
   /// Writes the tree as shown, with its root, clade order, collapsed
   /// branches, and edited tip names, to `path` in `format`. With
@@ -195,11 +179,10 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Saving over an existing file, such as the one it came from, replaces
   /// it only once the new one is written. Fails for a format in neither [`Self::save_formats`] nor
   /// the extension of `path`. Returns the trees written.
-  Future<int> save({
-    required String path,
-    required TreeSaveFormat format,
-    required bool allTrees,
-  });
+  Future<int> save(
+      {required String path,
+      required TreeSaveFormat format,
+      required bool allTrees});
 
   /// Formats that hold this tree without losing parts of it, the file's
   /// own first: networks only fit Extended Newick, and annotations such as
@@ -226,12 +209,11 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// none. `weak` and `strong` are custom cutoffs on value `part_index`
   /// (the first when none); fails when weak is above strong, keeping the
   /// last cutoffs.
-  void setSupportSymbols({
-    TreeSupportPreset? preset,
-    required double weak,
-    required double strong,
-    int? partIndex,
-  });
+  void setSupportSymbols(
+      {TreeSupportPreset? preset,
+      required double weak,
+      required double strong,
+      int? partIndex});
 
   /// Shows tip names with `format`. Fails on an invalid regex, keeping
   /// the last format.
@@ -245,11 +227,10 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Every visible node placed in a whole-tree `shape`. `open_angle` in
   /// degrees sets how far a circular tree goes around. Fails for trees
   /// with too many rows; fold clades to draw them.
-  Future<List<TreeShapePoint>> shapeLayout({
-    required TreeShapeKind shape,
-    required TreeLayoutScale scale,
-    required double openAngle,
-  });
+  Future<List<TreeShapePoint>> shapeLayout(
+      {required TreeShapeKind shape,
+      required TreeLayoutScale scale,
+      required double openAngle});
 
   /// Format of the file the tree came from.
   TreeSaveFormat sourceFormat();
@@ -262,12 +243,11 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Support settings for `preset` (or bootstrap when none), with
   /// `weak`, `strong`, and `part_index` for custom cutoffs. While weak
   /// branches are collapsed, the ranges start at the collapse cutoff.
-  TreeSupportInfo supportInfo({
-    TreeSupportPreset? preset,
-    required double weak,
-    required double strong,
-    int? partIndex,
-  });
+  TreeSupportInfo supportInfo(
+      {TreeSupportPreset? preset,
+      required double weak,
+      required double strong,
+      int? partIndex});
 
   /// Where support is read from now, one of [`TreeHandle::support_sources`].
   String supportSource();
@@ -302,6 +282,7 @@ enum TreeBoxReach {
 
   /// Past the tip names.
   names,
+  ;
 }
 
 /// Horizontal branch on `row` from the parent (`from`) to the node (`to`).
@@ -360,7 +341,11 @@ class TreeClade {
   final String name;
   final int tips;
 
-  const TreeClade({required this.node, required this.name, required this.tips});
+  const TreeClade({
+    required this.node,
+    required this.name,
+    required this.tips,
+  });
 
   @override
   int get hashCode => node.hashCode ^ name.hashCode ^ tips.hashCode;
@@ -404,6 +389,14 @@ class TreeCladeMark {
   /// Bar column of a label, counted outward from the tip names.
   final int column;
 
+  /// Label text size in percent of the tip names.
+  final int textSize;
+  final bool bold;
+  final bool italic;
+
+  /// Label bar width in percent of the usual bar.
+  final int barWidth;
+
   /// Nodes whose branches a branch highlight colors; empty for others.
   final Uint32List nodes;
 
@@ -425,6 +418,10 @@ class TreeCladeMark {
     required this.topY,
     required this.bottomY,
     required this.column,
+    required this.textSize,
+    required this.bold,
+    required this.italic,
+    required this.barWidth,
     required this.nodes,
     required this.nameTips,
   });
@@ -444,6 +441,10 @@ class TreeCladeMark {
       topY.hashCode ^
       bottomY.hashCode ^
       column.hashCode ^
+      textSize.hashCode ^
+      bold.hashCode ^
+      italic.hashCode ^
+      barWidth.hashCode ^
       nodes.hashCode ^
       nameTips.hashCode;
 
@@ -465,6 +466,10 @@ class TreeCladeMark {
           topY == other.topY &&
           bottomY == other.bottomY &&
           column == other.column &&
+          textSize == other.textSize &&
+          bold == other.bold &&
+          italic == other.italic &&
+          barWidth == other.barWidth &&
           nodes == other.nodes &&
           nameTips == other.nameTips;
 }
@@ -588,10 +593,16 @@ enum TreeItalicRule {
 
   /// Text matching `italic_pattern`.
   pattern,
+  ;
 }
 
 /// Where a clade bar's label sits along the bar.
-enum TreeLabelAlign { top, center, bottom }
+enum TreeLabelAlign {
+  top,
+  center,
+  bottom,
+  ;
+}
 
 /// Order of sister clades.
 enum TreeLadder {
@@ -603,6 +614,7 @@ enum TreeLadder {
 
   /// Smaller clades first.
   smallerFirst,
+  ;
 }
 
 /// A layer value of a node.
@@ -610,7 +622,10 @@ class TreeLayerValue {
   final String name;
   final String value;
 
-  const TreeLayerValue({required this.name, required this.value});
+  const TreeLayerValue({
+    required this.name,
+    required this.value,
+  });
 
   @override
   int get hashCode => name.hashCode ^ value.hashCode;
@@ -634,6 +649,7 @@ enum TreeLayoutScale {
 
   /// Equal steps per node, with tips aligned on the right.
   cladogram,
+  ;
 }
 
 /// Which tip names a clade bar, or a box past the names, lines up after.
@@ -643,6 +659,7 @@ enum TreeMarkAlign {
 
   /// The longest name of the marked rows.
   clade,
+  ;
 }
 
 /// A mark on the selected clades, with its settings, for editing.
@@ -689,6 +706,14 @@ class TreeMarkSpec {
   final TreeLabelAlign align;
   final TreeMarkAlign alignTo;
 
+  /// Label text size in percent of the tip names.
+  final int textSize;
+  final bool bold;
+  final bool italic;
+
+  /// Label bar width in percent of the usual bar.
+  final int barWidth;
+
   const TreeMarkSpec({
     required this.style,
     required this.color,
@@ -697,6 +722,10 @@ class TreeMarkSpec {
     required this.radius,
     required this.align,
     required this.alignTo,
+    required this.textSize,
+    required this.bold,
+    required this.italic,
+    required this.barWidth,
   });
 
   @override
@@ -707,7 +736,11 @@ class TreeMarkSpec {
       reach.hashCode ^
       radius.hashCode ^
       align.hashCode ^
-      alignTo.hashCode;
+      alignTo.hashCode ^
+      textSize.hashCode ^
+      bold.hashCode ^
+      italic.hashCode ^
+      barWidth.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -720,7 +753,11 @@ class TreeMarkSpec {
           reach == other.reach &&
           radius == other.radius &&
           align == other.align &&
-          alignTo == other.alignTo;
+          alignTo == other.alignTo &&
+          textSize == other.textSize &&
+          bold == other.bold &&
+          italic == other.italic &&
+          barWidth == other.barWidth;
 }
 
 /// How a clade mark shows its clade.
@@ -733,6 +770,7 @@ enum TreeMarkStyle {
 
   /// A bar beside the tip names, with a label.
   label,
+  ;
 }
 
 /// A row's tip name as shown, to find where names end on screen.
@@ -925,6 +963,7 @@ enum TreeOverviewKind {
 
   /// Density of node ages in time trees.
   nodeAges,
+  ;
 }
 
 /// An overview ready to draw: bar heights from 0 to 1 over `lo..hi`.
@@ -998,7 +1037,10 @@ class TreeRestoredView {
   /// Rows and layers as drawn, or none when support is read elsewhere.
   final TreeFigureRows? rows;
 
-  const TreeRestoredView({this.collapse, this.rows});
+  const TreeRestoredView({
+    this.collapse,
+    this.rows,
+  });
 
   @override
   int get hashCode => collapse.hashCode ^ rows.hashCode;
@@ -1106,7 +1148,14 @@ class TreeRowPage {
 }
 
 /// File formats the viewer saves trees in.
-enum TreeSaveFormat { newick, extendedNewick, nexus, phyloXml, neXml }
+enum TreeSaveFormat {
+  newick,
+  extendedNewick,
+  nexus,
+  phyloXml,
+  neXml,
+  ;
+}
 
 /// A whole-tree shape.
 enum TreeShapeKind {
@@ -1118,6 +1167,7 @@ enum TreeShapeKind {
 
   /// Equal-angle layout without a root direction.
   unrooted,
+  ;
 }
 
 /// A node placed in a whole-tree shape, in tree units.
@@ -1194,7 +1244,10 @@ class TreeSpan {
   final double from;
   final double to;
 
-  const TreeSpan({required this.from, required this.to});
+  const TreeSpan({
+    required this.from,
+    required this.to,
+  });
 
   @override
   int get hashCode => from.hashCode ^ to.hashCode;
@@ -1335,7 +1388,11 @@ class TreeSummary {
 
 /// Support class of an internal node, drawn as a filled (strong) or open
 /// (weak) symbol.
-enum TreeSupportClass { strong, weak }
+enum TreeSupportClass {
+  strong,
+  weak,
+  ;
+}
 
 /// Support symbol settings of an open tree, for controls and the legend.
 class TreeSupportInfo {
@@ -1425,6 +1482,7 @@ enum TreeSupportPreset {
 
   /// Custom weak and strong cutoffs, on the tree's own scale.
   custom,
+  ;
 }
 
 /// How tip names are shown. The tree keeps its names.
@@ -1487,7 +1545,10 @@ class TreeTipSpan {
   final String text;
   final bool isItalic;
 
-  const TreeTipSpan({required this.text, required this.isItalic});
+  const TreeTipSpan({
+    required this.text,
+    required this.isItalic,
+  });
 
   @override
   int get hashCode => text.hashCode ^ isItalic.hashCode;

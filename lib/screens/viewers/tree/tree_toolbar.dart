@@ -330,8 +330,9 @@ class TreeLayoutControls extends StatelessWidget {
 }
 
 /// What is selected, with a clear button, then rooting and rotating the
-/// selected branch, marking, folding, and copying it, and editing a tip's name. Actions
-/// that cannot run say why in their tooltip.
+/// selected branch, marking it (highlight, box, and label), folding and
+/// copying it, and editing a tip's name. Actions that cannot run say why in
+/// their tooltip.
 class TreeSelectionControls extends StatelessWidget {
   const TreeSelectionControls({
     super.key,
@@ -371,7 +372,6 @@ class TreeSelectionControls extends StatelessWidget {
         _RootMenu(controller: controller, onRoot: onRoot, onRotate: onRotate),
         TreeMarkMenu(controller: controller),
         TreeMultiSelectButton(controller: controller),
-        TreeBoxButton(controller: controller),
         TreeFoldButton(controller: controller),
         IconButton(
           tooltip: info == null
@@ -444,34 +444,11 @@ class TreeMultiSelectButton extends StatelessWidget {
           : 'Select multiple (Ctrl/Cmd-click)',
       isSelected: controller.isMultiSelect,
       visualDensity: controlDensity(context),
-      // The selected state shows as the filled button background.
-      icon: const Icon(Icons.library_add_check_rounded),
+      // Outlined when off; filled, on the filled button background, when
+      // on.
+      icon: const Icon(Icons.library_add_check_outlined),
+      selectedIcon: const Icon(Icons.library_add_check_rounded),
       onPressed: () => controller.setMultiSelect(!controller.isMultiSelect),
-    );
-  }
-}
-
-/// Draws a box behind each selected clade, after asking how.
-class TreeBoxButton extends StatelessWidget {
-  const TreeBoxButton({super.key, required this.controller});
-
-  final TreeViewController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      key: const ValueKey('tree-box-button'),
-      tooltip:
-          controller.isSelected ? 'Add box' : 'Add box · select a branch first',
-      visualDensity: controlDensity(context),
-      icon: const Icon(Icons.crop_square_rounded),
-      onPressed: controller.isSelected
-          ? () => showTreeMarkSheet(
-                context,
-                controller,
-                style: TreeMarkStyle.box,
-              )
-          : null,
     );
   }
 }
@@ -500,7 +477,8 @@ class TreeFoldButton extends StatelessWidget {
   }
 }
 
-/// Menu that highlights or labels the selected clades, or removes marks.
+/// Menu that highlights, boxes, or labels the selected clades, or removes
+/// marks.
 /// Items that cannot run say why.
 class TreeMarkMenu extends StatelessWidget {
   const TreeMarkMenu({super.key, required this.controller});
@@ -520,6 +498,17 @@ class TreeMarkMenu extends StatelessWidget {
             label: 'Highlight branches…',
             reason: reason,
             onPressed: () => showTreeMarkSheet(context, controller),
+          ),
+          _TreeMenuItem(
+            key: const ValueKey('tree-box-item'),
+            icon: Icons.crop_square_rounded,
+            label: 'Add box…',
+            reason: reason,
+            onPressed: () => showTreeMarkSheet(
+              context,
+              controller,
+              style: TreeMarkStyle.box,
+            ),
           ),
           _TreeMenuItem(
             icon: Icons.label_outline_rounded,
@@ -556,7 +545,7 @@ class TreeMarkMenu extends StatelessWidget {
       ],
       builder: (context, menu, _) => IconButton(
         key: const ValueKey('tree-mark-menu'),
-        tooltip: 'Highlight and label',
+        tooltip: 'Highlight, box, and label',
         visualDensity: controlDensity(context),
         icon: const Icon(Icons.format_paint_outlined),
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
@@ -636,6 +625,7 @@ class _RootMenu extends StatelessWidget {
 /// A tree menu item, turned off with its [reason] shown after the label.
 class _TreeMenuItem extends StatelessWidget {
   const _TreeMenuItem({
+    super.key,
     required this.icon,
     required this.label,
     required this.reason,

@@ -17278,6 +17278,10 @@ impl SseDecode for crate::api::tree_view::TreeCladeMark {
         let mut var_topY = <f64>::sse_decode(deserializer);
         let mut var_bottomY = <f64>::sse_decode(deserializer);
         let mut var_column = <u32>::sse_decode(deserializer);
+        let mut var_textSize = <u16>::sse_decode(deserializer);
+        let mut var_bold = <bool>::sse_decode(deserializer);
+        let mut var_italic = <bool>::sse_decode(deserializer);
+        let mut var_barWidth = <u16>::sse_decode(deserializer);
         let mut var_nodes = <Vec<u32>>::sse_decode(deserializer);
         let mut var_nameTips = <Vec<crate::api::tree_view::TreeNameTip>>::sse_decode(deserializer);
         return crate::api::tree_view::TreeCladeMark {
@@ -17294,6 +17298,10 @@ impl SseDecode for crate::api::tree_view::TreeCladeMark {
             top_y: var_topY,
             bottom_y: var_bottomY,
             column: var_column,
+            text_size: var_textSize,
+            bold: var_bold,
+            italic: var_italic,
+            bar_width: var_barWidth,
             nodes: var_nodes,
             name_tips: var_nameTips,
         };
@@ -17607,6 +17615,8 @@ impl SseDecode for crate::api::figure::TreeFigureLegend {
         let mut var_namesLast = <bool>::sse_decode(deserializer);
         let mut var_namesHidden = <bool>::sse_decode(deserializer);
         let mut var_fontSize = <f64>::sse_decode(deserializer);
+        let mut var_bold = <bool>::sse_decode(deserializer);
+        let mut var_italic = <bool>::sse_decode(deserializer);
         return crate::api::figure::TreeFigureLegend {
             title: var_title,
             entries: var_entries,
@@ -17616,6 +17626,8 @@ impl SseDecode for crate::api::figure::TreeFigureLegend {
             names_last: var_namesLast,
             names_hidden: var_namesHidden,
             font_size: var_fontSize,
+            bold: var_bold,
+            italic: var_italic,
         };
     }
 }
@@ -18009,6 +18021,10 @@ impl SseDecode for crate::api::tree_view::TreeMarkSpec {
         let mut var_radius = <u8>::sse_decode(deserializer);
         let mut var_align = <crate::api::tree_view::TreeLabelAlign>::sse_decode(deserializer);
         let mut var_alignTo = <crate::api::tree_view::TreeMarkAlign>::sse_decode(deserializer);
+        let mut var_textSize = <u16>::sse_decode(deserializer);
+        let mut var_bold = <bool>::sse_decode(deserializer);
+        let mut var_italic = <bool>::sse_decode(deserializer);
+        let mut var_barWidth = <u16>::sse_decode(deserializer);
         return crate::api::tree_view::TreeMarkSpec {
             style: var_style,
             color: var_color,
@@ -18017,6 +18033,10 @@ impl SseDecode for crate::api::tree_view::TreeMarkSpec {
             radius: var_radius,
             align: var_align,
             align_to: var_alignTo,
+            text_size: var_textSize,
+            bold: var_bold,
+            italic: var_italic,
+            bar_width: var_barWidth,
         };
     }
 }
@@ -18662,6 +18682,13 @@ impl SseDecode for crate::api::sequence::alignment::TrimmingParams {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseDecode for u16 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u16::<NativeEndian>().unwrap()
     }
 }
 
@@ -23251,6 +23278,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeCladeMark {
             self.top_y.into_into_dart().into_dart(),
             self.bottom_y.into_into_dart().into_dart(),
             self.column.into_into_dart().into_dart(),
+            self.text_size.into_into_dart().into_dart(),
+            self.bold.into_into_dart().into_dart(),
+            self.italic.into_into_dart().into_dart(),
+            self.bar_width.into_into_dart().into_dart(),
             self.nodes.into_into_dart().into_dart(),
             self.name_tips.into_into_dart().into_dart(),
         ]
@@ -23635,6 +23666,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::figure::TreeFigureLegend {
             self.names_last.into_into_dart().into_dart(),
             self.names_hidden.into_into_dart().into_dart(),
             self.font_size.into_into_dart().into_dart(),
+            self.bold.into_into_dart().into_dart(),
+            self.italic.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -24151,6 +24184,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeMarkSpec {
             self.radius.into_into_dart().into_dart(),
             self.align.into_into_dart().into_dart(),
             self.align_to.into_into_dart().into_dart(),
+            self.text_size.into_into_dart().into_dart(),
+            self.bold.into_into_dart().into_dart(),
+            self.italic.into_into_dart().into_dart(),
+            self.bar_width.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -28522,6 +28559,10 @@ impl SseEncode for crate::api::tree_view::TreeCladeMark {
         <f64>::sse_encode(self.top_y, serializer);
         <f64>::sse_encode(self.bottom_y, serializer);
         <u32>::sse_encode(self.column, serializer);
+        <u16>::sse_encode(self.text_size, serializer);
+        <bool>::sse_encode(self.bold, serializer);
+        <bool>::sse_encode(self.italic, serializer);
+        <u16>::sse_encode(self.bar_width, serializer);
         <Vec<u32>>::sse_encode(self.nodes, serializer);
         <Vec<crate::api::tree_view::TreeNameTip>>::sse_encode(self.name_tips, serializer);
     }
@@ -28746,6 +28787,8 @@ impl SseEncode for crate::api::figure::TreeFigureLegend {
         <bool>::sse_encode(self.names_last, serializer);
         <bool>::sse_encode(self.names_hidden, serializer);
         <f64>::sse_encode(self.font_size, serializer);
+        <bool>::sse_encode(self.bold, serializer);
+        <bool>::sse_encode(self.italic, serializer);
     }
 }
 
@@ -29083,6 +29126,10 @@ impl SseEncode for crate::api::tree_view::TreeMarkSpec {
         <u8>::sse_encode(self.radius, serializer);
         <crate::api::tree_view::TreeLabelAlign>::sse_encode(self.align, serializer);
         <crate::api::tree_view::TreeMarkAlign>::sse_encode(self.align_to, serializer);
+        <u16>::sse_encode(self.text_size, serializer);
+        <bool>::sse_encode(self.bold, serializer);
+        <bool>::sse_encode(self.italic, serializer);
+        <u16>::sse_encode(self.bar_width, serializer);
     }
 }
 
@@ -29540,6 +29587,13 @@ impl SseEncode for crate::api::sequence::alignment::TrimmingParams {
                 unimplemented!("");
             }
         }
+    }
+}
+
+impl SseEncode for u16 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u16::<NativeEndian>(self).unwrap();
     }
 }
 

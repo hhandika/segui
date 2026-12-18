@@ -144,6 +144,10 @@ void main() {
         radius: 40,
         align: TreeLabelAlign.center,
         alignTo: TreeMarkAlign.clade,
+        textSize: 100,
+        bold: false,
+        italic: false,
+        barWidth: 100,
       ));
       c.markSelection(markSpec(TreeMarkStyle.label, label: '  Clade A '));
       final List<TreeCladeMark> one =

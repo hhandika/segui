@@ -4,20 +4,15 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `config_lock`, `current_report_context`, `extract_prefix`, `map_verify_entry`, `map_workflow_step`
 
 /// Update active SEGUI checksum mode (`none`, `outputs`, `inputs`, `all`) and app version.
-Future<void> setReportConfig({
-  required String checksumMode,
-  required String appVersion,
-}) =>
+Future<void> setReportConfig(
+        {required String checksumMode, required String appVersion}) =>
     RustLib.instance.api.crateApiReportSetReportConfig(
-      checksumMode: checksumMode,
-      appVersion: appVersion,
-    );
+        checksumMode: checksumMode, appVersion: appVersion);
 
 /// Parent report lineage reference recorded inside `report.json`.
 class ParentReportDto {
@@ -184,161 +179,128 @@ class RunReportServices {
 
   /// Input files for a workflow step from a file or folder, matched by the
   /// extensions of the files the step recorded.
-  static Future<List<String>> collectWorkflowStepFiles({
-    required String workflowPath,
-    required String stepId,
-    required String path,
-  }) =>
+  static Future<List<String>> collectWorkflowStepFiles(
+          {required String workflowPath,
+          required String stepId,
+          required String path}) =>
       RustLib.instance.api
           .crateApiReportRunReportServicesCollectWorkflowStepFiles(
-        workflowPath: workflowPath,
-        stepId: stepId,
-        path: path,
-      );
+              workflowPath: workflowPath, stepId: stepId, path: path);
 
   /// Find samples in `dir` for the workflow's first file-reading step.
   /// `layout` is `folder` (each subfolder is a sample) or `file`.
-  static Future<List<WorkflowSampleDto>> discoverWorkflowSamples({
-    required String workflowPath,
-    required String dir,
-    required String layout,
-  }) =>
+  static Future<List<WorkflowSampleDto>> discoverWorkflowSamples(
+          {required String workflowPath,
+          required String dir,
+          required String layout}) =>
       RustLib.instance.api
           .crateApiReportRunReportServicesDiscoverWorkflowSamples(
-        workflowPath: workflowPath,
-        dir: dir,
-        layout: layout,
-      );
+              workflowPath: workflowPath, dir: dir, layout: layout);
 
   /// Render publication-ready Methods text (Markdown or plain text) from `report_path`.
-  static Future<String> exportMethods({
-    required String reportPath,
-    required String format,
-    required bool includeChain,
-    String? outputPath,
-  }) =>
+  static Future<String> exportMethods(
+          {required String reportPath,
+          required String format,
+          required bool includeChain,
+          String? outputPath}) =>
       RustLib.instance.api.crateApiReportRunReportServicesExportMethods(
-        reportPath: reportPath,
-        format: format,
-        includeChain: includeChain,
-        outputPath: outputPath,
-      );
+          reportPath: reportPath,
+          format: format,
+          includeChain: includeChain,
+          outputPath: outputPath);
 
   /// Export a multi-step `segul-workflow.json` by walking `parent_reports` from `report_path`.
-  static Future<String> exportWorkflow({
-    required String reportPath,
-    required String outputPath,
-    String? name,
-  }) =>
+  static Future<String> exportWorkflow(
+          {required String reportPath,
+          required String outputPath,
+          String? name}) =>
       RustLib.instance.api.crateApiReportRunReportServicesExportWorkflow(
-        reportPath: reportPath,
-        outputPath: outputPath,
-        name: name,
-      );
+          reportPath: reportPath, outputPath: outputPath, name: name);
 
   /// Export a `segul-workflow.json` from an ordered list of `report.json` paths.
-  static Future<String> exportWorkflowFromReports({
-    required List<String> reportPaths,
-    required String outputPath,
-    String? name,
-  }) =>
+  static Future<String> exportWorkflowFromReports(
+          {required List<String> reportPaths,
+          required String outputPath,
+          String? name}) =>
       RustLib.instance.api
           .crateApiReportRunReportServicesExportWorkflowFromReports(
-        reportPaths: reportPaths,
-        outputPath: outputPath,
-        name: name,
-      );
+              reportPaths: reportPaths, outputPath: outputPath, name: name);
 
   /// Inspect a v2 `report.json` file and return its provenance, manifests, and parameters.
   static Future<RunReportSummary> inspect({required String reportPath}) =>
-      RustLib.instance.api.crateApiReportRunReportServicesInspect(
-        reportPath: reportPath,
-      );
+      RustLib.instance.api
+          .crateApiReportRunReportServicesInspect(reportPath: reportPath);
 
   /// Resolve recorded paths and parameters from `report_path` so SEGUI can pre-fill a tool form.
   static Future<RerunSpecDto> loadRerunSpec({required String reportPath}) =>
-      RustLib.instance.api.crateApiReportRunReportServicesLoadRerunSpec(
-        reportPath: reportPath,
-      );
+      RustLib.instance.api
+          .crateApiReportRunReportServicesLoadRerunSpec(reportPath: reportPath);
 
   /// Read a `segul-workflow.json` recipe.
   static Future<WorkflowDto> loadWorkflow({required String workflowPath}) =>
       RustLib.instance.api.crateApiReportRunReportServicesLoadWorkflow(
-        workflowPath: workflowPath,
-      );
+          workflowPath: workflowPath);
 
   /// Rerun a `report.json` or `segul-workflow.json` into `output_dir`, returning the new report.
-  static Future<String> rerun({
-    required String reportPath,
-    required String outputDir,
-    String? inputDir,
-    String? checksumMode,
-    required bool verifyInputs,
-  }) =>
+  static Future<String> rerun(
+          {required String reportPath,
+          required String outputDir,
+          String? inputDir,
+          String? checksumMode,
+          required bool verifyInputs}) =>
       RustLib.instance.api.crateApiReportRunReportServicesRerun(
-        reportPath: reportPath,
-        outputDir: outputDir,
-        inputDir: inputDir,
-        checksumMode: checksumMode,
-        verifyInputs: verifyInputs,
-      );
+          reportPath: reportPath,
+          outputDir: outputDir,
+          inputDir: inputDir,
+          checksumMode: checksumMode,
+          verifyInputs: verifyInputs);
 
   /// Run step `index` of a workflow into `output_dir/<step folder>`, returning
   /// the path of the new report. Earlier steps must have run into `output_dir`.
-  static Future<String> runWorkflowStep({
-    required String workflowPath,
-    required BigInt index,
-    required String outputDir,
-    required List<WorkflowInputDto> inputs,
-  }) =>
+  static Future<String> runWorkflowStep(
+          {required String workflowPath,
+          required BigInt index,
+          required String outputDir,
+          required List<WorkflowInputDto> inputs}) =>
       RustLib.instance.api.crateApiReportRunReportServicesRunWorkflowStep(
-        workflowPath: workflowPath,
-        index: index,
-        outputDir: outputDir,
-        inputs: inputs,
-      );
+          workflowPath: workflowPath,
+          index: index,
+          outputDir: outputDir,
+          inputs: inputs);
 
   /// Apply `edit` to the workflow at `workflow_path` and write it to `output_path`.
-  static Future<String> saveWorkflow({
-    required String workflowPath,
-    required String outputPath,
-    required WorkflowEditDto edit,
-  }) =>
+  static Future<String> saveWorkflow(
+          {required String workflowPath,
+          required String outputPath,
+          required WorkflowEditDto edit}) =>
       RustLib.instance.api.crateApiReportRunReportServicesSaveWorkflow(
-        workflowPath: workflowPath,
-        outputPath: outputPath,
-        edit: edit,
-      );
+          workflowPath: workflowPath, outputPath: outputPath, edit: edit);
 
   /// Verify SHA-256 checksums and file sizes recorded in `report_path`.
-  static Future<VerifyReportDto> verify({
-    required String reportPath,
-    required String scope,
-    String? inputDir,
-    String? outputDir,
-  }) =>
+  static Future<VerifyReportDto> verify(
+          {required String reportPath,
+          required String scope,
+          String? inputDir,
+          String? outputDir}) =>
       RustLib.instance.api.crateApiReportRunReportServicesVerify(
-        reportPath: reportPath,
-        scope: scope,
-        inputDir: inputDir,
-        outputDir: outputDir,
-      );
+          reportPath: reportPath,
+          scope: scope,
+          inputDir: inputDir,
+          outputDir: outputDir);
 
   /// Write `batch-summary.csv` in `output_dir` from the sample folders in it.
   /// `errors` lines up with `sample_names`; an empty string means no error.
-  static Future<String> writeWorkflowBatchSummary({
-    required String workflowPath,
-    required String outputDir,
-    required List<String> sampleNames,
-    required List<String> errors,
-  }) =>
+  static Future<String> writeWorkflowBatchSummary(
+          {required String workflowPath,
+          required String outputDir,
+          required List<String> sampleNames,
+          required List<String> errors}) =>
       RustLib.instance.api
           .crateApiReportRunReportServicesWriteWorkflowBatchSummary(
-        workflowPath: workflowPath,
-        outputDir: outputDir,
-        sampleNames: sampleNames,
-        errors: errors,
-      );
+              workflowPath: workflowPath,
+              outputDir: outputDir,
+              sampleNames: sampleNames,
+              errors: errors);
 
   @override
   int get hashCode => 0;
@@ -632,7 +594,10 @@ class WorkflowAuxDto {
   final String role;
   final String path;
 
-  const WorkflowAuxDto({required this.role, required this.path});
+  const WorkflowAuxDto({
+    required this.role,
+    required this.path,
+  });
 
   @override
   int get hashCode => role.hashCode ^ path.hashCode;
@@ -683,7 +648,10 @@ class WorkflowEditDto {
   final String name;
   final List<WorkflowStepEditDto> steps;
 
-  const WorkflowEditDto({required this.name, required this.steps});
+  const WorkflowEditDto({
+    required this.name,
+    required this.steps,
+  });
 
   @override
   int get hashCode => name.hashCode ^ steps.hashCode;

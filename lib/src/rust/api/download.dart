@@ -4,7 +4,6 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `reporter`, `runtime`
@@ -52,7 +51,10 @@ class FrbCompletedDownload {
   final List<String> files;
   final String? dataType;
 
-  const FrbCompletedDownload({required this.files, this.dataType});
+  const FrbCompletedDownload({
+    required this.files,
+    this.dataType,
+  });
 
   @override
   int get hashCode => files.hashCode ^ dataType.hashCode;
@@ -67,13 +69,29 @@ class FrbCompletedDownload {
 }
 
 /// Parallel connection profile for GenBank and ENA downloads.
-enum FrbConcurrencyProfile { auto, conservative, single }
+enum FrbConcurrencyProfile {
+  auto,
+  conservative,
+  single,
+  ;
+}
 
 /// Public sequence archive supported by the downloader.
-enum FrbDatabaseSource { genBank, ena }
+enum FrbDatabaseSource {
+  genBank,
+  ena,
+  ;
+}
 
 /// Kind of biological data to download.
-enum FrbDownloadContent { nucleotide, coding, protein, reads, assembly }
+enum FrbDownloadContent {
+  nucleotide,
+  coding,
+  protein,
+  reads,
+  assembly,
+  ;
+}
 
 /// Failure detail for one record.
 class FrbDownloadFailure {
@@ -238,7 +256,10 @@ class FrbDownloadReport {
   final int completed;
   final List<FrbDownloadFailure> failures;
 
-  const FrbDownloadReport({required this.completed, required this.failures});
+  const FrbDownloadReport({
+    required this.completed,
+    required this.failures,
+  });
 
   @override
   int get hashCode => completed.hashCode ^ failures.hashCode;
@@ -308,17 +329,27 @@ enum FrbDownloadStage {
   verifying,
   decompressing,
   preparing,
+  ;
 }
 
 /// Per-record download state.
-enum FrbRecordStatus { pending, active, done, failed }
+enum FrbRecordStatus {
+  pending,
+  active,
+  done,
+  failed,
+  ;
+}
 
 /// Key-status pair for a record in a progress snapshot.
 class FrbRecordStatusEntry {
   final String key;
   final FrbRecordStatus status;
 
-  const FrbRecordStatusEntry({required this.key, required this.status});
+  const FrbRecordStatusEntry({
+    required this.key,
+    required this.status,
+  });
 
   @override
   int get hashCode => key.hashCode ^ status.hashCode;
@@ -338,7 +369,11 @@ class FrbRemoteFile {
   final BigInt? bytes;
   final String? md5;
 
-  const FrbRemoteFile({required this.url, this.bytes, this.md5});
+  const FrbRemoteFile({
+    required this.url,
+    this.bytes,
+    this.md5,
+  });
 
   @override
   int get hashCode => url.hashCode ^ bytes.hashCode ^ md5.hashCode;
@@ -354,7 +389,15 @@ class FrbRemoteFile {
 }
 
 /// How sequence outputs are grouped into files.
-enum FrbSequenceGrouping { singleFile, perRecord }
+enum FrbSequenceGrouping {
+  singleFile,
+  perRecord,
+  ;
+}
 
 /// How FASTA sequence headers are formatted.
-enum FrbSequenceNaming { speciesAccession, accession }
+enum FrbSequenceNaming {
+  speciesAccession,
+  accession,
+  ;
+}

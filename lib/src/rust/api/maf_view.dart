@@ -4,7 +4,6 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `to_block_summary`, `to_block`, `to_context`, `to_empty_row`, `to_overview_bin`, `to_overview`, `to_row`, `to_u32`
@@ -15,10 +14,8 @@ abstract class MafHandle implements RustOpaqueInterface {
   Future<MafBlock> block({required int index});
 
   /// Up to `count` block summaries from block `start`.
-  List<MafBlockSummary> blockSummaries({
-    required int start,
-    required int count,
-  });
+  List<MafBlockSummary> blockSummaries(
+      {required int start, required int count});
 
   /// The block holding `position` on the reference, or the nearest block
   /// after it. With `reference`, only blocks on that sequence count (exact
@@ -39,10 +36,8 @@ abstract class MafHandle implements RustOpaqueInterface {
 
   /// Share of blocks in each species bin and overview bin that include
   /// those species, row-major in `0.0..=1.0`.
-  Future<Float32List> speciesGrid({
-    required int speciesBins,
-    required int siteBins,
-  });
+  Future<Float32List> speciesGrid(
+      {required int speciesBins, required int siteBins});
 
   MafFileSummary summary();
 }

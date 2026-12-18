@@ -4,7 +4,7 @@ use flutter_rust_bridge::frb;
 use segul_core::color::Rgb;
 use segul_core::core::tree::figure::place_clade_marks;
 use segul_core::core::tree::recipe::{
-    CladeBoxReach, CladeLabelAlign, CladeMark, CladeMarkAlign, CladeMarkKind,
+    CladeBoxReach, CladeLabelAlign, CladeLabelStyle, CladeMark, CladeMarkAlign, CladeMarkKind,
 };
 use segul_core::core::tree::view::{LayerValue, TreeScale};
 use segul_core::parser::tree::NodeId;
@@ -37,7 +37,19 @@ pub(super) fn mark_kind(spec: &TreeMarkSpec) -> CladeMarkKind {
             text: spec.label.trim().to_string(),
             align: to_label_align(spec.align),
             align_to: to_mark_align(spec.align_to),
+            style: label_style(spec),
         },
+    }
+}
+
+// Text size and style, and bar width, of a label of `spec`.
+fn label_style(spec: &TreeMarkSpec) -> CladeLabelStyle {
+    let (lo, hi) = CladeLabelStyle::SIZE_RANGE;
+    CladeLabelStyle {
+        text_size: spec.text_size.clamp(lo, hi),
+        bold: spec.bold,
+        italic: spec.italic,
+        bar_width: spec.bar_width.clamp(lo, hi),
     }
 }
 
@@ -51,6 +63,10 @@ pub(super) fn mark_spec(mark: &CladeMark) -> TreeMarkSpec {
         radius: 0,
         align: TreeLabelAlign::Center,
         align_to: TreeMarkAlign::Clade,
+        text_size: 100,
+        bold: false,
+        italic: false,
+        bar_width: 100,
     };
     let to_align_to = |align: &CladeMarkAlign| match align {
         CladeMarkAlign::Tree => TreeMarkAlign::Tree,
@@ -75,8 +91,13 @@ pub(super) fn mark_spec(mark: &CladeMark) -> TreeMarkSpec {
             text,
             align,
             align_to,
+            style,
         } => {
             spec.style = TreeMarkStyle::Label;
+            spec.text_size = style.text_size;
+            spec.bold = style.bold;
+            spec.italic = style.italic;
+            spec.bar_width = style.bar_width;
             spec.label = text.clone();
             spec.align = match align {
                 CladeLabelAlign::Top => TreeLabelAlign::Top,
@@ -117,7 +138,8 @@ impl TreeHandle {
                 to_label_align(spec.align),
                 to_mark_align(spec.align_to),
                 color,
-            )],
+            )
+            .with_label_style(label_style(&spec))],
             _ => {
                 let kind = mark_kind(&spec);
                 ids.iter()
@@ -199,6 +221,10 @@ impl TreeHandle {
                     top_y: place.top_y,
                     bottom_y: place.bottom_y,
                     column: to_u32(place.column),
+                    text_size: spec.text_size,
+                    bold: spec.bold,
+                    italic: spec.italic,
+                    bar_width: spec.bar_width,
                     nodes,
                     name_tips,
                 }
@@ -343,10 +369,29 @@ mod test {
             color: 0xFF00_0000,
             ..spec(TreeMarkStyle::Label, " New ")
         };
-        assert!(handle.update_clade_mark(index, edited));
+        assert!(handle.update_clade_mark(index, edited.clone()));
         let marks = handle.clade_marks(TreeLayoutScale::Lengths);
         assert_eq!(marks.len(), 1);
         assert_eq!(marks[0].label, "New");
+        assert_eq!((marks[0].text_size, marks[0].bar_width), (100, 100));
+        // Text size and style, and bar width, are kept, sizes in range.
+        let styled = TreeMarkSpec {
+            text_size: 150,
+            bold: true,
+            italic: true,
+            bar_width: 9000,
+            ..spec(TreeMarkStyle::Label, "New")
+        };
+        assert!(handle.update_clade_mark(index, styled));
+        let entry = &handle.clade_marks_on(vec![ab])[0].spec;
+        assert_eq!(
+            (entry.text_size, entry.bold, entry.italic, entry.bar_width),
+            (150, true, true, 400)
+        );
+        let marks = handle.clade_marks(TreeLayoutScale::Lengths);
+        assert_eq!((marks[0].text_size, marks[0].bar_width), (150, 400));
+        assert!(handle.update_clade_mark(index, edited));
+        let marks = handle.clade_marks(TreeLayoutScale::Lengths);
         assert_eq!(marks[0].align, TreeLabelAlign::Top);
         assert_eq!(marks[0].align_to, TreeMarkAlign::Tree);
         assert_eq!(marks[0].color, 0xFF00_0000);

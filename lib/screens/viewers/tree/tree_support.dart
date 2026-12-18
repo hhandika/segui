@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/settings/color_previews.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_style.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
@@ -266,6 +267,7 @@ const Map<TreeLegendSize, String> _legendSizes = {
   TreeLegendSize.small: 'S',
   TreeLegendSize.medium: 'M',
   TreeLegendSize.large: 'L',
+  TreeLegendSize.custom: 'Custom',
 };
 
 const Map<TreeLegendLayout, String> _legendLayouts = {
@@ -408,6 +410,39 @@ class TreeLegendSettings extends ConsumerWidget {
           selected: {style.legendSize},
           onSelectionChanged: (v) =>
               notifier.update(style.copyWith(legendSize: v.first)),
+        ),
+        if (style.legendSize == TreeLegendSize.custom)
+          TreeStyleSlider(
+            key: const ValueKey('tree-legend-font-size'),
+            label: 'Text size',
+            value: style.legendFontSize,
+            min: treeLegendFontMin,
+            max: treeLegendFontMax,
+            divisions: (treeLegendFontMax - treeLegendFontMin).round(),
+            shown: '${style.legendFontSize.round()}',
+            onChanged: (v) =>
+                notifier.update(style.copyWith(legendFontSize: v)),
+          ),
+        Wrap(
+          spacing: SeguiSpacing.xs,
+          runSpacing: SeguiSpacing.xs,
+          children: [
+            FilterChip(
+              key: const ValueKey('tree-legend-bold'),
+              label: const Text('Bold'),
+              visualDensity: VisualDensity.compact,
+              selected: style.legendBold,
+              onSelected: (v) => notifier.update(style.copyWith(legendBold: v)),
+            ),
+            FilterChip(
+              key: const ValueKey('tree-legend-italic'),
+              label: const Text('Italic'),
+              visualDensity: VisualDensity.compact,
+              selected: style.legendItalic,
+              onSelected: (v) =>
+                  notifier.update(style.copyWith(legendItalic: v)),
+            ),
+          ],
         ),
         Text('Layout', style: label),
         SegmentedButton<TreeLegendLayout>(
@@ -804,12 +839,18 @@ class TreeLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme scheme = theme.colorScheme;
-    final double scale = treeLegendScale(viewStyle.legendSize);
+    final double scale = treeLegendScale(viewStyle);
     final TextStyle text = switch (viewStyle.legendSize) {
       TreeLegendSize.small => theme.textTheme.bodySmall!,
       TreeLegendSize.medium => theme.textTheme.bodyMedium!,
       TreeLegendSize.large => theme.textTheme.bodyLarge!,
-    };
+      TreeLegendSize.custom =>
+        theme.textTheme.bodySmall!.copyWith(fontSize: viewStyle.legendFontSize),
+    }
+        .copyWith(
+      fontWeight: viewStyle.legendBold ? FontWeight.bold : null,
+      fontStyle: viewStyle.legendItalic ? FontStyle.italic : null,
+    );
     final TextStyle dim = text.copyWith(color: scheme.onSurfaceVariant);
     final TreeCanvasStyle canvas = TreeCanvasStyle.of(theme);
     final Set<TreeLegendItem> items = viewStyle.legendItems;

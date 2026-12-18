@@ -124,8 +124,17 @@ enum TreeLegendCorner { bottomLeft, bottomRight, topLeft, topRight }
 /// What the legend sits on: a filled card, an outline, or nothing.
 enum TreeLegendBackground { card, outline, none }
 
-/// Size of legend text and symbols.
-enum TreeLegendSize { small, medium, large }
+/// Size of legend text and symbols: a preset, or the text size the user
+/// sets.
+enum TreeLegendSize { small, medium, large, custom }
+
+/// Text size of the small legend in the viewer, in logical pixels; others
+/// scale from it.
+const double treeLegendBaseFont = 12;
+
+/// Range of a custom legend text size, in logical pixels.
+const double treeLegendFontMin = 8;
+const double treeLegendFontMax = 32;
 
 /// Rows the legend can show.
 enum TreeLegendItem { symbols, colors, bars, collapse, compare }
@@ -140,11 +149,13 @@ enum TreeLegendNames { first, last, none }
 /// Title above the legend: none, the file name, or the user's own text.
 enum TreeLegendTitle { none, fileName, custom }
 
-/// Size of legend symbols and bars relative to the small legend.
-double treeLegendScale(TreeLegendSize size) => switch (size) {
+/// Size of legend text, symbols, and bars of [style] relative to the small
+/// legend.
+double treeLegendScale(TreeViewStyle style) => switch (style.legendSize) {
       TreeLegendSize.small => 1,
       TreeLegendSize.medium => 1.25,
       TreeLegendSize.large => 1.5,
+      TreeLegendSize.custom => style.legendFontSize / treeLegendBaseFont,
     };
 
 /// Whole numbers without decimals, others with up to four.
@@ -225,6 +236,9 @@ class TreeViewStyle {
     this.legendCorner = TreeLegendCorner.bottomLeft,
     this.legendBackground = TreeLegendBackground.card,
     this.legendSize = TreeLegendSize.small,
+    this.legendFontSize = treeLegendBaseFont,
+    this.legendBold = false,
+    this.legendItalic = false,
     this.legendItems = const {...TreeLegendItem.values},
     this.legendLayout = TreeLegendLayout.stacked,
     this.legendNames = TreeLegendNames.first,
@@ -355,6 +369,13 @@ class TreeViewStyle {
   final TreeLegendBackground legendBackground;
   final TreeLegendSize legendSize;
 
+  /// Text size of a [TreeLegendSize.custom] legend, in logical pixels.
+  final double legendFontSize;
+
+  /// Legend names and values in bold, and in italic.
+  final bool legendBold;
+  final bool legendItalic;
+
   /// Rows the legend shows when the tree has them.
   final Set<TreeLegendItem> legendItems;
   final TreeLegendLayout legendLayout;
@@ -440,6 +461,9 @@ class TreeViewStyle {
     TreeLegendCorner? legendCorner,
     TreeLegendBackground? legendBackground,
     TreeLegendSize? legendSize,
+    double? legendFontSize,
+    bool? legendBold,
+    bool? legendItalic,
     Set<TreeLegendItem>? legendItems,
     TreeLegendLayout? legendLayout,
     TreeLegendNames? legendNames,
@@ -508,6 +532,11 @@ class TreeViewStyle {
       legendCorner: legendCorner ?? this.legendCorner,
       legendBackground: legendBackground ?? this.legendBackground,
       legendSize: legendSize ?? this.legendSize,
+      legendFontSize: (legendFontSize ?? this.legendFontSize)
+          .clamp(treeLegendFontMin, treeLegendFontMax)
+          .toDouble(),
+      legendBold: legendBold ?? this.legendBold,
+      legendItalic: legendItalic ?? this.legendItalic,
       legendItems: legendItems ?? this.legendItems,
       legendLayout: legendLayout ?? this.legendLayout,
       legendNames: legendNames ?? this.legendNames,

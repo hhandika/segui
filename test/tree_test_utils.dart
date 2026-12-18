@@ -46,6 +46,10 @@ TreeMarkSpec markSpec(
       radius: 0,
       align: align,
       alignTo: alignTo,
+      textSize: 100,
+      bold: false,
+      italic: false,
+      barWidth: 100,
     );
 
 /// A time tree: node heights and a 95% HPD layer, as from BEAST.

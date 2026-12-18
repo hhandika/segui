@@ -268,7 +268,9 @@ TreeFigureLegend? treeFigureLegend(
     isRow: style.legendLayout == TreeLegendLayout.row,
     namesLast: style.legendNames == TreeLegendNames.last,
     namesHidden: style.legendNames == TreeLegendNames.none,
-    fontSize: treeFigureLegendFontSize * treeLegendScale(style.legendSize),
+    fontSize: treeFigureLegendFontSize * treeLegendScale(style),
+    bold: style.legendBold,
+    italic: style.legendItalic,
   );
 }
 

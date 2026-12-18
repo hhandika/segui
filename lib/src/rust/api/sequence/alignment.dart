@@ -4,7 +4,6 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../../frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'alignment.freezed.dart';
@@ -25,18 +24,16 @@ class AlignmentServices {
   });
 
   /// Returns the path of the JSON report.
-  Future<String> concatAlignment({
-    required String prefix,
-    required String outFmtStr,
-    required String partitionFmt,
-  }) =>
+  Future<String> concatAlignment(
+          {required String prefix,
+          required String outFmtStr,
+          required String partitionFmt}) =>
       RustLib.instance.api
           .crateApiSequenceAlignmentAlignmentServicesConcatAlignment(
-        that: this,
-        prefix: prefix,
-        outFmtStr: outFmtStr,
-        partitionFmt: partitionFmt,
-      );
+              that: this,
+              prefix: prefix,
+              outFmtStr: outFmtStr,
+              partitionFmt: partitionFmt);
 
   static Future<AlignmentServices> default_() =>
       RustLib.instance.api.crateApiSequenceAlignmentAlignmentServicesDefault();
@@ -47,29 +44,19 @@ class AlignmentServices {
 
   /// Returns the path of the JSON report, which the app opens as the
   /// interactive alignment report.
-  Future<String> summarizeAlignment({
-    required String outputPrefix,
-    required BigInt interval,
-  }) =>
+  Future<String> summarizeAlignment(
+          {required String outputPrefix, required BigInt interval}) =>
       RustLib.instance.api
           .crateApiSequenceAlignmentAlignmentServicesSummarizeAlignment(
-        that: this,
-        outputPrefix: outputPrefix,
-        interval: interval,
-      );
+              that: this, outputPrefix: outputPrefix, interval: interval);
 
   /// Write the combined summary plus a taxon summary for each locus.
   /// Returns the path of the JSON report.
-  Future<String> summarizeAlignmentPerLocus({
-    String? outputPrefix,
-    required BigInt interval,
-  }) =>
+  Future<String> summarizeAlignmentPerLocus(
+          {String? outputPrefix, required BigInt interval}) =>
       RustLib.instance.api
           .crateApiSequenceAlignmentAlignmentServicesSummarizeAlignmentPerLocus(
-        that: this,
-        outputPrefix: outputPrefix,
-        interval: interval,
-      );
+              that: this, outputPrefix: outputPrefix, interval: interval);
 
   @override
   int get hashCode =>
@@ -115,7 +102,9 @@ class AlignmentTrimmingServices {
 
   /// Returns the path of the JSON report.
   Future<String> trim() => RustLib.instance.api
-      .crateApiSequenceAlignmentAlignmentTrimmingServicesTrim(that: this);
+          .crateApiSequenceAlignmentAlignmentTrimmingServicesTrim(
+        that: this,
+      );
 
   @override
   int get hashCode =>
@@ -143,20 +132,30 @@ class AlignmentTrimmingServices {
 sealed class FilteringParams with _$FilteringParams {
   const FilteringParams._();
 
-  const factory FilteringParams.minTax(double field0) = FilteringParams_MinTax;
-  const factory FilteringParams.alnLen(BigInt field0) = FilteringParams_AlnLen;
-  const factory FilteringParams.maxAlnLen(BigInt field0) =
-      FilteringParams_MaxAlnLen;
-  const factory FilteringParams.parsInf(BigInt field0) =
-      FilteringParams_ParsInf;
-  const factory FilteringParams.maxParsInf(BigInt field0) =
-      FilteringParams_MaxParsInf;
-  const factory FilteringParams.percInf(double field0) =
-      FilteringParams_PercInf;
-  const factory FilteringParams.missingData(double field0) =
-      FilteringParams_MissingData;
-  const factory FilteringParams.taxonAll(List<String> field0) =
-      FilteringParams_TaxonAll;
+  const factory FilteringParams.minTax(
+    double field0,
+  ) = FilteringParams_MinTax;
+  const factory FilteringParams.alnLen(
+    BigInt field0,
+  ) = FilteringParams_AlnLen;
+  const factory FilteringParams.maxAlnLen(
+    BigInt field0,
+  ) = FilteringParams_MaxAlnLen;
+  const factory FilteringParams.parsInf(
+    BigInt field0,
+  ) = FilteringParams_ParsInf;
+  const factory FilteringParams.maxParsInf(
+    BigInt field0,
+  ) = FilteringParams_MaxParsInf;
+  const factory FilteringParams.percInf(
+    double field0,
+  ) = FilteringParams_PercInf;
+  const factory FilteringParams.missingData(
+    double field0,
+  ) = FilteringParams_MissingData;
+  const factory FilteringParams.taxonAll(
+    List<String> field0,
+  ) = FilteringParams_TaxonAll;
   const factory FilteringParams.none() = FilteringParams_None;
 }
 
@@ -187,8 +186,10 @@ class FilteringServices {
       RustLib.instance.api.crateApiSequenceAlignmentFilteringServicesDefault();
 
   /// Returns the path of the JSON report.
-  Future<String> filter() => RustLib.instance.api
-      .crateApiSequenceAlignmentFilteringServicesFilter(that: this);
+  Future<String> filter() =>
+      RustLib.instance.api.crateApiSequenceAlignmentFilteringServicesFilter(
+        that: this,
+      );
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
   static Future<FilteringServices> newInstance() =>
@@ -241,7 +242,9 @@ class PartitionServices {
 
   /// Returns the path of the JSON report, or none without input files.
   Future<String?> convertPartition() => RustLib.instance.api
-      .crateApiSequenceAlignmentPartitionServicesConvertPartition(that: this);
+          .crateApiSequenceAlignmentPartitionServicesConvertPartition(
+        that: this,
+      );
 
   static Future<PartitionServices> default_() =>
       RustLib.instance.api.crateApiSequenceAlignmentPartitionServicesDefault();
@@ -340,9 +343,12 @@ class SplitAlignmentServices {
 sealed class TrimmingParams with _$TrimmingParams {
   const TrimmingParams._();
 
-  const factory TrimmingParams.missingData(double field0) =
-      TrimmingParams_MissingData;
-  const factory TrimmingParams.parsInf(BigInt field0) = TrimmingParams_ParsInf;
+  const factory TrimmingParams.missingData(
+    double field0,
+  ) = TrimmingParams_MissingData;
+  const factory TrimmingParams.parsInf(
+    BigInt field0,
+  ) = TrimmingParams_ParsInf;
   const factory TrimmingParams.none() = TrimmingParams_None;
 }
 
@@ -369,8 +375,10 @@ class UnalignmentServices {
       RustLib.instance.api.crateApiSequenceAlignmentUnalignmentServicesNew();
 
   /// Returns the path of the JSON report.
-  Future<String> unalign() => RustLib.instance.api
-      .crateApiSequenceAlignmentUnalignmentServicesUnalign(that: this);
+  Future<String> unalign() =>
+      RustLib.instance.api.crateApiSequenceAlignmentUnalignmentServicesUnalign(
+        that: this,
+      );
 
   @override
   int get hashCode =>
