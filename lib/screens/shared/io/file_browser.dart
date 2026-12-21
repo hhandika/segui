@@ -194,10 +194,12 @@ class FileSearchField extends StatelessWidget {
     super.key,
     required this.controller,
     required this.onChanged,
+    this.hintText = 'Search files',
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
+  final String hintText;
 
   @override
   Widget build(BuildContext context) {
@@ -211,7 +213,7 @@ class FileSearchField extends StatelessWidget {
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             isDense: true,
-            hintText: 'Search files',
+            hintText: hintText,
             prefixIcon: const Icon(Icons.search_rounded),
             suffixIcon: controller.text.isEmpty
                 ? null

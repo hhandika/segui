@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 
@@ -34,7 +37,32 @@ class FigureTray extends Notifier<Map<String, FigureSource>> {
     });
   }
 
+  /// Removes the items with [ids].
+  void removeAll(Iterable<String> ids) {
+    final Set<String> removed = ids.toSet();
+    _save({
+      for (final MapEntry<String, FigureSource> e in state.entries)
+        if (!removed.contains(e.key)) e.key: e.value,
+    });
+  }
+
   void clear() => _save(const {});
+
+  /// Shows the item with [id] as [name] in the tray and on new panels.
+  void rename(String id, String name) {
+    final FigureSource? source = state[id];
+    if (source == null) return;
+    replace(id, FigureSource({...source.json, 'name': name}));
+  }
+
+  /// Puts [source] in place of the item with [id], keeping its position.
+  void replace(String id, FigureSource source) {
+    if (!state.containsKey(id)) return;
+    _save({
+      for (final MapEntry<String, FigureSource> e in state.entries)
+        e.key: e.key == id ? source : e.value,
+    });
+  }
 
   Future<void> _load() async {
     try {
@@ -59,4 +87,52 @@ class FigureTray extends Notifier<Map<String, FigureSource>> {
     if (!_isLoaded) return;
     const FigureLibrary().writeTray(sources).catchError((_) {});
   }
+}
+
+/// Ids of tray items whose file, or one of two trees, is not found.
+final figureTrayMissingProvider =
+    FutureProvider.autoDispose<Set<String>>((ref) async {
+  final Map<String, FigureSource> tray = ref.watch(figureTrayProvider);
+  final Set<String> missing = {};
+  for (final MapEntry<String, FigureSource> e in tray.entries) {
+    if (await isFigureSourceMissing(e.value)) missing.add(e.key);
+  }
+  return missing;
+});
+
+/// Whether a file [source] reads from is not found. Sources without a
+/// file, such as some charts, are never missing.
+Future<bool> isFigureSourceMissing(FigureSource source) async {
+  final List<String> paths = [
+    source.path,
+    if (source.comparison != null) source.comparison!.rightPath,
+  ];
+  for (final String path in paths) {
+    if (path.isNotEmpty && !await File(path).exists()) return true;
+  }
+  return false;
+}
+
+/// Tray lists longer than this get a search field.
+const int figureListSearchMin = 20;
+
+/// Whether [query] is found, ignoring case, in [name] or the file name of
+/// [path]. An empty query matches all.
+bool matchesFigureQuery(String query, String name, [String path = '']) {
+  final String q = query.trim().toLowerCase();
+  if (q.isEmpty) return true;
+  return name.toLowerCase().contains(q) ||
+      p.basename(path).toLowerCase().contains(q);
+}
+
+/// Tray lists show their count only when longer than this.
+const int figureListCountMin = 5;
+
+/// Header of a tray list: the count of [plural] items when more than
+/// [figureListCountMin], and how many are [missing]. Empty when neither.
+String figureListTitle(int count, String plural, {int missing = 0}) {
+  return [
+    if (count > figureListCountMin) '$count $plural',
+    if (missing > 0) '$missing missing',
+  ].join(' · ');
 }

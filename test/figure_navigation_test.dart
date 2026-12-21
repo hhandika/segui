@@ -139,7 +139,8 @@ void main() {
         size: const Size(390, 844),
       );
       expect(find.text('Tree A'), findsOneWidget);
-      expect(find.text('1 item'), findsOneWidget);
+      // Short trays show no count.
+      expect(find.text('1 item'), findsNothing);
       // Saved figures show only once picked.
       expect(find.text('No saved figures'), findsNothing);
       Finder segment(String label) => find.descendant(
@@ -152,7 +153,13 @@ void main() {
       expect(find.text('Tree A'), findsNothing);
       await tester.tap(segment('Tray'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Clear'));
+      await tester.tap(find.byKey(const ValueKey('figure-list-select')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('All'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 selected'), findsOneWidget);
+      await tester
+          .tap(find.byKey(const ValueKey('figure-tray-remove-selected')));
       await tester.pumpAndSettle();
       expect(container.read(figureTrayProvider), isEmpty);
     });

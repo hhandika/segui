@@ -5,10 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
+import 'package:segui/screens/figure_composer/dialogs.dart';
+import 'package:segui/screens/figure_composer/figure_list.dart';
 import 'package:segui/screens/figure_composer/saved_figures.dart';
 import 'package:segui/screens/shared/common.dart';
-import 'package:segui/screens/shared/panel_page.dart';
+import 'package:segui/screens/shared/io/file_browser.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
+import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
@@ -120,77 +123,220 @@ class _FigureTrayTabsState extends State<FigureTrayTabs> {
   }
 }
 
-/// Tray items to add to the page, by tap or drag.
-class FigureTraySection extends ConsumerWidget {
+/// Tray items to add to the page, by tap or drag. Select mode removes
+/// several at once; long trays get a search field.
+class FigureTraySection extends ConsumerStatefulWidget {
   const FigureTraySection({super.key, this.onAdded});
 
   /// Called after an item is added, such as to close a sheet.
   final VoidCallback? onAdded;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FigureTraySection> createState() => _FigureTraySectionState();
+}
+
+class _FigureTraySectionState extends ConsumerState<FigureTraySection> {
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+  bool _isSelecting = false;
+  Set<String> _selected = {};
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final Map<String, FigureSource> tray = ref.watch(figureTrayProvider);
+    final Set<String> missing =
+        ref.watch(figureTrayMissingProvider).value ?? const {};
+    final bool hasSearch = tray.length > figureListSearchMin;
+    final List<String> shown = [
+      for (final MapEntry<String, FigureSource> e in tray.entries)
+        if (!hasSearch ||
+            matchesFigureQuery(_query, e.value.name, e.value.path))
+          e.key,
+    ];
+    final Set<String> selected = _selected.intersection(tray.keys.toSet());
+    final int missingCount = missing.where(tray.containsKey).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (hasSearch) ...[
+          FileSearchField(
+            key: const ValueKey('figure-tray-search'),
+            controller: _search,
+            hintText: 'Search tray',
+            onChanged: (query) => setState(() => _query = query),
+          ),
+          const SizedBox(height: SeguiSpacing.md),
+        ],
         if (tray.isNotEmpty)
-          SectionHeader(
-            title: tray.length == 1 ? '1 item' : '${tray.length} items',
-            action: TextButton(
-              onPressed: () => ref.read(figureTrayProvider.notifier).clear(),
-              child: const Text('Clear'),
+          FigureListHeader(
+            title: figureListTitle(
+              tray.length,
+              'items',
+              missing: missingCount,
             ),
+            isSelecting: _isSelecting,
+            selected: selected.length,
+            onSelect: () => setState(() => _isSelecting = true),
+            onDone: _endSelection,
+            actions: [
+              TextButton(
+                onPressed: () => setState(() {
+                  _selected = selected.containsAll(shown)
+                      ? selected.difference(shown.toSet())
+                      : {...selected, ...shown};
+                }),
+                child: Text(selected.containsAll(shown) ? 'None' : 'All'),
+              ),
+              if (missingCount > 0)
+                TextButton(
+                  onPressed: () => setState(() {
+                    _selected = {
+                      ...selected,
+                      ...missing.where(tray.containsKey)
+                    };
+                  }),
+                  child: const Text('Missing'),
+                ),
+              TextButton(
+                key: const ValueKey('figure-tray-remove-selected'),
+                onPressed: selected.isEmpty ? null : () => _remove(selected),
+                child: const Text('Remove'),
+              ),
+            ],
           ),
         if (tray.isEmpty)
           const FigurePanelNote(
               text: 'Add trees, charts, and overviews from viewers')
+        else if (shown.isEmpty)
+          const FigurePanelNote(text: 'No matches')
         else
-          for (final MapEntry<String, FigureSource> e in tray.entries)
+          for (final String id in shown)
             // Material keeps ink splashes above the panel background.
             Material(
               type: MaterialType.transparency,
               child: FigureTrayTile(
-                id: e.key,
-                source: e.value,
-                onAdded: onAdded,
+                key: ValueKey('figure-tray-$id'),
+                id: id,
+                source: tray[id]!,
+                isMissing: missing.contains(id),
+                isSelecting: _isSelecting,
+                isSelected: selected.contains(id),
+                onSelected: (isSelected) => setState(() {
+                  _selected = isSelected
+                      ? {...selected, id}
+                      : selected.difference({id});
+                }),
+                onAdded: widget.onAdded,
               ),
             ),
       ],
     );
   }
+
+  void _remove(Set<String> ids) {
+    ref.read(figureTrayProvider.notifier).removeAll(ids);
+    _endSelection();
+  }
+
+  void _endSelection() => setState(() {
+        _isSelecting = false;
+        _selected = {};
+      });
 }
 
-/// One tray item. Drag it onto the page, or tap to add it at the end.
+enum _FigureTrayMenu { rename, locate, remove }
+
+/// One tray item. Drag it onto the page, or tap to add it at the end. While
+/// selecting, tap to pick it.
 class FigureTrayTile extends ConsumerWidget {
   const FigureTrayTile({
     super.key,
     required this.id,
     required this.source,
+    this.isMissing = false,
+    this.isSelecting = false,
+    this.isSelected = false,
+    this.onSelected,
     this.onAdded,
   });
 
   final String id;
   final FigureSource source;
+
+  /// Whether its file is not found.
+  final bool isMissing;
+  final bool isSelecting;
+  final bool isSelected;
+  final ValueChanged<bool>? onSelected;
   final VoidCallback? onAdded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final String file = source.path.isEmpty ? '' : p.basename(source.path);
+    final Widget? subtitle = isMissing
+        ? Text(
+            file.isEmpty ? 'File not found' : 'File not found · $file',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: colors.error),
+          )
+        : file.isEmpty
+            ? null
+            : Text(file, maxLines: 1, overflow: TextOverflow.ellipsis);
+    final Widget title =
+        Text(source.name, maxLines: 1, overflow: TextOverflow.ellipsis);
+    if (isSelecting) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Checkbox(
+          value: isSelected,
+          onChanged: (value) => onSelected?.call(value ?? false),
+        ),
+        title: title,
+        subtitle: subtitle,
+        onTap: () => onSelected?.call(!isSelected),
+      );
+    }
     final Widget tile = ListTile(
       contentPadding: EdgeInsets.zero,
-      leading: FigureSourceIcon(source: source),
-      title: Text(source.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: source.path.isEmpty
-          ? null
-          : Text(
-              p.basename(source.path),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+      leading: isMissing
+          ? Tooltip(
+              message: 'File not found',
+              child: Icon(Icons.warning_amber_rounded, color: colors.error),
+            )
+          : FigureSourceIcon(source: source),
+      title: title,
+      subtitle: subtitle,
       onTap: () => _add(ref),
-      trailing: IconButton(
-        tooltip: 'Remove from tray',
-        icon: const Icon(Icons.close_rounded),
-        onPressed: () => ref.read(figureTrayProvider.notifier).remove(id),
+      trailing: FigureRowMenu<_FigureTrayMenu>(
+        title: source.name,
+        onSelected: (item) => _onMenu(context, ref, item),
+        actions: [
+          const FigureMenuAction(
+            value: _FigureTrayMenu.rename,
+            label: 'Rename',
+            icon: Icons.edit_outlined,
+          ),
+          if (source.path.isNotEmpty)
+            const FigureMenuAction(
+              value: _FigureTrayMenu.locate,
+              label: 'Locate file',
+              icon: Icons.link_rounded,
+            ),
+          const FigureMenuAction(
+            value: _FigureTrayMenu.remove,
+            label: 'Remove',
+            icon: Icons.remove_circle_outline_rounded,
+            isDestructive: true,
+          ),
+        ],
       ),
     );
     return Draggable<FigureTrayDrag>(
@@ -204,6 +350,31 @@ class FigureTrayTile extends ConsumerWidget {
   void _add(WidgetRef ref) {
     ref.read(figureComposerProvider.notifier).addSource(source, id: id);
     onAdded?.call();
+  }
+
+  Future<void> _onMenu(
+    BuildContext context,
+    WidgetRef ref,
+    _FigureTrayMenu item,
+  ) async {
+    final FigureTray tray = ref.read(figureTrayProvider.notifier);
+    switch (item) {
+      case _FigureTrayMenu.rename:
+        final String? name = await showDialog<String>(
+          context: context,
+          builder: (context) => FigureNameDialog(
+            initialName: source.name,
+            title: 'Rename item',
+            action: 'Rename',
+          ),
+        );
+        if (name != null) tray.rename(id, name);
+      case _FigureTrayMenu.locate:
+        final FigureSource? relinked = await relinkFigureSource(source);
+        if (relinked != null) tray.replace(id, relinked);
+      case _FigureTrayMenu.remove:
+        tray.remove(id);
+    }
   }
 }
 
