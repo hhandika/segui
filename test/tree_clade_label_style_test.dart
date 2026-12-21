@@ -12,6 +12,7 @@ void main() {
     bool bold = false,
     bool italic = false,
     int barWidth = 100,
+    bool shade = false,
   }) {
     return TreeCladeMark(
       node: 0,
@@ -31,6 +32,8 @@ void main() {
       bold: bold,
       italic: italic,
       barWidth: barWidth,
+      shade: shade,
+      namesX: 0,
       nodes: Uint32List(0),
       nameTips: const [],
     );

@@ -112,12 +112,8 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
   late TreeMarkStyle _style = widget.style;
   TreeBoxReach _reach = TreeBoxReach.names;
   int _radius = 20;
-  TreeLabelAlign _align = TreeLabelAlign.center;
+  TreeLabelLook _look = treeLabelLookDefault;
   TreeMarkAlign _alignTo = TreeMarkAlign.clade;
-  int _textSize = 100;
-  bool _bold = false;
-  bool _italic = false;
-  int _barWidth = 100;
 
   /// Mark edited, as a position in the entries; null adds a mark.
   int? _editing;
@@ -211,62 +207,9 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
                 },
               ),
             ),
-            SheetSection(
-              label: 'Label position',
-              child: SegmentedButton<TreeLabelAlign>(
-                key: const ValueKey('tree-mark-align'),
-                showSelectedIcon: false,
-                segments: [
-                  for (final MapEntry<TreeLabelAlign, String> entry
-                      in treeLabelAlignNames.entries)
-                    ButtonSegment(value: entry.key, label: Text(entry.value)),
-                ],
-                selected: {_align},
-                onSelectionChanged: (value) =>
-                    setState(() => _align = value.first),
-              ),
-            ),
-            SheetSection(
-              label: 'Text size',
-              child: TreePercentSlider(
-                key: const ValueKey('tree-mark-text-size'),
-                value: _textSize,
-                min: 50,
-                max: 300,
-                step: 10,
-                onChanged: (v) => setState(() => _textSize = v),
-              ),
-            ),
-            SheetSection(
-              label: 'Text style',
-              child: Wrap(
-                spacing: SeguiSpacing.xs,
-                children: [
-                  FilterChip(
-                    key: const ValueKey('tree-mark-bold'),
-                    label: const Text('Bold'),
-                    selected: _bold,
-                    onSelected: (v) => setState(() => _bold = v),
-                  ),
-                  FilterChip(
-                    key: const ValueKey('tree-mark-italic'),
-                    label: const Text('Italic'),
-                    selected: _italic,
-                    onSelected: (v) => setState(() => _italic = v),
-                  ),
-                ],
-              ),
-            ),
-            SheetSection(
-              label: 'Bar width',
-              child: TreePercentSlider(
-                key: const ValueKey('tree-mark-bar-width'),
-                value: _barWidth,
-                min: 50,
-                max: 400,
-                step: 25,
-                onChanged: (v) => setState(() => _barWidth = v),
-              ),
+            TreeLabelStyleFields(
+              look: _look,
+              onChanged: (look) => setState(() => _look = look),
             ),
           ],
           if (_style == TreeMarkStyle.box) ...[
@@ -348,12 +291,15 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
     _label.text = spec.label;
     _reach = spec.reach;
     _radius = spec.radius;
-    _align = spec.align;
     _alignTo = spec.alignTo;
-    _textSize = spec.textSize;
-    _bold = spec.bold;
-    _italic = spec.italic;
-    _barWidth = spec.barWidth;
+    _look = (
+      align: spec.align,
+      textSize: spec.textSize,
+      bold: spec.bold,
+      italic: spec.italic,
+      barWidth: spec.barWidth,
+      shade: spec.shade,
+    );
     _picked = Color(spec.color);
   }
 
@@ -373,12 +319,13 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
         label: _isLabel ? _label.text.trim() : '',
         reach: _reach,
         radius: _radius,
-        align: _align,
+        align: _look.align,
         alignTo: _alignTo,
-        textSize: _textSize,
-        bold: _bold,
-        italic: _italic,
-        barWidth: _barWidth,
+        textSize: _look.textSize,
+        bold: _look.bold,
+        italic: _look.italic,
+        barWidth: _look.barWidth,
+        shade: _isLabel && _look.shade,
       ),
     ));
   }
@@ -395,6 +342,155 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
           surface: scheme.surface,
           text: isBox ? scheme.onSurface : null,
         );
+  }
+}
+
+/// How a clade label looks: where its text sits, the text size and style,
+/// the bar width, and whether its rows are shaded.
+typedef TreeLabelLook = ({
+  TreeLabelAlign align,
+  int textSize,
+  bool bold,
+  bool italic,
+  int barWidth,
+  bool shade,
+});
+
+/// The usual look of a clade label.
+const TreeLabelLook treeLabelLookDefault = (
+  align: TreeLabelAlign.center,
+  textSize: 100,
+  bold: false,
+  italic: false,
+  barWidth: 100,
+  shade: false,
+);
+
+/// Fields that set a [TreeLabelLook], shared by the label and group sheets.
+class TreeLabelStyleFields extends StatelessWidget {
+  const TreeLabelStyleFields({
+    super.key,
+    required this.look,
+    required this.onChanged,
+  });
+
+  final TreeLabelLook look;
+  final ValueChanged<TreeLabelLook> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final TreeLabelLook l = look;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: SeguiFormLayout.fieldGap,
+      children: [
+        SheetSection(
+          label: 'Label position',
+          child: SegmentedButton<TreeLabelAlign>(
+            key: const ValueKey('tree-mark-align'),
+            showSelectedIcon: false,
+            segments: [
+              for (final MapEntry<TreeLabelAlign, String> entry
+                  in treeLabelAlignNames.entries)
+                ButtonSegment(value: entry.key, label: Text(entry.value)),
+            ],
+            selected: {l.align},
+            onSelectionChanged: (value) => onChanged((
+              align: value.first,
+              textSize: l.textSize,
+              bold: l.bold,
+              italic: l.italic,
+              barWidth: l.barWidth,
+              shade: l.shade,
+            )),
+          ),
+        ),
+        SheetSection(
+          label: 'Text size',
+          child: TreePercentSlider(
+            key: const ValueKey('tree-mark-text-size'),
+            value: l.textSize,
+            min: 50,
+            max: 300,
+            step: 10,
+            onChanged: (v) => onChanged((
+              align: l.align,
+              textSize: v,
+              bold: l.bold,
+              italic: l.italic,
+              barWidth: l.barWidth,
+              shade: l.shade,
+            )),
+          ),
+        ),
+        SheetSection(
+          label: 'Text style',
+          child: Wrap(
+            spacing: SeguiSpacing.xs,
+            children: [
+              FilterChip(
+                key: const ValueKey('tree-mark-bold'),
+                label: const Text('Bold'),
+                selected: l.bold,
+                onSelected: (v) => onChanged((
+                  align: l.align,
+                  textSize: l.textSize,
+                  bold: v,
+                  italic: l.italic,
+                  barWidth: l.barWidth,
+                  shade: l.shade,
+                )),
+              ),
+              FilterChip(
+                key: const ValueKey('tree-mark-italic'),
+                label: const Text('Italic'),
+                selected: l.italic,
+                onSelected: (v) => onChanged((
+                  align: l.align,
+                  textSize: l.textSize,
+                  bold: l.bold,
+                  italic: v,
+                  barWidth: l.barWidth,
+                  shade: l.shade,
+                )),
+              ),
+            ],
+          ),
+        ),
+        SheetSection(
+          label: 'Bar width',
+          child: TreePercentSlider(
+            key: const ValueKey('tree-mark-bar-width'),
+            value: l.barWidth,
+            min: 50,
+            max: 400,
+            step: 25,
+            onChanged: (v) => onChanged((
+              align: l.align,
+              textSize: l.textSize,
+              bold: l.bold,
+              italic: l.italic,
+              barWidth: v,
+              shade: l.shade,
+            )),
+          ),
+        ),
+        SwitchForm(
+          key: const ValueKey('tree-mark-shade'),
+          label: 'Shade group',
+          helper: 'Band fading from the bar to the tips',
+          value: l.shade,
+          onPressed: (v) => onChanged((
+            align: l.align,
+            textSize: l.textSize,
+            bold: l.bold,
+            italic: l.italic,
+            barWidth: l.barWidth,
+            shade: v,
+          )),
+        ),
+      ],
+    );
   }
 }
 

@@ -400,6 +400,10 @@ void main() {
       await tester.tap(find.byTooltip('Lower').first);
       await tester.pumpAndSettle();
       expect(style().supportWeak, 65);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Legend'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const ValueKey('tree-legend')));
       await tester.tap(find.byKey(const ValueKey('tree-legend')));
       await tester.pumpAndSettle();

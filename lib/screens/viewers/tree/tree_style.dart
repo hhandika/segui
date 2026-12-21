@@ -20,7 +20,7 @@ import 'package:segui/styles/design_tokens.dart';
 
 /// Groups of tree style settings, each its own toolbar button on larger
 /// screens.
-enum TreeStyleSection { labels, branches, support, axis }
+enum TreeStyleSection { labels, branches, support, legend, axis }
 
 /// Opens every [TreeStylePanel] section in one sheet on phones, or shows
 /// [TreeStyleButtons] on larger screens.
@@ -150,6 +150,10 @@ class TreeStyleButtons extends StatelessWidget {
     TreeStyleSection.support: (
       label: 'Support',
       icon: Icons.verified_outlined,
+    ),
+    TreeStyleSection.legend: (
+      label: 'Legend',
+      icon: Icons.legend_toggle_rounded,
     ),
     TreeStyleSection.axis: (label: 'Axis', icon: Icons.straighten_rounded),
   };
@@ -286,6 +290,7 @@ class TreeStylePanel extends ConsumerWidget {
                       isFirst: i == 0,
                     ),
                   ],
+                TreeStyleSection.legend => [TreeLegendPanel(isFirst: i == 0)],
                 TreeStyleSection.axis =>
                   _axis(context, style, notifier, isFirst: i == 0),
               },
@@ -340,6 +345,22 @@ class TreeStylePanel extends ConsumerWidget {
         onChanged: (v) =>
             notifier.update(style.copyWith(labelDecimals: () => v)),
       ),
+      if (controller case final TreeViewController tree)
+        ListenableBuilder(
+          listenable: tree,
+          builder: (context, _) => tree.hasTipGroups
+              ? SwitchListTile(
+                  key: const ValueKey('tree-group-hide-switch'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text('Hide shared text', style: text.bodyMedium),
+                  subtitle:
+                      Text('Grouped tips show only the rest', style: helper),
+                  value: tree.tipGroupsHidden,
+                  onChanged: (v) => tree.tipGroupsHidden = v,
+                )
+              : const SizedBox.shrink(),
+        ),
       if (style.showTipNames)
         TreeTipNameSettings(
           style: style,

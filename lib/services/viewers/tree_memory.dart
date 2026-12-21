@@ -486,10 +486,124 @@ class MemoryTreeSource implements TreeSource {
 
   @override
   List<TreeTipSpan> tipSpans(String label) {
-    final String text =
+    String text =
         _tipFormat?.spaces == true ? label.replaceAll('_', ' ') : label;
+    if (_groupHide && _groupedNames().contains(label)) {
+      final List<String> words = text.split(_groupSeparator);
+      if (words.length > _groupWords) {
+        text = words.skip(_groupWords).join(' ');
+      }
+    }
     return [if (text.isNotEmpty) TreeTipSpan(text: text, isItalic: false)];
   }
+
+  // Tips grouped under labels, the words they share, and whether the
+  // shared words are hidden. Memory trees group by words only.
+  final Set<int> _groupTips = {};
+  int _groupWords = 2;
+  bool _groupHide = false;
+  static final RegExp _groupSeparator = RegExp(r'[_\s]+');
+
+  @override
+  int groupTips(List<int> nodes, TreeGroupSpec spec) {
+    final Set<int>? scope = nodes.isEmpty ? null : _tipsUnder(nodes);
+    final Set<int> inScope = scope ?? _tipsUnder(const [0]);
+    _marks.removeWhere((m) =>
+        m.spec.style == TreeMarkStyle.label &&
+        _tipsUnder(m.nodes).every(
+          (t) => inScope.contains(t) && _groupTips.contains(t),
+        ));
+    _groupTips.removeAll(inScope);
+    _groupWords = math.max(1, spec.words);
+    _groupHide = spec.hideShared;
+    final List<({String key, List<int> tips})> runs = [];
+    bool isOpen = false;
+    for (final int tip in _tipOrder()) {
+      final List<String> words = _name(tip).split(_groupSeparator);
+      final String? key = inScope.contains(tip) && words.length >= _groupWords
+          ? words.take(_groupWords).join(' ')
+          : null;
+      if (key == null) {
+        isOpen = false;
+      } else if (isOpen && runs.last.key == key) {
+        runs.last.tips.add(tip);
+      } else {
+        runs.add((key: key, tips: [tip]));
+        isOpen = true;
+      }
+    }
+    for (final run in runs) {
+      final List<String> words = run.key.split(' ');
+      final String text = spec.abbreviate && words.length > 1
+          ? '${words.first[0]}. ${words.skip(1).join(' ')}'
+          : run.key;
+      _marks.add((
+        nodes: run.tips,
+        spec: TreeMarkSpec(
+          style: TreeMarkStyle.label,
+          color: spec.mark.color,
+          label: text,
+          reach: spec.mark.reach,
+          radius: spec.mark.radius,
+          align: spec.mark.align,
+          alignTo: spec.mark.alignTo,
+          textSize: spec.mark.textSize,
+          bold: spec.mark.bold,
+          italic: spec.mark.italic,
+          barWidth: spec.mark.barWidth,
+          shade: spec.mark.shade,
+        ),
+      ));
+      _groupTips.addAll(run.tips);
+    }
+    return runs.length;
+  }
+
+  // Tips from the top row down.
+  List<int> _tipOrder() {
+    final List<int> order = [];
+    void walk(int node) {
+      if (_isLeaf(node)) {
+        order.add(node);
+        return;
+      }
+      _children[node].forEach(walk);
+    }
+
+    walk(0);
+    return order;
+  }
+
+  // Shown names of grouped tips still under a label.
+  Set<String> _groupedNames() {
+    final Set<int> labeled = {
+      for (final mark in _marks)
+        if (mark.spec.style == TreeMarkStyle.label) ..._tipsUnder(mark.nodes),
+    };
+    return {
+      for (final int tip in _groupTips)
+        if (labeled.contains(tip)) _name(tip),
+    };
+  }
+
+  @override
+  String? tipGroupError(String pattern) {
+    try {
+      RegExp(pattern);
+      return null;
+    } on FormatException catch (e) {
+      return e.message;
+    }
+  }
+
+  @override
+  bool get hasTipGroups => _groupedNames().isNotEmpty;
+
+  @override
+  bool get tipGroupsHidden => _groupHide;
+
+  @override
+  void setTipGroupsHidden(bool hide) => _groupHide = hide;
 
   // Dart regexes stand in for Rust ones in memory trees.
   @override
@@ -774,6 +888,7 @@ class MemoryTreeSource implements TreeSource {
           bold: spec.bold,
           italic: spec.italic,
           barWidth: spec.barWidth,
+          shade: spec.shade,
         ),
       ));
       return 1;
@@ -786,6 +901,11 @@ class MemoryTreeSource implements TreeSource {
     }
     return nodes.length;
   }
+
+  // Position across of the leftmost tip below [nodes].
+  double _namesX(List<int> nodes, TreeLayoutScale scale) => _tipsUnder(nodes)
+      .map((t) => _x(t, scale))
+      .fold(double.infinity, math.min);
 
   // Tips below any of [nodes].
   Set<int> _tipsUnder(List<int> nodes) =>
@@ -848,6 +968,7 @@ class MemoryTreeSource implements TreeSource {
         bold: spec.bold,
         italic: spec.italic,
         barWidth: spec.barWidth,
+        shade: spec.shade,
       ),
     );
     return true;
@@ -945,6 +1066,8 @@ class MemoryTreeSource implements TreeSource {
         bold: mark.spec.bold,
         italic: mark.spec.italic,
         barWidth: mark.spec.barWidth,
+        shade: mark.spec.shade,
+        namesX: isLabel ? _namesX(mark.nodes, scale) : _x(node, scale),
         nodes: Uint32List.fromList(
           mark.spec.style == TreeMarkStyle.branches ? clade : const [],
         ),

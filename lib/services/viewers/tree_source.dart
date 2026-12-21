@@ -2,7 +2,8 @@ import 'dart:typed_data';
 
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_load.dart';
-import 'package:segui/src/rust/api/tree_view.dart' as rust show tipFormatError;
+import 'package:segui/src/rust/api/tree_view.dart' as rust
+    show tipFormatError, tipGroupError;
 import 'package:segui/src/rust/api/tree_view.dart';
 
 /// Opens tree [index] (zero-based) of the file at [path]. The tree stays in
@@ -266,6 +267,22 @@ abstract class TreeSource {
   /// Returns whether it changed; another style is refused.
   bool updateCladeMark(int index, TreeMarkSpec spec);
 
+  /// Labels each run of neighboring tips below [nodes], or in the whole
+  /// tree when empty, that share text by [spec], replacing labels an
+  /// earlier grouping left there. Returns how many groups were labeled.
+  int groupTips(List<int> nodes, TreeGroupSpec spec);
+
+  /// The error of an invalid group [pattern], or null.
+  String? tipGroupError(String pattern);
+
+  /// Whether some tips are grouped under a label.
+  bool get hasTipGroups;
+
+  /// Whether grouped tips leave their shared text off.
+  bool get tipGroupsHidden;
+
+  void setTipGroupsHidden(bool hide);
+
   void dispose();
 }
 
@@ -358,7 +375,10 @@ class RustTreeSource implements TreeSource {
   bool setTipName(int node, String? name) {
     final bool isSet = _handle.setTipName(node: node, name: name);
     // The longest shown name sizes the name column.
-    if (isSet) summary = _handle.summary();
+    if (isSet) {
+      summary = _handle.summary();
+      _spans.clear();
+    }
     return isSet;
   }
 
@@ -422,6 +442,7 @@ class RustTreeSource implements TreeSource {
       return _handle.restoreFigure(settings: settings);
     } finally {
       summary = _handle.summary();
+      _spans.clear();
     }
   }
 
@@ -437,15 +458,23 @@ class RustTreeSource implements TreeSource {
       _handle.addCladeMarks(nodes: Uint32List.fromList(nodes), spec: spec);
 
   @override
-  int removeCladeMarks(List<int> nodes) =>
-      _handle.removeCladeMarks(nodes: Uint32List.fromList(nodes));
+  int removeCladeMarks(List<int> nodes) {
+    final int count =
+        _handle.removeCladeMarks(nodes: Uint32List.fromList(nodes));
+    // Tips leave their groups with their labels.
+    _spans.clear();
+    return count;
+  }
 
   @override
   int cladeMarkCountOn(List<int> nodes) =>
       _handle.cladeMarkCountOn(nodes: Uint32List.fromList(nodes));
 
   @override
-  void clearCladeMarks() => _handle.clearCladeMarks();
+  void clearCladeMarks() {
+    _handle.clearCladeMarks();
+    _spans.clear();
+  }
 
   @override
   int get cladeMarkCount => _handle.cladeMarkCount();
@@ -463,8 +492,34 @@ class RustTreeSource implements TreeSource {
       _handle.cladeMarksOn(nodes: Uint32List.fromList(nodes));
 
   @override
-  bool updateCladeMark(int index, TreeMarkSpec spec) =>
-      _handle.updateCladeMark(index: index, spec: spec);
+  bool updateCladeMark(int index, TreeMarkSpec spec) {
+    final bool changed = _handle.updateCladeMark(index: index, spec: spec);
+    if (changed) _spans.clear();
+    return changed;
+  }
+
+  @override
+  int groupTips(List<int> nodes, TreeGroupSpec spec) {
+    final int count =
+        _handle.groupTips(nodes: Uint32List.fromList(nodes), spec: spec);
+    _spans.clear();
+    return count;
+  }
+
+  @override
+  String? tipGroupError(String pattern) => rust.tipGroupError(pattern: pattern);
+
+  @override
+  bool get hasTipGroups => _handle.hasTipGroups();
+
+  @override
+  bool get tipGroupsHidden => _handle.tipGroupsHidden();
+
+  @override
+  void setTipGroupsHidden(bool hide) {
+    _handle.setTipGroupsHidden(hidden: hide);
+    _spans.clear();
+  }
 
   @override
   int rootAtMidpoint() => _refresh(_handle.rootAtMidpoint());

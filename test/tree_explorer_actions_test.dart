@@ -468,12 +468,9 @@ void main() {
             'edit' => Icons.edit_outlined,
             _ => Icons.close_rounded,
           }));
-      expect(find.text('Nothing selected'), findsOneWidget);
-      expect(button('copy').onPressed, isNull);
-      expect(find.byTooltip('Copy subtree · select a branch first'),
-          findsOneWidget);
-      expect(button('edit').onPressed, isNull);
-      expect(button('clear').onPressed, isNull);
+      // Selection actions only show while something is selected.
+      expect(find.byIcon(Icons.copy_rounded), findsNothing);
+      expect(find.byTooltip('Clear selection'), findsNothing);
       // A clade turns on Copy, but not Edit name.
       c.select(4, reveal: false);
       await tester.pump();
@@ -488,7 +485,7 @@ void main() {
       await tester.tap(find.byTooltip('Clear selection'));
       await tester.pump();
       expect(c.isSelected, isFalse);
-      expect(find.text('Nothing selected'), findsOneWidget);
+      expect(find.byIcon(Icons.copy_rounded), findsNothing);
     });
 
     testWidgets('Fold button folds the selected branch', (tester) async {
@@ -496,14 +493,9 @@ void main() {
       final TreeViewController c =
           tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
       final Finder fold = find.byKey(const ValueKey('tree-fold-button'));
-      double left(Finder finder) => tester.getTopLeft(finder).dx;
       // Boxes are in Highlight and label, not a button of their own.
       expect(find.byKey(const ValueKey('tree-box-button')), findsNothing);
-      expect(
-        left(find.byKey(const ValueKey('tree-multi-select'))),
-        lessThan(left(fold)),
-      );
-      expect(tester.widget<IconButton>(fold).onPressed, isNull);
+      expect(fold, findsNothing);
       c.select(4, reveal: false);
       await tester.pump();
       await tester.tap(find.byTooltip('Fold selected branch'));
@@ -585,31 +577,28 @@ void main() {
       expect(find.byTooltip('Save tree'), findsOneWidget);
     });
 
-    testWidgets('Selection follows Layout and keeps its width', (tester) async {
+    testWidgets('Selected actions come last, only with a selection',
+        (tester) async {
       await pumpExplorer(tester);
-      final List<String?> labels = [
-        for (final ViewerToolbarGroup group in tester.widgetList(
-          find.descendant(
-            of: find.byType(TreeToolbar),
-            matching: find.byType(ViewerToolbarGroup),
-          ),
-        ))
-          group.label,
-      ];
-      expect(labels.indexOf('Selection'), labels.indexOf('Layout') + 1);
-      // Selecting does not move the groups after it.
-      final Offset style = tester.getTopLeft(find.text('Style'));
+      List<String?> labels() => [
+            for (final ViewerToolbarGroup group in tester.widgetList(
+              find.descendant(
+                of: find.byType(TreeToolbar),
+                matching: find.byType(ViewerToolbarGroup),
+              ),
+            ))
+              group.label,
+          ];
+      expect(labels().indexOf('Selection'), labels().indexOf('Layout') + 1);
+      expect(labels(), isNot(contains('Selected')));
       final TreeViewController c =
           tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
       c.select(4, reveal: false);
       await tester.pump();
-      expect(tester.getTopLeft(find.text('Style')), style);
+      expect(labels().last, 'Selected');
       c.clearSelection();
       await tester.pump();
-      expect(
-        tester.getTopLeft(find.byTooltip('Edit name · select a named tip')).dx,
-        lessThan(tester.getTopLeft(find.text('Nothing selected')).dx),
-      );
+      expect(labels(), isNot(contains('Selected')));
     });
 
     testWidgets('Density switch shows for files with many trees',
@@ -928,11 +917,24 @@ void main() {
       expect(container.read(treeViewStyleProvider).supportSource, 'gCF');
     });
 
+    testWidgets('Legend has its own button, apart from Support',
+        (tester) async {
+      await pumpExplorer(tester);
+      await tester.tap(find.byTooltip('Support'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tree-legend')), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Legend'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tree-legend')), findsOneWidget);
+    });
+
     testWidgets('Legend settings show with the legend', (tester) async {
       await pumpExplorer(tester);
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
-      await tester.tap(find.byTooltip('Support'));
+      await tester.tap(find.byTooltip('Legend'));
       await tester.pumpAndSettle();
       expect(
           find.byKey(const ValueKey('tree-legend-background')), findsNothing);

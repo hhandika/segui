@@ -91,6 +91,14 @@ impl TreeHandle {
                 }
             }
         }
+        let mut tip_groups = self.tip_groups().cloned();
+        if let Some(groups) = &mut tip_groups {
+            for tip in &mut groups.tips {
+                if let Some(name) = saved.get(tip) {
+                    tip.clone_from(name);
+                }
+            }
+        }
         TreeSourceSettings {
             tree_index: self.index,
             view,
@@ -102,6 +110,7 @@ impl TreeHandle {
             figure: settings,
             marks,
             clade: None,
+            tip_groups,
         }
     }
 
@@ -133,6 +142,7 @@ impl TreeHandle {
         self.refresh_symbols();
         self.tip_names = settings.tip_names.into_iter().collect();
         self.marks = settings.marks;
+        self.set_tip_groups(settings.tip_groups);
         self.refresh_tip_varies();
         Ok(TreeRestoredView {
             collapse: view.collapse.map(|c| c.cutoff),
@@ -185,6 +195,7 @@ impl TreeHandle {
         }
         handle.tip_names = settings.tip_names.clone().into_iter().collect();
         handle.marks = settings.marks.clone();
+        handle.set_tip_groups(settings.tip_groups.clone());
         handle.refresh_tip_varies();
         // A clade drawn alone shows inside folded ones; its own folds stay.
         if let Some(tips) = &settings.clade {
@@ -448,8 +459,7 @@ impl TreeHandle {
             let label = if item.is_folded {
                 vec![LabelSpan::plain(item.label.clone())]
             } else {
-                self.tip_format
-                    .spans(&item.label)
+                self.shown_spans(&item.label)
                     .into_iter()
                     .map(|span| LabelSpan {
                         text: span.text,
@@ -586,6 +596,70 @@ pub(super) mod test {
         // Nothing is lost or added by opening a figure again.
         assert_eq!(source_settings_json(&again), settings);
         assert!(again.restore_figure(String::from("{}")).is_err());
+    }
+
+    #[test]
+    fn test_restore_tip_groups() {
+        let open =
+            || TreeHandle::open(fixture("shared_names.nwk"), 0).expect("Failed opening tree");
+        let spans = |handle: &TreeHandle, label: &str| -> String {
+            handle
+                .tip_spans(label.to_string())
+                .into_iter()
+                .map(|s| s.text)
+                .collect()
+        };
+        let tip = "Crocidura_nigripes_FMNH_218704";
+        let mut handle = open();
+        let group = TreeGroupSpec {
+            words: 2,
+            pattern: String::new(),
+            abbreviate: true,
+            hide_shared: true,
+            mark: spec(TreeMarkStyle::Label, ""),
+        };
+        handle
+            .group_tips(Vec::new(), group)
+            .expect("Failed grouping");
+        // Rerooting keeps the labels on their tips.
+        handle
+            .root_on(tip_node(&handle, tip))
+            .expect("Failed rerooting");
+        assert!(handle.has_tip_groups());
+        assert_eq!(spans(&handle, tip), "FMNH_218704");
+        handle.set_tip_groups_hidden(false);
+        let settings = source_settings_json(&handle);
+
+        // A figure opened again keeps the shared text shown.
+        let mut again = open();
+        again
+            .restore_figure(settings.to_string())
+            .expect("Failed restoring");
+        assert!(again.has_tip_groups());
+        assert!(!again.tip_groups_hidden());
+        assert_eq!(spans(&again, tip), tip);
+
+        // A figure without groups leaves none behind.
+        let mut plain = open();
+        let plain_settings = source_settings_json(&plain);
+        plain
+            .group_tips(
+                Vec::new(),
+                TreeGroupSpec {
+                    words: 2,
+                    pattern: String::new(),
+                    abbreviate: false,
+                    hide_shared: true,
+                    mark: spec(TreeMarkStyle::Label, ""),
+                },
+            )
+            .expect("Failed grouping");
+        plain
+            .restore_figure(plain_settings.to_string())
+            .expect("Failed restoring");
+        assert!(!plain.has_tip_groups());
+        assert!(!plain.tip_groups_hidden());
+        assert_eq!(spans(&plain, tip), tip);
     }
 
     #[test]

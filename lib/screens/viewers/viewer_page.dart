@@ -13,6 +13,7 @@ import 'package:segui/screens/shared/panel_page.dart';
 import 'package:segui/screens/shared/side_panel.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/screens/viewers/common.dart';
+import 'package:segui/services/figures/source_files.dart';
 import 'package:segui/services/io/directory.dart';
 import 'package:segui/services/io/drop.dart';
 import 'package:segui/services/io/file.dart';
@@ -196,24 +197,35 @@ class ViewerWorkspace extends ConsumerWidget {
 /// Lets the user pick files and lists them. A single file opens right
 /// away.
 Future<void> openViewerFiles(BuildContext context, WidgetRef ref) async {
-  final ViewerBusy busy = ref.read(viewerBusyProvider.notifier);
+  // The busy state swaps the empty state, and the button that called this,
+  // for a loading indicator, so later steps use the page's navigator and
+  // the provider container instead.
+  final ProviderContainer container =
+      ProviderScope.containerOf(context, listen: false);
+  final BuildContext pageContext = Navigator.of(context).context;
+  final ViewerBusy busy = container.read(viewerBusyProvider.notifier);
   if (busy.isBusy) return;
   final List<File> picked;
   try {
     // Android copies picked files into the app cache after the picker
     // closes, which takes a while for large or cloud files.
-    picked =
+    final List<File> chosen =
         await pickViewerFiles(onCopying: () => busy.start('Copying files'));
+    // Phones clear their copies of picked files, so keep our own.
+    if (chosen.isNotEmpty && (Platform.isIOS || Platform.isAndroid)) {
+      busy.start('Copying files');
+    }
+    picked = await keepPickedFiles(chosen);
   } finally {
     busy.stop();
   }
-  if (picked.isEmpty || !context.mounted) return;
-  ref.read(viewerFilesProvider.notifier).addFiles(picked);
+  if (picked.isEmpty || !pageContext.mounted) return;
+  container.read(viewerFilesProvider.notifier).addFiles(picked);
   if (picked.length == 1) {
     await openFileView(
-      context,
+      pageContext,
       picked.first,
-      siblings: ref.read(viewerFilesProvider),
+      siblings: container.read(viewerFilesProvider),
     );
   }
 }
@@ -357,20 +369,24 @@ class ViewerRecentTile extends ConsumerWidget {
   Future<void> _reopen(BuildContext context, WidgetRef ref) async {
     final ViewerBusy busy = ref.read(viewerBusyProvider.notifier);
     if (busy.isBusy) return;
+    final ViewerRecents recents = ref.read(viewerRecentsProvider.notifier);
+    String path = recent.path;
     if (!recent.exists) {
-      ref.read(viewerRecentsProvider.notifier).remove(recent);
-      showViewerMessage(context, 'Open ${recent.name} again to view it');
-      return;
+      final String? moved = await relocateToDocuments(path);
+      if (!context.mounted) return;
+      recents.remove(recent);
+      if (moved == null) {
+        showViewerMessage(context, 'Open ${recent.name} again to view it');
+        return;
+      }
+      path = moved;
     }
     final ViewerFiles files = ref.read(viewerFilesProvider.notifier);
     if (recent.isFolder) {
-      await busy.run(
-        'Opening folder',
-        () => files.addFolder(Directory(recent.path)),
-      );
+      await busy.run('Opening folder', () => files.addFolder(Directory(path)));
       return;
     }
-    final File file = File(recent.path);
+    final File file = File(path);
     files.addFiles([file]);
     await openFileView(context, file, siblings: ref.read(viewerFilesProvider));
   }

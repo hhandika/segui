@@ -37,6 +37,8 @@ impl TreeHandle {
                 self.tip_names.remove(&label);
             }
         }
+        // Grouped tips are known by their shown names.
+        self.refresh_groups();
         true
     }
 

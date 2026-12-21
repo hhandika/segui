@@ -12,7 +12,8 @@ Tree files open here: Newick (`.nwk`, `.tre`, `.tree`, `.treefile`, IQ-TREE `.co
 - **Fold**: click a selected clade again to fold it into a triangle as tall as the line joining it; again to unfold. The rest of the tree stays in place. `Fold selected branch` in the `Selection` group (`Fold` in the `Selection` sheet on phones) does the same for every selected clade. `Unfold all` is under `Layout`.
 - **Find tip**: type in the search field. Matches are highlighted; `Enter` or the arrows move between them, unfolding clades as needed.
 - **Select several**: `Ctrl`/`Cmd`-click adds or removes nodes. `Select multiple` in the `Selection` group (or the `Selection` sheet on phones) does the same with plain clicks and taps.
-- **Selection group**: next to `Layout` in the toolbar, it has root, highlight and label, select multiple, fold, copy, and edit-name buttons. They stay off until something is selected.
+- **Selection group**: next to `Layout` in the toolbar, it has root, highlight and label, and select multiple.
+- **Selected group**: shows at the end of the toolbar, after `Compare`, only while something is selected. It has fold, copy, add clade to composer, edit name, what is selected, and clear selection.
 
 ## Highlight and label clades
 
@@ -20,7 +21,8 @@ Select one or more clades, then use the `Selection` group (`Selection` sheet on 
 
 - **Add box**, in `Highlight, box, and label`: shades a box behind each selected clade. `Reach` ends it at the clade's `Tip ends` or past the `Tip names`, and `Corners` rounds it from square to fully round.
 - **Highlight branches**, in `Highlight, box, and label`: colors the clade's branches.
-- **Add clade label**, in `Highlight, box, and label`: one continuous bar beside the tip names, from the first to the last selected tip, with your text at the `Top`, `Center`, or `Bottom` of the bar. Select several clades to span them with one bar. Nested labels get bars side by side. `Text size`, `Bold`, `Italic`, and `Bar width` set how the label and its bar look.
+- **Add clade label**, in `Highlight, box, and label`: one continuous bar beside the tip names, from the first to the last selected tip, with your text at the `Top`, `Center`, or `Bottom` of the bar. Select several clades to span them with one bar. Nested labels get bars side by side. `Text size`, `Bold`, `Italic`, and `Bar width` set how the label and its bar look. `Shade group` adds a band behind the names that fades from the bar toward the tips.
+- **Label shared names**, in `Highlight, box, and label` (`Group` on phones): labels each run of neighboring tips that share their first words once, such as a species beside its vouchers. It works on the selected clades, or the whole tree when nothing is selected. `Shared words` sets how many words are shared (2 for genus and species); an optional `Pattern` regex shares its first group instead. `Abbreviate genus` writes `C. nigripes`. `Hide shared text` shows only the rest of each tip name; turn it back off under `Labels`. A species split by other tips gets one label per run. Running it again replaces its earlier labels, and removing a label shows its tips' full names.
 - **Align to**: label bars, and boxes past the `Tip names`, sit just after the longest name of the `Selection` (the default) or of the `Whole tree`, so several marks line up.
 - **Color**: pick from the chart palette, black and grays, or nine hues in light, mid, and deep shades. A warning shows when the color is hard to see on the background, or when tip names over a box are hard to read.
 - **Edit mark**, in `Highlight, box, and label` (`Edit` on phones): changes a mark of the selected clades, such as its text, color, or alignment. With several marks, pick one at the top.
@@ -75,13 +77,14 @@ Use `Cmd` for `Ctrl` on macOS.
 
 ## Style
 
-The `Style` group has four panels (one sheet on phones). The style stays when you open another tree.
+The `Style` group has five panels (one sheet on phones). The style stays when you open another tree.
 
 | Panel | Sets |
 | --- | --- |
-| `Labels` | Tip and branch labels, decimals, name size, bold, aligned names, underscores as spaces, italics, display renaming |
+| `Labels` | Tip and branch labels, decimals, name size, bold, aligned names, underscores as spaces, italics, display renaming, hiding shared text of grouped tips |
 | `Branches` | Thickness, circular opening, `Show selection`, node bar style |
-| `Support` | Support source, symbols, collapse, value names, legend |
+| `Support` | Support source, symbols, collapse, value names |
+| `Legend` | Show legend, corner, background, size, text style, layout, names, title, items |
 | `Axis` | Rulers, grid, scale bar, units, decimals, geologic timescale |
 
 - **Italics**: genus and species, subspecies, first words, or a `Custom` regex.

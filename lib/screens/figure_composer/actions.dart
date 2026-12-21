@@ -12,6 +12,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/figures/source_files.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
 
@@ -150,14 +151,15 @@ String figureRefreshMessage(FigureRefresh found) => [
 /// that opens the composer. A file opened from a panel with
 /// [editFigurePanelInViewer] updates that panel instead. Shows [error]
 /// instead when there is one. With [isNew], it always goes to the tray.
-void addToFigureTray(
+/// On phones, the source's files are first copied where they stay.
+Future<void> addToFigureTray(
   WidgetRef ref, {
   required ScaffoldMessengerState? messenger,
   required NavigatorState navigator,
   String? json,
   String? error,
   bool isNew = false,
-}) {
+}) async {
   // Messages with a button stay, and would hold this one back.
   messenger?.hideCurrentSnackBar();
   if (json == null || error != null) {
@@ -166,17 +168,30 @@ void addToFigureTray(
     );
     return;
   }
-  final FigureSource source = FigureSource.parse(json);
+  // The viewer may close while the files are copied.
+  final ProviderContainer container =
+      ProviderScope.containerOf(navigator.context, listen: false);
+  final String kept;
+  try {
+    kept = await keepFigureSourceFiles(json);
+  } on Object catch (e) {
+    final String message = e is AnyhowException ? e.message : '$e';
+    messenger?.showSnackBar(
+      SnackBar(content: Text('Failed adding to composer: $message')),
+    );
+    return;
+  }
+  final FigureSource source = FigureSource.parse(kept);
   final FigureEditTarget? target =
-      isNew ? null : ref.read(figureEditTargetProvider);
+      isNew ? null : container.read(figureEditTargetProvider);
   final FigurePanelUpdate update = target == null
       ? FigurePanelUpdate.notEditing
-      : ref
+      : container
           .read(figureComposerProvider.notifier)
           .updateEditedPanel(target, source);
   if (update == FigurePanelUpdate.missing) {
     // The panel moved or went away, so the edit ends here.
-    ref.read(figureEditTargetProvider.notifier).set(null);
+    container.read(figureEditTargetProvider.notifier).set(null);
   }
   if (update == FigurePanelUpdate.unchanged) {
     messenger?.showSnackBar(
@@ -185,8 +200,6 @@ void addToFigureTray(
     return;
   }
   if (update == FigurePanelUpdate.updated) {
-    final ProviderContainer container =
-        ProviderScope.containerOf(navigator.context, listen: false);
     messenger?.showSnackBar(SnackBar(
       content: const Text('Panel updated'),
       showCloseIcon: true,
@@ -203,8 +216,8 @@ void addToFigureTray(
     ));
     return;
   }
-  ref.read(figureTrayProvider.notifier).add(source);
-  final FigureEditTarget? edited = ref.read(figureEditTargetProvider);
+  container.read(figureTrayProvider.notifier).add(source);
+  final FigureEditTarget? edited = container.read(figureEditTargetProvider);
   messenger?.showSnackBar(SnackBar(
     content: const Text('Added to composer'),
     showCloseIcon: true,

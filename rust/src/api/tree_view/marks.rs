@@ -43,13 +43,14 @@ pub(super) fn mark_kind(spec: &TreeMarkSpec) -> CladeMarkKind {
 }
 
 // Text size and style, and bar width, of a label of `spec`.
-fn label_style(spec: &TreeMarkSpec) -> CladeLabelStyle {
+pub(super) fn label_style(spec: &TreeMarkSpec) -> CladeLabelStyle {
     let (lo, hi) = CladeLabelStyle::SIZE_RANGE;
     CladeLabelStyle {
         text_size: spec.text_size.clamp(lo, hi),
         bold: spec.bold,
         italic: spec.italic,
         bar_width: spec.bar_width.clamp(lo, hi),
+        shade: spec.shade,
     }
 }
 
@@ -67,6 +68,7 @@ pub(super) fn mark_spec(mark: &CladeMark) -> TreeMarkSpec {
         bold: false,
         italic: false,
         bar_width: 100,
+        shade: false,
     };
     let to_align_to = |align: &CladeMarkAlign| match align {
         CladeMarkAlign::Tree => TreeMarkAlign::Tree,
@@ -98,6 +100,7 @@ pub(super) fn mark_spec(mark: &CladeMark) -> TreeMarkSpec {
             spec.bold = style.bold;
             spec.italic = style.italic;
             spec.bar_width = style.bar_width;
+            spec.shade = style.shade;
             spec.label = text.clone();
             spec.align = match align {
                 CladeLabelAlign::Top => TreeLabelAlign::Top,
@@ -154,6 +157,7 @@ impl TreeHandle {
                 .retain(|m| m.tips != mark.tips || m.is_label() != is_label);
             self.marks.push(mark);
         }
+        self.refresh_groups();
         to_u32(added)
     }
 
@@ -168,6 +172,7 @@ impl TreeHandle {
             index += 1;
             keep
         });
+        self.refresh_groups();
         to_u32(on.len())
     }
 
@@ -181,6 +186,7 @@ impl TreeHandle {
     #[frb(sync)]
     pub fn clear_clade_marks(&mut self) {
         self.marks.clear();
+        self.refresh_groups();
     }
 
     /// How many clades are marked, shown or not.
@@ -193,11 +199,29 @@ impl TreeHandle {
     /// clades hidden in folded clades or split by rerooting.
     #[frb(sync)]
     pub fn clade_marks(&self, scale: TreeLayoutScale) -> Vec<TreeCladeMark> {
+        let tree = self.view.tree();
+        let tip_ids: std::collections::HashMap<&str, NodeId> = tree
+            .leaves()
+            .filter_map(|id| tree.label(id).map(|l| (l, id)))
+            .collect();
         place_clade_marks(&self.view, to_scale(scale), &self.marks)
             .into_iter()
             .map(|place| {
                 let mark = &self.marks[place.index];
                 let spec = mark_spec(mark);
+                // Shades start at the leftmost tip shown of the label.
+                let names_x = mark
+                    .tips
+                    .iter()
+                    .filter_map(|t| tip_ids.get(t.as_str()).copied())
+                    .filter(|&id| self.view.y(id).is_some())
+                    .map(|id| self.view.x(id, to_scale(scale)))
+                    .fold(f64::INFINITY, f64::min);
+                let names_x = if names_x.is_finite() {
+                    names_x
+                } else {
+                    place.x
+                };
                 let (nodes, name_tips) = if spec.style == TreeMarkStyle::Branches {
                     let nodes = place.nodes.iter().map(|id| to_u32(id.index())).collect();
                     (nodes, Vec::new())
@@ -225,6 +249,8 @@ impl TreeHandle {
                     bold: spec.bold,
                     italic: spec.italic,
                     bar_width: spec.bar_width,
+                    shade: spec.shade,
+                    names_x,
                     nodes,
                     name_tips,
                 }

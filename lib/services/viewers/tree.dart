@@ -541,6 +541,27 @@ class TreeViewController extends ChangeNotifier {
     _marksChanged();
   }
 
+  /// Labels runs of neighboring tips that share text by [spec], in the
+  /// selected clades or the whole tree without a selection. Returns how
+  /// many groups were labeled.
+  int groupTips(TreeGroupSpec spec) {
+    final int count = source.groupTips(isSelected ? selectedNodes : [], spec);
+    _marksChanged();
+    return count;
+  }
+
+  /// Whether some tips are grouped under a label.
+  bool get hasTipGroups => source.hasTipGroups;
+
+  /// Whether grouped tips leave their shared text off.
+  bool get tipGroupsHidden => source.tipGroupsHidden;
+
+  set tipGroupsHidden(bool hide) {
+    if (hide == source.tipGroupsHidden) return;
+    source.setTipGroupsHidden(hide);
+    _marksChanged();
+  }
+
   void _marksChanged() {
     _marks = null;
     // Clade bars change the room tip names leave, as the layout does.

@@ -345,6 +345,11 @@ class TreePainter extends CustomPainter {
               .withValues(alpha: SeguiTreeLayout.cladeBoxOpacity),
       );
     }
+    // Bars of labeled clades, placed once: shades behind the names start
+    // from them, and the bars draw after the names.
+    final List<(TreeCladeMark, double)> cladeBars =
+        _placeCladeBars(cladeMarks, namesEndOf, barsLeft);
+    _paintCladeShades(canvas, cladeBars, first, last);
     // Branch colors of highlighted clades, later marks over earlier ones.
     final Map<int, Color> highlights = {
       for (final TreeCladeMark mark in cladeMarks)
@@ -576,28 +581,23 @@ class TreePainter extends CustomPainter {
         }
       }
     }
-    _paintCladeBars(canvas, cladeMarks, namesEndOf, barsLeft, first, last);
+    _paintCladeBars(canvas, cladeBars, first, last);
     if (hasAxis && viewStyle.showScaleBar) {
       _paintScaleBar(canvas, top);
     }
     if (arcs.isNotEmpty) _paintArcs(canvas, size, arcRoom);
   }
 
-  // Bars beside the names of labeled clades, after the names [namesEnd]
-  // gives and no farther than [maxLeft], in columns outward, with their
-  // labels after them. A bar sits past bars of lower columns on rows it
-  // shares, so bars never cross.
-  void _paintCladeBars(
-    Canvas canvas,
+  // Left edge of each bar beside the names of labeled clades, after the
+  // names [namesEnd] gives and no farther than [maxLeft], in columns
+  // outward. A bar sits past bars of lower columns on rows it shares, so
+  // bars never cross.
+  List<(TreeCladeMark, double)> _placeCladeBars(
     List<TreeCladeMark> cladeMarks,
     double Function(TreeCladeMark) namesEnd,
     double maxLeft,
-    int first,
-    int last,
   ) {
     final List<double> columns = geometry.markColumns;
-    final double rowHeight = geometry.rowHeight;
-    final double inset = rowHeight * SeguiTreeLayout.cladeBarInset;
     final List<TreeCladeMark> bars = [
       for (final TreeCladeMark mark in cladeMarks)
         if (mark.style == TreeMarkStyle.label && mark.column < columns.length)
@@ -615,13 +615,66 @@ class TreePainter extends CustomPainter {
       }
       anchors.add(anchor);
     }
-    for (int b = 0; b < bars.length; b++) {
-      final TreeCladeMark mark = bars[b];
+    return [
+      for (int b = 0; b < bars.length; b++)
+        (
+          bars[b],
+          anchors[b] +
+              SeguiTreeLayout.cladeBarGap +
+              columns.take(bars[b].column).fold(0.0, (sum, w) => sum + w),
+        ),
+    ];
+  }
+
+  // Bands behind shaded labels, from the first tip name of their rows to
+  // the bar.
+  void _paintCladeShades(
+    Canvas canvas,
+    List<(TreeCladeMark, double)> bars,
+    int first,
+    int last,
+  ) {
+    final double rowHeight = geometry.rowHeight;
+    // As tall as the bar, so bands of neighboring groups stay apart.
+    final double inset = rowHeight * SeguiTreeLayout.cladeBarInset;
+    for (final (TreeCladeMark mark, double x) in bars) {
+      if (!mark.shade) continue;
       if (mark.bottomY < first - 1 || mark.topY > last + 1) continue;
-      double x = anchors[b] + SeguiTreeLayout.cladeBarGap;
-      for (int i = 0; i < mark.column; i++) {
-        x += columns[i];
-      }
+      final double names = geometry.scale.toPixel(mark.namesX);
+      if (x <= names) continue;
+      // The band runs from the names to the bar, fading out toward the tips.
+      final Rect band = Rect.fromLTRB(
+        names,
+        geometry.yCenter(mark.topY) - rowHeight / 2 + inset,
+        x,
+        geometry.yCenter(mark.bottomY) + rowHeight / 2 - inset,
+      );
+      final Color color = Color(mark.color);
+      canvas.drawRect(
+        band,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              color.withValues(alpha: 0),
+              color.withValues(alpha: SeguiTreeLayout.cladeBoxOpacity),
+            ],
+          ).createShader(band),
+      );
+    }
+  }
+
+  // Bars of labeled clades at their placed left edges, with their labels
+  // after them.
+  void _paintCladeBars(
+    Canvas canvas,
+    List<(TreeCladeMark, double)> bars,
+    int first,
+    int last,
+  ) {
+    final double rowHeight = geometry.rowHeight;
+    final double inset = rowHeight * SeguiTreeLayout.cladeBarInset;
+    for (final (TreeCladeMark mark, double x) in bars) {
+      if (mark.bottomY < first - 1 || mark.topY > last + 1) continue;
       final double y1 = geometry.yCenter(mark.topY) - rowHeight / 2 + inset;
       final double y2 = geometry.yCenter(mark.bottomY) + rowHeight / 2 - inset;
       final double bar = treeCladeBarWidth(mark);

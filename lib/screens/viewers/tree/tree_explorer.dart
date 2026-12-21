@@ -16,6 +16,7 @@ import 'package:segui/screens/viewers/tree/tree_compare_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
 import 'package:segui/screens/viewers/tree/tree_density_view.dart';
 import 'package:segui/screens/viewers/tree/tree_export.dart';
+import 'package:segui/screens/viewers/tree/tree_group_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_mark_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_save_sheet.dart';
@@ -726,6 +727,10 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           onEditMarks: () {
             Navigator.of(sheetContext).pop();
             showTreeMarkEditSheet(context, _selected);
+          },
+          onGroup: () {
+            Navigator.of(sheetContext).pop();
+            showTreeGroupSheet(context, _selected);
           },
         ),
       ),

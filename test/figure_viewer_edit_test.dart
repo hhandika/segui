@@ -184,7 +184,7 @@ void main() {
     await pump(tester, panel: _panel());
     final Finder add = find.byKey(const ValueKey('tree-add-clade'));
     VoidCallback? press() => tester.widget<IconButton>(add).onPressed;
-    expect(press(), isNull);
+    expect(add, findsNothing);
     tree(tester).select(1);
     await tester.pump();
     expect(press(), isNull, reason: 'a tip is no clade');

@@ -7,7 +7,7 @@
 //!
 //! Nodes are passed to Dart as their index in the tree.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -16,6 +16,7 @@ use segul_core::core::tree::collapse::CollapseRule;
 use segul_core::core::tree::overview::overview_kinds;
 use segul_core::core::tree::recipe::{CladeMark, TreeViewState};
 use segul_core::core::tree::support::SupportClassifier;
+use segul_core::core::tree::tip_group::TipGroupRule;
 use segul_core::core::tree::tip_label::{ItalicRule, TipFormat, TipRename};
 use segul_core::core::tree::view::{
     annotation_keys, count_trees, support_layers, AnnotationLayer, BranchLengthLayer, Ladder,
@@ -28,6 +29,7 @@ use crate::api::figure::TreeFigureSettings;
 use crate::api::tree_load::{source_format, TreeLoadProgress};
 
 mod figure;
+mod groups;
 mod marks;
 mod rows;
 mod save;
@@ -491,6 +493,37 @@ pub struct TreeMarkSpec {
     pub italic: bool,
     /// Label bar width in percent of the usual bar.
     pub bar_width: u16,
+    /// Shades the labeled rows from the tip names out to the label.
+    pub shade: bool,
+}
+
+/// Labels for runs of neighboring tips that share the start of their
+/// names, such as a species beside its vouchers.
+#[derive(Debug, Clone)]
+pub struct TreeGroupSpec {
+    /// Words of a name the group shares.
+    pub words: u32,
+    /// Regex whose first capture group is the shared text; empty uses
+    /// `words`.
+    pub pattern: String,
+    /// Shows the first word as its initial, such as `C. nigripes`.
+    pub abbreviate: bool,
+    /// Leaves the shared text off the tip names.
+    pub hide_shared: bool,
+    /// How each label looks; its text comes from the names.
+    pub mark: TreeMarkSpec,
+}
+
+/// Tips grouped under labels of shared text, and how to find that text.
+#[frb(ignore)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct TipGroups {
+    pub words: u32,
+    #[serde(default)]
+    pub pattern: String,
+    pub hide: bool,
+    /// Grouped tips, named as in the file.
+    pub tips: Vec<String>,
 }
 
 /// A mark on the selected clades, with its settings, for editing.
@@ -545,6 +578,11 @@ pub struct TreeCladeMark {
     pub italic: bool,
     /// Label bar width in percent of the usual bar.
     pub bar_width: u16,
+    /// Shades the labeled rows from the tip names out to the label.
+    pub shade: bool,
+    /// Position across of the leftmost marked tip, where a shade starts;
+    /// the marked node's for other marks.
+    pub names_x: f64,
     /// Nodes whose branches a branch highlight colors; empty for others.
     pub nodes: Vec<u32>,
     /// Names on the mark's rows that may end farthest right, for labels
@@ -576,6 +614,17 @@ pub(crate) struct TreeSourceSettings {
     /// Tips of the clade drawn alone; none draws the whole tree.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clade: Option<Vec<String>>,
+    /// Tips grouped under labels of their shared text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tip_groups: Option<TipGroups>,
+}
+
+/// The error of an invalid group pattern, such as a bad regex, or none.
+#[frb(sync)]
+pub fn tip_group_error(pattern: String) -> Option<String> {
+    TipGroupRule::new(2, Some(&pattern))
+        .err()
+        .map(|e| format!("{e:#}"))
 }
 
 /// The error of an invalid tip format, such as a bad regex, or none.
@@ -637,6 +686,11 @@ pub struct TreeHandle {
     saved_names: Mutex<HashMap<String, String>>,
     // Highlighted and labeled clades, named by their tips.
     marks: Vec<CladeMark>,
+    // Tips grouped under labels of shared text, the rule that finds it,
+    // and the shown names of grouped tips still under a label.
+    tip_groups: Option<TipGroups>,
+    group_rule: Option<TipGroupRule>,
+    grouped_labels: HashSet<String>,
     // Where the tree came from, to save it back.
     path: PathBuf,
     index: usize,
@@ -688,6 +742,9 @@ impl TreeHandle {
             tip_names: HashMap::new(),
             saved_names: Mutex::new(HashMap::new()),
             marks: Vec::new(),
+            tip_groups: None,
+            group_rule: None,
+            grouped_labels: HashSet::new(),
             path: PathBuf::from(&path),
             index: index as usize,
             source_fmt,
@@ -1105,6 +1162,7 @@ mod test {
             bold: false,
             italic: false,
             bar_width: 100,
+            shade: false,
         }
     }
 

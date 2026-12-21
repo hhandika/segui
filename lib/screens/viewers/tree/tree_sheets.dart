@@ -314,6 +314,7 @@ class TreeSelectionList extends StatelessWidget {
     this.onAddClade,
     required this.onMark,
     required this.onEditMarks,
+    required this.onGroup,
   });
 
   final TreeViewController controller;
@@ -330,6 +331,9 @@ class TreeSelectionList extends StatelessWidget {
 
   /// Edits the marks of the selected clades.
   final VoidCallback onEditMarks;
+
+  /// Labels runs of tips that share their first words.
+  final VoidCallback onGroup;
 
   @override
   Widget build(BuildContext context) {
@@ -402,6 +406,14 @@ class TreeSelectionList extends StatelessWidget {
                   onPressed: markReason == null
                       ? () => onMark(TreeMarkStyle.label)
                       : null,
+                ),
+                ActionChip(
+                  key: const ValueKey('tree-group-chip'),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  label: const Text('Group'),
+                  tooltip: 'Label shared names',
+                  onPressed: onGroup,
                 ),
                 ActionChip(
                   key: const ValueKey('tree-mark-edit-chip'),

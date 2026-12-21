@@ -15,8 +15,7 @@ impl TreeHandle {
     /// `label` as shown, in italic and regular runs.
     #[frb(sync)]
     pub fn tip_spans(&self, label: String) -> Vec<TreeTipSpan> {
-        self.tip_format
-            .spans(&label)
+        self.shown_spans(&label)
             .into_iter()
             .map(|span| TreeTipSpan {
                 text: span.text,

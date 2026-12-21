@@ -117,6 +117,7 @@ struct ChartSourceSettings {
 /// settings under `overrides`: text in place of the source's, where empty
 /// text draws none, and where the legend sits. Unset fields keep the
 /// source's.
+#[frb(ignore)]
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default)]
 struct PanelOverrides {

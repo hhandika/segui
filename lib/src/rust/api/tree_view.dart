@@ -9,8 +9,12 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'tree_load.dart';
 
 // These functions are ignored because they are not marked as `pub`: `extensions`, `from_source`, `has_annotations`, `node`, `output`, `path`, `shown_label`, `to_scale`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `TreeSourceSettings`, `TreeSymbols`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `TipGroups`, `TreeSourceSettings`, `TreeSymbols`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+
+/// The error of an invalid group pattern, such as a bad regex, or none.
+String? tipGroupError({required String pattern}) =>
+    RustLib.instance.api.crateApiTreeViewTipGroupError(pattern: pattern);
 
 /// The error of an invalid tip format, such as a bad regex, or none.
 String? tipFormatError({required TreeTipFormat format}) =>
@@ -86,6 +90,15 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// Tips whose names, as edited, contain `query`, ignoring case, in row
   /// order.
   Future<Uint32List> findTips({required String query});
+
+  /// Labels each run of neighboring tips below `nodes`, or in the whole
+  /// tree with none, that share text by `spec`, replacing labels an
+  /// earlier grouping left on those tips. Returns how many groups were
+  /// labeled. Fails on an invalid pattern.
+  int groupTips({required List<int> nodes, required TreeGroupSpec spec});
+
+  /// Whether some tips are grouped under a label.
+  bool hasTipGroups();
 
   /// Orders sister clades by size, or back to the file order. Node
   /// numbers stay.
@@ -219,6 +232,9 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// the last format.
   void setTipFormat({required TreeTipFormat format});
 
+  /// Leaves the shared text off grouped tips when `hidden` is set.
+  void setTipGroupsHidden({required bool hidden});
+
   /// Shows `name` for the tip `node`, or its name from the file again
   /// with `None`, an empty name, or the file's name. Returns false for
   /// internal nodes and tips without a name, which cannot be edited.
@@ -256,6 +272,9 @@ abstract class TreeHandle implements RustOpaqueInterface {
   /// labels hold numbers, then each value key with numbers, such as IQ-TREE
   /// `label`, `gCF`, or `sCF`.
   List<String> supportSources();
+
+  /// Whether grouped tips leave their shared text off.
+  bool tipGroupsHidden();
 
   /// Names on every row that may end farthest right on `scale`, to find
   /// where the tree's names end.
@@ -397,6 +416,13 @@ class TreeCladeMark {
   /// Label bar width in percent of the usual bar.
   final int barWidth;
 
+  /// Shades the labeled rows from the tip names out to the label.
+  final bool shade;
+
+  /// Position across of the leftmost marked tip, where a shade starts;
+  /// the marked node's for other marks.
+  final double namesX;
+
   /// Nodes whose branches a branch highlight colors; empty for others.
   final Uint32List nodes;
 
@@ -422,6 +448,8 @@ class TreeCladeMark {
     required this.bold,
     required this.italic,
     required this.barWidth,
+    required this.shade,
+    required this.namesX,
     required this.nodes,
     required this.nameTips,
   });
@@ -445,6 +473,8 @@ class TreeCladeMark {
       bold.hashCode ^
       italic.hashCode ^
       barWidth.hashCode ^
+      shade.hashCode ^
+      namesX.hashCode ^
       nodes.hashCode ^
       nameTips.hashCode;
 
@@ -470,6 +500,8 @@ class TreeCladeMark {
           bold == other.bold &&
           italic == other.italic &&
           barWidth == other.barWidth &&
+          shade == other.shade &&
+          namesX == other.namesX &&
           nodes == other.nodes &&
           nameTips == other.nameTips;
 }
@@ -576,6 +608,53 @@ class TreeFigureRows {
           color == other.color &&
           barLayer == other.barLayer &&
           decimals == other.decimals;
+}
+
+/// Labels for runs of neighboring tips that share the start of their
+/// names, such as a species beside its vouchers.
+class TreeGroupSpec {
+  /// Words of a name the group shares.
+  final int words;
+
+  /// Regex whose first capture group is the shared text; empty uses
+  /// `words`.
+  final String pattern;
+
+  /// Shows the first word as its initial, such as `C. nigripes`.
+  final bool abbreviate;
+
+  /// Leaves the shared text off the tip names.
+  final bool hideShared;
+
+  /// How each label looks; its text comes from the names.
+  final TreeMarkSpec mark;
+
+  const TreeGroupSpec({
+    required this.words,
+    required this.pattern,
+    required this.abbreviate,
+    required this.hideShared,
+    required this.mark,
+  });
+
+  @override
+  int get hashCode =>
+      words.hashCode ^
+      pattern.hashCode ^
+      abbreviate.hashCode ^
+      hideShared.hashCode ^
+      mark.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeGroupSpec &&
+          runtimeType == other.runtimeType &&
+          words == other.words &&
+          pattern == other.pattern &&
+          abbreviate == other.abbreviate &&
+          hideShared == other.hideShared &&
+          mark == other.mark;
 }
 
 /// Which part of tip names is italic.
@@ -714,6 +793,9 @@ class TreeMarkSpec {
   /// Label bar width in percent of the usual bar.
   final int barWidth;
 
+  /// Shades the labeled rows from the tip names out to the label.
+  final bool shade;
+
   const TreeMarkSpec({
     required this.style,
     required this.color,
@@ -726,6 +808,7 @@ class TreeMarkSpec {
     required this.bold,
     required this.italic,
     required this.barWidth,
+    required this.shade,
   });
 
   @override
@@ -740,7 +823,8 @@ class TreeMarkSpec {
       textSize.hashCode ^
       bold.hashCode ^
       italic.hashCode ^
-      barWidth.hashCode;
+      barWidth.hashCode ^
+      shade.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -757,7 +841,8 @@ class TreeMarkSpec {
           textSize == other.textSize &&
           bold == other.bold &&
           italic == other.italic &&
-          barWidth == other.barWidth;
+          barWidth == other.barWidth &&
+          shade == other.shade;
 }
 
 /// How a clade mark shows its clade.

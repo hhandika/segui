@@ -148,6 +148,7 @@ void main() {
         bold: false,
         italic: false,
         barWidth: 100,
+        shade: false,
       ));
       c.markSelection(markSpec(TreeMarkStyle.label, label: '  Clade A '));
       final List<TreeCladeMark> one =

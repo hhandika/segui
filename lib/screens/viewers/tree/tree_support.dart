@@ -44,7 +44,7 @@ String treeSupportSourceName(String source) => switch (source) {
       _ => source,
     };
 
-/// Node support symbols and legend settings in the tree style panel.
+/// Node support symbols in the tree style panel.
 class TreeSupportSettings extends ConsumerWidget {
   const TreeSupportSettings({
     super.key,
@@ -237,21 +237,6 @@ class TreeSupportSettings extends ConsumerWidget {
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 )),
           ),
-        SwitchListTile(
-          key: const ValueKey('tree-legend'),
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          title: Text('Show legend', style: text.bodyMedium),
-          subtitle: Text(
-            'Keys to symbols, branch colors, and node bars.',
-            style: text.bodySmall!.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          value: style.showLegend,
-          onChanged: (v) => notifier.update(style.copyWith(showLegend: v)),
-        ),
-        if (style.showLegend) const TreeLegendSettings(),
       ],
     );
   }
@@ -345,6 +330,44 @@ class TreeSymbolCutoffs extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Legend switch, and its settings while shown, in the tree style panel.
+class TreeLegendPanel extends ConsumerWidget {
+  const TreeLegendPanel({super.key, this.isFirst = false});
+
+  /// Whether the heading tops its panel, without a divider above.
+  final bool isFirst;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    final TreeViewStyleNotifier notifier =
+        ref.read(treeViewStyleProvider.notifier);
+    final TextTheme text = Theme.of(context).textTheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ViewerSectionHeading('Legend', isFirst: isFirst),
+        SwitchListTile(
+          key: const ValueKey('tree-legend'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text('Show legend', style: text.bodyMedium),
+          subtitle: Text(
+            'Keys to symbols, branch colors, and node bars.',
+            style: text.bodySmall!.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          value: style.showLegend,
+          onChanged: (v) => notifier.update(style.copyWith(showLegend: v)),
+        ),
+        if (style.showLegend) const TreeLegendSettings(),
+      ],
     );
   }
 }

@@ -478,6 +478,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeFigureSettings dco_decode_box_autoadd_tree_figure_settings(dynamic raw);
 
   @protected
+  TreeGroupSpec dco_decode_box_autoadd_tree_group_spec(dynamic raw);
+
+  @protected
   TreeInferReportData dco_decode_box_autoadd_tree_infer_report_data(
       dynamic raw);
 
@@ -1317,6 +1320,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeFigureSettings dco_decode_tree_figure_settings(dynamic raw);
 
   @protected
+  TreeGroupSpec dco_decode_tree_group_spec(dynamic raw);
+
+  @protected
   TreeInferReportData dco_decode_tree_infer_report_data(dynamic raw);
 
   @protected
@@ -1938,6 +1944,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeFigureSettings sse_decode_box_autoadd_tree_figure_settings(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeGroupSpec sse_decode_box_autoadd_tree_group_spec(
       SseDeserializer deserializer);
 
   @protected
@@ -2914,6 +2924,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeGroupSpec sse_decode_tree_group_spec(SseDeserializer deserializer);
+
+  @protected
   TreeInferReportData sse_decode_tree_infer_report_data(
       SseDeserializer deserializer);
 
@@ -3552,6 +3565,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_tree_figure_settings(
       TreeFigureSettings self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_tree_group_spec(
+      TreeGroupSpec self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_tree_infer_report_data(
@@ -4590,6 +4607,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_figure_settings(
       TreeFigureSettings self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_group_spec(TreeGroupSpec self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_infer_report_data(

@@ -12,6 +12,7 @@ import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/screens/viewers/tree/tree_group_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_mark_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_overview.dart';
 import 'package:segui/screens/viewers/tree/tree_sheets.dart';
@@ -98,9 +99,6 @@ class TreeToolbar extends StatelessWidget {
             controller: selection ?? controller,
             onRoot: onRoot,
             onRotate: onRotate,
-            onCopy: onCopy,
-            onEditName: onEditName,
-            onAddClade: onAddClade,
           ),
         ),
         ViewerToolbarGroup(
@@ -111,6 +109,16 @@ class TreeToolbar extends StatelessWidget {
           ViewerToolbarGroup(
             label: 'Compare',
             child: TreeCompareMenu(onCompare: compare),
+          ),
+        if ((selection ?? controller).isSelected)
+          ViewerToolbarGroup(
+            label: 'Selected',
+            child: TreeSelectionActions(
+              controller: selection ?? controller,
+              onCopy: onCopy,
+              onEditName: onEditName,
+              onAddClade: onAddClade,
+            ),
           ),
       ],
     );
@@ -329,19 +337,14 @@ class TreeLayoutControls extends StatelessWidget {
   }
 }
 
-/// What is selected, with a clear button, then rooting and rotating the
-/// selected branch, marking it (highlight, box, and label), folding and
-/// copying it, and editing a tip's name. Actions that cannot run say why in
-/// their tooltip.
+/// Rooting, marks, and multiple selection, which work with or without a
+/// selection.
 class TreeSelectionControls extends StatelessWidget {
   const TreeSelectionControls({
     super.key,
     required this.controller,
     required this.onRoot,
     required this.onRotate,
-    required this.onCopy,
-    required this.onEditName,
-    this.onAddClade,
   });
 
   final TreeViewController controller;
@@ -349,6 +352,33 @@ class TreeSelectionControls extends StatelessWidget {
 
   /// Rotates the selected branch.
   final VoidCallback onRotate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _RootMenu(controller: controller, onRoot: onRoot, onRotate: onRotate),
+        TreeMarkMenu(controller: controller),
+        TreeMultiSelectButton(controller: controller),
+      ],
+    );
+  }
+}
+
+/// Actions on the selected branches, shown only while something is
+/// selected: fold, copy, add to composer, rename, and clear. Actions that
+/// do not fit the selection say why in their tooltip.
+class TreeSelectionActions extends StatelessWidget {
+  const TreeSelectionActions({
+    super.key,
+    required this.controller,
+    required this.onCopy,
+    required this.onEditName,
+    this.onAddClade,
+  });
+
+  final TreeViewController controller;
   final VoidCallback onCopy;
 
   /// Edits the name of the selected tip.
@@ -369,14 +399,9 @@ class TreeSelectionControls extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _RootMenu(controller: controller, onRoot: onRoot, onRotate: onRotate),
-        TreeMarkMenu(controller: controller),
-        TreeMultiSelectButton(controller: controller),
         TreeFoldButton(controller: controller),
         IconButton(
-          tooltip: info == null
-              ? 'Copy subtree · select a branch first'
-              : 'Copy subtree as Newick',
+          tooltip: 'Copy subtree as Newick',
           visualDensity: density,
           icon: const Icon(Icons.copy_rounded),
           onPressed: info == null ? null : onCopy,
@@ -397,31 +422,28 @@ class TreeSelectionControls extends StatelessWidget {
           icon: const Icon(Icons.edit_outlined),
           onPressed: isTip ? onEditName : null,
         ),
-        const SizedBox(width: SeguiSpacing.sm),
-        // A fixed width, so selecting does not move the groups after it.
-        SizedBox(
-          width: SeguiTreeLayout.selectionLabel,
-          child: Text(
-            info == null
-                ? 'Nothing selected'
-                : count > 1
-                    ? '$count selected'
-                    : treeSelectionLabel(info),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelMedium!.copyWith(
-              color: info == null
-                  ? theme.colorScheme.onSurfaceVariant
-                  : theme.colorScheme.onSurface,
+        if (info != null) ...[
+          const SizedBox(width: SeguiSpacing.sm),
+          ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: SeguiTreeLayout.selectionLabel,
+            ),
+            child: Text(
+              count > 1 ? '$count selected' : treeSelectionLabel(info),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium!.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
-        ),
+        ],
         IconButton(
           tooltip: 'Clear selection',
           visualDensity: density,
           iconSize: SeguiControlSize.iconSmall,
           icon: const Icon(Icons.close_rounded),
-          onPressed: info == null ? null : controller.clearSelection,
+          onPressed: controller.clearSelection,
         ),
       ],
     );
@@ -519,6 +541,13 @@ class TreeMarkMenu extends StatelessWidget {
               controller,
               style: TreeMarkStyle.label,
             ),
+          ),
+          _TreeMenuItem(
+            key: const ValueKey('tree-group-item'),
+            icon: Icons.segment_rounded,
+            label: 'Label shared names…',
+            reason: null,
+            onPressed: () => showTreeGroupSheet(context, controller),
           ),
           _TreeMenuItem(
             icon: Icons.edit_outlined,
