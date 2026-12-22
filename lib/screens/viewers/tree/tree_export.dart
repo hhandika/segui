@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -5,10 +8,13 @@ import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/providers/settings.dart';
+import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/viewers/timescale.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/src/rust/api/figure.dart';
+import 'package:segui/src/rust/api/timescale.dart';
 
 /// Asks how to export the tree of [controller], then writes the figure or
 /// adds it with [onAddToFigure]. With [tangle], the figure draws both
@@ -32,10 +38,11 @@ Future<void> askAndExportTreeFigure(
       tangle == null ? const [] : treeLinkColors(context, tangle);
   final TreeViewStyle style = ref.read(treeViewStyleProvider);
   final bool isRectangular = style.shape == TreeViewShape.rectangular;
-  final TreeFigureSettings sizeSettings = treeFigureSettingsOf(
+  final TreeFigureSettings sizeSettings = await treeFigureSettingsOf(
     context,
     ref,
     controller: controller,
+    tangle: tangle,
     fileName: fileName,
   );
   final FigureSize? size = tangle == null
@@ -63,10 +70,11 @@ Future<void> askAndExportTreeFigure(
   );
   if (request == null || !context.mounted) return;
   final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
-  final TreeFigureSettings settings = treeFigureSettingsOf(
+  final TreeFigureSettings settings = await treeFigureSettingsOf(
     context,
     ref,
     controller: controller,
+    tangle: tangle,
     fileName: fileName,
     title: request.title,
     axisLabel: request.axisLabel,
@@ -100,16 +108,21 @@ List<int> treeLinkColors(BuildContext context, TreeCompareController compare) {
   );
 }
 
-/// Figure settings that draw the tree of [controller] as the viewer does.
-TreeFigureSettings treeFigureSettingsOf(
+/// Figure settings that draw the tree of [controller] as the viewer does,
+/// or both trees of [tangle].
+Future<TreeFigureSettings> treeFigureSettingsOf(
   BuildContext context,
   WidgetRef ref, {
   required TreeViewController controller,
   required String? fileName,
+  TreeCompareController? tangle,
   String? title,
   String? axisLabel,
-}) {
-  final TreeViewStyle style = ref.read(treeViewStyleProvider);
+}) async {
+  // Figures are always rectangular, so they start with its axis.
+  final TreeViewStyle style = ref
+      .read(treeViewStyleProvider)
+      .copyWith(shape: TreeViewShape.rectangular, isDated: controller.isDated);
   final ColorScheme scheme = Theme.of(context).colorScheme;
   // Bars that follow branch colors use the primary color in figures.
   final Color barColor = switch (style.barColor) {
@@ -118,12 +131,52 @@ TreeFigureSettings treeFigureSettingsOf(
     TreeBarColor.tertiary => scheme.tertiary,
     TreeBarColor.error => scheme.error,
   };
+  final String colormap = ref.read(heatmapColormapProvider);
+  final TreeFigureLegend? legend =
+      treeViewFigureLegend(controller, style, fileName: fileName);
+  final TreeFigureTimescale? timescale = await _figureTimescale(
+    ref,
+    [controller, if (tangle != null) tangle.secondary],
+  );
   return treeFigureSettings(
     style,
-    colormap: ref.read(heatmapColormapProvider),
+    colormap: colormap,
     barColor: barColor.toARGB32(),
     title: title,
     axisLabel: axisLabel,
-    legend: treeViewFigureLegend(controller, style, fileName: fileName),
+    legend: legend,
+    timescale: timescale,
+  );
+}
+
+// Timescale bands as old as the oldest of [trees], or null when none is
+// dated or bands are off. Waits for the chart, so figures never miss it.
+Future<TreeFigureTimescale?> _figureTimescale(
+  WidgetRef ref,
+  List<TreeViewController> trees,
+) async {
+  final TimescaleSettings settings = ref.read(timescaleSettingsProvider);
+  final List<double> ages = [
+    for (final TreeViewController tree in trees)
+      // Node bars may be older than the root.
+      if (tree.isDated) tree.ageAt(tree.xRange.$1),
+  ];
+  if (!settings.show || ages.isEmpty) return null;
+  final AsyncValue<TimescaleChart> state = ref.read(timescaleChartProvider);
+  if (state.hasError) return null;
+  final TimescaleChart chart;
+  try {
+    chart = state.value ?? await ref.read(timescaleChartProvider.future);
+  } catch (e) {
+    if (kDebugMode) print('Failed loading the timescale: $e');
+    return null;
+  }
+  final double oldest = ages.reduce(math.max);
+  return chart.figureTimescale(
+    theme: settings.theme,
+    ranks: settings.ranks,
+    ages: settings.ages(oldest),
+    oldest: oldest,
+    isShaded: settings.shading,
   );
 }

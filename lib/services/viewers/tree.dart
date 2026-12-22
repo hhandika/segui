@@ -240,6 +240,9 @@ class TreeViewController extends ChangeNotifier {
         layer == null || cladogram ? null : source.barExtent(layer, scale);
   }
 
+  /// Whether the tree is drawn on node ages.
+  bool get isDated => scale == TreeLayoutScale.heights && summary.hasHeights;
+
   /// Age at horizontal position [x] in the Heights scale.
   double ageAt(double x) => summary.heightTop - x;
 

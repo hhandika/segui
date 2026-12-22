@@ -70,28 +70,13 @@ class TreeTimescaleBand extends ConsumerWidget {
               textStyle: theme.textTheme.labelSmall!,
               textScaler: MediaQuery.textScalerOf(context),
             );
-            return SizedBox(
-              height: height,
-              child: Stack(
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapUp: (details) => showTimescaleBand(
-                        context, painter.bandAt(details.localPosition)),
-                    child: CustomPaint(
-                      size: Size(constraints.maxWidth, height),
-                      painter: painter,
-                    ),
-                  ),
-                  Positioned(
-                    right: SeguiSpacing.xxs,
-                    top: 0,
-                    bottom: 0,
-                    child: Center(
-                      child: TimescaleCitationButton(chart: chart),
-                    ),
-                  ),
-                ],
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: (details) => showTimescaleBand(
+                  context, painter.bandAt(details.localPosition)),
+              child: CustomPaint(
+                size: Size(constraints.maxWidth, height),
+                painter: painter,
               ),
             );
           },
@@ -195,11 +180,10 @@ class TimescaleCitationButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'Timescale citation',
-      visualDensity: VisualDensity.compact,
-      iconSize: SeguiControlSize.iconSmall,
-      icon: const Icon(Icons.info_outline_rounded),
+    return TextButton.icon(
+      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+      icon: const Icon(Icons.format_quote_outlined),
+      label: const Text('Cite'),
       onPressed: () => showResponsiveSheet(
         context: context,
         builder: (context) => TimescaleCitationContent(info: chart.info()),

@@ -11,7 +11,11 @@ final figureTrayProvider =
     NotifierProvider<FigureTray, Map<String, FigureSource>>(FigureTray.new);
 
 class FigureTray extends Notifier<Map<String, FigureSource>> {
-  // Edits before the saved tray loads are kept on top of it.
+  FigureTray([this._library = const FigureLibrary()]);
+
+  final FigureLibrary _library;
+
+  // Items added before the saved tray loads are kept after its own.
   bool _isLoaded = false;
 
   @override
@@ -66,13 +70,12 @@ class FigureTray extends Notifier<Map<String, FigureSource>> {
 
   Future<void> _load() async {
     try {
-      final Map<String, FigureSource> saved =
-          await const FigureLibrary().readTray();
+      final Map<String, FigureSource> saved = await _library.readTray();
       if (!ref.mounted) return;
       final bool hasEdits = state.isNotEmpty;
       _isLoaded = true;
       if (hasEdits) {
-        _save({...saved, ...state});
+        _save(mergeFigureTrays(saved, state));
       } else {
         state = saved;
       }
@@ -85,8 +88,25 @@ class FigureTray extends Notifier<Map<String, FigureSource>> {
   void _save(Map<String, FigureSource> sources) {
     state = sources;
     if (!_isLoaded) return;
-    const FigureLibrary().writeTray(sources).catchError((_) {});
+    _library.writeTray(sources).catchError((_) {});
   }
+}
+
+/// [saved] followed by the items of [added] it does not have. Added items
+/// whose id is taken get a new one, so no saved item is replaced.
+Map<String, FigureSource> mergeFigureTrays(
+  Map<String, FigureSource> saved,
+  Map<String, FigureSource> added,
+) {
+  final Map<String, FigureSource> merged = {...saved};
+  for (final MapEntry<String, FigureSource> e in added.entries) {
+    if (merged.values.any((source) => source.sameAs(e.value))) continue;
+    final String id = merged.containsKey(e.key)
+        ? newFigureSourceId(e.value.kind, [...merged.keys, ...added.keys])
+        : e.key;
+    merged[id] = e.value;
+  }
+  return merged;
 }
 
 /// Ids of tray items whose file, or one of two trees, is not found.

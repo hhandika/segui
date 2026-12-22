@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +21,25 @@ FigureSource _tree(String name, String path) => FigureSource({
       'name': name,
       'settings': <String, dynamic>{},
     });
+
+/// Holds the saved tray in memory and reads it once [ready] completes.
+class _SlowLibrary extends FigureLibrary {
+  _SlowLibrary(this.saved);
+
+  Map<String, FigureSource> saved;
+  final Completer<void> ready = Completer<void>();
+
+  @override
+  Future<Map<String, FigureSource>> readTray() async {
+    await ready.future;
+    return saved;
+  }
+
+  @override
+  Future<void> writeTray(Map<String, FigureSource> sources) async {
+    saved = sources;
+  }
+}
 
 void main() {
   late ProviderContainer container;
@@ -73,6 +93,34 @@ void main() {
       tray.removeAll([a, c]);
       state = container.read(figureTrayProvider);
       expect(state.keys, [b]);
+    });
+
+    test('keeps saved items when others are added before they load', () async {
+      final _SlowLibrary library = _SlowLibrary({
+        'tree-1': _tree('Saved', 'saved.nwk'),
+        'tree-3': _tree('Same', 'same.nwk'),
+      });
+      final ProviderContainer slow = ProviderContainer(overrides: [
+        figureTrayProvider.overrideWith(() => FigureTray(library)),
+      ]);
+      addTearDown(slow.dispose);
+      final FigureTray tray = slow.read(figureTrayProvider.notifier);
+      expect(tray.add(_tree('New', 'new.nwk')), 'tree-1');
+      tray.add(_tree('Second', 'second.nwk'));
+      tray.add(_tree('Same', 'same.nwk'));
+      library.ready.complete();
+      await pumpEventQueue();
+      final Map<String, FigureSource> state = slow.read(figureTrayProvider);
+      expect(
+        state.map((id, source) => MapEntry(id, source.name)),
+        {
+          'tree-1': 'Saved',
+          'tree-3': 'Same',
+          'tree-4': 'New',
+          'tree-2': 'Second',
+        },
+      );
+      expect(library.saved, state);
     });
 
     test('marks items whose file is not found', () async {

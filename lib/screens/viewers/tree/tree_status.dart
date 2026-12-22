@@ -4,9 +4,11 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
+import 'package:segui/screens/viewers/tree/tree_timescale.dart';
 
 /// Trees in the file and named clades.
 class TreeSidebar extends StatefulWidget {
@@ -121,6 +123,7 @@ class TreeStatusBar extends StatelessWidget {
     required this.controller,
     this.isTouch = false,
     this.showZoom = false,
+    this.timescale,
   });
 
   final TreeViewController controller;
@@ -128,6 +131,9 @@ class TreeStatusBar extends StatelessWidget {
 
   /// Whether zoom sits here, as when the toolbar with it is hidden.
   final bool showZoom;
+
+  /// The timescale drawn with the tree, to cite; null when none is.
+  final TimescaleChart? timescale;
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +169,8 @@ class TreeStatusBar extends StatelessWidget {
           TreeZoomToggle(controller: controller)
         else if (showZoom)
           TreeZoomControls(controller: controller),
+        if (timescale case final TimescaleChart chart)
+          TimescaleCitationButton(chart: chart),
       ],
     );
   }

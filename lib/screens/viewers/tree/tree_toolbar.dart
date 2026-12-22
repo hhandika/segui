@@ -712,19 +712,7 @@ class TreeLayerBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final List<String> layers = controller.layers;
-    final Widget chips = Wrap(
-      spacing: SeguiSpacing.sm,
-      runSpacing: SeguiSpacing.xs,
-      children: [
-        for (int i = 0; i < layers.length; i++)
-          FilterChip(
-            label: Text(layers[i]),
-            visualDensity: VisualDensity.compact,
-            selected: controller.visibleLayers.contains(i),
-            onSelected: (_) => controller.toggleLayer(i),
-          ),
-      ],
-    );
+    final Widget chips = TreeValueChips(controller: controller);
     final bool hasBars = controller.summary.barLayers.isNotEmpty;
     final TreeColorBy? color = controller.colorBy;
     final String? range =
@@ -821,6 +809,76 @@ class TreeLayerBar extends StatelessWidget {
 
   static String _value(double value) =>
       value == value.roundToDouble() ? value.toStringAsFixed(0) : '$value';
+}
+
+/// Most values shown as chips; the rest are listed under More.
+const int treeValueChipsMax = 5;
+
+/// Chips that show or hide the values of the tree of [controller].
+class TreeValueChips extends StatelessWidget {
+  const TreeValueChips({super.key, required this.controller});
+
+  final TreeViewController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> layers = controller.layers;
+    return Wrap(
+      spacing: SeguiSpacing.sm,
+      runSpacing: SeguiSpacing.xs,
+      children: [
+        for (int i = 0; i < layers.length && i < treeValueChipsMax; i++)
+          FilterChip(
+            label: Text(layers[i]),
+            visualDensity: VisualDensity.compact,
+            selected: controller.visibleLayers.contains(i),
+            onSelected: (_) => controller.toggleLayer(i),
+          ),
+        if (layers.length > treeValueChipsMax)
+          TreeMoreValues(controller: controller),
+      ],
+    );
+  }
+}
+
+/// A chip that lists the values past [treeValueChipsMax] with checkboxes,
+/// and counts the ones shown.
+class TreeMoreValues extends StatelessWidget {
+  const TreeMoreValues({super.key, required this.controller});
+
+  final TreeViewController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> layers = controller.layers;
+    final int shown =
+        controller.visibleLayers.where((i) => i >= treeValueChipsMax).length;
+    return MenuAnchor(
+      menuChildren: [
+        for (int i = treeValueChipsMax; i < layers.length; i++)
+          // Picking values keeps the selection in the tree.
+          TapRegion(
+            groupId: treeTapGroup,
+            child: CheckboxMenuButton(
+              closeOnActivate: false,
+              value: controller.visibleLayers.contains(i),
+              onChanged: (_) => controller.toggleLayer(i),
+              child: Text(layers[i]),
+            ),
+          ),
+      ],
+      builder: (context, menu, _) => FilterChip(
+        key: const ValueKey('tree-more-values'),
+        avatar: const Icon(Icons.expand_more_rounded),
+        showCheckmark: false,
+        label: Text(shown == 0 ? 'More' : 'More ($shown)'),
+        tooltip: 'More values',
+        visualDensity: VisualDensity.compact,
+        selected: shown > 0,
+        onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),
+      ),
+    );
+  }
 }
 
 /// Names of tree shapes.

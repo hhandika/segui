@@ -194,9 +194,10 @@ class TreeViewStyle {
     this.barOpacity = 0.28,
     this.barThickness = 0.2,
     this.showTopRuler = false,
-    this.showBottomRuler = false,
+    bool? showBottomRuler,
     this.showGrid = false,
-    this.showScaleBar = true,
+    bool? showScaleBar,
+    this.isDated = false,
     this.scaleBarEnds = false,
     this.scaleBarLabel = TreeScaleBarLabel.below,
     this.scaleBarLength,
@@ -249,7 +250,8 @@ class TreeViewStyle {
     this.showTipNames = true,
     this.showBranchLabels = true,
     this.background,
-  });
+  })  : _showBottomRuler = showBottomRuler,
+        _showScaleBar = showScaleBar;
 
   /// Background of the tree as `0xAARRGGBB`, also used by exported
   /// figures; null follows the app theme.
@@ -266,13 +268,28 @@ class TreeViewStyle {
   /// Node bar height as a share of the row, from 0.2 to 1.
   final double barThickness;
 
+  /// Whether the tree is drawn on node ages, which picks the axis until
+  /// the user does. Set for the open tree with [forDated].
+  final bool isDated;
+
+  // Null until the user shows or hides them.
+  final bool? _showBottomRuler;
+  final bool? _showScaleBar;
+
   /// Axis parts, each shown or hidden: rulers above and below the tree,
-  /// faint lines through the tree at each step, and a scale bar at the
-  /// bottom left.
+  /// faint lines through the tree at each step, and a scale bar. Dated
+  /// trees start with the bottom ruler, others and shapes without rulers
+  /// with the scale bar.
   final bool showTopRuler;
-  final bool showBottomRuler;
+  bool get showBottomRuler => _showBottomRuler ?? _startsWithRuler;
   final bool showGrid;
-  final bool showScaleBar;
+  bool get showScaleBar => _showScaleBar ?? !_startsWithRuler;
+
+  bool get _startsWithRuler => isDated && !shape.isWhole;
+
+  /// This style for a tree that is, or is not, drawn on node ages.
+  TreeViewStyle forDated(bool isDated) =>
+      isDated == this.isDated ? this : copyWith(isDated: isDated);
 
   /// Draws end marks on the scale bar.
   final bool scaleBarEnds;
@@ -421,6 +438,7 @@ class TreeViewStyle {
     bool? showBottomRuler,
     bool? showGrid,
     bool? showScaleBar,
+    bool? isDated,
     bool? scaleBarEnds,
     TreeScaleBarLabel? scaleBarLabel,
     double? Function()? scaleBarLength,
@@ -483,9 +501,10 @@ class TreeViewStyle {
       barOpacity: barOpacity ?? this.barOpacity,
       barThickness: barThickness ?? this.barThickness,
       showTopRuler: showTopRuler ?? this.showTopRuler,
-      showBottomRuler: showBottomRuler ?? this.showBottomRuler,
+      showBottomRuler: showBottomRuler ?? _showBottomRuler,
       showGrid: showGrid ?? this.showGrid,
-      showScaleBar: showScaleBar ?? this.showScaleBar,
+      showScaleBar: showScaleBar ?? _showScaleBar,
+      isDated: isDated ?? this.isDated,
       scaleBarEnds: scaleBarEnds ?? this.scaleBarEnds,
       scaleBarLabel: scaleBarLabel ?? this.scaleBarLabel,
       scaleBarLength:

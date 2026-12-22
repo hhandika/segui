@@ -257,7 +257,8 @@ class TreeStylePanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final TreeViewStyle style = ref.watch(treeViewStyleProvider);
+    final TreeViewStyle style =
+        ref.watch(treeViewStyleProvider).forDated(controller?.isDated ?? false);
     final TreeViewStyleNotifier notifier =
         ref.read(treeViewStyleProvider.notifier);
     final List<TreeStyleSection> shown = [

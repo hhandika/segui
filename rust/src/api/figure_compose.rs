@@ -703,6 +703,9 @@ mod tests {
     use crate::api::figure::{
         FigureChartKind, FigureSeries, TreeFigureAxis, TreeFigureScaleBarAlign, TreeFigureSettings,
     };
+    use crate::api::timescale::{
+        TimescaleAgeUnit, TimescaleAges, TimescaleChart, TimescaleThemeKind,
+    };
     use crate::api::tree_view::{TreeFigureRows, TreeLayoutScale};
     use segul_core::plot::typst::compose::PanelSlot;
     use segul_core::plot::typst::recipe::{RecipePage, RecipePanel};
@@ -735,6 +738,42 @@ mod tests {
         }
     }
 
+    #[test]
+    fn test_dated_tree_draws_timescale() {
+        let json = std::fs::read_to_string("../assets/timescale/ics-chart.json").unwrap();
+        let chart = TimescaleChart::load(json, None).unwrap();
+        let ages = TimescaleAges {
+            unit: TimescaleAgeUnit::Ma,
+            tip_age_ma: 0.0,
+            height_top: 3.6,
+        };
+        let timescale =
+            chart.figure_timescale(TimescaleThemeKind::IcsAccessible, vec![], ages, 3.6, true);
+        let settings = TreeFigureSettings {
+            axis: TreeFigureAxis::Ruler,
+            timescale,
+            ..tree_settings()
+        };
+        let rows = TreeFigureRows {
+            scale: TreeLayoutScale::Heights,
+            layers: Vec::new(),
+            color: None,
+            bar_layer: Some(3),
+            decimals: None,
+        };
+        let path = PathBuf::from("src/tests/trees/time_tree.nwk");
+        let handle = TreeHandle::open(path.to_string_lossy().into_owned(), 0).unwrap();
+        let source = handle.figure_source(rows, settings, None).unwrap();
+        let source: RecipeSource = serde_json::from_str(&source).unwrap();
+        // As a composer panel draws it.
+        let read: TreeSourceSettings = serde_json::from_value(source.settings.clone()).unwrap();
+        let scene = tree_scene(&source, &path, &read).unwrap();
+        let theme = segul_core::color::Theme::Light;
+        let style = tree_style_for(read.figure, theme, Some(300.0)).unwrap();
+        let typst = TreeFigure::new(&scene, &style).to_typst();
+        assert!(typst.contains("\"Pliocene\""));
+    }
+
     fn tree_settings() -> TreeFigureSettings {
         TreeFigureSettings {
             title: None,
@@ -757,6 +796,7 @@ mod tests {
             bar_opacity: 0.3,
             bar_thickness: 0.4,
             legend: None,
+            timescale: None,
         }
     }
 

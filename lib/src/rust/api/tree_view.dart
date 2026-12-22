@@ -6,6 +6,7 @@
 import '../frb_generated.dart';
 import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'timescale.dart';
 import 'tree_load.dart';
 
 // These functions are ignored because they are not marked as `pub`: `extensions`, `from_source`, `has_annotations`, `node`, `output`, `path`, `shown_label`, `to_scale`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`

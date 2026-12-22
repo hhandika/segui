@@ -11,10 +11,15 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use flutter_rust_bridge::frb;
-use segul_core::timescale::band::{bands, AgeScale, AgeUnit, RankSelection};
+use segul_core::color::Rgb;
+use segul_core::core::tree::figure::TreeTimescale;
+use segul_core::timescale::band::{bands, AgeScale, AgeUnit, Band, RankSelection};
 use segul_core::timescale::theme::{ChartColors, TimescaleTheme};
 use segul_core::timescale::update::{self, UpdateOutcome};
 use segul_core::timescale::{cached_chart, save_cached_chart, Chart, Rank, CACHE_FILE};
+use serde::{Deserialize, Serialize};
+
+use crate::api::figure::{TreeFigureBand, TreeFigureTimescale};
 
 /// Interval colors.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -29,7 +34,7 @@ pub enum TimescaleThemeKind {
 }
 
 /// Chronostratigraphic ranks, coarse to fine.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TimescaleRank {
     SuperEon,
     Eon,
@@ -42,7 +47,7 @@ pub enum TimescaleRank {
 }
 
 /// Units of node ages.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TimescaleAgeUnit {
     Ma,
     Ka,
@@ -163,11 +168,7 @@ impl TimescaleChart {
             return Vec::new();
         }
         let (young_ma, old_ma) = (scale.to_ma(young_age), scale.to_ma(old_age));
-        let selection = if ranks.is_empty() {
-            RankSelection::Auto
-        } else {
-            RankSelection::Ranks(ranks.into_iter().map(from_rank).collect())
-        };
+        let selection = to_selection(ranks);
         let to_x = |ma: f64| ages.height_top - scale.from_ma(ma);
         selection
             .resolve(&self.chart, young_ma, old_ma, width, min_width)
@@ -193,6 +194,45 @@ impl TimescaleChart {
                 }
             })
             .collect()
+    }
+
+    /// The bands a figure of a tree with ages up to `oldest`, in tree units,
+    /// may draw. With no `ranks`, the figure picks divisions that fit it.
+    #[frb(sync)]
+    pub fn figure_timescale(
+        &self,
+        theme: TimescaleThemeKind,
+        ranks: Vec<TimescaleRank>,
+        ages: TimescaleAges,
+        oldest: f64,
+        is_shaded: bool,
+    ) -> Option<TreeFigureTimescale> {
+        let colors = self.colors.get(&theme)?;
+        let timescale = TreeTimescale::new(
+            &self.chart,
+            colors,
+            to_selection(ranks.clone()),
+            AgeScale::new(from_unit(ages.unit), ages.tip_age_ma),
+            oldest,
+        );
+        Some(TreeFigureTimescale {
+            ranks,
+            unit: ages.unit,
+            tip_age_ma: ages.tip_age_ma,
+            is_shaded,
+            bands: timescale
+                .bands
+                .into_iter()
+                .map(|band| TreeFigureBand {
+                    rank: to_rank(band.rank),
+                    name: band.name,
+                    young_ma: band.young_ma,
+                    old_ma: band.old_ma,
+                    fill: band.fill.to_argb(),
+                    text: band.text.to_argb(),
+                })
+                .collect(),
+        })
     }
 }
 
@@ -287,11 +327,7 @@ pub fn timescale_unit_label(unit: TimescaleAgeUnit) -> String {
 /// ranks to fit, as in `segul view tree`.
 #[frb(sync)]
 pub fn toggle_timescale_rank(ranks: Vec<TimescaleRank>, rank: TimescaleRank) -> Vec<TimescaleRank> {
-    let mut selection = if ranks.is_empty() {
-        RankSelection::Auto
-    } else {
-        RankSelection::Ranks(ranks.into_iter().map(from_rank).collect())
-    };
+    let mut selection = to_selection(ranks);
     selection.toggle(from_rank(rank));
     match selection {
         RankSelection::Auto => Vec::new(),
@@ -322,6 +358,37 @@ fn to_info(chart: &Chart, origin: TimescaleOrigin) -> TimescaleInfo {
         citation: chart.cite(),
         intervals: chart.intervals.len() as u32,
         origin,
+    }
+}
+
+/// The timescale a figure draws, from its settings.
+pub(crate) fn tree_timescale(settings: TreeFigureTimescale) -> TreeTimescale {
+    TreeTimescale {
+        bands: settings
+            .bands
+            .into_iter()
+            .map(|band| Band {
+                rank: from_rank(band.rank),
+                id: String::new(),
+                name: band.name,
+                young_ma: band.young_ma,
+                old_ma: band.old_ma,
+                fill: Rgb::from_argb(band.fill),
+                text: Rgb::from_argb(band.text),
+            })
+            .collect(),
+        ranks: to_selection(settings.ranks),
+        ages: AgeScale::new(from_unit(settings.unit), settings.tip_age_ma),
+        is_shaded: settings.is_shaded,
+    }
+}
+
+// No ranks picks them to fit.
+fn to_selection(ranks: Vec<TimescaleRank>) -> RankSelection {
+    if ranks.is_empty() {
+        RankSelection::Auto
+    } else {
+        RankSelection::Ranks(ranks.into_iter().map(from_rank).collect())
     }
 }
 
@@ -414,6 +481,35 @@ mod tests {
         assert!(miocene.from_x.abs() < 1e-9);
         // The Holocene ends at the tips, at position 10.
         assert!((rows[0].to_x - 10.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn test_figure_timescale() {
+        let chart = TimescaleChart::load(bundled_json(), None).unwrap();
+        let figure = |ranks| {
+            let ages = TimescaleAges {
+                unit: TimescaleAgeUnit::Ma,
+                tip_age_ma: 0.0,
+                height_top: 10.0,
+            };
+            chart
+                .figure_timescale(TimescaleThemeKind::Ics, ranks, ages, 12.0, true)
+                .unwrap()
+        };
+        let epochs = figure(vec![TimescaleRank::Epoch]);
+        let names: Vec<&str> = epochs.bands.iter().map(|b| b.name.as_str()).collect();
+        assert_eq!(names, ["Holocene", "Pleistocene", "Pliocene", "Miocene"]);
+        assert_eq!(epochs.bands[3].old_ma, 12.0);
+        // Figures keep it in their recipe.
+        let json = serde_json::to_string(&epochs).unwrap();
+        let read = tree_timescale(serde_json::from_str(&json).unwrap());
+        assert_eq!(read, tree_timescale(epochs));
+        assert!(read.is_shaded);
+        // Without ranks, the figure can pick any of the main ones.
+        let auto = figure(Vec::new());
+        assert!(auto.bands.iter().any(|b| b.rank == TimescaleRank::Eon));
+        assert!(auto.bands.iter().any(|b| b.rank == TimescaleRank::Age));
+        assert_eq!(tree_timescale(auto).ranks, RankSelection::Auto);
     }
 
     #[test]

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
-import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// Side of the canvas a [TreeRuler] sits on.
@@ -174,9 +173,7 @@ const double treeAxisGap = 80;
 /// Root age when [controller] shows node heights, for axes that count ages
 /// back from the tips; null otherwise.
 double? treeAgeTop(TreeViewController controller) =>
-    controller.scale == TreeLayoutScale.heights && controller.summary.hasHeights
-        ? controller.summary.heightTop
-        : null;
+    controller.isDated ? controller.summary.heightTop : null;
 
 /// Decimals that show a step of [step] without trailing noise.
 int treeAutoDecimals(double step) =>

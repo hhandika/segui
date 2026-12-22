@@ -170,6 +170,35 @@ class TimeTreeSource extends MemoryTreeSource {
   }
 }
 
+/// A tree with seven values, two more than the chips show.
+class ManyValuesSource extends MemoryTreeSource {
+  ManyValuesSource() : super(simpleTree().nodes);
+
+  @override
+  TreeSummary get summary {
+    final TreeSummary base = super.summary;
+    return TreeSummary(
+      tips: base.tips,
+      rows: base.rows,
+      hasLengths: base.hasLengths,
+      rootedness: base.rootedness,
+      isNetwork: base.isNetwork,
+      layers: [for (int i = 0; i < 7; i++) 'value $i'],
+      supportLayers: base.supportLayers,
+      lengthMin: base.lengthMin,
+      lengthMax: base.lengthMax,
+      cladogramMax: base.cladogramMax,
+      isRerooted: base.isRerooted,
+      longestTip: base.longestTip,
+      hasHeights: base.hasHeights,
+      heightTop: base.heightTop,
+      barLayers: base.barLayers,
+      overviews: base.overviews,
+      collapsed: base.collapsed,
+    );
+  }
+}
+
 /// Rooting that only records the call, standing in for the Rust tree.
 class RootingSource extends MemoryTreeSource {
   RootingSource() : super(simpleTree().nodes);
@@ -210,6 +239,7 @@ Future<TreeViewData> pumpExplorer(
   int? treeCount,
   ValueChanged<int>? onOpenTree,
   TreeDensityLoader? densityLoader,
+  TimescaleChartNotifier Function() timescale = NoTimescaleChart.new,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -223,7 +253,7 @@ Future<TreeViewData> pumpExplorer(
       overrides: [
         settingProvider.overrideWithValue(preferences),
         // The chart needs the native library, which tests do not load.
-        timescaleChartProvider.overrideWith(NoTimescaleChart.new),
+        timescaleChartProvider.overrideWith(timescale),
       ],
       child: MaterialApp(
         theme: SeguiTheme.lightTheme(),
@@ -256,6 +286,26 @@ Future<void> selectCursor(WidgetTester tester) async {
       tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
   controller.select(controller.cursor, reveal: false);
   await tester.pump();
+}
+
+/// A timescale chart without intervals, which needs no native library.
+class EmptyTimescaleChart extends TimescaleChartNotifier {
+  @override
+  Future<TimescaleChart> build() async => FakeTimescaleChart();
+}
+
+class FakeTimescaleChart extends Fake implements TimescaleChart {
+  @override
+  List<TimescaleBand> bands({
+    required TimescaleThemeKind theme,
+    required List<TimescaleRank> ranks,
+    required TimescaleAges ages,
+    required double xMin,
+    required double xMax,
+    required double width,
+    required double minWidth,
+  }) =>
+      const [];
 }
 
 /// A timescale chart that never loads.

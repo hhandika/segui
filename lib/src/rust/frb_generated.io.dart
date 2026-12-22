@@ -478,6 +478,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeFigureSettings dco_decode_box_autoadd_tree_figure_settings(dynamic raw);
 
   @protected
+  TreeFigureTimescale dco_decode_box_autoadd_tree_figure_timescale(dynamic raw);
+
+  @protected
   TreeGroupSpec dco_decode_box_autoadd_tree_group_spec(dynamic raw);
 
   @protected
@@ -898,6 +901,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  List<TreeFigureBand> dco_decode_list_tree_figure_band(dynamic raw);
+
+  @protected
   List<TreeFigureLegendEntry> dco_decode_list_tree_figure_legend_entry(
       dynamic raw);
 
@@ -1037,6 +1043,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeFigureRows? dco_decode_opt_box_autoadd_tree_figure_rows(dynamic raw);
+
+  @protected
+  TreeFigureTimescale? dco_decode_opt_box_autoadd_tree_figure_timescale(
+      dynamic raw);
 
   @protected
   TreeInferReportData? dco_decode_opt_box_autoadd_tree_infer_report_data(
@@ -1298,6 +1308,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeFigureAxis dco_decode_tree_figure_axis(dynamic raw);
 
   @protected
+  TreeFigureBand dco_decode_tree_figure_band(dynamic raw);
+
+  @protected
   TreeFigureLegend dco_decode_tree_figure_legend(dynamic raw);
 
   @protected
@@ -1318,6 +1331,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeFigureSettings dco_decode_tree_figure_settings(dynamic raw);
+
+  @protected
+  TreeFigureTimescale dco_decode_tree_figure_timescale(dynamic raw);
 
   @protected
   TreeGroupSpec dco_decode_tree_group_spec(dynamic raw);
@@ -1947,6 +1963,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  TreeFigureTimescale sse_decode_box_autoadd_tree_figure_timescale(
+      SseDeserializer deserializer);
+
+  @protected
   TreeGroupSpec sse_decode_box_autoadd_tree_group_spec(
       SseDeserializer deserializer);
 
@@ -2444,6 +2464,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<TreeFigureBand> sse_decode_list_tree_figure_band(
+      SseDeserializer deserializer);
+
+  @protected
   List<TreeFigureLegendEntry> sse_decode_list_tree_figure_legend_entry(
       SseDeserializer deserializer);
 
@@ -2606,6 +2630,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeFigureRows? sse_decode_opt_box_autoadd_tree_figure_rows(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeFigureTimescale? sse_decode_opt_box_autoadd_tree_figure_timescale(
       SseDeserializer deserializer);
 
   @protected
@@ -2898,6 +2926,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeFigureAxis sse_decode_tree_figure_axis(SseDeserializer deserializer);
 
   @protected
+  TreeFigureBand sse_decode_tree_figure_band(SseDeserializer deserializer);
+
+  @protected
   TreeFigureLegend sse_decode_tree_figure_legend(SseDeserializer deserializer);
 
   @protected
@@ -2921,6 +2952,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeFigureSettings sse_decode_tree_figure_settings(
+      SseDeserializer deserializer);
+
+  @protected
+  TreeFigureTimescale sse_decode_tree_figure_timescale(
       SseDeserializer deserializer);
 
   @protected
@@ -3567,6 +3602,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeFigureSettings self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_tree_figure_timescale(
+      TreeFigureTimescale self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_tree_group_spec(
       TreeGroupSpec self, SseSerializer serializer);
 
@@ -4092,6 +4131,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeDistanceMetricData> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_figure_band(
+      List<TreeFigureBand> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_figure_legend_entry(
       List<TreeFigureLegendEntry> self, SseSerializer serializer);
 
@@ -4263,6 +4306,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_tree_figure_rows(
       TreeFigureRows? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_tree_figure_timescale(
+      TreeFigureTimescale? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_tree_infer_report_data(
@@ -4581,6 +4628,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       TreeFigureAxis self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_figure_band(
+      TreeFigureBand self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_figure_legend(
       TreeFigureLegend self, SseSerializer serializer);
 
@@ -4607,6 +4658,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_figure_settings(
       TreeFigureSettings self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_figure_timescale(
+      TreeFigureTimescale self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_group_spec(TreeGroupSpec self, SseSerializer serializer);

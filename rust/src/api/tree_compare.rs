@@ -672,6 +672,7 @@ mod test {
             bar_opacity: 0.3,
             bar_thickness: 0.4,
             legend: None,
+            timescale: None,
         }
     }
 }

@@ -309,6 +309,7 @@ TreeFigureSettings treeFigureSettings(
   String? title,
   String? axisLabel,
   TreeFigureLegend? legend,
+  TreeFigureTimescale? timescale,
 }) {
   final bool hasRuler = style.showTopRuler || style.showBottomRuler;
   return TreeFigureSettings(
@@ -340,6 +341,7 @@ TreeFigureSettings treeFigureSettings(
     barOpacity: style.barOpacity,
     barThickness: style.barThickness,
     legend: style.showLegend ? legend : null,
+    timescale: timescale,
   );
 }
 

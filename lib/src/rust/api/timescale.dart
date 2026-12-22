@@ -4,9 +4,10 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `from_rank`, `from_theme_kind`, `from_unit`, `is_newer`, `new`, `to_info`, `to_rank`, `to_theme_kind`
+// These functions are ignored because they are not marked as `pub`: `from_rank`, `from_theme_kind`, `from_unit`, `is_newer`, `new`, `to_info`, `to_rank`, `to_selection`, `to_theme_kind`, `tree_timescale`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`
 
 /// Checks a chart file. Returns the problems found, or None when valid.
@@ -70,6 +71,15 @@ abstract class TimescaleChart implements RustOpaqueInterface {
       required double xMax,
       required double width,
       required double minWidth});
+
+  /// The bands a figure of a tree with ages up to `oldest`, in tree units,
+  /// may draw. With no `ranks`, the figure picks divisions that fit it.
+  TreeFigureTimescale? figureTimescale(
+      {required TimescaleThemeKind theme,
+      required List<TimescaleRank> ranks,
+      required TimescaleAges ages,
+      required double oldest,
+      required bool isShaded});
 
   TimescaleInfo info();
 

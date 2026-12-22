@@ -10,6 +10,7 @@ import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
+import 'package:segui/screens/viewers/tree/tree_scroll_view.dart';
 import 'package:segui/screens/viewers/tree/tree_shape.dart';
 import 'package:segui/screens/viewers/tree/tree_view.dart';
 import 'package:segui/services/providers/settings.dart';
@@ -255,7 +256,8 @@ void main() {
             container.read(treeViewStyleProvider).copyWith(showTopRuler: true),
           );
       await tester.pumpAndSettle();
-      expect(find.byType(TreeRuler), findsOneWidget);
+      // The bottom ruler is on from the start.
+      expect(find.byType(TreeRuler), findsNWidgets(2));
       expect(find.text('Node bars'), findsOneWidget);
       expect(
         find.descendant(
@@ -264,6 +266,83 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('Values past five are listed under More', (tester) async {
+      await pumpExplorer(tester, source: ManyValuesSource());
+      final Finder chips = find.descendant(
+        of: find.byType(TreeValueChips),
+        matching: find.byType(FilterChip),
+      );
+      // Five values and More.
+      expect(chips, findsNWidgets(6));
+      expect(find.widgetWithText(FilterChip, 'value 5'), findsNothing);
+      final TreeViewController controller =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      final Set<int> before = {...controller.visibleLayers};
+      await tester.tap(find.byKey(const ValueKey('tree-more-values')));
+      await tester.pumpAndSettle();
+      expect(find.byType(CheckboxMenuButton), findsNWidgets(2));
+      // The list stays open to pick several.
+      await tester.tap(find.widgetWithText(CheckboxMenuButton, 'value 5'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(CheckboxMenuButton, 'value 6'));
+      await tester.pumpAndSettle();
+      expect(controller.visibleLayers, {...before, 5, 6});
+      expect(find.text('More (2)'), findsOneWidget);
+    });
+
+    testWidgets('Cite sits outside the tree while a timescale shows',
+        (tester) async {
+      await pumpExplorer(
+        tester,
+        source: TimeTreeSource(),
+        timescale: EmptyTimescaleChart.new,
+      );
+      await tester.pumpAndSettle();
+      final Finder cite = find.widgetWithText(TextButton, 'Cite');
+      expect(
+        find.descendant(of: find.byType(TreeStatusBar), matching: cite),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(cite).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.byType(TreeScrollView)).dy,
+        ),
+      );
+      tester
+          .widget<TreeCanvas>(find.byType(TreeCanvas))
+          .controller
+          .setScale(TreeLayoutScale.lengths);
+      await tester.pumpAndSettle();
+      expect(cite, findsNothing);
+    });
+
+    testWidgets('Dated trees start with the bottom ruler', (tester) async {
+      await pumpExplorer(tester, source: TimeTreeSource());
+      TreeViewStyle shown() =>
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).viewStyle;
+      expect(
+        tester.widget<TreeRuler>(find.byType(TreeRuler)).edge,
+        TreeRulerEdge.bottom,
+      );
+      expect(shown().showScaleBar, isFalse);
+      final TreeViewStyleNotifier styles =
+          ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)))
+              .read(treeViewStyleProvider.notifier);
+      styles.update(shown().copyWith(showScaleBar: true));
+      await tester.pumpAndSettle();
+      expect(shown().showScaleBar, isTrue);
+      expect(shown().showBottomRuler, isTrue);
+      // On lengths, the ruler goes and the chosen bar stays.
+      tester
+          .widget<TreeCanvas>(find.byType(TreeCanvas))
+          .controller
+          .setScale(TreeLayoutScale.lengths);
+      await tester.pumpAndSettle();
+      expect(find.byType(TreeRuler), findsNothing);
+      expect(shown().showScaleBar, isTrue);
     });
 
     testWidgets('Taller rows keep taps on the right tip', (tester) async {

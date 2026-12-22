@@ -6,6 +6,7 @@
 import '../frb_generated.dart';
 import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'timescale.dart';
 import 'tree_view.dart';
 
 // These functions are ignored because they are not marked as `pub`: `arcs`, `default_untangle`, `right_path`, `scene`, `statuses`, `tanglegram_scene`, `tip_ids`, `to_links`, `to_u32`

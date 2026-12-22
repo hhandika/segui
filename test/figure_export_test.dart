@@ -12,6 +12,7 @@ import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/chart_figure.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/figure.dart';
+import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/themes.dart';
 
@@ -95,6 +96,41 @@ void main() {
       expect(settings.showNodeLabels, isFalse);
       expect(settings.title, isNull);
       expect(settings.axisLabel, 'Substitutions');
+    });
+
+    test('Dated trees draw the ruler until the user picks', () {
+      TreeFigureAxis axis(TreeViewStyle style) =>
+          treeFigureSettings(style, colormap: 'viridis').axis;
+      const TreeViewStyle dated = TreeViewStyle(isDated: true);
+      expect(axis(dated), TreeFigureAxis.ruler);
+      expect(axis(dated.forDated(false)), TreeFigureAxis.scaleBar);
+      expect(
+        axis(dated.copyWith(showBottomRuler: false, showScaleBar: true)),
+        TreeFigureAxis.scaleBar,
+      );
+      // Circular trees have no ruler on screen.
+      final TreeViewStyle circular =
+          dated.copyWith(shape: TreeViewShape.circular);
+      expect(circular.showBottomRuler, isFalse);
+      expect(circular.showScaleBar, isTrue);
+    });
+
+    test('Keep the timescale', () {
+      const TreeFigureTimescale timescale = TreeFigureTimescale(
+        ranks: [],
+        unit: TimescaleAgeUnit.ma,
+        tipAgeMa: 0,
+        isShaded: false,
+        bands: [],
+      );
+      expect(
+        treeFigureSettings(
+          const TreeViewStyle(isDated: true),
+          colormap: 'viridis',
+          timescale: timescale,
+        ).timescale,
+        timescale,
+      );
     });
 
     test('Scale bar or no axis without rulers', () {

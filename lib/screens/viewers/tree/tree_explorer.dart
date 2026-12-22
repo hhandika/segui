@@ -250,7 +250,8 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         target != null && ref.watch(figureEditTargetProvider) == target;
     final bool isCompact = isPhoneScreen(context);
     final TreeViewController controller = _controller;
-    final TreeViewStyle viewStyle = ref.watch(treeViewStyleProvider);
+    final TreeViewStyle viewStyle =
+        ref.watch(treeViewStyleProvider).forDated(controller.isDated);
     final double nameWidth =
         treeNameWidth(context, controller.summary, viewStyle);
     final List<double> markColumns =
@@ -459,6 +460,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             isTouch: isCompact,
             // Zoom is in the toolbar while it shows.
             showZoom: isCompact || !viewStyle.showSettings,
+            timescale: _shownTimescale(viewStyle),
           );
     // Switching needs the file, and more than one tree in it.
     final ValueChanged<bool>? onDensity =
@@ -827,6 +829,14 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     );
   }
 
+  // The chart behind the timescale in view; null while none is drawn.
+  TimescaleChart? _shownTimescale(TreeViewStyle style) {
+    // Compared and unrooted trees draw no timescale.
+    if (_compare != null || style.shape == TreeViewShape.unrooted) return null;
+    final TimescaleLayer? layer = _timescaleLayer();
+    return layer != null && layer.settings.show ? layer.chart : null;
+  }
+
   // Timescale columns behind a dated tree, when shading is on.
   TreeShadeBuilder? _timescaleShades() {
     // Only dated trees read the timescale.
@@ -1011,7 +1021,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   double get _barSpace => _controller.cladogram
       ? 0
       : scaleBarSpace(
-          ref.read(treeViewStyleProvider),
+          ref.read(treeViewStyleProvider).forDated(_controller.isDated),
           TreeCanvasStyle.of(Theme.of(context)),
           MediaQuery.textScalerOf(context),
         );
@@ -1184,15 +1194,17 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     );
   }
 
-  TreeFigureSettings _figureSettings({
+  Future<TreeFigureSettings> _figureSettings({
     String? title,
     String? axisLabel,
     TreeViewController? tree,
+    TreeCompareController? tangle,
   }) {
     return treeFigureSettingsOf(
       context,
       ref,
       controller: tree ?? _controller,
+      tangle: tangle,
       fileName: widget.fileName,
       title: title,
       axisLabel: axisLabel,
@@ -1210,10 +1222,12 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     final ScaffoldMessengerState? messenger =
         ScaffoldMessenger.maybeOf(context);
     final NavigatorState navigator = Navigator.of(context);
-    final TreeFigureSettings settings = _figureSettings(
+    final TreeFigureSettings settings = await _figureSettings(
       title: title,
       axisLabel: axisLabel,
+      tangle: tangle,
     );
+    if (!mounted) return;
     final ({String? source, String? error}) result = tangle == null
         ? await _controller.figureSource(
             settings: settings,
@@ -1260,10 +1274,10 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       return;
     }
     final NavigatorState navigator = Navigator.of(context);
+    final TreeFigureSettings settings = await _figureSettings(tree: tree);
+    if (!mounted) return;
     final ({String? source, String? error}) result = await tree.figureSource(
-      settings: _figureSettings(
-        tree: tree,
-      ),
+      settings: settings,
       clade: tips,
     );
     if (!mounted) return;
@@ -1285,17 +1299,20 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
   // when its two trees are no longer compared.
   Future<({String? source, String? error})> _editedSource() async {
     final FigureEditTarget target = widget.editTarget!;
-    final TreeFigureSettings settings = _figureSettings(
+    final TreeCompareController? compare =
+        target.comparison == null ? null : _compare;
+    final TreeFigureSettings settings = await _figureSettings(
       title: target.source?.treeTitle,
       axisLabel: target.source?.treeAxisLabel,
+      tangle: compare,
     );
+    if (!mounted) return (source: null, error: null);
     if (target.comparison == null) {
       return _controller.figureSource(
         settings: settings,
         clade: target.source?.clade,
       );
     }
-    final TreeCompareController? compare = _compare;
     if (compare == null) return (source: null, error: null);
     return compare.figureSource(
       settings: settings,

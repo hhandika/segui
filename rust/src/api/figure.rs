@@ -22,6 +22,8 @@ use segul_core::plot::spec::{ChartKind, PlotFormat, PlotSpec, Series, YZone};
 use segul_core::plot::typst::{TypstExporter, TypstOptions, TypstPdfStandard};
 use serde::{Deserialize, Serialize};
 
+use crate::api::timescale::{tree_timescale, TimescaleAgeUnit, TimescaleRank};
+
 /// Points per millimeter.
 const PT_PER_MM: f64 = 72.0 / 25.4;
 /// Flutter logical pixels to Typst points, matching SEGUL charts.
@@ -120,6 +122,35 @@ pub struct TreeFigureSettings {
     /// Key to symbols, colors, and bars; none draws no legend.
     #[serde(default)]
     pub legend: Option<TreeFigureLegend>,
+    /// Geologic timescale of a dated tree; none draws no bands.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timescale: Option<TreeFigureTimescale>,
+}
+
+/// Geologic timescale of a tree figure, with its intervals, so the figure
+/// draws the same without the chart.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TreeFigureTimescale {
+    /// Divisions drawn; empty picks the ones that fit the figure.
+    pub ranks: Vec<TimescaleRank>,
+    pub unit: TimescaleAgeUnit,
+    /// Age of the youngest tip in Ma.
+    pub tip_age_ma: f64,
+    /// Shades the finest division behind the tree.
+    pub is_shaded: bool,
+    pub bands: Vec<TreeFigureBand>,
+}
+
+/// One interval of a figure's timescale.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TreeFigureBand {
+    pub rank: TimescaleRank,
+    pub name: String,
+    pub young_ma: f64,
+    pub old_ma: f64,
+    /// Fill and label colors as `0xAARRGGBB`.
+    pub fill: u32,
+    pub text: u32,
 }
 
 /// Corner of the tree drawing that holds the legend.
@@ -521,6 +552,7 @@ pub(crate) fn tree_style_for(
         axis_label: settings.axis_label.filter(|l| !l.trim().is_empty()),
         axis_decimals: settings.axis_decimals.map(|d| d as usize),
         legend: settings.legend.map(tree_legend),
+        timescale: settings.timescale.map(tree_timescale),
         ..TreeFigureStyle::default()
     })
 }
@@ -691,6 +723,7 @@ mod tests {
             bar_opacity: 0.3,
             bar_thickness: 0.4,
             legend: None,
+            timescale: None,
         }
     }
 

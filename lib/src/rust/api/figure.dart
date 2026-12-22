@@ -6,11 +6,12 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
+import 'timescale.dart';
 part 'figure.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `add_phone_fonts`, `alpha`, `chart_spec`, `check`, `export_tanglegram_scene`, `export_tree_scene`, `exports`, `fonts`, `new`, `pdf_standard`, `phone_font_root`, `plot_format`, `tanglegram_scene_size`, `tanglegram_style`, `theme`, `tree_legend`, `tree_scene_size`, `tree_style_for`, `tree_style`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ExportCancel`, `ReleaseMemory`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `drop`, `drop`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Writes `chart` as a figure to `path`.
 Future<void> exportChart(
@@ -273,6 +274,48 @@ enum TreeFigureAxis {
   ;
 }
 
+/// One interval of a figure's timescale.
+class TreeFigureBand {
+  final TimescaleRank rank;
+  final String name;
+  final double youngMa;
+  final double oldMa;
+
+  /// Fill and label colors as `0xAARRGGBB`.
+  final int fill;
+  final int text;
+
+  const TreeFigureBand({
+    required this.rank,
+    required this.name,
+    required this.youngMa,
+    required this.oldMa,
+    required this.fill,
+    required this.text,
+  });
+
+  @override
+  int get hashCode =>
+      rank.hashCode ^
+      name.hashCode ^
+      youngMa.hashCode ^
+      oldMa.hashCode ^
+      fill.hashCode ^
+      text.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeFigureBand &&
+          runtimeType == other.runtimeType &&
+          rank == other.rank &&
+          name == other.name &&
+          youngMa == other.youngMa &&
+          oldMa == other.oldMa &&
+          fill == other.fill &&
+          text == other.text;
+}
+
 /// Legend of a tree figure, as the viewer shows it.
 class TreeFigureLegend {
   final String? title;
@@ -434,6 +477,9 @@ class TreeFigureSettings {
   /// Key to symbols, colors, and bars; none draws no legend.
   final TreeFigureLegend? legend;
 
+  /// Geologic timescale of a dated tree; none draws no bands.
+  final TreeFigureTimescale? timescale;
+
   const TreeFigureSettings({
     this.title,
     required this.rowHeight,
@@ -455,6 +501,7 @@ class TreeFigureSettings {
     required this.barOpacity,
     required this.barThickness,
     this.legend,
+    this.timescale,
   });
 
   @override
@@ -478,7 +525,8 @@ class TreeFigureSettings {
       barColor.hashCode ^
       barOpacity.hashCode ^
       barThickness.hashCode ^
-      legend.hashCode;
+      legend.hashCode ^
+      timescale.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -504,5 +552,48 @@ class TreeFigureSettings {
           barColor == other.barColor &&
           barOpacity == other.barOpacity &&
           barThickness == other.barThickness &&
-          legend == other.legend;
+          legend == other.legend &&
+          timescale == other.timescale;
+}
+
+/// Geologic timescale of a tree figure, with its intervals, so the figure
+/// draws the same without the chart.
+class TreeFigureTimescale {
+  /// Divisions drawn; empty picks the ones that fit the figure.
+  final List<TimescaleRank> ranks;
+  final TimescaleAgeUnit unit;
+
+  /// Age of the youngest tip in Ma.
+  final double tipAgeMa;
+
+  /// Shades the finest division behind the tree.
+  final bool isShaded;
+  final List<TreeFigureBand> bands;
+
+  const TreeFigureTimescale({
+    required this.ranks,
+    required this.unit,
+    required this.tipAgeMa,
+    required this.isShaded,
+    required this.bands,
+  });
+
+  @override
+  int get hashCode =>
+      ranks.hashCode ^
+      unit.hashCode ^
+      tipAgeMa.hashCode ^
+      isShaded.hashCode ^
+      bands.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TreeFigureTimescale &&
+          runtimeType == other.runtimeType &&
+          ranks == other.ranks &&
+          unit == other.unit &&
+          tipAgeMa == other.tipAgeMa &&
+          isShaded == other.isShaded &&
+          bands == other.bands;
 }
