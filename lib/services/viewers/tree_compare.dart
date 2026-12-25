@@ -1,10 +1,15 @@
+import 'dart:io';
+import 'dart:math' as math;
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:path/path.dart' as p;
 import 'package:segui/services/io/file.dart';
+import 'package:segui/services/viewers/inspector.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_compare.dart';
 import 'package:segui/src/rust/api/tree_compare.dart' as rust
@@ -253,14 +258,39 @@ class RustTreeCompareSource implements TreeCompareSource {
 
 /// A second tree to compare, with an optional table that links its tips
 /// to the open tree's.
-typedef TreeCompareFiles = ({String tree, String? tipLinks});
+///
+/// [index] is the zero-based tree in the file.
+typedef TreeCompareFiles = ({String tree, int index, String? tipLinks});
+
+/// The tree the viewer has open: its file, zero-based position, and the
+/// trees in the file, or null while counting.
+typedef OpenTree = ({String path, int index, int? count});
+
+/// Trees in the file at [path], or null when they cannot be counted.
+Future<int?> countCompareTrees(String path) async {
+  try {
+    return await countTreeFile(path: path);
+  } catch (_) {
+    // Opening the tree says what is wrong with the file.
+    return null;
+  }
+}
+
+/// Tree to compare first in the file at [path], which holds [count] trees:
+/// the first one, or in the file of the [open] tree, the one beside it.
+int defaultCompareIndex(String path, int? count, OpenTree? open) {
+  if (open == null || !p.equals(path, open.path)) return 0;
+  final int next = open.index + 1;
+  return next < (count ?? 0) ? next : math.max(open.index - 1, 0);
+}
 
 /// Extensions of tip link tables.
 const List<String> tipLinkExtensions = ['csv', 'tsv'];
 
-/// Whether [path] is a tree file the viewer opens.
-bool isCompareTreeFile(String path) =>
-    _hasExtension(path, treeViewerExtensions);
+/// Whether [path] is a tree file the viewer opens. NEXUS files are read to
+/// tell trees from alignments.
+Future<bool> isCompareTreeFile(String path) async =>
+    (await treeFilesOf([File(path)])).isNotEmpty;
 
 /// Whether [path] is a tip link table.
 bool isTipLinkFile(String path) => _hasExtension(path, tipLinkExtensions);
@@ -270,11 +300,40 @@ bool _hasExtension(String path, List<String> extensions) {
   return extensions.contains(ext);
 }
 
+/// Paths of the trees among [files], in the same order, to compare with the
+/// tree at [openPath], which is left out. Files opened as another format,
+/// listed in [formats], follow that format.
+Future<List<String>> compareTreesOf(
+  Iterable<File> files, {
+  String? openPath,
+  Map<String, ViewerFormat> formats = const {},
+}) async {
+  final List<File> others = [
+    for (final File file in files)
+      if (openPath == null || !p.equals(file.path, openPath)) file,
+  ];
+  final Set<String> trees = {
+    for (final File file in await treeFilesOf(
+      others.where((file) => !formats.containsKey(file.path)),
+    ))
+      file.path,
+  };
+  return [
+    for (final File file in others)
+      if (trees.contains(file.path) ||
+          formats[file.path]?.kind == FileContentKind.tree)
+        file.path,
+  ];
+}
+
 /// Lets the user pick a second tree file. Returns its path, or null.
 Future<String?> pickCompareTree() async {
   final XFile? file = await openFile(
     acceptedTypeGroups: [
-      XTypeGroup(label: 'Trees', extensions: treeViewerExtensions),
+      XTypeGroup(
+        label: 'Trees',
+        extensions: [...treeViewerExtensions, ...nexusExtensions],
+      ),
     ],
   );
   return file?.path;

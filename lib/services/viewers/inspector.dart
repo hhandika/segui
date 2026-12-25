@@ -213,13 +213,28 @@ const int _isolateMinFiles = 200;
 /// Checking a NEXUS file reads and scans its start, so large lists, such as
 /// a folder of 13,000 loci, are split across background isolates to keep
 /// the app responsive.
-Future<List<File>> alignmentFilesOf(Iterable<File> files) async {
+Future<List<File>> alignmentFilesOf(Iterable<File> files) {
   final List<File> candidates = files.where(isAlignmentViewable).toList();
+  return _filesWhere(candidates, _isAlignmentSync);
+}
+
+/// Files in [files] the tree viewer opens, by extension and, for NEXUS, the
+/// start of their content. Large lists are checked in the background, as in
+/// [alignmentFilesOf].
+Future<List<File>> treeFilesOf(Iterable<File> files) {
+  final List<File> candidates =
+      files.where((file) => isTreePath(file.path)).toList();
+  return _filesWhere(candidates, _isTreeSync);
+}
+
+/// The [candidates] that pass [check], a top-level function so it can run
+/// on background isolates.
+Future<List<File>> _filesWhere(
+  List<File> candidates,
+  bool Function(String path) check,
+) async {
   if (candidates.length < _isolateMinFiles) {
-    return [
-      for (final File file in candidates)
-        if (await contentKindOf(file) == FileContentKind.alignment) file,
-    ];
+    return candidates.where((file) => check(file.path)).toList();
   }
   final List<String> paths = [for (final File file in candidates) file.path];
   final int workers = math.max(
@@ -231,18 +246,48 @@ Future<List<File>> alignmentFilesOf(Iterable<File> files) async {
     for (int start = 0; start < paths.length; start += chunk)
       _checkInIsolate(
         paths.sublist(start, math.min(start + chunk, paths.length)),
+        check,
       ),
   ]);
-  final List<bool> isAlignment = results.expand((r) => r).toList();
+  final List<bool> passes = results.expand((r) => r).toList();
   return [
     for (int i = 0; i < candidates.length; i++)
-      if (isAlignment[i]) candidates[i],
+      if (passes[i]) candidates[i],
   ];
 }
 
-Future<List<bool>> _checkInIsolate(List<String> paths) {
-  return Isolate.run(
-      () => [for (final String path in paths) _isAlignmentSync(path)]);
+Future<List<bool>> _checkInIsolate(
+  List<String> paths,
+  bool Function(String path) check,
+) {
+  return Isolate.run(() => [for (final String path in paths) check(path)]);
+}
+
+/// Whether the tree viewer opens [path], read without awaiting so it can
+/// run on a background isolate. Matches [contentKindOf].
+bool _isTreeSync(String path) {
+  if (isGzipPath(path)) return isTreePath(path);
+  final String ext = File(path).fileExtension.toLowerCase();
+  if (!nexusExtensions.contains(ext)) return treeViewerExtensions.contains(ext);
+  try {
+    final RandomAccessFile handle = File(path).openSync();
+    try {
+      // Most NEXUS alignments show their data block at once.
+      final String start = utf8.decode(
+        handle.readSync(_nexusStartBytes),
+        allowMalformed: true,
+      );
+      if (hasNexusSequenceBlock(start)) return false;
+      handle.setPositionSync(0);
+      return isNexusTreeHeader(
+        utf8.decode(handle.readSync(_nexusHeaderBytes), allowMalformed: true),
+      );
+    } finally {
+      handle.closeSync();
+    }
+  } on FileSystemException {
+    return false;
+  }
 }
 
 /// Whether the alignment viewer can open [path], read without awaiting so

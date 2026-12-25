@@ -29,6 +29,8 @@ import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/providers/viewer.dart';
+import 'package:segui/services/providers/viewer_format.dart';
 import 'package:segui/services/viewers/timescale.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
@@ -1396,9 +1398,28 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   // Asks for a second tree and an optional tip link table, then compares.
   Future<void> _startCompare() async {
-    final TreeCompareFiles? files = await showTreeCompareSheet(context);
+    final TreeCompareFiles? files = await showTreeCompareSheet(
+      context,
+      viewerTrees: compareTreesOf(
+        ref.read(viewerFilesProvider),
+        openPath: widget.path,
+        formats: ref.read(viewerFormatProvider),
+      ),
+      open: switch (widget.path) {
+        final String path => (
+            path: path,
+            index: widget.data.index,
+            count: widget.treeCount,
+          ),
+        null => null,
+      },
+    );
     if (files == null || !mounted) return;
-    await _compareWith(files.tree, tipLinks: files.tipLinks);
+    await _compareWith(
+      files.tree,
+      index: files.index,
+      tipLinks: files.tipLinks,
+    );
   }
 
   // Compares the open tree with tree [index] of the file at [path].
@@ -1425,7 +1446,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       final TreeCompareController compare = TreeCompareController(
         primary: _controller,
         secondary: secondary,
-        secondaryName: p.basename(path),
+        // Later trees of a file are told apart by number.
+        secondaryName: index == 0
+            ? p.basename(path)
+            : '${p.basename(path)} · tree '
+                '${treeCountFormat.format(index + 1)}',
         associationPath: tipLinks,
         untangle: untangle,
         source: widget.compareSource,

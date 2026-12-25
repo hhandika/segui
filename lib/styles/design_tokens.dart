@@ -110,6 +110,9 @@ abstract final class SeguiControlSize {
   /// Tallest scrolling list inside a form card, such as batch samples.
   static const double formListMax = 320;
 
+  /// Tallest list of viewer trees in the compare sheet, about four rows.
+  static const double compareListMax = 224;
+
   /// Lane beside scrolling content that holds its scrollbar, as wide as
   /// a hovered Material scrollbar, so the thumb never covers content.
   static const double scrollbarGutter = SeguiSpacing.lg;
