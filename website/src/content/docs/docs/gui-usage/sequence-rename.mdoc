@@ -17,30 +17,26 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-A quick way to rename sequence IDs in across many alignments.
+Rename sequence IDs across multiple alignments with a table, a text match, or a regular expression.
 
 ## Steps
 
-1. Select `Sequences` in the navigation bar {% ref id="A" /%}.
-2. Open `Rename sequence IDs` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select renaming parameters.
-5. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
+1. Select **Sequences** in the navigation bar {% ref id="A" /%}.
+2. Choose **Rename sequence IDs** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Choose a renaming method and supply the table, text, or pattern it requires.
+5. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
 6. Select the output sequence format.
-7. Select the run button {% ref id="D" /%}, labeled `Rename`, to start the task.
+7. Select **Rename** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Renaming Parameters
 
 ### Input file
 
-Example input file:
-
-The first column should be the original IDs and the second column should the new IDs. Save as `.tsv` or `.csv`. For example:
+Save a two-column table as a `.tsv` or `.csv` file. Put the original IDs in the first column and the replacement IDs in the second.
 
 | Original_names        | New_names                |
 | --------------------- | ------------------------ |
@@ -48,21 +44,21 @@ The first column should be the original IDs and the second column should the new
 | Genus_species2_random | Genus_species2_voucherID |
 
 {% aside type="tip" %}
-You can use the [sequence ID extraction](/docs/gui-usage/sequence-id/) feature to generate all the unique sequence IDs in your dataset. Then, input the file into an Excel sheet and add the new names in the second column.
+Use [Extract and map sequence IDs](/docs/gui-usage/sequence-id/) to get the unique IDs. Import the list into a spreadsheet and fill in the second column with the new names.
 {% /aside %}
 
 ### Remove text
 
-You can remove a specific text from the sequence IDs. For example, you can remove `_contigs` from all the sequence IDs.
+Enter the text to delete. Removing `_contigs` changes `sample_1_contigs` to `sample_1`.
 
 ### Remove regular expression
 
-Use the regular expression to remove a specific pattern from the sequence IDs. For example, you can remove `^locus[0-9]` from all the sequence IDs. This will remove all the sequence IDs starting with `locus` followed by a number. If you select `remove all matches`, it will remove all the matches found in a sequence ID. Otherwise, it will remove the first match found in a sequence ID, then continue to the next sequence ID.
+Enter a pattern to remove the matching part of each ID. For example, `^locus[0-9]+_` changes `locus12_sampleA` to `sampleA`. By default, SEGUI removes the first match in each ID. Turn on **Remove all matches** to remove every occurrence.
 
-### Find and replace a matching text
+### Find and replace text
 
-You can find a specific text and replace it with another text. For example, you can replace `locus01` with `locus`.
+Enter the original text and its replacement. Replacing `locus01` with `locus` changes `locus01_A` to `locus_A`.
 
 ### Find and replace regular expression
 
-Use the regular expression to find a specific pattern and replace it with a string. For example, you can replace `^locus[0-9]` with `locus`. This will replace all the sequence IDs starting with `locus` followed by a number with `locus`. Similar to other regular expression options, you can select `replace all matches` to replace all the matches found in a sequence ID.
+Use a pattern when the text varies between IDs. For example, replacing `^locus[0-9]+` with `locus` changes `locus12_A` to `locus_A`. Turn on **Replace all matches** to replace every occurrence within an ID.

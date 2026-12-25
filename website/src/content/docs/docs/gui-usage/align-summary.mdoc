@@ -21,53 +21,51 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Summary statistics for many alignments.
+Check taxon coverage, missing data, and site variation across loci. Use the report to choose thresholds before [filtering alignments](/docs/gui-usage/align-filter/).
 
 ## Steps
 
-1. Select `Alignments` in the navigation bar {% ref id="A" /%}.
-2. Open `Summarize alignments` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-5. Add prefix for the output files.
-6. Turn on `Also summarize each locus` to add a taxon summary for each alignment (optional).
-7. Select the run button {% ref id="D" /%}, labeled `Summarize`, to start the task.
-8. When the task finishes, the `Workbench` tab of the file panel {% ref id="E" /%} shows a `Report ready` card with the SEGUL gull. Select `View report` to open the [alignment report](#alignment-report). Its `Run` tab shows how the run was made and checks its files. You can also open `report.json` from the `Output` tab later.
-9. Export or share the output (optional). See [exporting output](/docs/gui-usage/intro/#exporting-output).
+1. Select **Alignments** in the navigation bar {% ref id="A" /%}.
+2. Choose **Summarize alignments** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+5. Enter an **Output Prefix** and choose a **Summary Interval**. An interval of `5` shows taxon coverage in five-percentage-point increments.
+6. Turn on **Also summarize each locus** to add a taxon summary for each alignment (optional).
+7. Select **Summarize** {% ref id="D" /%}.
+8. In **Workbench** {% ref id="E" /%}, select **View report** to open the [alignment report](#alignment-report). Open **Run** to review settings and verify files.
+9. To save a copy elsewhere, [export or share the results](/docs/gui-usage/intro/#exporting-output).
 
 ## Output
 
-The app writes four output files:
+The four main files share your prefix. With `output` as the prefix, look for these files in **Output**.
 
-1. **Alignment summary**: A summary of the input alignments written to a text file (default name: `alignment_summary.txt`).
-2. **Locus summary**: A summary of each alignment/locus written to a csv file (default name: `locus_summary.csv`).
-3. **Taxon summary**: A summary of each taxon written to a csv file (default name: `taxon_summary.csv`).
-4. **Alignment report**: every statistic and run manifest in one file (default name: `report.json`), which opens as the interactive [alignment report](#alignment-report).
+- `output_alignment_summary.txt` summarizes the full dataset.
+- `output_locus_summary.csv` lists one row per locus.
+- `output_taxon_summary.csv` lists one row per taxon.
+- `output_report.json` contains the statistics and run details for the [interactive report](#alignment-report).
 
 The CSV files open in the [table viewer](/docs/gui-usage/viewer-table/), where you can sort and page through them.
 
 ## Alignment report
 
-The alignment report shows the summary as charts and tables. It works like the other [summary reports](/docs/gui-usage/viewer-summary-reports/). The tabs are:
+Start with **Overview**, then use the other tabs to investigate individual loci or taxa. See [summary reports](/docs/gui-usage/viewer-summary-reports/) for shared controls.
 
 - **Overview**: the dataset at a glance.
   - `Dataset`: taxa, loci, sites, missing data, and GC content for DNA, with the mean and range of locus length and taxa per locus.
   - `Site types`: conserved, variable, and parsimony informative sites, with their count, range per locus, and share of all sites. The chart compares each type's share of sites with its share of loci: loci that are fully conserved, or have any variable or informative site.
-  - `Matrix completeness`: the loci that include at least each share of the taxa, from 100% down by the summary interval.
+  - **Matrix completeness** shows how many loci meet each taxon coverage threshold. For example, the 75% bar counts loci containing at least 75% of the dataset’s taxa.
   - `Characters`: the count of each character across all alignments, including gaps (`-`) and missing data (`?`).
-- **Loci**: every alignment. `Bars` plots one statistic per locus: taxa, sites, conserved, variable, or informative sites, missing data, or GC content. Turn on `Highest first` to order the bars by that statistic, so the longest or gappiest loci come first. `Table` lists every statistic, sortable by column, and `Heatmap` colors the same table by value in each column. Type in `Filter by name` to narrow both views. Select a bar or a row to open a locus; its values stay below the list.
-- **Taxa**: every taxon across the alignments, the same way: the loci it appears in, its characters and missing characters, missing data, and GC content. Use it to find taxa missing from many loci.
+- **Loci** lets you compare alignments. Choose **Bars** and **Highest first** to find the longest loci or those with the most missing data. Use **Table** to sort all statistics or **Heatmap** to compare values within each column. Narrow the results with **Filter by name** and select a bar or row to inspect a locus.
+- **Taxa** shows the number of loci per taxon, character counts, missing data, and GC content. Sort by locus count to find sparsely sampled taxa.
 - **Distributions**: histograms across loci of locus length, taxa per locus, and parsimony informative sites, and of missing data per locus and per taxon. Each gives the median. Hover over or touch a bar to see its range and count.
 
 ## Per-locus summary
 
-With `Also summarize each locus` on, the app writes every output above and a taxon summary for each alignment in the `per_locus` folder, named after the alignment. The report also holds these per-locus taxa.
+Turn on **Also summarize each locus** to write a taxon summary for every alignment in `per_locus`. Each file takes its name from the alignment. The interactive report includes the same per-locus data.
 
 ## Prefix
 
-The prefix is the name of the output files. For example, if the prefix is `output`, the app will generate `output_locus_summary.csv`, `output_taxon_summary.csv`, `output_alignment_summary.txt`, and `output_report.json`.
+Choose a short prefix that identifies the dataset or processing stage. For example, use `raw` before filtering and `clean` after trimming to distinguish the two summaries.

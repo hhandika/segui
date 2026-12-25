@@ -17,28 +17,26 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Add sequences to existing sequence files. Use it to add new samples to a set of loci, or to collect sequences from many files into one file.
+Add new samples to matching locus files or collect sequences from several files in one FASTA file.
 
 ## Steps
 
-1. Select `Sequences` in the navigation bar {% ref id="A" /%}.
-2. Open `Add sequences` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Under `Sequences to add`, add the files {% ref id="C" /%} that contain the new sequences, then select their input format (optional) and data type. Added files appear in the file panel {% ref id="E" /%}.
-4. Under `Destination`, choose how to add the sequences:
-   - Leave `Add all to a single file` off to add sequences to destination files with the same file name. For example, sequences in `new/locus_1.fas` are added to `existing/locus_1.nex`.
-   - Turn `Add all to a single file` on to add every sequence to one destination file. Turn on `Add source file name to IDs` to keep track of where each sequence came from.
+1. Select **Sequences** in the navigation bar {% ref id="A" /%}.
+2. Choose **Add sequences** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Under **Sequences to add**, add the files {% ref id="C" /%} that contain the new sequences, then select their input format (optional) and data type. Added files appear in the file panel {% ref id="E" /%}.
+4. Under **Destination**, choose how to add the sequences:
+   - Leave **Add all to a single file** off to match files by name, ignoring the extension. For example, `new/locus_1.fas` adds sequences to `existing/locus_1.nex`.
+   - Turn **Add all to a single file** on to add every sequence to one destination file. Turn on **Add source file name to IDs** to keep track of where each sequence came from.
 5. Select the destination files and their format.
-6. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-7. Turn on `Set interleaved format` or `Only write files with added sequences` (optional).
-8. Select the run button {% ref id="D" /%}, labeled `Add`, to start the task.
+6. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+7. Turn on **Set interleaved format** or **Only write files with added sequences** (optional).
+8. Select **Add** {% ref id="D" /%}.
 
 ## Output
 
-The output is unaligned FASTA, even when the inputs are aligned, because the new sequences may not share the alignment of the destination files. We recommend realigning the output, for example with [MAFFT](https://mafft.cbrc.jp/alignment/software/).
+SEGUI writes unaligned FASTA because the new sequences may have a different alignment from the originals. Before analyzing the combined sequences as an alignment, realign them with a tool such as [MAFFT](https://mafft.cbrc.jp/alignment/software/).
 
-By default, the app writes every destination file, including those that did not receive new sequences. Turn on `Only write files with added sequences` to skip them.
+By default, SEGUI writes a copy of every destination file. Turn on **Only write files with added sequences** to skip unchanged files.

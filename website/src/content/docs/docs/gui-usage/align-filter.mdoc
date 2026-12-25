@@ -17,58 +17,56 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Filtering alignments based on the length (sites), taxa completeness, parsimony informative sites, percent of parsimony informative sites, or missing data.
+Keep whole alignments that meet a threshold for length, taxon coverage, informative sites, or missing data. To remove individual columns, use [Trim alignments](/docs/gui-usage/align-trim/).
 
 ## Steps
 
-1. Select `Alignments` in the navigation bar {% ref id="A" /%}.
-2. Open `Filter alignments` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. The `Input` tab of the file panel {% ref id="E" /%} lists the input files. On phones and narrow windows, open it with the files button next to the tool name. To remove files from the list, choose `Select`, pick the files, and select `Remove`. The files stay on your device.
-5. Select input format (optional). See the [supported file extensions](/docs/features/#supported-file-extensions) for the list of supported extensions for alignment files.
-6. Add filtering parameters.
-7. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-8. Set to concatenate the output (optional).
-9. Select the run button {% ref id="D" /%}, labeled `Filter`, to start the task.
-10. Export or share the output (optional). See [exporting output](/docs/gui-usage/intro/#exporting-output).
+1. Select **Alignments** in the navigation bar {% ref id="A" /%}.
+2. Choose **Filter alignments** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Review the files on **Input** {% ref id="E" /%}. On narrow screens, select the files button beside the tool name. [Remove unwanted files](/docs/gui-usage/intro/#removing-files) before running the tool.
+5. Leave **Format** on **Auto** or choose the input format. Check the [supported extensions](/docs/features/#supported-file-extensions) if a file is missing.
+6. Choose a criterion under **Filter by** and enter the threshold.
+7. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+8. Choose an output format. To combine the retained alignments, turn on **Concatenate output**.
+9. Select **Filter** {% ref id="D" /%}.
+10. To save a copy elsewhere, [export or share the results](/docs/gui-usage/intro/#exporting-output).
 
 ## Parameters
 
-The app allows you to filter alignments based on the following parameters:
+Enter counts as whole numbers and proportions as decimals from `0` to `1`. Alignments exactly at the threshold pass.
 
 ### Minimal length
 
-The app will filter out sequences that are shorter than the minimum alignment length (number of sites). The input is a positive integer, such as 100 for 100 sites.
+Keep alignments with at least this many sites. Enter `100` to exclude alignments shorter than 100 sites.
 
 ### Maximal length
 
-The app will filter out alignments that are longer than the maximum alignment length (number of sites). The input is a positive integer, such as 5000 for 5,000 sites.
+Keep alignments with at most this many sites. For example, `5000` excludes alignments longer than 5,000 sites.
 
 ### Minimal taxa
 
-This filter is based on the taxon completeness. The app will filter out alignments that have fewer taxa than the minimum number of taxa. For example, given a collection of alignments with 100 taxa with 90 percent completeness, segul will filter alignments with at least containing 90 taxa. The input is a decimal number between 0 and 1, such as 0.9 for 90 percent completeness.
+Set the minimum share of taxa that each alignment must contain. SEGUI uses the total number of distinct taxa across all input files. With 100 taxa, `0.9` keeps alignments with at least 90 taxa. Use the [matrix completeness chart](/docs/gui-usage/align-summary/#alignment-report) to preview how many loci would pass.
 
 ### Parsimony informative sites
 
-The app will filter out alignments that have fewer parsimony informative sites than the minimum number of parsimony informative sites. The input is a positive integer, such as 100 for 100 parsimony informative sites.
+Keep alignments with at least the specified number of parsimony-informative sites, such as `100`.
 
 ### Maximal parsimony informative sites
 
-The app will filter out alignments that have more parsimony informative sites than the value. The input is a positive integer, such as 500.
+Keep alignments with at most the specified number of parsimony-informative sites, such as `500`.
 
 ### Percent of parsimony informative sites
 
-The value is counted based on to highest number of parsimony informative sites across all input alignments. The app will filter out alignments that have fewer parsimony informative sites than the minimum percent of parsimony informative sites. The input is a decimal number between 0 and 1, such as 0.1 for 10 percent of parsimony informative sites.
+The threshold is relative to the largest count of informative sites in any input alignment. If the highest count is 500, `0.1` keeps alignments with at least 50 informative sites.
 
 ### Maximal missing data
 
-The app will filter out alignments whose proportion of missing data (`-` or `?`) is greater than the value. The input is a decimal number between 0 and 1, such as 0.3 for 30 percent missing data.
+Set the maximum proportion of gaps (`-`) and missing characters (`?`) in an alignment. Enter `0.3` to allow up to 30% missing data.
 
 ## Concatenating the output
 
-To concatenate the output, turn on `Concatenate output`. It shows the parameters to concatenate the output. It similar to the [alignment concatenation](/docs/gui-usage/align-concat/) parameters. The app will concatenate the output based on the parameters you set. The app will also create a partition file.
+Turn on **Concatenate output**, enter an output prefix, and choose a partition format. See [Alignment concatenation](/docs/gui-usage/align-concat/) for the available formats. Leave this option off if you plan to trim the retained loci separately.

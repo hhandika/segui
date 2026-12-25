@@ -17,38 +17,36 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Remove sequences inside each file based on their length or proportion of gaps. Unlike [alignment filtering](/docs/gui-usage/align-filter/), which keeps or drops whole alignments, this task keeps or drops individual sequences.
+Filter individual sequences by length or gap proportion. To keep or discard entire loci, use [Filter alignments](/docs/gui-usage/align-filter/).
 
 ## Steps
 
-1. Select `Sequences` in the navigation bar {% ref id="A" /%}.
-2. Open `Filter sequences` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select the input format (optional) and the data type.
+1. Select **Sequences** in the navigation bar {% ref id="A" /%}.
+2. Choose **Filter sequences** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Check the input format and choose the data type.
 5. Select the filtering method and enter its value.
-6. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-7. Select the output format. Turn on `Set interleaved format` to write interleaved output (optional).
-8. Select the run button {% ref id="D" /%}, labeled `Filter`, to start the task.
+6. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+7. Select the output format. Turn on **Set interleaved format** to write interleaved output (optional).
+8. Select **Filter** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Parameters
 
 ### Minimal sequence length
 
-The app removes sequences with fewer non-gap characters than the value. The input is a whole number, such as 100.
+Keep sequences with at least this many non-gap characters. For example, `100` excludes sequences with fewer than 100.
 
 ### Maximal sequence length
 
-The app removes sequences with more non-gap characters than the value. The input is a whole number, such as 5000.
+Keep sequences with at most this many non-gap characters. For example, `5000` excludes sequences with more than 5,000.
 
 ### Maximal proportion of gaps
 
-The app removes sequences whose proportion of gaps (`-` or `?`) is greater than the value. The input is a decimal number between 0 and 1, such as 0.3.
+Enter a proportion from `0` to `1`. A value of `0.3` allows up to 30% gaps (`-`) and missing characters (`?`) per sequence.
 
 ## Output
 
-The app writes one file for each input file, named after the input file, with the sequences that pass the filter.
+SEGUI writes the retained sequences to a separate file for each input, using the input filename.

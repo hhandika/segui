@@ -17,23 +17,21 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Remove alignment gaps to produce unaligned sequences, for example to realign them with a different aligner.
+Remove gaps from each sequence before realigning it with a different aligner.
 
 ## Steps
 
-1. Select `Alignments` in the navigation bar {% ref id="A" /%}.
-2. Open `Unalign sequences` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select the input format (optional) and the data type.
-5. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-6. Turn on `Set interleaved format` to write interleaved FASTA (optional).
-7. Select the run button {% ref id="D" /%}, labeled `Unalign`, to start the task.
+1. Select **Alignments** in the navigation bar {% ref id="A" /%}.
+2. Choose **Unalign sequences** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Check the input format and choose the data type.
+5. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+6. Turn on **Set interleaved format** to write interleaved FASTA (optional).
+7. Select **Unalign** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Output
 
-The app writes one FASTA file for each input alignment, named after the input file. Gap characters are removed from every sequence. The output is always FASTA because unaligned sequences cannot be stored in NEXUS or PHYLIP.
+SEGUI writes one FASTA file per input alignment and keeps the original base filename. Sequences may have different lengths after gap removal.

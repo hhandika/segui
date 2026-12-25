@@ -15,9 +15,9 @@ sidebar:
 {% pin id="D" label="Details" large=[85.9, 33.5] small=[79.7, 44.2] /%}
 {% /screenshots %}
 
-The **Viewer** page opens files to look at them, without picking a tool. It works like `segul view` in the [CLI](/docs/cli-usage/view/).
+Open **Viewer** to inspect files without starting an analysis. For the command-line equivalent, see [`segul view`](/docs/cli-usage/view/).
 
-You can also open files from a tool's `Input` or `Output` tab or from the `Workbench` inspector. On desktop, the menu (⋮) next to an output file opens it in another app.
+You can also open a file from a tool’s **Input** or **Output** tab, or from **Inspector** in **Workbench**. On desktop, use the menu (⋮) beside an output file to open it in another app.
 
 ## Viewers
 
@@ -37,24 +37,24 @@ Large text files show their first 2 MB.
 
 ## Multiple alignments
 
-MAF files open as a list of alignment blocks, with an overview along the reference. See the [MAF viewer](/docs/gui-usage/viewer-maf/).
+Use **View all sequences** to step through multiple FASTA, NEXUS, or PHYLIP files. For a MAF file, the [MAF viewer](/docs/gui-usage/viewer-maf/) lists alignment blocks and shows their positions along the reference.
 
 ## Other extensions
 
-A file with an extension SEGUI does not know opens by its content: sequences in the alignment viewer and trees in the tree viewer. When the content shows no format, the page offers **Open as**:
+If SEGUI does not recognize an extension, it checks the file contents for sequences or trees. If the format remains unclear, select **Open as**.
 
 1. Pick FASTA, NEXUS, PHYLIP, MAF, Tree, a comma- or tab-separated table, or Text.
 2. SEGUI checks the file first. If it does not read as that format, the sheet says why and stays open, so you can pick another.
 
-Files opened this way stay in the viewer: tools read formats from the extension, so rename the file to send it to a tool.
+**Open as** applies only in the viewer. To send a file to a tool, give it the [extension that matches its format](/docs/features/#supported-file-extensions).
 
 Trees and charts can be exported as figures, alone or composed with others. See [Figures](/docs/gui-usage/viewer-figures/).
 
 ## Viewer actions
 
-The top right of every viewer has these actions. In narrower windows, `Home` and `File info` stay there and the rest open from ⋮: as a sheet on phones, and as a menu on tablets in portrait.
+Look in the upper-right corner for viewer actions. On narrow screens, **Home** and **File info** remain visible. Open the menu (⋮) for the other actions.
 
-- **Home**: closes every open screen and returns home, such as from a viewer opened from the composer. A screen with unsaved edits asks first, and `Home` stops there.
+- **Home** returns to the home screen, even from a viewer opened in the composer. SEGUI pauses if a screen has unsaved changes.
 - **Send to tool**: opens a tool with the file as its input. Text, tables, and reports are view only.
 
 | Viewer shows | Tools |
@@ -65,23 +65,24 @@ The top right of every viewer has these actions. In narrower windows, `Home` and
 | FASTQ | `Summarize genomic reads` |
 | MAF | `Convert MAF alignments`, `Summarize MAF alignments` |
 | BED | `Convert MAF alignments`, as its BED file |
-- **Composer**: opens the figure composer.
+
+- **Composer** opens the [figure composer](/docs/gui-usage/viewer-figures/).
 - **Colors**: chart and residue colors.
 - **Colorblind view**: shows the viewer as seen with protanopia, deuteranopia, tritanopia, or achromatopsia. It stays on for the session and does not change saved colors or exports.
-- **Share**: shares the file with another app. Not on Linux.
+- **Share** sends the file to another app on supported platforms. On Linux, use [Export](/docs/gui-usage/intro/#exporting-output).
 - **Guide**: the viewer's page in this guide.
 - **File info**: the file's size, format, and contents.
 
 ## Open the Viewer
 
-- **Phones**: **More** in the navigation bar.
+- **Phones** — Open **More › Viewer**.
 - **Larger screens**: **Viewer** in the side menu, or the eye button at the bottom of the rail.
 
 ## Open files
 
 Select `Open file` or `Open folder` {% ref id="A" /%}. A single file opens right away.
 
-- A folder adds the files SEGUI can show directly inside it, not in subfolders.
+- **Open folder** lists supported files directly inside that folder. It skips subfolders.
 - On desktop, drop files and folders onto the page.
 - Opening more files adds them to the list and skips ones already listed.
 
@@ -95,7 +96,7 @@ Files can open in SEGUI from outside the app:
 - **iPhone and iPad**: share the file to SEGUI or open it from the Files app.
 - **Android**: open the file from a file manager and choose SEGUI.
 
-One file opens in its viewer; several files or a folder open the Viewer page. Archives still go to a tool. Files shared to SEGUI on Android show a banner on Home: choose a tool, or `View` to open them here.
+A single file opens directly in its viewer. Multiple files or a folder open the **Viewer** page. Archives go to a tool for extraction. On Android, the home screen shows a banner for shared files. Select **View** to inspect them or choose a tool to process them.
 
 ## File list
 
@@ -109,7 +110,7 @@ The list {% ref id="B" /%} shows each file's name, format, and folder in natural
 
 ## Recent files
 
-The ten files and folders opened last, newest first: in the left panel on desktop, or on the empty page on phones. Tap one to open it, or × to remove it.
+The ten most recent files and folders appear newest first in the left panel on desktop or on the empty Viewer page on phones. Select an entry to reopen it or × to remove it from the list.
 
 {% aside type="note" title="Files that moved" %}
 Moved, deleted, or unreadable files drop off the list. Open them again with `Open file` or `Open folder`. On macOS, single files may need opening again after a restart.

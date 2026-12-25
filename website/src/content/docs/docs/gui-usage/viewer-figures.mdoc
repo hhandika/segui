@@ -11,11 +11,11 @@ sidebar:
    small="gui/viewer-figures-small.webp"
    smallAlt="SEGUI figure composer on a phone with a rectangular and a circular tree" /%}
 
-Trees and report charts export as publication figures. Export one at a time, or compose several into labeled panels over one or more pages.
+Save a tree or report chart as a standalone figure, or combine several into labeled panels across one or more pages.
 
 ## Quick export
 
-The export button in the tree viewer or above a chart opens `Export figure`.
+Select **Export figure** in the tree viewer or use the export button above a report chart.
 
 | Option | Choices |
 | --- | --- |
@@ -28,61 +28,79 @@ The export button in the tree viewer or above a chart opens `Export figure`.
 
 Trees keep names, italics, folds, support, branch colors, node bars, highlighted and labeled clades, the geologic timescale, and the ruler or the scale bar in its position, and are always drawn rectangular. With `Show legend` on, the legend comes along in its corner, size, layout, name order, and title. Charts show the whole chart, not the zoomed part. On phones, figures save beside the source file and offer `Share`.
 
-An export that takes more than a second shows `Exporting` with `Cancel`. A cancelled export writes no file.
+If an export takes longer than a second, select **Cancel** in the progress message to stop it without writing a file.
 
 ### Size limits
 
-Any tree opens in the viewer, but figures have limits so an export cannot run out of memory:
+Check the size limits before exporting a large tree.
 
 - **Figure**: up to 250,000 lines, labels, and symbols, about 50,000 tips of a resolved tree with names and support. `Export figure` shows the limit for the tree and how many of its tips fit. Fold clades, hide tip names or support, or export a subtree to fit.
-- **PNG**: up to 100 million pixels and 32,767 pixels per side. Taller trees offer fewer resolutions; export PDF or SVG instead.
+- **PNG** supports up to 100 million pixels and 32,767 pixels per side. Taller trees have fewer resolution options. PDF and SVG are also available.
 - **Composed figures**: a tree shrunk into a panel leaves out text too small to read and merges lines, so large trees still fit as panels.
 
 ## Compose a figure
 
-1. In `Export figure`, select `Add to composer`. The tree or chart goes to the composer's tray. Trees compared side by side go as one panel, with their lines. In the tree viewer, the `Add to composer` button beside `Export figure` does it in one step; on phones it is in the save menu. Report charts have the same button beside `Export chart`. To add part of a tree, select a clade, then `Add clade to composer`. In the alignment, MAF, and tree viewers, pick a graph in `Overview`, then `Add overview to composer`. `Home` in the composer's top bar returns home from any depth.
-2. Select `Composer` below `Run` in the navigation rail, in `More` on phones, or in a viewer's top-right actions.
-3. Drag items from the tray onto the page, or tap them. The tray button in the top panel shows or hides the tray and saved figures; on phones it opens them in a sheet. Switch between them with `Tray` and `Saved` at the top.
-4. Arrange panels, and adjust them or the page in the settings beside the page. The preview is the exported page.
+1. In **Export figure**, select **Add to composer** to place the tree or chart in the tray. You can also use the shortcut beside **Export figure** or **Export chart**, or the save menu on phones.
+2. Open **Composer** from the navigation rail below **Run**, from **More** on phones, or from the viewer’s upper-right menu.
+3. Open **Tray**. Drag an item onto the page or tap it to add a panel.
+4. Arrange the panels and adjust the page settings. Check the preview before exporting.
 5. Select `Export`.
 
-The tray is kept between launches. Save the figure to keep it too; saved figures are listed under `Saved` beside the tray, where you can open, rename, duplicate, or delete them.
+To include just one clade, select it and choose **Add clade to composer**. A side-by-side tree comparison fills one panel, including the connecting lines. To include an overview graph from the alignment, MAF, or tree viewer, select the graph under **Overview** and choose **Add overview to composer**.
 
-A tray item whose file was moved or deleted shows a warning and `File not found`. Each item's ⋮ menu has `Rename`, which changes the name shown in the tray and on new panels, `Locate file`, which points the item at the file's new place, and `Remove`. To remove several items, select `Select`, check them, or pick `All` or `Missing`, then select `Remove`. `Saved` works the same way, with `Delete` for the checked figures. Lists with more than 20 items get a search field.
+### Manage the tray
+
+The tray persists between sessions. **Save** keeps the figure layout too. Use the tray button to show or hide **Tray** and **Saved**. On phones, the button opens a sheet. **Home** returns to the home screen from anywhere in the composer.
+
+If an item shows **File not found**, open its menu (⋮) and choose **Locate file** to reconnect it. **Rename** changes the name in the tray and on new panels. **Remove** takes the item out of the tray.
+
+For several items, choose **Select**, mark individual items or use **All** or **Missing**, then choose **Remove**. In **Saved**, use **Delete** for selected figures. Lists with more than 20 items include a search field.
 
 ## Pages and panels
 
-The top panel holds the figure's name with its edit button, which renames the figure before or after saving, and the figure's summary. Then come `Save`, the ⋮ menu (`Rename…`, `New figure`, `Open file…`, `Save as file…`), the tray button, and `Export`. The `Colorblind view` button above previews the page as seen with a color vision deficiency; exports keep their colors. The tray and settings stay shown or hidden between launches. Below a divider, the toolbar has tools on top and pages below:
+Use the edit button beside the figure name to rename it before or after saving. The top bar also shows the figure summary, **Save**, the tray button, and **Export**. Open the menu (⋮) for **Rename…**, **New figure**, **Open file…**, and **Save as file…**.
+
+**Colorblind view** previews how the page may look with a color vision deficiency. Exported colors stay unchanged. SEGUI remembers whether you left the tray and settings open.
+
+The toolbar groups editing tools above the page tabs.
 
 - **Settings**: shows the settings beside the page, or hides them.
 - **Add**: adds text, a line, a shape, an image, or a silhouette to the page.
 - **Zoom**: zoom out, the zoom level, and zoom in. The zoom level's menu fits the page to the window or to its width, shows the actual size, or picks a zoom from 25% to 400%. Scroll to move around the page, with `Shift` to move sideways. Hold `Ctrl` (`Cmd` on macOS) while scrolling, or pinch, to zoom.
-- **Refresh**: reads the files of trees and images again, for files changed outside the composer. Charts keep the data they were added with; add them again from their report. On phones, `Refresh` is in the ⋮ menu.
+- **Refresh** reloads trees and images changed outside the composer. To refresh a chart, add it again from its report. On phones, find **Refresh** in the menu (⋮).
 - **Undo** and **Redo**: step back and forward through your edits.
 - **Pages**: page tabs, add a page, or remove the current one. Removing a page that is not empty asks first. Drag a panel onto a tab to move it there.
 
 On narrow windows, each row scrolls sideways.
 
-The settings beside the page have two tabs: the current page, such as `Page 1`, and `Panel`. Selecting a panel opens its tab; selecting the empty page goes back to the page settings. A third tab shows while text, a line, a shape, an image, or a silhouette is selected.
+Select a panel to open **Panel** settings. Select empty space to return to the current page’s settings, such as **Page 1**. A third tab appears when you select text, a line, a shape, an image, or a silhouette.
 
-- **Panel**: `Title`, `Caption`, `Show label`, its own `Label` such as `A1` in place of the automatic one, `Columns spanned`, `Rows spanned`, the panel's page, `Border`, the `Plot` or `Tree` settings, `Edit in viewer`, and `Remove panel`. Double-click a panel to type its title on the page. Drag a panel to reorder it.
-  - **Border**: frames the panel with its title and caption. Set its width, style (solid, dashed, or dotted), color, corner radius, and padding.
-  - **Apply to all panels**: shown with two or more panels. On, every panel on every page takes this panel's border, and later border changes and new panels follow. Off, border changes stay on the selected panel.
-  - **Plot** or **Tree**: the title and axis titles drawn in this panel, in place of the ones it came with: `Plot title`, `X axis title`, and `Y axis title` for charts, `Tree title` and `Axis title` for trees. Clear a field to draw none; the reset button brings back the original. `Legend` moves the legend to another corner or hides it, for charts with several series and trees with a legend. The changes stay with the panel, also after `Edit in viewer`, and other panels of the same tree or chart keep theirs.
-- **Page**: settings of every page, or of the current one.
-  - **Apply to all pages**: shown with two or more pages. On, changes reach every page. Off, they stay on the current page. Turning it on gives every page the settings and grid of the current one; `Undo` brings them back.
-  - **Page size**: `Fit` (default), A4, US Letter, or `Custom`. A fit page is as large as its panels need, up to 1,000 mm a side; without panels it is A4. A custom page takes a width and height in millimeters.
-  - **Orientation**: `Portrait` or `Landscape`, for pages of a set size. A custom page swaps its width and height.
-  - **Grid**: `Columns` and `Rows`, one of each to start. Panels fill the grid left to right, top to bottom; rows grow as needed.
-  - **Spacing**: `Margin (mm)` and `Gap (mm)`.
-  - **Labels**: the `Figure title`, set and drawn on the first page, `Panel labels` (none by default, (a), a, A, i, or I), `Label suffix` added after every automatic label, such as `.` for `a.`, `Panel titles` (above, centered; above, left; or after the label, as in `(a) Species tree`), and the label and caption sizes.
-  - **Theme**: light, dark, or a custom background.
+### Panel settings
 
-On phones, the top panel is one row of buttons, each opening a sheet: the page button (`Page 1 of 2`) lists, adds, and removes pages; `Page settings` holds the page settings and zoom; the tray also holds the buttons that add text, lines, shapes, images, and silhouettes; `Settings` has the same tabs as above. The figure's name, its edit button, and the summary sit under the page.
+Drag a panel to reorder it. Double-click to edit its title on the page. In **Panel**, set the **Title**, **Caption**, page, and number of rows and columns the panel spans. Turn on **Show label** to use automatic lettering or enter a custom **Label** such as `A1`. Use **Edit in viewer** to revisit the source or **Remove panel** to take the panel off the page.
 
-Panel labels count across pages. Panels without a label do not take a letter; panels with their own label do, and show it as typed, without the suffix.
+- **Border** frames the panel, title, and caption. Choose the width, style (solid, dashed, or dotted), color, corner radius, and padding.
+- **Apply to all panels** appears when you have at least two panels. Turn it on to copy the selected border across all pages and apply future changes to existing and new panels. Turn it off to edit only the selected panel.
+- **Plot** and **Tree** let you override titles for this panel. Charts have **Plot title**, **X axis title**, and **Y axis title**. Trees have **Tree title** and **Axis title**. Clear a field to hide a title or reset it to restore the original. Overrides persist after **Edit in viewer** and leave other panels unchanged.
+- **Legend** moves or hides the legend for charts with multiple series and trees with a legend.
 
-`Edit in viewer` opens the panel's file in its viewer.
+### Page settings
+
+- **Apply to all pages** appears when you have at least two pages. Turning it on copies the current page settings and grid to every page. Use **Undo** to restore the previous layouts. Turn it off to edit a single page.
+- **Page size** defaults to **Fit**, which sizes the page to its panels up to 1,000 mm per side. Empty pages default to A4. Choose A4, US Letter, or **Custom** for a fixed size. Enter custom dimensions in millimeters.
+- **Orientation** switches fixed-size pages between **Portrait** and **Landscape**. On a custom page, it swaps the width and height.
+- **Grid** starts with one column and one row. Panels fill rows from left to right and then top to bottom. SEGUI adds rows as needed.
+- **Spacing** controls the outer **Margin (mm)** and the **Gap (mm)** between panels.
+- **Labels** controls the first page’s **Figure title**, panel lettering, title position, and label and caption sizes. Labels are off by default. Choose `(a)`, `a`, `A`, `i`, or `I`. Set **Label suffix** to `.` for labels such as `a.`. Place titles above the panel (centered or left-aligned) or after its label, as in `(a) Species tree`.
+- **Theme** sets a light, dark, or custom background.
+
+On phones, tap **Page 1 of 2** or the equivalent page indicator to switch, add, or remove pages. **Page settings** includes zoom. Use the tray to add text, lines, shapes, images, and silhouettes. **Settings** opens the same tabs as on desktop. The figure name, edit button, and summary appear below the page.
+
+Panel lettering continues across pages. Unlabeled panels do not use a letter. Custom labels take one position in the sequence and appear exactly as typed, without a suffix.
+
+### Edit a panel in its viewer
+
+Select **Edit in viewer** to open the panel’s source file.
 
 - **Trees** open as the panel shows them, with their root, order, folded clades, marks, and edited names. Change the tree, then go back: the panel updates by itself, also after saving over the file. `Update panel` beside `Export figure` updates it without leaving. Going back without a change keeps the panel as it is.
 - **Clades** open in their whole tree and stay clades in the figure. A folded clade is drawn folded.
@@ -95,7 +113,7 @@ When a file changed since it was added, its panel settings say so. Select `Updat
 
 ## Text, lines, shapes, images, and silhouettes
 
-These sit freely over the panels and take no panel label. Select one under `Add`, and it appears in the middle of the page. `Shape` opens a menu: square, circle, triangle, diamond, arrow, or callout.
+Choose an item under **Add** to place it in the middle of the page. You can move it freely over panels. These items receive no panel label. **Shape** offers a square, circle, triangle, diamond, arrow, or callout.
 
 - **Move**: drag it, or use the arrow keys. On phones, tap it first, then drag.
 - **Resize**: drag its handles, or an end of a line. Hold Shift to turn a line in steps of 45° or to keep a shape in proportion, such as a true square or circle.
@@ -117,7 +135,7 @@ Every item also has its position and size in millimeters, `Bring to front`, `Sen
 
 `Silhouette` under `Add` searches [PhyloPic](https://www.phylopic.org) by scientific name. `In this figure` lists drawings already used, and `Open SVG…` opens your own, with its name, credit, and license. Pick a drawing, and it appears in the middle of the page in the text color. It always keeps its proportions. To put a silhouette on a clade instead, add it in the [tree viewer](/docs/gui-usage/viewer-tree-marks/#add-a-silhouette).
 
-Each silhouette has its own license, shown while you pick it. Once the figure has one, on a page or on a tree, `Credits` under `Add` offers `Add credits`, which adds a text item with the names, authors, and licenses, and `Copy credits` for a figure legend. Added credits do not change when you change silhouettes; add them again.
+Review each silhouette’s license in the picker. Once the figure includes a silhouette on a page or tree, open **Add › Credits**. Choose **Add credits** to insert a text item listing names, authors, and licenses, or **Copy credits** for a figure legend. If you change silhouettes, regenerate the credits.
 
 ### Keyboard
 
@@ -148,15 +166,15 @@ A figure recipe, `name.segul-figure.json`, is saved beside every export.
 
 ## Figure recipes
 
-A recipe (`*.segul-figure.json`) records everything needed to redraw a figure:
+A figure recipe (`*.segul-figure.json`) records the layout and links to the source files. Keep the source files with the recipe. It includes these details.
 
-- the source file of each panel, with its SHA-256, and both files of compared trees;
-- tree view settings: root, order, folds, collapse, support, tip names, and style;
-- chart data and settings;
-- text, lines, shapes, panel borders, and the files of images;
-- silhouettes, with their drawings, sources, licenses, and authors, so they need no internet connection;
-- page layout and export options.
+- Source paths and SHA-256 checksums for each panel, including both trees in a comparison
+- Tree rooting, order, folds, collapsed branches, support, tip names, and styling
+- Chart data and settings
+- Text, lines, shapes, panel borders, and image paths
+- Silhouette drawings, sources, licenses, and authors for offline use
+- Page layout and export settings
 
 Paths next to the recipe are stored relative to it, so a folder with data and recipe can move together.
 
-When a recipe opens, each source is checked. A panel or image whose file changed or is missing shows a warning in its settings. Select `Relink file` to pick the file again. Of two compared trees, it replaces the one that changed.
+SEGUI checks each source when you open a recipe. If a file has changed or moved, open the affected panel or image settings and choose **Relink file**. For a comparison, this replaces the affected tree.

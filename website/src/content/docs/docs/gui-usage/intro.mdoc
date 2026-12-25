@@ -22,33 +22,30 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-These guidelines apply to every task in the app. For task-specific options, see each task's page.
+Most SEGUI tools follow the same steps. Choose a tool, add files, set the options, and select an output folder. After the run, use **Workbench** to inspect the results or continue to another tool.
+
+For a guided example, [build a supermatrix](/docs/tutorials/tutorial-1/) or [check raw reads](/docs/tutorials/tutorial-2/). Both tutorials work on desktop and mobile.
 
 ## Task selection
 
-Pick a task group from the navigation bar {% ref id="A" /%}. Tasks are grouped into
-**Genomics**, **Alignments**, and **Sequences**, following the
-[task groups](/docs/features/#task-group). You can also open a tool from the catalog on the home
-screen {% ref id="B" /%}, or find it by name or file format with the tool search {% ref id="C" /%}.
+Choose **Genomics**, **Alignments**, **Sequences**, or **Trees** in the navigation {% ref id="A" /%}. On the home screen, browse the tool catalog {% ref id="B" /%} or search by tool name or file format {% ref id="C" /%}.
 
-On phones, the navigation bar also has **More**. It has the Trees tools, the [Viewer](/docs/gui-usage/viewer/), and shortcuts to [Run](/docs/gui-usage/reproducibility/#rerun-an-analysis), colors, logs, and this guide; theme and reduce motion switches; and links to the other settings and **About**. On larger screens, the Viewer, **Run**, and **Settings** are at the bottom of the navigation rail, and the side menu adds **About**.
+On phones, open **More** for **Trees**, the [Viewer](/docs/gui-usage/viewer/), [Run](/docs/gui-usage/reproducibility/#rerun-an-analysis), logs, appearance options, and settings. On larger screens, look near the bottom of the navigation rail for **Viewer**, **Run**, and **Settings**.
+
+To switch tools within a group, use the tool list on wide screens or tap the tool name at the top of a narrow screen.
 
 ## File input
 
-Each tool starts with an input card {% ref id="D" /%}. It offers these routes:
+Start in the **Input** card {% ref id="D" /%}. The available options depend on the tool and device.
 
 {% inputroutes /%}
 
-**Search databases**, which [downloads input from GenBank and ENA](/docs/gui-usage/databases/)
-in tools that read unaligned sequences, reads, or assemblies, is in development.
+Where available, **Search databases** lets you [download sequences, reads, or assemblies from GenBank or ENA](/docs/gui-usage/databases/). This feature is in development.
 
-On phones and tablets, the operating system does not let apps read your files directly, so most
-routes copy or extract the input into SEGUI's private cache first:
+On mobile, SEGUI usually copies or extracts files into its private cache. The tabs below explain when you can open files in place.
 
 {% mobileflow /%}
 
@@ -57,13 +54,10 @@ routes copy or extract the input into SEGUI's private cache first:
 
 {% steps %}
 
-1. Select **Browse files** and pick the files. Hold `Ctrl`/`Cmd` or `Shift` to pick several, or
-   press `Ctrl`/`Cmd` + `A` to pick all.
-2. Or select **Browse folder**. SEGUI searches the folder and its subfolders and adds only files
-   that match the tool's input format.
-3. Or select **Open archive** and pick one `.zip`, `.tar.gz`, or `.tgz` file. You can also drag
-   files or folders onto the input area.
-4. Use **Add files**, **Add folder**, or **Add archive** to add more input to the list.
+1. Select **Browse files** to pick individual files. Hold `Ctrl` (`Cmd` on macOS) to select multiple files or `Shift` to select a range. You can also drag files or folders onto the input area.
+2. Select **Browse folder** to include matching files from a folder and its subfolders.
+3. Select **Open archive** to extract a `.zip`, `.tar.gz`, or `.tgz` file.
+4. To expand the selection, use **Add files**, **Add folder**, or **Add archive**.
 
 {% /steps %}
 
@@ -76,11 +70,11 @@ routes copy or extract the input into SEGUI's private cache first:
    **Copying files…** while it works.
 2. For many files, select **Browse folder**. SEGUI copies matching files from the folder and its
    subfolders and shows a counter, such as **Copying 120 / 1,500**. Select **✕** to stop
-   copying; files copied so far are kept.
+   copying. SEGUI keeps the files already copied.
 3. For the largest datasets, compress them into one `.zip` or `.tar.gz` file and select
    **Open archive**. Only one file is copied, then SEGUI extracts it.
 4. You can also share files or an archive to SEGUI from Files, email, or a cloud drive. A
-   **shared files ready** banner appears; select **Use shared files** in the tool's picker.
+   **shared files ready** banner appears. Select **Use shared files** in the tool’s picker.
 
 {% /steps %}
 
@@ -107,8 +101,7 @@ routes copy or extract the input into SEGUI's private cache first:
 ### Large datasets on mobile
 
 {% aside type="tip" %}
-For more than about 500 files on a phone, use **Folder** or **Archive** instead of picking files
-one by one. An archive is fastest because only one file is copied.
+For more than about 500 files, choose **Browse folder** or **Open archive**. An archive can speed up imports because your device copies just one file.
 {% /aside %}
 
 {% aside type="caution" title="Raw reads are not extracted" %}
@@ -119,72 +112,62 @@ SEGUI reads gzipped raw reads (`.fastq.gz`, `.fq.gz`) as they are, so the raw re
 
 ### Removing files
 
-Open the input files panel {% ref id="E" /%} (on phones and narrow windows, tap the files button next to the tool
-name) and select **remove** next to a file. This only removes it from the list, not from your
-storage. Clearing the inputs also deletes SEGUI's cached copies, which are cleaned again at app
-start.
+Open **Input** in the file panel {% ref id="E" /%}. On narrow screens, select the files button beside the tool name. Choose **Select**, mark the files, and choose **Remove**. Your originals stay on the device. Clearing the input list removes cached copies. SEGUI also clears the cache at startup.
 
 ### macOS file access
 
-SEGUI runs in the [App Sandbox](https://developer.apple.com/documentation/security/app_sandbox),
-so it can open only the files and folders you pick or drop onto it. SEGUI remembers each folder
-you pick or drop, so it opens again after a restart without asking. Access to a folder covers
-everything inside it.
+On macOS, the [App Sandbox](https://developer.apple.com/documentation/security/app_sandbox) limits SEGUI to files and folders you select or drop into the app. SEGUI remembers folder access across restarts, including access to subfolders.
 
-To allow a folder ahead of time, such as your home folder, open **Settings › Folder access**,
-select **Add folder**, and choose the folder. Remove a folder there to take its access back.
+To grant access in advance, open **Settings › Folder access**, select **Add folder**, and choose your project folder. Remove it from that list to revoke access.
 
 ## Input format
 
-SEGUI reads NEXUS, FASTA, and PHYLIP. **Auto** (the default) detects the format from the file
-extension; set it with the **Format** button otherwise. Unlike the CLI, the GUI only accepts
-standard extensions, so rename other files or use the CLI.
-
-{% aside %}
-Android may still accept non-standard extensions, but standard ones avoid issues and may become
-required.
-{% /aside %}
+For sequence and alignment files, **Auto** detects FASTA, NEXUS, or PHYLIP from the filename extension. Use **Format** to specify a format yourself. If a file is missing from the picker, check the [supported extensions](/docs/features/#supported-file-extensions) and make sure the extension matches the contents.
 
 ## Data Type (alignment and standard sequence only)
 
-The app supports both nucleotide and amino acid sequences. By default, it sets to `DNA`. You can also use `Ignore` to ignore the data type.
+Choose **DNA** (default) for nucleotide sequences or **AA** for amino acids. Where available, **Ignore** skips the data type check.
 
 {% aside type="caution" %}
-We recommend using the `Ignore` option only if you are sure the file is intact and the output is not NEXUS.
+Use **Ignore** only when you have verified the input and plan to write a format other than NEXUS.
 {% /aside %}
 
 ## Optional Parameters
 
-Some tasks have optional parameters. Follow the task's documentation to learn more about the parameters and their usage.
+Open **Advanced options** where available to adjust settings such as sequence order or interleaving. Each tool’s guide explains its defaults.
 
 ## Output
 
-On desktop platforms, the application saves the output in the user's chosen directory. However, due to the restrictive nature of mobile platforms, the application defaults to saving the output in its designated directory. To keep a copy elsewhere, export the output files as an archive or share them with other apps.
+On desktop, select **Browse** to choose an output folder. On phones and tablets, enter a **Directory name**. SEGUI saves results in its own folder. To keep a copy elsewhere, [export an archive](#exporting-output) or [share the files](#sharing-output).
 
 ## Workbench and Next Steps
 
-The `Workbench` tab in the file panel summarizes the input and output files.
+Open **Workbench** in the file panel to review the current run.
 
-Use the **Inspector** card to check a single file without leaving the tool. Choose `Input` or `Output`, then pick a file from the searchable list. The inspector shows the file's format, content, and size, plus counts that match its content: sequences, sites, and data type for alignments; the number of partitions for partition files; rows and columns for tables; loci and taxa for alignment reports; loci and samples for distance reports; samples for read reports; and lines for text files. Select `Open` to view the file, or `View all sequences` to open the alignment viewer on every FASTA, NEXUS, and PHYLIP file in the list, so you can step through them without picking each one. Before a run, the inspector lists the input files; after a run, it lists the new output files.
+### Inspect a file
 
-Every task also writes a unified `report.json` (`<prefix>_report.json` when using an output prefix) to the output directory with inputs, parameters, outputs, optional SHA-256 checksums, and upstream lineage links.
+In **Inspector**, choose **Input** or **Output** and search for a file. The preview shows the format, size, and details such as sequence and site counts for alignments, partitions for partition files, or rows and columns for tables.
 
-After a run finishes, the workbench also lists:
+Select **Open** to see the file in a viewer. **View all sequences** opens the FASTA, NEXUS, and PHYLIP files together so you can step through them.
 
-- **Report**: tools that write a report show this card first (`report.json` or `<prefix>_report.json`), with the SEGUL gull landing on a bar chart. Select `View report` to open interactive summary charts, `Run details` to inspect inputs, parameters, outputs, file checks, rerun, or Methods export, or `Export workflow` after running two or more steps in the session. See [summary reports](/docs/gui-usage/viewer-summary-reports/) and [run reports](/docs/gui-usage/viewer-run-reports/).
-- **Parameters**: the settings used by the run.
-- **Suggested workflows**: each common workflow from the home screen that includes the tool, with its progress. Select `Continue` to open the next step.
-- **Other compatible tools**: tools that can take the run's data.
+### Review a run
 
-Opening a next step or compatible tool passes the run's output files to it as input, so you can chain analyses without returning to the home screen. Tools that write only summaries, such as `Summarize alignments`, pass on their input files instead. Choose an output folder for each new step.
+- **View report** opens [interactive charts and tables](/docs/gui-usage/viewer-summary-reports/) for supported tools.
+- **Run details** opens the [run report](/docs/gui-usage/viewer-run-reports/) with the files, settings, and verification options.
+- **Parameters** lists the settings used for this run.
+- **Export workflow** saves a sequence of two or more steps from the current session.
+
+### Continue to another tool
+
+Under **Suggested workflows**, select **Continue** to open the next step. To choose a different tool, look under **Other compatible tools**. SEGUI passes the output files to the next tool. Summary tasks pass along the original inputs so you can act on the data you just reviewed. Choose a new output folder for each step.
 
 ## Reproducibility and reports
 
-Each run's `report.json` lets you check its files, rerun it with the same settings on the **Run** page, load it back into its tool, record SHA-256 checksums, and export Methods text or a workflow. See [Reproducibility & Reports](/docs/gui-usage/reproducibility/).
+Each run saves `report.json` or `<prefix>_report.json` in the output folder. The report records inputs, parameters, outputs, links to earlier runs, and optional SHA-256 checksums. Use it to verify files, rerun an analysis, or export Methods text. See [Reproducibility and reports](/docs/gui-usage/reproducibility/).
 
 ## Exporting Output
 
-In the `Output` panel, choose `Select`, then pick the files or folders you want. Select `Export` in the toolbar under the file list and choose a format:
+On **Output**, choose **Select** and mark the files or folders to include. Select **Export** below the list and choose an archive format.
 
 - **ZIP**: a `.zip` archive that opens on any computer.
 - **Gzip**: a `.tar.gz` archive, common on Linux and computing clusters.
@@ -193,7 +176,7 @@ Select `Export` to save the archive where you choose. Files keep their folders i
 
 ## Sharing Output
 
-On macOS, Windows, Android, and iOS, the app can share output files with other devices or apps, such as [OneDrive](https://onedrive.live.com/), [DropBox](https://www.dropbox.com/), and other installed cloud provider apps. For instance, using AirDrop for macOS. After a task finishes, the run button {% ref id="F" /%} becomes `Quick Share`. Select it to compress the output files and share them as a single file. To share one file, open the menu (⋮) next to it in the `Output` tab and select `Share`. Linux has no system share sheet, so use `Export` there instead.
+After a run, **Quick Share** {% ref id="F" /%} compresses the current output and opens the system share sheet on macOS, Windows, Android, and iOS. To share one file, open its menu (⋮) on **Output** and select **Share**. On Linux, use [Export](#exporting-output) to save an archive.
 
 ## File viewer
 

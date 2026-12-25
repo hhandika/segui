@@ -19,18 +19,18 @@ sidebar:
 {% pin id="E" label="File panel" large=[85.8, 11.8] small=[93.4, 17.1] /%}
 {% /screenshots %}
 
-Compare phylogenetic trees, such as gene trees, bootstrap replicates, or trees from different methods. SEGUI computes the Robinson-Foulds (RF), normalized RF, weighted RF, or branch score distance between trees.
+Compare gene trees, bootstrap replicates, or trees inferred by different methods. Use Robinson–Foulds (RF) or normalized RF to compare topology. Weighted RF and branch score also account for branch lengths.
 
 ## Steps
 
-1. Select `Trees` in the navigation rail {% ref id="A" /%}. On phones, open `More`, then select `Trees`.
-2. Open `Compare trees` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the tree files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select the input format, and set the burn-in for posterior samples. For large posterior samples, choose which trees to keep under `Keep`.
-5. Choose what to compare the trees with. See [Comparison options](#comparison-options).
+1. Select **Trees** in the navigation rail {% ref id="A" /%}. On phones, open **More**, then select **Trees**.
+2. Choose **Compare trees** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add tree files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Select the input format, and set the burn-in for posterior samples. For large posterior samples, choose which trees to keep under **Keep**.
+5. Compare the input trees with one another, a target tree, or a second set of trees. See [Comparison options](#comparison-options).
 6. Turn on the metrics to compute. See [Metrics](#metrics).
-7. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-8. Select the output options, then select the run button {% ref id="D" /%}, labeled `Compare`, to start the task.
+7. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+8. Select the output options, then select **Compare** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Comparison options
 
@@ -53,6 +53,12 @@ Compare phylogenetic trees, such as gene trees, bootstrap replicates, or trees f
 
 ## Output
 
-Comparing trees with each other writes one square matrix per metric, such as `tree_distance_rf.csv`, or the prefix you set. Set `Matrix` to write only the lower or upper triangle, and `Diagonal` to write zero, blank, or NA cells on the diagonal. Comparing with a target tree writes `tree_distance_target.csv`, with one row per tree. Comparing with another set of trees writes one matrix per metric with the input trees as rows. `tree_distance_summary.csv` summarizes each metric, and `Write long table` adds `tree_distance_pairwise_long.csv` with one row per pair of trees. A `report.json` records the run.
+The [comparison option](#comparison-options) determines the layout. These examples use the default prefix.
+
+- **Each other** produces a square matrix per metric, such as `tree_distance_rf.csv`. Use **Matrix** to show only the lower or upper triangle. **Diagonal** sets the self-comparison cells to zero, blank, or `NA`.
+- **Target tree** produces `tree_distance_target.csv` with one row per input tree.
+- **Another set of trees** produces one matrix per metric. Rows represent input trees and columns represent the second set.
+
+Open `tree_distance_summary.csv` for a summary of each metric. Turn on **Write long table** for one row per pair in `tree_distance_pairwise_long.csv`. The run details are in the JSON report.
 
 See the [CLI guide](/docs/cli-usage/tree-distance/) for command-line examples.

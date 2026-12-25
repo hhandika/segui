@@ -17,32 +17,30 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Extract sequences from alignment files based on sequence IDs or regular expression.
+Keep sequences whose IDs match a list or regular expression. To exclude the matches, use [Remove sequences](/docs/gui-usage/sequence-remove/).
 
 ## Steps
 
-1. Select `Sequences` in the navigation bar {% ref id="A" /%}.
-2. Open `Extract sequences` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. The `Input` tab of the file panel {% ref id="E" /%} lists the input files. On phones and narrow windows, open it with the files button next to the tool name. To remove files from the list, choose `Select`, pick the files, and select `Remove`. The files stay on your device.
-5. Select input format (optional). See the [supported file extensions](/docs/features/#supported-file-extensions) for the list of supported extensions for alignment files.
-6. Add extraction parameters.
-7. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-8. Select the run button {% ref id="D" /%}, labeled `Extract`, to start the task.
-9. Export or share the output (optional). See [exporting output](/docs/gui-usage/intro/#exporting-output).
+1. Select **Sequences** in the navigation bar {% ref id="A" /%}.
+2. Choose **Extract sequences** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Review the files on **Input** {% ref id="E" /%}. On narrow screens, select the files button beside the tool name. [Remove unwanted files](/docs/gui-usage/intro/#removing-files) before running the tool.
+5. Leave **Format** on **Auto** or choose the input format. Check the [supported extensions](/docs/features/#supported-file-extensions) if a file is missing.
+6. Choose how to match IDs and enter your list or pattern.
+7. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+8. Select **Extract** {% ref id="D" /%}.
+9. To save a copy elsewhere, [export or share the results](/docs/gui-usage/intro/#exporting-output).
 
 ## Parameters
 
-The app allows you to extract sequences based on the following parameters:
+Choose one of the following ways to supply the IDs.
 
 ### Input ID in a file
 
-The app allows you to input a file containing sequence IDs to extract. The app will use the file to match the sequence ID. The file should be in plain text format. Each line should contain one sequence ID.
+Select a plain text file with one ID per line.
 
 ```plaintext
 seq1
@@ -50,9 +48,9 @@ seq2
 seq3
 ```
 
-### Input semi-colon separated IDs
+### Input semicolon-separated IDs
 
-The app will use the sequence IDs to match the sequence ID.
+Enter the IDs in one field, separated by semicolons.
 
 ```plaintext
 seq1;seq2;seq3
@@ -60,14 +58,12 @@ seq1;seq2;seq3
 
 ### Write regular expression
 
-The regular expression will be used to match the sequence ID. The syntax for the regular expression follows the [Rust regex syntax](https://docs.rs/regex/1.6.1/regex/#syntax). You can use [regex101](https://regex101.com/) to test your regular expression.
+Use a [Rust regular expression](https://docs.rs/regex/latest/regex/#syntax) to match part or all of an ID. Use `^` to anchor the start and `$` to anchor the end.
 
-Example:
-
-- `^seq[0-9]+` will match all sequence ID that starts with `seq` followed by one or more numbers.
-- `^seq[0-9]{2}` will match all sequence ID that starts with `seq` followed by exactly two numbers.
-- `^rattus` will match all sequence ID that starts with `rattus`.
+- `^seq[0-9]+` matches IDs beginning with `seq` and one or more digits, including `seq12_A`.
+- `^seq[0-9]{2}$` matches `seq12` but excludes `seq123` and `seq12_A`.
+- `^rattus` matches any ID beginning with `rattus`.
 
 ## Output file
 
-All matched sequences will be extracted from each input file. The app will create a new file for each input file. For example, if theSet the format in output section to determine the output format.
+Choose **Format** under **Output**. SEGUI writes the matching sequences from each input file to a separate output file.

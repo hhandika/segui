@@ -20,26 +20,24 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Summarize Multiple Alignment Format (MAF) files: the number of blocks, the alignment length, how much of the reference genome each species covers, and the proportion of gaps.
+Check block counts, alignment length, gaps, and reference coverage in Multiple Alignment Format (MAF) files. Compare species across files before [converting the alignments](/docs/gui-usage/maf-convert/).
 
 ## Steps
 
-1. Select `Genomics` in the navigation bar {% ref id="A" /%}.
-2. Open `Summarize MAF alignments` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the MAF files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
+1. Select **Genomics** in the navigation bar {% ref id="A" /%}.
+2. Choose **Summarize MAF alignments** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add MAF files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
 4. Set the reference species or the species to report (optional). By default, the reference is the species of the first sequence in the first block, and every species is reported.
-5. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
+5. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
 6. Add a prefix for the output files (optional). The default is `maf_summary`.
-7. Select the run button {% ref id="D" /%}, labeled `Summarize`, to start the task.
+7. Select **Summarize** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Output
 
-The app writes two CSV files, which you can open in the app's [table viewer](/docs/gui-usage/viewer-table/) to sort and compare species and files:
+Open either CSV in the [table viewer](/docs/gui-usage/viewer-table/) to sort and compare the results.
 
 1. **Per file** (`maf_summary_per_file.csv`): one row per MAF file with the number of blocks and species, the alignment length, the reference bases covered, the mean block score, and the proportion of gaps.
 2. **Per species** (`maf_summary_per_species.csv`): one row per species in each file with the number of blocks it appears in, its bases and gaps, and the share of reference bases it covers. With more than one file, rows with the path `all` combine every file.

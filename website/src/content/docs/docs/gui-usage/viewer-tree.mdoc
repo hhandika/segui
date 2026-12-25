@@ -4,7 +4,7 @@ sidebar:
   order: 98.2
 ---
 
-Tree files open here: Newick (`.nwk`, `.tre`, `.tree`, `.treefile`, IQ-TREE `.contree`, `.ufboot`, `.bionj`, and others), Extended Newick, NEXUS `trees` blocks, PhyloXML, and NeXML. Only the rows on screen are drawn, so trees with hundreds of thousands of tips scroll smoothly. It works like [`segul view tree`](/docs/cli-usage/view-tree/).
+Explore, compare, and edit trees in Newick, Extended Newick, NEXUS `trees` blocks, PhyloXML, or NeXML. Supported Newick extensions include `.nwk`, `.tre`, `.tree`, `.treefile`, and IQ-TREE’s `.contree`, `.ufboot`, and `.bionj`. For the command-line equivalent, see [`segul view tree`](/docs/cli-usage/view-tree/).
 
 {% screenshots
    large="gui/viewer-tree-large.webp"
@@ -14,12 +14,12 @@ Tree files open here: Newick (`.nwk`, `.tre`, `.tree`, `.treefile`, IQ-TREE `.co
 
 ## Select and navigate
 
-- **Select**: click a node or its branch. Click the line joining sister clades to select their parent. `Esc` or empty space clears it.
-- **Fold**: click a selected clade again to fold it into a triangle as tall as the line joining it; again to unfold. The rest of the tree stays in place. `Fold selected branch` in the `Selection` group (`Fold` in the `Selection` sheet on phones) does the same for every selected clade. `Unfold all` is under `Layout`.
-- **Find tip**: type in the search field. Matches are highlighted; `Enter` or the arrows move between them, unfolding clades as needed.
+- **Select** a node or branch. Select the line joining sister clades to pick their parent. Press `Esc` or select empty space to clear the selection.
+- **Fold** a clade by selecting it a second time. A triangle replaces the clade while the rest of the tree stays in place. Select the triangle to expand it.
+- **Find tip** highlights matching names as you type. Use `Enter` or the arrows to move between matches. Folded clades expand as needed.
 - **Select several**: `Ctrl`/`Cmd`-click adds or removes nodes. `Select multiple` in the `Selection` group (or the `Selection` sheet on phones) does the same with plain clicks and taps.
-- **Selection group**: next to `Layout` in the toolbar, it has root, highlight and label, and select multiple.
-- **Selected group**: shows at the end of the toolbar, after `Compare`, only while something is selected. It has fold, copy, add clade to composer, edit name, what is selected, and clear selection.
+- **Selection**, beside **Layout**, contains the rooting, highlighting, labeling, and multiple-selection controls.
+- **Selected** appears after **Compare** when you select a tip or clade. Use it to inspect or clear the selection, fold or copy a clade, add it to a figure, or edit a tip name.
 
 ### Keyboard
 
@@ -44,12 +44,12 @@ Select a clade to highlight its branches, shade a box behind it, label it, or ad
 
 ## Layout
 
-- **Scale**: `Lengths` places nodes by branch length, `Heights` by age (time trees, such as BEAST output), and `Cladogram` lines up the tips. Trees without lengths open as cladograms.
+- **Scale** controls node positions. Choose **Lengths** for branch lengths, **Heights** for ages in dated trees such as BEAST output, or **Cladogram** to align tips. Trees without branch lengths open as cladograms.
 - **Zoom**: zoom out, the zoom level, zoom in, and fit to window. While the settings are hidden, and on phones, zoom sits under the tree instead.
-- **Shape**: rectangular, slanted, or curved scroll by rows. Vertical, circular, and unrooted fit the whole tree; drag to move and `Ctrl` + wheel or pinch to zoom. `Opening` under `Branches` turns a circle into a fan.
+- **Shape** controls navigation. Rectangular, slanted, and curved trees scroll by row. Vertical, circular, and unrooted layouts fit the whole tree. Drag to pan, then pinch or use `Ctrl` and the mouse wheel to zoom. Adjust **Opening** under **Branches** to turn a circle into a fan.
 - **Size**: presets `Shape`, `Fit to panel`, and `Readable`, plus `Tip spacing` and `Tree width`. `Ctrl` + `Shift` + wheel changes row height.
 - **Order**: larger or smaller clades first, or file order. `Rotate selected branch` flips one clade.
-- **Root**: on the selected branch, at the midpoint, or as in the file. Support stays with its branch. The file changes only when you save.
+- **Root** lets you root on a selected branch, use the midpoint, or restore the original root. Support stays with its branch. Save the tree to write the new root to a file.
 - **Background**: in `Branches`, `Custom background` sets the color behind the tree. Text and lines turn light or dark to read on it, and exported figures start with it.
 - **Several trees**: files with many trees open on the first. Step with the arrows next to `Tree 1 of N`, or open the tree list.
 
@@ -68,7 +68,7 @@ Select a clade to highlight its branches, shade a box behind it, label it, or ad
 | `SH-aLRT + UFboot` | both pass (80, 95) | one passes |
 | `Custom` | your cutoffs | your cutoffs |
 
-- **Collapse weak branches**: branches below `Collapse below` become polytomies; tips keep their distance from the root. Open symbols then start at this cutoff, and filled ones never start below it.
+- **Collapse weak branches** merges branches below **Collapse below** into polytomies while preserving each tip’s distance from the root. The cutoff also sets the lower limit for open and filled support symbols.
 - **Node bars**: intervals such as `height_95%_HPD` draw as bars. Pick another interval, or `None`, under `Node bars`.
 - **Overview**: the strip above the tree shows mean root distance, or lineages through time, tip depth, branch lengths, support, or node ages. Tap or drag it to jump. `Add overview to composer` beside the picker adds the plot shown, except mean root distance, as a chart.
 
@@ -93,7 +93,7 @@ The `Style` group has five panels (one sheet on phones). The style stays when yo
 
 ## Rename tips
 
-Renaming changes only the names shown, in the viewer and in exported figures. The tree file stays as it is.
+These replacements affect the viewer and exported figures. The source file keeps its original names. To change labels across tree files, use [Rename tree tips](/docs/gui-usage/tree-rename/).
 
 1. In `Style › Labels`, enter `Find` and `Replace`.
 2. Select `Rename` or press `Enter`. Every match in each tip name is replaced.
@@ -140,23 +140,21 @@ The custom italic pattern uses the same syntax.
 
 ## Density tree
 
-For files with several trees, `Density` (or `D`) draws every tree on shared tip rows. `Tree` goes back.
+To see where trees agree, open a file containing several trees with the same tips. Select **Density** or press `D` to overlay the trees on shared tip rows. Select **Tree** to return to a single tree.
 
-- **Trees**: `Burn-in` (10%) and the most trees drawn (1,000).
-- **Color by**: `Topology` colors the top three topologies; `Heatmap` colors by how many trees pass through.
+- **Trees** controls burn-in (default 10%) and the maximum number of trees to draw (default 1,000).
+- **Color by** distinguishes the three most common topologies with **Topology**. Choose **Heatmap** to show how many trees pass through each area.
 - **Summary tree**: the most common topology on top, at mean node positions.
 - **Topologies**: click one to bring it forward, or open its first tree.
 - **Line up**: tips on the right for time trees (`Auto`), or at `Tips` or `Root`.
 - **Tip order**: `Fewer crossings`, `Most common`, or `First tree`.
 
-Every tree needs the same tips.
-
 ## Compare two trees
 
-`Compare` opens a dialog. Pick the second tree and, optionally, a `Tip links` `.csv`/`.tsv` pairing tips with different names.
+Select **Compare** and open a second tree. If corresponding tips have different names, add a CSV or TSV file under **Tip links** to pair them.
 
-- **Side by side**: the second tree mirrored on the right, with lines between linked tips. `Untangle` reduces crossings; `Swap sides` flips them.
-- **Conflicts**: contradicted clades in the error color, unresolved ones in gray, and lines to where moved clades go.
+- **Side by side** mirrors the second tree on the right and connects matching tips. Select **Untangle** to reduce crossings or **Swap sides** to exchange trees.
+- **Conflicts** highlights contradicted clades in the error color and unresolved clades in gray. Lines show where clades moved.
 
 The header shows the Robinson–Foulds distance, links, and crossings.
 
@@ -165,7 +163,7 @@ In side by side view:
 - **Lines**: run from tip to tip. Selecting a clade highlights its lines.
 - **Scroll together**: scrolling one tree scrolls the other.
 - **Root both**: rooting also roots the other tree. Rooting on a branch uses the matching clade in the other tree. If there is none, neither tree changes. Midpoint and original roots apply to both. With `Root both` off, rooting acts on the tree you selected last.
-- **Line colors**: the palette button colors lines with one color, by clade marks, or by moved tips (tips in clades the other tree contradicts). Select a clade and press `Color lines` to paint its lines; `Clear colors` removes painted colors.
+- **Line colors** lets you use one color, follow clade marks, or highlight moved tips in conflicting clades. To override a color, select a clade and choose **Color lines**. Use **Clear colors** to remove overrides.
 - **Export**: draws both trees with their lines, colored as shown, or adds them to a composed figure as one panel.
 
 ## Edit and save
@@ -173,8 +171,8 @@ In side by side view:
 - **Edit tip name**: select a tip and press `Edit name`, click it again, or `F2`. `Reset` restores the file's name.
 - **Copy subtree**: copies the selection as Newick.
 - **Add clade to composer**: adds the selected clade alone to the [figure composer](/docs/gui-usage/viewer-figures/).
-- **Save**: a dot marks unsaved changes. `Overwrite` keeps the format; `Save to` picks a format and `All trees` or `This tree only`. Saved trees keep names, root, order, and collapsed branches, but not italics or display renaming.
+- **Save** shows a dot when you have unsaved changes. **Overwrite** preserves the format. **Save to** lets you choose a format and save **All trees** or **This tree only**. Saved trees retain edited tip names, rooting, order, and collapsed branches. Italics and display-only replacements apply to figures.
 
 ## Export
 
-The export button draws the tree as a figure, or adds it to a composed figure. Circular trees and fans keep their shape; the other shapes draw as rectangular trees. See [Figures](/docs/gui-usage/viewer-figures/).
+Select **Export figure** to save the tree as a figure or **Add to composer** to use it in a larger layout. Circular trees and fans retain their shape. Other layouts export as rectangular trees. See [Figures](/docs/gui-usage/viewer-figures/).

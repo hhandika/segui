@@ -20,33 +20,31 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Compute pairwise genetic distances between samples for each alignment. The app writes a distance matrix for every alignment and a summary table across all alignments. It can also average the distances within and between populations or species.
+Measure genetic distances between samples at each locus. You can also group samples by population or species to compare distances within and between groups.
 
 ## Steps
 
-1. Select `Alignments` in the navigation bar {% ref id="A" /%}.
-2. Open `Compute genetic distances` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select the input format (optional) and the data type. The data type must be `DNA` or `AA`.
+1. Select **Alignments** in the navigation bar {% ref id="A" /%}.
+2. Choose **Compute genetic distances** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Check the input format and choose the data type. The data type must be **DNA** or **AA**.
 5. Select the distance model, the matrix layout, and the diagonal value.
 6. Select how to group samples into populations or species (optional). See [Groups](#groups).
-7. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
+7. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
 8. Add a prefix for the output files (optional).
-9. Turn on `Long-format tables` to also write the distances of all alignments as one table (optional).
-10. Select the run button {% ref id="D" /%}, labeled `Compute`, to start the task.
+9. Turn on **Long-format tables** to also write the distances of all alignments as one table (optional).
+10. Select **Compute** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Example: species means
 
 For samples named `Genus_species_ID`, such as `Rattus_rattus_FMNH1`:
 
-1. In `Group samples`, select `Detect from sample names`, then click `Detect groups`. The app switches to `Split sample names` with `_` as the delimiter and `2` fields to keep, and lists each species with its number of samples.
+1. Under **Group samples**, choose **Detect from sample names** and select **Detect groups**. Check that **Split sample names** shows `_` as the delimiter and `2` under **Fields to keep**. Review the sample count for each species.
 2. Turn on `Long-format tables` in the output card.
-3. Click `Compute`. Open `distance_group_mean.csv` for the mean distances within and between species across all alignments, or `distance_pairwise_long.csv` for every pair of samples.
+3. Select **Compute**. Open `distance_group_mean.csv` for the mean distances within and between species across all alignments, or `distance_pairwise_long.csv` for every pair of samples.
 
 ## Parameters
 
@@ -64,7 +62,7 @@ The app shows an error if the model does not match the data type.
 
 ### Matrix
 
-The distance matrix is symmetric, so each value appears twice. Select `Lower triangle` or `Upper triangle` to write only one half, as is common for tables in publications. The default is the full matrix.
+The default full matrix shows each pair twice. Choose **Lower triangle** or **Upper triangle** to show each pair once.
 
 ### Diagonal
 
@@ -79,7 +77,7 @@ Both are `NA` for a group with one sample, and the sample matrices hold zero on 
 
 ### Groups
 
-When samples are individuals, group them into populations or species to also compute the mean distance within each group and between each pair of groups. Select a method in `Group samples`:
+Use **Group samples** to calculate the mean distance within each population or species and between each pair of groups.
 
 | Method | Groups by |
 | ------ | --------- |
@@ -89,13 +87,13 @@ When samples are individuals, group them into populations or species to also com
 | `Regular expression` | The first capture group of the pattern, or the whole match if it has no capture group. |
 | `Group file (CSV or TSV)` | A `.csv` or `.tsv` file with a header row, followed by one sample and its group per row. |
 
-Click `Preview groups` to check the groups before computing. The preview lists each group with its number of samples, and warns about samples that match no group. These samples are left out of the group means.
+Select **Preview groups** to check sample counts and identify unmatched samples. SEGUI excludes unmatched samples from group means.
 
-With `Detect from sample names`, click `Detect groups`. The app picks the delimiter and number of fields that give the most groups while pooling at least 80% of samples with another sample, so `Genus_species_ID` names are grouped by species. It then switches to `Split sample names` with these values filled in, so you can adjust them. For example, for `Genus_species_population_ID` names, detection gives populations. Change `Fields to keep` to `2` to group by species. See the [CLI guide](/docs/cli-usage/align-distance/#detecting-groups-from-sample-names) for the detection rules.
+**Detect groups** chooses the delimiter and field count that yield the most groups while placing at least 80% of samples with another sample. Review the result under **Split sample names**. For `Genus_species_population_ID`, detection may group by population. Set **Fields to keep** to `2` to group by species. See the [detection rules](/docs/cli-usage/align-distance/#detecting-groups-from-sample-names).
 
 ## Output
 
-The output directory contains a `per_locus` folder with one distance matrix per alignment, named after the input file, a `distance_summary.csv` file with one row per alignment, and `report.json`, which opens as the interactive [distance report](#distance-report). With a prefix, the files start with the prefix instead of `distance`, such as `<prefix>_summary.csv` and `<prefix>_report.json`. See the [CLI guide](/docs/cli-usage/align-distance/) for the summary columns.
+Look in `per_locus` for one distance matrix per input alignment. `distance_summary.csv` contains one row per alignment, and `report.json` opens the [distance report](#distance-report). A custom prefix gives you `<prefix>_summary.csv` and `<prefix>_report.json`. See the [CLI guide](/docs/cli-usage/align-distance/) for column definitions.
 
 With groups, the app also writes:
 
@@ -116,11 +114,11 @@ See the [CLI guide](/docs/cli-usage/align-distance/#long-format-tables) for all 
 
 {% badge text="Beta" variant="caution" /%}
 
-When the run finishes, select `View report` on the `Report` card in the `Workbench` tab. You can also open `report.json` from the `Output` tab later. It works like the other [summary reports](/docs/gui-usage/viewer-summary-reports/). The tabs are:
+Select **View report** on the **Workbench** tab or reopen the JSON report from **Output**. The following tabs use the standard [summary report controls](/docs/gui-usage/viewer-summary-reports/).
 
 - **Overview**: the model, loci, samples, pairs, the mean and range of every pairwise distance, the median of the locus means, and the compared sites per pair, with a histogram of every pairwise distance across loci.
 - **Loci**: the distances within each alignment, as in `distance_summary.csv`.
 - **Samples**: the distances from each sample to every other sample across loci, and its distance to the nearest sample. With groups, `Max within` and `Min between` show whether a sample is closer to another group than to its own.
 - **Groups** (with groups only): the samples and the distances within each group, and the mean distance to the nearest group.
 - **Matrix**: the mean distance between samples across the loci they share. Choose a sample to list every other sample, nearest first, or select `Heatmap` to see every pair. The heatmap is available up to 100 samples, and the matrix is left out of the report above 1,000 samples.
-- **Group matrix** (with groups only): the mean distance within and between groups, the same way.
+- **Group matrix** compares mean distances within and between groups. This tab appears when you group samples.

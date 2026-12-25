@@ -17,34 +17,32 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Trim alignment sites based on the proportion of missing data or the number of parsimony informative sites.
+Remove individual columns from an alignment based on missing data or informative characters. Use [Filter alignments](/docs/gui-usage/align-filter/) to exclude entire loci.
 
 ## Steps
 
-1. Select `Alignments` in the navigation bar {% ref id="A" /%}.
-2. Open `Trim alignments` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select the input format (optional) and the data type.
+1. Select **Alignments** in the navigation bar {% ref id="A" /%}.
+2. Choose **Trim alignments** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Check the input format and choose the data type.
 5. Select the trimming method and enter its value.
-6. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-7. Select the output format. Turn on `Set interleaved format` to write interleaved output (optional).
-8. Select the run button {% ref id="D" /%}, labeled `Trim`, to start the task.
+6. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+7. Select the output format. Turn on **Set interleaved format** to write interleaved output (optional).
+8. Select **Trim** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Parameters
 
 ### Maximal missing data per site
 
-The app keeps sites whose proportion of missing data (`-` or `?`) is at most the value. The input is a decimal number between 0 and 1. For example, 0.5 removes sites where more than half of the samples have missing data.
+Enter a proportion from `0` to `1`. A value of `0.5` keeps a column if at most half of its entries are gaps (`-`) or missing characters (`?`).
 
 ### Parsimony informative sites
 
-The app keeps sites with at least the given number of parsimony informative characters. The input is a whole number, such as 2.
+Enter a whole number, such as `2`. SEGUI keeps columns with at least that many parsimony-informative characters.
 
 ## Output
 
-The trimmed alignments are written to a `trimmed_alignments` folder in the output directory. The app also writes `trimming_summary.csv`, which lists the number of sites in each alignment before and after trimming. Alignments with no remaining sites are not written.
+Open `trimming_summary.csv` to compare the site count before and after trimming for each alignment. The `trimmed_alignments` folder contains the results. SEGUI skips the output file if no sites remain.

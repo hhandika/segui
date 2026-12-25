@@ -4,22 +4,17 @@ sidebar:
   order: 99
 ---
 
-The log file is a text file that contains the log of the last operation. The log file is saved in the output directory with the name `segul_currentDate.log`. The log file is available in the setting menu.
+Open **Settings › Logs** to find messages from previous tasks. On phones, you can also open **Logs** from **More**. SEGUI lists the newest log first. Select a file to open it in the [text viewer](/docs/gui-usage/viewer/).
 
-The log file contains the following information:
+## Find a task
 
-1. The date and time of the operation.
-2. The task that was performed.
-3. The input files.
-4. Parameters used in the operations (if any).
-5. The output files.
-6. Execution time.
+Use the timestamp and **Task** entry to locate a run. Check the input count, format, output directory, and elapsed time. A log can contain several tasks.
 
-{% aside type="note" %}
-The current input from the GUI is not written to the log file. We are working on adding this feature in the future.
-{% /aside %}
+If the input path reads `STDIN`, use the [run report](/docs/gui-usage/viewer-run-reports/) to check the individual files and settings.
 
-Example log file:
+## Example
+
+This log shows a contig summary followed by a read summary.
 
 ```text
 2024-02-05 19:38:51 -06:00 - INFO - Input path        : STDIN

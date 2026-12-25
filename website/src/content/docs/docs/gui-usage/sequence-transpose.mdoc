@@ -17,23 +17,23 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Transpose locus alignments into per-sample sequence files. Locus alignments store one locus per file with a sequence for each sample. Transposing creates one file for each sample with a sequence for each locus, for example to build sample-level references for read mapping.
+Reorganize alignments from one file per locus to one FASTA file per sample. This layout is useful for building sample-specific references for read mapping.
 
 ## Steps
 
-1. Select `Sequences` in the navigation bar {% ref id="A" /%}.
-2. Open `Transpose sequences` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select the input format (optional) and the data type.
-5. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-6. Turn on `Set interleaved format` to write interleaved FASTA (optional).
-7. Select the run button {% ref id="D" /%}, labeled `Transpose`, to start the task.
+1. Select **Sequences** in the navigation bar {% ref id="A" /%}.
+2. Choose **Transpose sequences** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Check the input format and choose the data type.
+5. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+6. Turn on **Set interleaved format** to write interleaved FASTA (optional).
+7. Select **Transpose** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Output
 
-The app writes each sample to its own folder: `<sample>/<sample>.fas`. Each sequence is named after the locus it comes from, which is the input file name without its extension. Gaps (`-`) and missing data (`?`) are removed, so the output is always unaligned FASTA. Samples missing from a locus are skipped for that locus.
+Each sample has its own file at `<sample>/<sample>.fas`. Sequence IDs come from the locus filenames without extensions. SEGUI removes gaps (`-`) and missing characters (`?`) and skips loci where the sample is absent.
+
+For example, if sample `A` occurs in `locus1.nex` and `locus3.nex`, `A/A.fas` contains sequences named `locus1` and `locus3`.

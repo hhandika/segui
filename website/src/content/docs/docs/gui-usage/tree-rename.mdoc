@@ -19,18 +19,18 @@ sidebar:
 {% pin id="E" label="File panel" large=[85.8, 11.8] small=[93.4, 17.1] /%}
 {% /screenshots %}
 
-Rename tip labels across tree files with a table of names, or by removing or replacing text and regular expression matches. Only tips change; branch lengths, support values, and annotations stay the same.
+Change tip labels across tree files using a name table, text, or a regular expression. SEGUI preserves branch lengths, support values, and annotations.
 
 ## Steps
 
-1. Select `Trees` in the navigation rail {% ref id="A" /%}. On phones, open `More`, then select `Trees`.
-2. Open `Rename tree tips` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the tree files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for tree files, plain or gzipped. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select the input format. `Auto` detects the format of each file.
-5. Under `Rename by`, choose how to rename the tips. See [Renaming parameters](#renaming-parameters).
-6. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
+1. Select **Trees** in the navigation rail {% ref id="A" /%}. On phones, open **More**, then select **Trees**.
+2. Choose **Rename tree tips** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add tree files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Select the input format. **Auto** detects the format of each file.
+5. Under **Rename by**, choose how to rename the tips. See [Renaming parameters](#renaming-parameters).
+6. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
 7. Select the output format and options. See [Output options](#output-options).
-8. Select the run button {% ref id="D" /%}, labeled `Rename`, to start the task.
+8. Select **Rename** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Renaming parameters
 
@@ -49,7 +49,7 @@ The name table has a header row, the original names in the first column, and the
 | sample_1       | Rattus_rattus |
 | sample_2       | Mus_musculus  |
 
-Tips not in the table keep their names. If two tips in a tree end up with the same name, SEGUI still writes the tree.
+Tips absent from the table keep their names. Check for duplicate replacement names before running the tool. SEGUI allows multiple tips to share a label.
 
 ## Output options
 
@@ -59,6 +59,6 @@ Tips not in the table keep their names. If two tips in a tree end up with the sa
 | Skip TRANSLATE block | Write NEXUS trees with taxon names instead of numbers         |
 | Compress with gzip   | Write gzipped output files                                    |
 
-Output files keep the input name with the extension of the output format. The app also writes a `report.json` that records the run.
+Output files keep the input name with the extension of the output format. SEGUI also writes a `report.json` that records the run.
 
-To rename tips only on screen, use find and replace in the tree viewer's Style panel. See the [CLI guide](/docs/cli-usage/tree-rename/) for more examples.
+For display-only changes, use [Rename tips in the tree viewer](/docs/gui-usage/viewer-tree/#rename-tips). For more examples, see the [CLI guide](/docs/cli-usage/tree-rename/).

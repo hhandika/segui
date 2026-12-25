@@ -17,34 +17,32 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Convert alignment from one format to another.
+Convert one or more alignments between FASTA, NEXUS, and PHYLIP.
 
 ## Steps
 
-1. Select `Alignments` in the navigation bar {% ref id="A" /%}.
-2. Open `Convert alignments` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. The `Input` tab of the file panel {% ref id="E" /%} lists the input files. On phones and narrow windows, open it with the files button next to the tool name. To remove files from the list, choose `Select`, pick the files, and select `Remove`. The files stay on your device.
-5. Select input format (optional). See the [supported file extensions](/docs/features/#supported-file-extensions) for the list of supported extensions for alignment files.
-6. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-7. Set the output format.
-8. Set the sort sequences (optional).
-9. Select the run button {% ref id="D" /%}, labeled `Convert`, to start the task.
-10. Export or share the output (optional). See [exporting output](/docs/gui-usage/intro/#exporting-output).
+1. Select **Alignments** in the navigation bar {% ref id="A" /%}.
+2. Choose **Convert alignments** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Review the files on **Input** {% ref id="E" /%}. On narrow screens, select the files button beside the tool name. [Remove unwanted files](/docs/gui-usage/intro/#removing-files) before running the tool.
+5. Leave **Format** on **Auto** or choose the input format. Check the [supported extensions](/docs/features/#supported-file-extensions) if a file is missing.
+6. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+7. Choose the output format.
+8. To reorder the sequences, turn on **Sort by sequence ID**.
+9. Select **Convert** {% ref id="D" /%}.
+10. To save a copy elsewhere, [export or share the results](/docs/gui-usage/intro/#exporting-output).
 
-### Output
+## Output
 
-The app will create converted files in the output directory. The app will display the output in the output files panel once it's done.
+Open **Output** to review the converted files. Each input alignment produces a separate file.
 
-#### Output format
+### Output format
 
-The app supports FASTA, NEXUS, and PHYLIP output formats. By default, it writes non-interleaved output. To write interleaved output, select `Advanced options` and turn on `Set interleaved format`.
+Choose FASTA, NEXUS, or PHYLIP. SEGUI writes non-interleaved output by default. For interleaved output, open **Advanced options** and turn on **Set interleaved format**.
 
 ### Sort sequences
 
-By default the app keep the original order of the sequence. To sort the sequences, turn on `Sort by sequence ID`. The app will sort the sequences based on the sequence ID. The sorting is in alphanumeric order.
+SEGUI preserves the original sequence order by default. **Sort by sequence ID** puts the sequences in alphanumeric order within each alignment.

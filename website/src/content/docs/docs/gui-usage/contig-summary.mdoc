@@ -17,41 +17,29 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Summarize assembled contigs in FASTA format, plain or compressed, such as contig counts, lengths, and N50. For raw reads, see [Genomic Read Summary](/docs/gui-usage/read-summary/).
+Compare assembly size, contig lengths, and base composition across plain or compressed FASTA files. For FASTQ files, use [Summarize genomic reads](/docs/gui-usage/read-summary/).
 
 ## Steps
 
-1. Select `Genomics` in the navigation bar {% ref id="A" /%}.
-2. Open `Summarize genomic contigs` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. The `Input` tab of the file panel {% ref id="E" /%} lists the input files. On phones and narrow windows, open it with the files button next to the tool name. To remove files from the list, choose `Select`, pick the files, and select `Remove`. The files stay on your device.
-5. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-6. Select the run button {% ref id="D" /%}, labeled `Summarize`, to start the task.
-7. Export or share the output (optional). See [exporting output](/docs/gui-usage/intro/#exporting-output).
+1. Select **Genomics** in the navigation bar {% ref id="A" /%}.
+2. Choose **Summarize genomic contigs** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Review the files on **Input** {% ref id="E" /%}. On narrow screens, select the files button beside the tool name. [Remove unwanted files](/docs/gui-usage/intro/#removing-files) before running the tool.
+5. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+6. Select **Summarize** {% ref id="D" /%}.
+7. To save a copy elsewhere, [export or share the results](/docs/gui-usage/intro/#exporting-output).
 
 ## Available statistics for contiguous sequences
 
-The statistics are written to `contig-summary.csv` alongside `report.json` (`<prefix>_report.json` with a prefix). Open the CSV from the `Output` tab in the [table viewer](/docs/gui-usage/viewer-table/) to sort samples by any statistic and compare them with the bars behind each value, or open `report.json` from the `Report` card.
+Open `contig-summary.csv` from **Output** in the [table viewer](/docs/gui-usage/viewer-table/). Sort a column to compare assemblies. The **Report** card opens the run record, `report.json` or `<prefix>_report.json`.
 
-- Contig count
-- Base count
-- Nucleotide
-- GC content
-- AT content
-- Minimum contig length
-- Maximum contig length
-- Mean contig length
-- Median contig length
-- N50
-- N75
-- N90
-- Contig 750 bp
-- Contig 1000 bp
-- Contig 1500 bp
-- Cumulative length
-- A, C, G, T, N counts
+| Statistic | What to compare |
+| --- | --- |
+| Assembly size | Contig count, total bases, and cumulative length |
+| Length | Minimum, maximum, mean, and median contig length |
+| N50, N75, N90 | Contig lengths at which the longest contigs account for 50%, 75%, or 90% of the assembly |
+| Long contigs | Counts at the 750, 1,000, and 1,500 bp thresholds |
+| Composition | A, C, G, T, and N counts, GC content, and AT content |

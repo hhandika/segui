@@ -19,18 +19,18 @@ sidebar:
 {% pin id="E" label="File panel" large=[85.8, 11.8] small=[93.4, 17.1] /%}
 {% /screenshots %}
 
-Summarize many trees, such as bootstrap replicates, posterior samples, or gene trees, into one tree. SEGUI picks the maximum clade credibility (MCC) or maximum a posteriori (MAP) tree, builds a consensus tree, or labels a target tree you choose.
+Summarize bootstrap replicates, posterior samples, or gene trees. Choose a maximum clade credibility (MCC) or maximum a posteriori (MAP) tree, build a consensus, or annotate a target tree with support values.
 
 ## Steps
 
-1. Select `Trees` in the navigation rail {% ref id="A" /%}. On phones, open `More`, then select `Trees`.
-2. Open `Summarize trees` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the tree files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
+1. Select **Trees** in the navigation rail {% ref id="A" /%}. On phones, open **More**, then select **Trees**.
+2. Choose **Summarize trees** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add tree files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
 4. Select the input format, and set the burn-in for posterior samples.
 5. Select the method and its options. See [Method options](#method-options).
 6. Choose how support and branch lengths are written, and whether to root the summary tree. See [Support and rooting](#support-and-rooting).
-7. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-8. Select the output format and options, then select the run button {% ref id="D" /%}, labeled `Summarize`, to start the task.
+7. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+8. Select the output format and options, then select **Summarize** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Method options
 
@@ -57,6 +57,10 @@ Summarize many trees, such as bootstrap replicates, posterior samples, or gene t
 
 ## Output
 
-SEGUI writes the summary tree as `tree_summary.nwk`, or the prefix you set with the extension of the output format. `tree_summary_clades.csv` lists every clade with its support, branch length and node height summaries, and taxa. `tree_summary_topologies.csv` lists the most common topologies. A `report.json` records the run. Open the tree in the [tree viewer](/docs/gui-usage/viewer-tree/) to see the support values.
+Open the summary tree in the [tree viewer](/docs/gui-usage/viewer-tree/) to inspect support values. The default Newick filename is `tree_summary.nwk`. A custom prefix and output format change the filename and extension.
+
+- `tree_summary_clades.csv` lists taxa, support, branch lengths, and node height summaries for each clade.
+- `tree_summary_topologies.csv` lists the most common topologies.
+- The JSON report records the run settings and files.
 
 See the [CLI guide](/docs/cli-usage/tree-summary/) for command-line examples.

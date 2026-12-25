@@ -10,7 +10,7 @@ sidebar:
    small="gui/viewer-summary-report-small.webp"
    smallAlt="SEGUI alignment report on a phone" /%}
 
-Summary tools write a `report.json` (`<prefix>_report.json` with a prefix) that opens as charts and tables.
+Use a summary report to explore results as charts and tables. SEGUI saves the report as `report.json` or `<prefix>_report.json`.
 
 | Report | From |
 | --- | --- |
@@ -18,16 +18,16 @@ Summary tools write a `report.json` (`<prefix>_report.json` with a prefix) that 
 | [Read report](/docs/gui-usage/read-summary/#read-report) | `Summarize genomic reads` (Complete) |
 | [Distance report](/docs/gui-usage/align-distance/#distance-report) | `Compute genetic distances` |
 | [Contig summary](/docs/gui-usage/contig-summary/) | `Summarize genomic contigs` |
-| Tree report | `Summarize trees`, `Infer trees`, `Compute tree distances` |
+| Tree report | [Summarize trees](/docs/gui-usage/tree-summary/), [Infer trees](/docs/gui-usage/tree-infer/), [Compare trees](/docs/gui-usage/tree-distance/) |
 
-Open one from the Workbench `Report` card, or open `report.json` from `Output` or the inspector. The last tab, `Run`, is the [run report](/docs/gui-usage/viewer-run-reports/).
+Select **View report** in **Workbench** or open the JSON file from **Output** or **Inspector**. The **Run** tab shows the [run report](/docs/gui-usage/viewer-run-reports/).
 
 ## Use a report
 
-- **Tabs**: such as `Overview`, `Loci`, and `Distributions`.
-- **Bars, Table, Heatmap**: one statistic per item as bars, or all statistics as a table or heatmap. Select a bar or row to open that item.
-- **Tables**: work like the [table viewer](/docs/gui-usage/viewer-table/). The open item's row is highlighted.
-- **Charts**: hover or touch for values. Zoom with the wheel or a pinch; reset with the button at the top right.
+- Use the tabs to move between an overview and detailed results. Available tabs depend on the tool.
+- Select **Bars** to compare one statistic or **Table** to sort by column. **Heatmap** highlights differences within each column.
+- Select a bar or row to inspect an item. Its row stays highlighted. See the [table viewer](/docs/gui-usage/viewer-table/) for more controls.
+- Hover over a chart or tap it to see values. Zoom with the mouse wheel or a pinch. Use the upper-right reset button to restore the full chart.
 
 ## Export charts
 

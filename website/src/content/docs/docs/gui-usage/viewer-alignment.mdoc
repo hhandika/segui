@@ -14,14 +14,14 @@ sidebar:
 {% pin id="C" label="Settings" large=[96, 13.2] small=[91, 22.7] /%}
 {% /screenshots %}
 
-FASTA, NEXUS, and PHYLIP files open here. Only the part on screen is drawn, so alignments of any length scroll smoothly. Taxon names stay on the left and site numbers on top. NEXUS partition files open as text.
+Inspect FASTA, NEXUS, and PHYLIP alignments. Taxon names stay on the left and site numbers stay above the grid as you scroll. SEGUI draws the visible portion of the alignment. NEXUS partition files open as text.
 
 ## Move around
 
-- **Switch files** {% ref id="A" /%}: arrows, `Alt` + `↑`/`↓` (`Option` on macOS), or click the name to search. The list button shows every file beside the viewer, with filter and sort. Zoom, colors, and window size stay; selections reset.
-- **Overview** {% ref id="B" /%}: the strip above the grid shows the whole alignment. Tap or drag it to jump. `Overview` switches it between `Residues`, `Site occupancy`, `Variable sites`, `Missing data`, and `Stop codons`. For the three graphs, `Add overview to composer` beside it adds the graph to the [composer](/docs/gui-usage/viewer-figures/) as a chart with site and value axes.
-- **Windows**: the alignment is split into windows (`Auto`: 1,000 sites, or about 100 windows for long alignments; or 250–2,000 or `Custom…`). The window list shows each window's gaps, variable sites, and informative sites.
-- **Partitions**: concatenated alignments show partitions above the site numbers, read from a NEXUS `sets` block or a `<name>_partition` file beside it. `Load partitions` picks another file. The side list then filters and sorts partitions; select one to go to it.
+- **Switch files** {% ref id="A" /%} with the arrows or `Alt` + `↑` or `↓` (`Option` on macOS). Select the filename to search or the list button to filter and sort files. Zoom, colors, and window size carry over. Selections reset.
+- **Overview** {% ref id="B" /%} shows the entire alignment. Tap or drag along the strip to jump to a region. Choose **Residues**, **Site occupancy**, **Variable sites**, **Missing data**, or **Stop codons**. For graphs, select **Add overview to composer** to create a [figure panel](/docs/gui-usage/viewer-figures/).
+- **Windows** divides the alignment into sections. **Auto** uses 1,000 sites per window or about 100 windows for long alignments. Choose a preset from 250 to 2,000 sites or **Custom…**. The list shows gaps, variable sites, and informative sites for each window.
+- **Partitions** appear above the site numbers when SEGUI finds a NEXUS `sets` block or a matching `<name>_partition` file beside the alignment. Use **Load partitions** to choose another file. Filter or sort the side list and select a partition to jump to it.
 - **Go to site**: enter a site number.
 
 ## Display
@@ -57,7 +57,7 @@ Hover over or select a cell for its taxon, site, ungapped position, residue, and
 
 ## Select sequences
 
-Click a name to select it; `Shift` selects a range, `Ctrl` (`Cmd`) adds or removes one. The toolbar then shows a `Selected` group, even with the display settings hidden:
+Select a taxon name to show the **Selected** toolbar. Hold `Shift` to select a range or `Ctrl` (`Cmd` on macOS) to add or remove individual taxa. The toolbar remains available when display settings are hidden.
 
 - `Copy as FASTA`
 - `Only selected` hides the rest.
@@ -66,7 +66,7 @@ Click a name to select it; `Shift` selects a range, `Ctrl` (`Cmd`) adds or remov
 
 ## Edit and save
 
-Click the edit button right of `Go to` to edit the alignment; click it again to go back to viewing. The save button beside it saves the alignment. The edit tools sit on the second row of the settings, after any translation tools. Edits stay when you switch back, and leave the file alone until you save. They work on alignments of any size.
+Select the edit button beside **Go to** to enter edit mode. Select it again to return to viewing. Use the adjacent save button to keep your edits.
 
 - Pick taxa by name and sites on the ruler. `Shift` picks a range, and `Ctrl` (`Cmd`) adds or removes one.
 - `Edit` undoes and redoes. `Taxa` deletes, renames, and moves the picked taxa. `Sites` deletes the picked sites and trims sites that are gaps or missing in every taxon.
@@ -80,8 +80,10 @@ Partitions follow deleted sites. The save button or `Ctrl+S` (`Cmd+S`) offers:
 | `Overwrite` | Replaces the file in its format, with its partitions |
 | `Save to` | A new FASTA, NEXUS, or PHYLIP file, interleaved or not, with partitions in the alignment (NEXUS only), a NEXUS or RAxML file, or left out |
 
-A dot on the save button marks unsaved edits. Leaving the viewer or opening another file with unsaved edits asks to save or discard them.
+A dot on the save button indicates unsaved edits. If you leave the viewer or switch files, SEGUI asks whether to save or discard them.
 
 ## On phones
 
-Only the grid scrolls. The settings button {% ref id="C" /%} opens colors, windows, overview, `Go to site`, the View or Edit switch, and the legend as a sheet. In edit mode, tap names and ruler sites to pick them, then `Edit` for the edit tools. Pinch to zoom, tap a cell for details, and tap names to select, then `N selected` for actions.
+Pinch to zoom and tap a cell for details. Tap taxon names, then **N selected** to see available actions.
+
+Open settings {% ref id="C" /%} to adjust colors, windows, and the overview, jump to a site, or view the legend. Switch to **Edit**, select names or sites on the ruler, then tap **Edit** for the editing tools.

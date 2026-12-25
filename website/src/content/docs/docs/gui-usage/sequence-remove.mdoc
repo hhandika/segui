@@ -17,30 +17,28 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-This feature is the opposite of [sequence extraction](/docs/gui-usage/sequence-extract/) feature. It removes sequences based on a list of IDs or a regular expression. It is faster than sequence extraction if you remove less than a half of the sequences.
+Exclude sequences whose IDs match a list or regular expression. To keep the matches, use [Extract sequences](/docs/gui-usage/sequence-extract/).
 
 ## Steps
 
-1. Select `Sequences` in the navigation bar {% ref id="A" /%}.
-2. Open `Remove sequences` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select the option to remove sequences based on a list of IDs or a regular expression.
-5. Add the list of IDs or regular expression.
-6. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
+1. Select **Sequences** in the navigation bar {% ref id="A" /%}.
+2. Choose **Remove sequences** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Choose whether to match IDs by list or regular expression.
+5. Enter the IDs or pattern to exclude.
+6. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
 7. Select the output sequence format.
-8. Select the run button {% ref id="D" /%}, labeled `Remove`, to start the task.
+8. Select **Remove** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Removal Options
 
 ### Remove by ID
 
-The IDs should be separated by semicolon (`;`). For example, `seq1;seq2;seq3`.
+Separate IDs with semicolons, as in `seq1;seq2;seq3`.
 
 ### Remove by Regular Expression
 
-SEGUI uses Rust [regex](https://docs.rs/regex/latest/regex/). The regular expression should be a valid regex pattern. For example, `seq[0-9]+` will remove all sequences with IDs like `seq1`, `seq2`, `seq3`, and so on.
+Use a [Rust regular expression](https://docs.rs/regex/latest/regex/). For example, `^seq[0-9]+$` removes `seq1` and `seq23` while keeping `seq1_A`. The anchors require the pattern to match the entire ID.

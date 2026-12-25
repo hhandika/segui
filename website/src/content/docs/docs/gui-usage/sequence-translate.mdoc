@@ -17,31 +17,29 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Translate DNA sequences to amino acid sequences.
+Translate DNA sequences into amino acids using a genetic code and reading frame.
 
 ## Steps
 
-1. Select `Sequences` in the navigation bar {% ref id="A" /%}.
-2. Open `Translate sequences` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-5. Select the output sequence format. Turn on `Set interleaved format` to write interleaved output (optional).
-6. Select the translation table. The default is the standard genetic code.
-7. Select the reading frame. The default is the first reading frame. Turn on `Detect reading frame automatically` to let the app choose the frame for each file instead.
-8. Select the run button {% ref id="D" /%}, labeled `Translate`, to start the task.
+1. Select **Sequences** in the navigation bar {% ref id="A" /%}.
+2. Choose **Translate sequences** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+5. Select the output sequence format. Turn on **Set interleaved format** to write interleaved output (optional).
+6. Select the translation table that matches your sequences. The default is the standard genetic code.
+7. Choose a reading frame (default `1`) or turn on **Detect reading frame automatically** to select a frame for each file.
+8. Select **Translate** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Output
 
-The app will generate a file containing the translated sequences. The default name is the input file.
+SEGUI writes one file of amino acid sequences per input file, using the original base filename.
 
-## Supported translation Table
+## Supported translation tables
 
-The app supports the following [translation tables](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi):
+The table numbers follow the [NCBI genetic codes](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi).
 
 | Table No | Genetic Code                                                                                 |
 | -------- | -------------------------------------------------------------------------------------------- |

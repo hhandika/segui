@@ -4,9 +4,9 @@ sidebar:
   order: 98.15
 ---
 
-MAF files from whole-genome aligners, such as LASTZ and Progressive Cactus, open as a list of alignment blocks. Each block's first sequence is its reference.
+Inspect a whole-genome alignment one block at a time. The first sequence in each MAF block serves as its reference.
 
-It works like [`segul view maf`](/docs/cli-usage/view-maf/).
+For the command-line equivalent, see [`segul view maf`](/docs/cli-usage/view-maf/).
 
 {% screenshots
    large="gui/viewer-maf-large.webp"
@@ -16,14 +16,14 @@ It works like [`segul view maf`](/docs/cli-usage/view-maf/).
 
 ## Layout
 
-- **Overview**: bars along the reference, or in file order when blocks sit on several references. Bars show the block score, sequences, aligned bases, block density, insertion ratio, or reverse strand blocks; `Species presence` shows a heatmap. Click a bar to open its block. `Add overview to composer` beside `Overview` adds the bars to the [composer](/docs/gui-usage/viewer-figures/) as a chart with position and value axes.
+- **Overview** shows blocks along the reference, or in file order if they span several references. Choose score, sequence count, aligned bases, block density, insertion ratio, or reverse-strand blocks. **Species presence** shows a heatmap. Select a bar to open its block. **Add overview to composer** sends the graph to the [figure composer](/docs/gui-usage/viewer-figures/) with position and value axes.
 - **Block list**: each block's reference range, score, and how many sequences it holds.
 - **Grid**: the residues of the block, with the same colors and zoom as the alignment viewer. `Diff to first` compares each sequence with the reference. `Reference gaps` › `Hide` leaves out columns where the reference has a gap.
 - **Notes** under the grid: species missing from the block (`e` lines) and how sequences join the blocks around it (`i` lines).
 
 ## Move between blocks
 
-Use ↑ and ↓ to step through blocks. **Go to** takes a block, such as `#12`, or a reference position, such as `chr22:16050000`; a position between blocks opens the next block. The status bar shows the position of the base under the pointer on its own sequence.
+Use `↑` and `↓` to step through blocks. In **Go to**, enter a block number (`#12`) or a reference position (`chr22:16050000`). A position between blocks opens the next block. Point at a base to see its position in that sequence on the status bar.
 
 ## On phones
 
@@ -31,4 +31,4 @@ Only the grid scrolls. The blocks button opens the block list, and the settings 
 
 ## Gzipped files
 
-Gzipped MAF files open too, but stepping through blocks late in a large gzipped file is slower than in a plain one.
+SEGUI can open gzipped MAF files directly. For faster navigation near the end of a large file, open an uncompressed copy.

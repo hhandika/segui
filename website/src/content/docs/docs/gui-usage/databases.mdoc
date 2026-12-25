@@ -6,11 +6,10 @@ sidebar:
 ---
 
 {% aside type="caution" title="In development" %}
-GenBank and ENA downloads are not in a released version of SEGUI yet and may change.
+Database downloads are still in development. The controls may differ in your version of SEGUI.
 {% /aside %}
 
-Search GenBank and the European Nucleotide Archive (ENA) from a tool, then add the records as
-input in the format that tool reads. This needs an internet connection.
+Use **Search databases** to add records from GenBank or the European Nucleotide Archive (ENA) directly to a tool. You’ll need an internet connection.
 
 ## What each tool can download
 
@@ -27,12 +26,10 @@ Tools that need aligned sequences, partition tools, MAF tools, and tree tools ha
 
 {% steps %}
 
-1. Open the tool and select **Search databases** in the input area. On phones, select **Browse**
-   first. If files are already selected, select **Edit** first.
-2. Choose the database and the content.
-3. Select **Search** and enter an organism, gene, or keyword. Or select **Paste accessions** and
-   enter accessions separated by commas, spaces, or lines.
-4. Select the records. The selection stays while you run more searches.
+1. In **Input**, select **Search databases**. On phones, tap **Browse** first. If you already have input files, choose **Edit** to change the selection.
+2. Choose a database and the type of data to download.
+3. Choose **Search** to enter an organism, gene, or keyword. If you know the accessions, choose **Paste accessions**, separate them with spaces, commas, or line breaks, and select **Find**.
+4. Select the records you want. You can run more searches without losing your selection.
 5. Open **Download options** to choose the files, the sequence names, or one gene to keep.
 6. Select **Download and add**. SEGUI sets the input format and data type.
 
@@ -42,13 +39,10 @@ If some records fail, select **Retry**, or **Add the rest** to continue without 
 
 ## Searching
 
-- ENA searches need an organism and can take several seconds. They show up to 500 records, so
-  refine broad searches.
-- ENA finds the gene of a whole record in its description. Choose **Coding sequence** to search
-  by gene name.
-- A study, sample, or experiment accession pasted in the read tool lists all its runs.
-- ENA takes GenBank accessions but not RefSeq ones, such as `NC_` and `GCF_`. Use GenBank for those.
-- ENA serves the latest version of each assembly. Use GenBank for older versions.
+- Include an organism in an ENA search. Narrow your query if you reach the 500-record limit.
+- For whole records, ENA searches descriptions. Choose **Coding sequence** to search by gene name.
+- In **Summarize genomic reads**, enter a study, sample, or experiment accession to list its runs. [Tutorial 2](/docs/tutorials/tutorial-2/#1-download-the-reads) shows how to retrieve a paired-end run.
+- Use GenBank for RefSeq accessions such as `NC_` and `GCF_`, or for older assembly versions. ENA returns the latest assembly version.
 
 ## Names and files
 
@@ -58,9 +52,9 @@ example to `Mus_musculus_NC_005089.1`. Repeated names get a number.
 To match loci in **Add sequences**, give the downloaded file the same **File name** as its
 destination file.
 
-Downloads are saved in `segui-data/downloads` in the app's documents folder. Each folder has a
-`sources.tsv` file with the accessions, versions, original headers, addresses, and dates. Removing
-files from the input keeps the downloads. Delete them in **Settings** under data usage.
+Find downloads under `segui-data/downloads` in the app’s documents folder. Each download folder includes `sources.tsv` with accessions, versions, original headers, source URLs, and dates.
+
+Removing a file from the input list leaves the download on your device. To free up space, delete downloads under data usage in **Settings**.
 
 ## Translating coding sequences
 

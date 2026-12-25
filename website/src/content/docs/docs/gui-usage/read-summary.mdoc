@@ -21,59 +21,48 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Summarize raw sequence reads in FASTQ format, plain or compressed, from read counts and base quality to duplication and adapter content. For assembled contigs, see [Genomic Contig Summary](/docs/gui-usage/contig-summary/).
+Check read counts, base quality, duplication, and adapters in plain or gzipped FASTQ files. For assembled sequences, use [Summarize genomic contigs](/docs/gui-usage/contig-summary/).
 
 ## Steps
 
-1. Select `Genomics` in the navigation bar {% ref id="A" /%}.
-2. Open `Summarize genomic reads` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. The `Input` tab of the file panel {% ref id="E" /%} lists the input files. On phones and narrow windows, open it with the files button next to the tool name. To remove files from the list, choose `Select`, pick the files, and select `Remove`. The files stay on your device.
-5. Select the summary mode. For Basic and Complete modes, `Quality score offset` is `Auto` unless your reads use a known offset. In Complete mode, you can also select a `Quality check profile` (`Auto`, `Short (WGS)`, `Amplicon / Capture`, `Long (ONT)`, or `Long (HiFi)`).
-6. Select the run button {% ref id="D" /%}, labeled `Summarize`, to start the task.
-7. When the task finishes, the `Workbench` tab of the file panel shows a `Report` card. In Complete mode, select `View report` to open the read report. You can also open `report.json` from the `Output` tab later to view statistics or run provenance and verification.
-8. Export or share the output (optional). See [exporting output](/docs/gui-usage/intro/#exporting-output).
+1. Select **Genomics** in the navigation bar {% ref id="A" /%}.
+2. Choose **Summarize genomic reads** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add FASTQ files {% ref id="C" /%} with **Browse files** or **Browse folder**. SEGUI reads `.fastq.gz` and `.fq.gz` directly. To download a run, see [Search databases](/docs/gui-usage/databases/).
+4. Review the files on **Input** {% ref id="E" /%}. On narrow screens, select the files button beside the tool name. [Remove unwanted files](/docs/gui-usage/intro/#removing-files) before running the tool.
+5. Choose an output folder or enter a **Directory name** on mobile. Enter a **Prefix** for the output files.
+6. Choose a [summary mode](#summary-mode). For **Basic** or **Complete**, leave **Quality score offset** on **Auto** unless you know the offset. In **Complete** mode, choose a **Quality check profile** to match the library.
+7. Select **Summarize** {% ref id="D" /%}.
+8. In **Complete** mode, select **View report** on the **Workbench** tab. You can reopen the JSON report from **Output** to inspect the results or verify the run.
+9. [Export or share the results](/docs/gui-usage/intro/#exporting-output) if needed.
 
 ## Summary Mode
 
-The app supports the following summary modes:
+Choose the least detailed mode that answers your question. Each mode records the run in `report.json` or `<prefix>_report.json`.
 
-- **Complete** (selected by default): all Basic statistics plus per-position and relative-position profiles, length × quality, distributions, duplication, overrepresented sequences, adapter content, paired-end consistency, cohort balance, and full statistics in `report.json` (`report.json` is also written for Minimal and Basic runs).
-- **Basic**: per-file and per-read summary statistics in a single CSV (`read-summary.csv`).
-- **Minimal**: read count only (`minimal-read-summary.csv`).
+- **Complete** (default) adds an interactive report to the basic statistics. It includes quality profiles by absolute and relative position, length and quality distributions, duplication, overrepresented sequences, adapter content, paired-end checks, and cohort balance.
+- **Basic** summarizes each file and its reads in `read-summary.csv`.
+- **Minimal** counts reads in each file and writes `minimal-read-summary.csv`.
 
 ## Essential statistics for raw reads
 
-- Number of reads
-- Number of bases
-- Mean read length
-- Minimum read length
-- Maximum read length
-- GC count
-- GC content
-- AT count
-- AT content
-- A, C, G, T, N count
-- Low quality base count
-- Mean base quality
-- Min base quality
-- Max base quality
-- Median, standard deviation, and N50 of read length
-- Q20 and Q30 bases
-- Mean quality per read, and reads with mean quality below 20
+| Category | Statistics |
+| --- | --- |
+| Yield | Read and base counts |
+| Read length | Minimum, maximum, mean, median, standard deviation, and N50 |
+| Composition | Counts of A, C, G, T, and N, plus GC and AT counts and percentages |
+| Base quality | Minimum, maximum, and mean quality, low-quality base count, Q20 and Q30 bases |
+| Read quality | Mean quality per read and number of reads with a mean below 20 |
 
-In Complete mode, `Duplication sketch size` sets how many distinct sequences are kept to estimate duplication across every read. Leave it empty for the default of 100,000. Larger values are more accurate and use more memory, and `0` counts every sequence exactly.
+In **Complete** mode, **Duplication sketch size** controls how many distinct sequences SEGUI tracks. Choose **100k** (default), **500k**, or **1M**. Larger samples improve precision and use more memory. For an exact count, select **Custom** and enter `0`.
 
-Complete mode covers the read quality checks of [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/), [fastp](https://github.com/OpenGene/fastp), [NanoPlot](https://github.com/wdecoster/NanoPlot), and [SeqKit](https://bioinf.shenwei.me/seqkit/), and adds multi-sample and error-probability diagnostics unique to SEGUL. See [how SEGUL compares](/docs/cli-usage/read-summary/#comparison-with-other-tools).
+The **Quality check profile** sets the thresholds for each check. Choose **Auto**, **Short (WGS)**, **Amplicon / Capture**, **Long (ONT)**, or **Long (HiFi)**. [Tutorial 2](/docs/tutorials/tutorial-2/) shows how to interpret a warning for a capture library. See [how SEGUL compares with other tools](/docs/cli-usage/read-summary/#comparison-with-other-tools).
 
 ## Read report
 
-The read report shows the Complete mode statistics as interactive charts, one sample at a time, much like the alignment viewer shows one file at a time. It works like the other [summary reports](/docs/gui-usage/viewer-summary-reports/).
+Start with **Summary** to compare files, then select a sample to inspect its charts. SEGUI treats each FASTQ file as one sample, so a paired-end run has separate entries for R1 and R2. See [summary reports](/docs/gui-usage/viewer-summary-reports/) for shared controls.
 
 - **Switch samples**: step through samples with the arrows above the tabs, or with `Alt` + `↑` / `↓` (`Option` on macOS). Select the sample name to search for one.
 - **Sample list**: the list beside the report shows each sample's status, reads, and Q30 bases. Filter it by name, and sort it by name, status, reads, or Q30 bases. The arrows, the bars, and the table follow its order. Hide it with the list button next to the sample name. On phones, the same button opens the list as a sheet.
@@ -82,14 +71,14 @@ The tabs are:
 
 - **Summary**: every sample at once. The view controls stay at the top and the checks of the open sample stay at the bottom, while the samples scroll between them.
   - `Bars` plots one statistic per sample, such as reads, Q30 bases, GC content, duplication, or adapters. Select a bar to open that sample.
-  - `Table` lists every statistic, sortable by column, 50 samples to a page. A bar behind each number shows where it sits between the lowest and highest sample. In columns with a quality check, such as Q30 bases, mean quality, duplication, and adapters, the bars are colored pass, warn, or fail, so failing samples stand out. Select a row to open that sample.
+  - **Table** displays 50 samples per page. Select a column heading to sort or a row to inspect a sample. Bars show the relative value within each column. For metrics with quality checks, colors indicate pass, warn, or fail.
   - `Heatmap` shows the same table with each number colored from the lowest to the highest sample in its column.
-  - The checks below show pass, warn, or fail for the open sample. Select a check to see what it measures and the values that pass, warn, or fail, with the sample's own range highlighted. It opens as a dialog, or as a sheet on phones.
+  - Select a check below the chart to see its thresholds and where the current sample falls. On phones, the details open in a bottom sheet.
 - **Quality**: per-base quality of the open sample (with an `Absolute (bp)` / `Relative (%)` toggle and effective quality line), per-read quality across samples, and expected errors per read.
 - **Composition**: GC content with the theoretical distribution, base composition (with `Absolute (bp)` / `Relative (%)` toggle), and N content across samples.
 - **Length**: read length across samples and quality stratified by read-length range.
 - **Duplication**, **Adapters**, and **Overrepresented**: the open sample. Overrepresented sequences are listed in a sortable table, and each has a button to copy it.
-- **Cohort**: pooling depth balance across samples, R1/R2 paired-end consistency, and cohort-relative outliers.
+- **Cohort** compares read counts across files, checks R1 and R2 for differences in read counts and Q30 percentages, and flags unusual values relative to the other files. See [Compare a cohort](/docs/tutorials/tutorial-2/#4-compare-a-cohort) for a worked example.
 
 ### Comparing samples
 

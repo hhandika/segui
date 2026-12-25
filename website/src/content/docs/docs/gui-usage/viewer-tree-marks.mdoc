@@ -4,7 +4,7 @@ sidebar:
   order: 98.25
 ---
 
-Marks point out clades in the [tree viewer](/docs/gui-usage/viewer-tree/), and show in exported and composed figures. They stay on their clades when you reroot, rotate, or ladderize.
+Use marks to identify clades in the [tree viewer](/docs/gui-usage/viewer-tree/) and in exported figures. Marks stay attached to their clades when you reroot, rotate, or ladderize the tree.
 
 {% screenshots
    large="gui/tree-silhouettes-large.webp"
@@ -18,17 +18,22 @@ Select one or more clades, then open `Highlight, box, and label` in the `Selecti
 
 - **Highlight branches**: colors the clade's branches.
 - **Add box**: shades a box behind each selected clade. `Reach` ends it at the clade's `Tip ends` or past the `Tip names`, and `Corners` rounds it from square to fully round.
-- **Add clade label**: one continuous bar beside the tip names, from the first to the last selected tip, with your text at the `Top`, `Center`, or `Bottom` of the bar. Select several clades to span them with one bar. Nested labels get bars side by side. `Text direction` turns the text `Vertical`, along the bar, which leaves more room for the tree; text longer than its bar stays horizontal. `Text size`, `Bold`, `Italic`, and `Bar width` set how the label and its bar look. `Shade group` adds a band behind the names that fades from the bar toward the tips.
-- **Label shared names** (`Group` on phones): labels each run of neighboring tips that share their first words once, such as a species beside its vouchers. It works on the selected clades, or the whole tree when nothing is selected. `Shared words` sets how many words are shared (2 for genus and species); an optional `Pattern` regex shares its first group instead. `Abbreviate genus` writes `C. nigripes`. `Hide shared text` shows only the rest of each tip name; turn it back off under `Labels`. A species split by other tips gets one label per run. Running it again replaces its earlier labels, and removing a label shows its tips' full names.
+- **Add clade label** draws a bar beside the tip names, spanning the first through last selected tips. Select multiple clades to share a bar. Nested labels appear side by side.
+  - Place text at the **Top**, **Center**, or **Bottom**. Set **Text direction** to **Vertical** to save space. Text too long for the bar stays horizontal.
+  - Adjust **Text size**, **Bold**, **Italic**, and **Bar width**. **Shade group** adds a band that fades from the bar toward the tips.
+- **Label shared names** (**Group** on phones) adds one label per contiguous group of tips with the same leading words. It applies to selected clades or the whole tree when nothing is selected.
+  - Set **Shared words** to `2` to group by genus and species, or use the first capture group of a **Pattern**. A species interrupted by other tips gets a label for each group.
+  - **Abbreviate genus** produces names such as `C. nigripes`. **Hide shared text** leaves only the unique part of each tip name. Turn it off under **Labels** to restore full names.
+  - Running the command again replaces the previous group labels. Removing a label restores the full names of its tips.
 
 ## Add a silhouette
 
 1. Select a clade or tip, then `Add silhouette…` (the paw button on phones).
 2. Search [PhyloPic](https://www.phylopic.org) by scientific name. The name of the selection is filled in. Searching needs an internet connection; drawing does not.
 3. Pick a drawing and select `Use silhouette`.
-4. Set where it goes and how it looks, then select `Add silhouette`.
+4. Choose the position, size, and appearance, then select **Add silhouette**.
 
-The picker has two more sources:
+You can also reuse a drawing or supply your own.
 
 - **On this tree**: drawings already on the tree, to use again without searching.
 - **Open SVG…**: your own drawing. Enter its name, credit, and license.
@@ -52,18 +57,20 @@ The picker has two more sources:
 
 ## Match silhouettes to tip names
 
-Give every tip its own silhouette:
+To match drawings to many tips at once, select the clade containing those tips.
 
 1. Select an inner branch, then `Match silhouettes to tips…`.
 2. SEGUI searches PhyloPic for each species, then for its genus.
 3. Review the list. Uncheck the ones to leave out, or select `Change` to pick another. Names under `No silhouette found` can be picked by hand.
 4. Set the position, size, and color, then select `Add`.
 
-Nothing is added until you confirm. `License` keeps only drawings you may use. The first 200 names are searched; select a smaller clade for the rest. The names are sent to PhyloPic; see the [Privacy Policy](/docs/privacy/).
+SEGUI sends up to 200 names per search to PhyloPic. Select a smaller clade to search more names. Review the results and use **License** to filter the drawings before confirming. See the [Privacy Policy](/docs/privacy/).
 
 ## Credit silhouettes
 
-Each silhouette has its own license, shown while you pick it. Many ask for credit, and some do not allow commercial use. `License` in the search keeps only those for `Commercial use` or with `No credit needed`. `Copy silhouette credits` in `Export figure` copies the names, authors, and licenses of the silhouettes on the tree, with your own drawings listed separately.
+Check the license shown for each drawing. Some require attribution or restrict commercial use. Filter by **Commercial use** or **No credit needed** if appropriate.
+
+In **Export figure**, select **Copy silhouette credits** to copy the names, authors, and licenses for your figure legend. SEGUI lists your own drawings separately.
 
 ## Edit and align marks
 
@@ -76,4 +83,4 @@ Editing or removing a silhouette on every tip changes all of them.
 
 ## Tree shapes
 
-Slanted and curved trees show every mark. Circular and unrooted trees show silhouettes only; circular figures do too. On circular trees, silhouettes stay upright around the circle.
+Slanted and curved trees show all marks. Circular and unrooted trees show only silhouettes. Silhouettes stay upright around a circular tree, including in exported circular figures.

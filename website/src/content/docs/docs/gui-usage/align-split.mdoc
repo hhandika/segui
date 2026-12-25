@@ -17,31 +17,29 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Split alignments into multiple files based on the partition.
+Split a combined alignment into separate files using the site ranges in its partitions.
 
 ## Steps
 
-1. Select `Alignments` in the navigation bar {% ref id="A" /%}.
-2. Open `Split alignments` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Under `Input Partition`, select the partition format, then select the partition file with `Browse`. Skip the file for a charset partition in the same NEXUS file as the alignment.
-5. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
+1. Select **Alignments** in the navigation bar {% ref id="A" /%}.
+2. Choose **Split alignments** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Under **Input Partition**, choose a format. Select **Browse** to add the partition file, or choose **Charset** if the NEXUS alignment already contains the partitions.
+5. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
 6. Add a prefix for the output files.
 7. Select the output format.
-8. Select the run button {% ref id="D" /%}, labeled `Split`, to start the task.
+8. Select **Split** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Input Partition
 
 The app supports standard, codon/strided (`\3`), merged multi-range, PartitionFinder, and IQ-TREE `charpartition` schemes. Partition options include:
 
 - **Charset**: partition embedded in NEXUS sequence files
-- **Nexus**: partition file in NEXUS format (including merged charsets and `charpartition` blocks)
-- **Raxml**: partition file in RAxML format (including merged ranges, strides, and substitution model prefixes)
+- **NEXUS**: partition file in NEXUS format (including merged charsets and `charpartition` blocks)
+- **RAxML**: partition file in RAxML format (including merged ranges, strides, and substitution model prefixes)
 
 Example merged RAxML partition:
 
@@ -68,11 +66,11 @@ When splitting merged or strided partitions, SEGUI extracts sites in ascending a
 
 ## Check Partition for Errors
 
-When enabled (default), SEGUI checks that:
+SEGUI checks partitions by default. A valid partition scheme meets both conditions.
 
 1. Partition names are unique and site positions fit within the alignment length.
-2. Sites cover `1..=max_end` continuously without overlaps or gaps across all ranges and strides.
+2. Every site from the first through the last specified position appears exactly once, including sites in strided ranges.
 
 ## Prefix
 
-The prefix is added to the beginning of each output file name. For example, if the prefix is `output`, the app generates `output_locus1`, `output_locus2`, and so on.
+The prefix comes before each partition name. For example, `output` produces filenames starting with `output_locus1`, `output_locus2`, and so on.

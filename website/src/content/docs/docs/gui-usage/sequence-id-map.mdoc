@@ -17,31 +17,26 @@ sidebar:
 {% /screenshots %}
 
 {% aside type="note" title="New interface in SEGUI v1.2.0" %}
-This page shows SEGUI v1.2.0, now on Google Play, the Microsoft Store, the Snap Store, and
-the App Store for iPhone, iPad, and Mac. Earlier
-versions look different. Features marked **Beta** may still change.
+Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-To map the distribution of samples across a dataset.
+Check which samples occur at each locus. The ID map records whether each sequence ID appears in each input alignment.
 
 ## Steps
 
-1. Select `Sequences` in the navigation bar {% ref id="A" /%}.
-2. Open `Extract and map sequence IDs` from the tool picker {% ref id="B" /%}: the tool list on wide windows, or the tool name at the top of the page on phones.
-3. Add the input files {% ref id="C" /%} with `Browse files`, `Browse folder`, or `Open archive`. SEGUI searches a folder and its subfolders for files that match the tool's input format. See [file input](/docs/gui-usage/intro/#file-input) for mobile options.
-4. Select `Browse` under `Select output directory` to choose the output folder. On phones and tablets, enter a `Directory name` instead; SEGUI saves it in the app's own folder.
-5. Add prefix for the output files.
-6. Turn on `Map sequence ID` (**important**).
-7. Select the run button {% ref id="D" /%}, labeled `Extract ID`, to start the task.
+1. Select **Sequences** in the navigation bar {% ref id="A" /%}.
+2. Choose **Extract and map sequence IDs** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
+3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
+4. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
+5. Enter a prefix for the output files.
+6. Turn on **Map sequence ID**.
+7. Select **Extract and Map ID** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Output
 
-The app will generate two files:
+Open the text file to see all unique IDs. Open the CSV in the [table viewer](/docs/gui-usage/viewer-table/) to compare alignments. Each row represents an alignment and each column after the first represents an ID.
 
-- **Unique IDs**: A list of unique IDs in your dataset (default name: `id.txt`).
-- **ID Map**: A csv file containing the distribution of your samples presented in TRUE/FALSE values across your alignments (default name: `id_map.txt`)
-
-ID map file will look like as below:
+`TRUE` means the ID occurs in that alignment. In this example, `sequence_3` appears in all three loci, while `sequence_2` appears only in `locus_2`.
 
 | Alignments | sequence_1 | sequence_2 | sequence_3 |
 | ---------- | ---------- | ---------- | ---------- |
