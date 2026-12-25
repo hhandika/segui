@@ -25,7 +25,7 @@ It follows the **Build a phylogenomic supermatrix** workflow on the SEGUI home s
 - **About 700 MB of free storage** for SEGUI's working copy of the dataset and the output of each step.
 
 {% aside type="note" title="Android and iOS" %}
-The steps inside SEGUI are the same on both systems. They differ in where the browser saves the download, how the file picker looks, and how the share sheet looks. Those steps have an Android tab and an iOS tab. The screenshots show SEGUI on Android, except for the tree steps, which show it on an iPhone.
+The steps inside SEGUI are the same on both systems. They differ in where the browser saves the download, how the file picker looks, and how the share sheet looks. Those steps have an Android tab and an iOS tab. The screenshots show SEGUI on Android, except for the iOS share sheet.
 {% /aside %}
 
 ## The dataset
@@ -99,7 +99,7 @@ Start with summary statistics, so the filtering thresholds come from the data.
 
 {% phoneshots
    shots=["tutorials/supermatrix-phone-workflow.webp", "tutorials/supermatrix-phone-select-files.webp", "tutorials/supermatrix-phone-android-picker.webp", "tutorials/supermatrix-phone-extracting.webp"]
-   alts=["SEGUI home screen on Android with the Workflows tab and the Build a phylogenomic supermatrix workflow", "SEGUI Select files sheet with Browse files, Browse folder, and Open archive", "Android file picker listing esselstyn_et_al_2021_uce_aln.zip under Recent files", "SEGUI input card extracting 589 of 4,040 files"]
+   alts=["SEGUI home screen on Android with the Workflows tab and the Build a phylogenomic supermatrix workflow", "SEGUI Select files sheet with Browse files, Browse folder, and Open archive", "Android file picker listing esselstyn_et_al_2021_uce_aln.zip under Recent files", "SEGUI input card extracting 997 of 4,040 files"]
    captions=["The workflow on the home screen.", "Choose Open archive.", "Pick the downloaded zip file.", "SEGUI extracts the 4,040 alignments."] /%}
 
 ### Set the output and run
@@ -146,7 +146,7 @@ Two things stand out. Half of the matrix is missing data, and some loci have as 
 
 {% phoneshots
    shots=["tutorials/supermatrix-phone-report-overview.webp", "tutorials/supermatrix-phone-report-completeness.webp"]
-   alts=["SEGUI alignment report overview with 102 taxa, 4,040 loci, 5,398,947 sites, and 49.4% missing data", "SEGUI alignment report matrix completeness chart with bars from 100% to 60% of taxa"]
+   alts=["SEGUI alignment report overview with 102 taxa, 4,040 loci, 5,398,947 sites, and 49.4% missing data", "SEGUI alignment report matrix completeness chart with bars from 100% to 65% of taxa"]
    captions=["The Overview tab of the report.", "Matrix completeness: loci kept at each taxon threshold."] /%}
 
 This tutorial uses 75%, which keeps 983 loci. Open the **Taxa** and **Distributions** tabs to see which taxa are missing from many loci and how locus length varies. See the [alignment report](/docs/gui-usage/align-summary/#alignment-report) guide for every tab.
@@ -168,7 +168,7 @@ This tutorial uses 75%, which keeps 983 loci. Open the **Taxa** and **Distributi
 
 {% phoneshots
    shots=["tutorials/supermatrix-phone-continue.webp", "tutorials/supermatrix-phone-filter-form.webp", "tutorials/supermatrix-phone-filter-result.webp"]
-   alts=["SEGUI workbench suggested workflows with Build a phylogenomic supermatrix at step 1 of 3 and a Continue button", "SEGUI Filter alignments form with Minimal taxa, 0.75, directory name filtered, and NEXUS output", "SEGUI workbench after filtering with 4,040 input files and 983 output files"]
+   alts=["SEGUI workbench suggested workflows with Build a phylogenomic supermatrix at step 1 of 4 and a Continue button", "SEGUI Filter alignments form with Minimal taxa, 0.75, directory name filtered, and NEXUS output", "SEGUI workbench after filtering with 4,040 input files, 983 NEXUS files, and a report"]
    captions=["Continue passes the files to the next tool.", "The filter settings.", "983 alignments pass the filter."] /%}
 
 SEGUI keeps the loci with at least 76 of the 102 taxa. The output has **983 alignments** with 1,504,374 sites. Missing data is still 48.38%, because the filter removes whole loci and not the gappy sites inside them.
@@ -183,7 +183,7 @@ Trimming removes alignment columns where most samples have a gap or missing char
 
 {% steps %}
 
-1. In the **Workbench** tab, scroll to **Other compatible tools** and select **Show more**.
+1. In the **Workbench** tab, scroll to **Other compatible tools** and select **Show 11 more**.
 2. Select **Trim alignments**. SEGUI passes the 983 filtered alignments to it.
 3. Leave **Trim by** on **Maximal missing data per site**.
 4. Enter `0.5` as the **Maximum missing data**. SEGUI keeps a site when at most half of the samples are missing there.
@@ -195,10 +195,10 @@ Trimming removes alignment columns where most samples have a gap or missing char
 
 {% phoneshots
    shots=["tutorials/supermatrix-phone-compatible-tools.webp", "tutorials/supermatrix-phone-trim-form.webp", "tutorials/supermatrix-phone-trim-result.webp"]
-   alts=["SEGUI workbench Other compatible tools list with Trim alignments using 983 output files", "SEGUI Trim alignments form with Maximal missing data per site, 0.5, directory name trimmed, and NEXUS format", "SEGUI workbench after trimming with 983 input files and 984 output files"]
-   captions=["Trim alignments under Other compatible tools.", "The trim settings.", "983 trimmed alignments and a summary table."] /%}
+   alts=["SEGUI workbench Other compatible tools list with Trim alignments using 983 output files", "SEGUI Trim alignments form with Maximal missing data per site, 0.5, directory name trimmed, and NEXUS format", "SEGUI workbench after trimming with 983 input files, 983 NEXUS files, a CSV table, and a report"]
+   captions=["Trim alignments under Other compatible tools.", "The trim settings.", "983 trimmed alignments, a summary table, and a report."] /%}
 
-The output has 983 trimmed alignments and `trimming_summary.csv`, which lists the sites of each locus before and after trimming. Open it from the **Output** tab to sort it in the table viewer.
+The output has 983 trimmed alignments, a report of the run, and `trimming_summary.csv`, which lists the sites of each locus before and after trimming. Open it from the **Output** tab to sort it in the table viewer.
 
 | | Before trimming | After trimming |
 | --- | --- | --- |
@@ -214,7 +214,7 @@ The 75% and 0.5 thresholds are examples. The right values depend on your taxa, y
 
 {% steps %}
 
-1. In the **Workbench** tab, scroll to **Other compatible tools** and select **Concatenate alignments**. SEGUI passes the 983 trimmed alignments to it.
+1. In the **Workbench** tab, scroll to **Compatible tools** and select **Concatenate alignments**. SEGUI passes the 983 trimmed alignments to it.
 2. Enter a **Directory name**, such as `supermatrix`.
 3. Enter a **Prefix**, such as `shrews`. It names the output files.
 4. Under **Format**, select **PHYLIP**.
@@ -225,19 +225,20 @@ The 75% and 0.5 thresholds are examples. The right values depend on your taxa, y
 
 {% phoneshots
    shots=["tutorials/supermatrix-phone-concat-form.webp", "tutorials/supermatrix-phone-concat-result.webp", "tutorials/supermatrix-phone-output-files.webp"]
-   alts=["SEGUI Concatenate alignments form with directory name supermatrix, prefix shrews, PHYLIP format, and RaXML partition format", "SEGUI workbench after concatenation with 983 input files and 2 output files", "SEGUI Output tab listing shrews.phy at 73.59 Mb and shrews_partition.txt"]
-   captions=["The concatenation settings.", "Two output files from 983 alignments.", "The supermatrix and its partition file."] /%}
+   alts=["SEGUI Concatenate alignments form with directory name supermatrix, prefix shrews, PHYLIP format, and RaXML partition format", "SEGUI workbench after concatenation with 983 input files and 3 output files", "SEGUI Output tab listing shrews.phy at 73.59 Mb, shrews_partition.txt, and shrews_report.json"]
+   captions=["The concatenation settings.", "The supermatrix, built from 983 alignments.", "The supermatrix, its partition file, and the report."] /%}
 
-The **Output** tab lists two files:
+The **Output** tab lists the results:
 
 - `shrews.phy`: the supermatrix, with **102 taxa** and **756,449 sites**. It is about 74 MB.
 - `shrews_partition.txt`: the position of each of the 983 loci, such as `DNA, uce-2 = 1-765`.
+- `shrews_report.json`: a record of the run, shown when you tap it.
 
-To check the result, tap `shrews.phy`. The [alignment viewer](/docs/gui-usage/viewer-alignment/) loads large alignments in parts, so it opens on a phone. The line under the grid should read **Showing sites 1–22 of 756,449**.
+To check the result, tap `shrews.phy`. The [alignment viewer](/docs/gui-usage/viewer-alignment/) loads large alignments in parts, so it opens on a phone. The line under the grid should read **Showing sites 1–21 of 756,449**, though the last site depends on your screen. The strip above the grid names the locus.
 
 {% phoneshots
    shots=["tutorials/supermatrix-phone-viewer.webp"]
-   alts=["SEGUI alignment viewer on Android showing the first 22 of 756,449 sites of shrews.phy with colored bases"]
+   alts=["SEGUI alignment viewer on Android showing the first 21 of 756,449 sites of shrews.phy with colored bases and the uce-2 partition above them"]
    captions=["The supermatrix in the alignment viewer."] /%}
 
 ## 6. Infer a quick tree
@@ -249,7 +250,7 @@ Neighbor-Joining builds a tree from pairwise distances, so it finishes in second
 1. Select the back arrow to leave the viewer and return to the **Workbench** tab.
 2. Under **Suggested workflows**, the **Build a phylogenomic supermatrix** card shows **Next: Infer trees**. Select **Continue**. SEGUI opens **Infer trees** with `shrews.phy` as input.
 3. Leave **Method** on **Neighbor-Joining (NJ)**.
-4. Under **Distance model**, select **Kimura 2-parameter (K2P), DNA**. It corrects for the different rates of transitions and transversions.
+4. Under **Distance model**, select **Kimura 2-parameter (K2P), DNA only**. It corrects for the different rates of transitions and transversions.
 5. Leave **Bootstrap replicates** at `0`. Each replicate repeats the whole analysis, which takes much longer on a phone.
 6. Leave **Rooting** on **Unrooted**. You will root the tree in the viewer, where you can see the outgroup.
 7. Enter a **Directory name**, such as `tree`, and a **Prefix**, such as `shrews`.
@@ -259,8 +260,8 @@ Neighbor-Joining builds a tree from pairwise distances, so it finishes in second
 
 {% phoneshots
    shots=["tutorials/supermatrix-phone-tree-continue.webp", "tutorials/supermatrix-phone-tree-form-method.webp", "tutorials/supermatrix-phone-tree-form-output.webp"]
-   alts=["SEGUI workbench with Build a phylogenomic supermatrix at step 3 of 4, Next: Infer trees, and a Continue button", "SEGUI Infer trees form with Neighbor-Joining (NJ) and Kimura 2-parameter (K2P), DNA", "SEGUI Infer trees form with 0 bootstrap replicates, seed 42, Unrooted, directory name tree, and prefix shrews"]
-   captions=["Continue opens Infer trees with the supermatrix.", "NJ with the K2P distance model.", "No bootstrap, unrooted, and the output names."] /%}
+   alts=["SEGUI workbench with Build a phylogenomic supermatrix at step 3 of 4, Next: Infer trees, and a Continue button", "SEGUI Infer trees form with Neighbor-Joining (NJ), Kimura 2-parameter (K2P), DNA only, and 0 bootstrap replicates", "SEGUI Infer trees form with Unrooted, directory name tree, prefix shrews, and Newick format"]
+   captions=["Continue opens Infer trees with the supermatrix.", "NJ with the K2P distance model and no bootstrap.", "Unrooted, and the output names."] /%}
 
 The **Output** tab lists three files:
 
@@ -279,7 +280,7 @@ An NJ tree has no root, so the viewer draws it from wherever the file starts. Es
 1. In the **Output** tab, tap `shrews.nwk`. It opens in the [tree viewer](/docs/gui-usage/viewer-tree/).
 2. Select the search button and type `MYOGEATA`. The viewer jumps to `MYOGEATA_FMNH158299`, next to `CONGOPHILLIPSORUM_FMNH177682`. Close the search.
 3. Tap the branch that joins these two tips. The line under the tree reads **Clade · 2 tips**.
-4. Select the **Selection** button, then **Root on selected branch**.
+4. Select the **Selection** button, then **Root on selected branch**. Close the sheet to see the tree.
 
 {% /steps %}
 
