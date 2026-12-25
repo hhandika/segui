@@ -7,6 +7,7 @@ import 'package:path/path.dart' as path;
 import 'package:segui/screens/figure_composer/page_canvas.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/services/figures/library.dart';
+import 'package:segui/services/figures/page_units.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 
@@ -162,6 +163,17 @@ void main() {
       expect(wide.pageSizeMm, (300.0, 240.0));
       expect(
           custom.withCustomSize(heightMm: 5).customHeightMm, figureMinPageMm);
+    });
+
+    test('page sizes convert between millimeters and pixels', () {
+      const FigurePageUnits mm = FigurePageUnits();
+      expect(mm.sizeLabel((210, 297)), '210 × 297 mm · 794 × 1123 px');
+      expect(mm.sizeLabel((215.9, 279.4)), '215.9 × 279.4 mm · 816 × 1056 px');
+      expect(mm.toMm(50), 50);
+      const FigurePageUnits px =
+          FigurePageUnits(unit: FigureSizeUnit.px, dpi: 300);
+      expect(px.toMm(1200), closeTo(101.6, 1e-9));
+      expect(px.fromMm(px.toMm(1200)), 1200);
     });
 
     test('changing paper keeps the page as drawn', () {

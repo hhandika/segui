@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/figure_composer/figure_tray.dart';
+import 'package:segui/screens/figure_composer/info_sheet.dart';
 import 'package:segui/screens/figure_composer/saved_figures.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
@@ -263,6 +264,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(figureTrayProvider), isEmpty);
     });
+
+    for (final (String name, Size size) in [
+      ('a dialog on wide screens', const Size(1200, 900)),
+      ('a sheet on phones', const Size(390, 844)),
+    ]) {
+      testWidgets('shows Info in $name', (tester) async {
+        // Real file checks don't finish under the test clock.
+        container.dispose();
+        final SharedPreferences preferences =
+            await SharedPreferences.getInstance();
+        container = ProviderContainer(overrides: [
+          settingProvider.overrideWithValue(preferences),
+          figureTrayMissingProvider.overrideWith(
+            (ref) async => ref.watch(figureTrayProvider).keys.toSet(),
+          ),
+        ]);
+        final String path = p.join('missing', 'a.nwk');
+        container.read(figureTrayProvider.notifier).add(_tree('A', path));
+        await pump(tester, const FigureTraySection(), size: size);
+        await tester.tap(find.byTooltip('More'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Info'));
+        await tester.pumpAndSettle();
+        final Finder sheet = find.byType(FigureSourceInfoSheet);
+        for (final String text in ['Tree', 'File not found', 'missing']) {
+          expect(
+            find.descendant(of: sheet, matching: find.text(text)),
+            findsOneWidget,
+          );
+        }
+        expect(
+          find.byType(Dialog),
+          size.width > 600 ? findsOneWidget : findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('opens a sheet on phones', (tester) async {
       container.read(figureTrayProvider.notifier).add(_tree('A', 'a.nwk'));

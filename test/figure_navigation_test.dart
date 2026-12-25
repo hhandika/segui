@@ -12,10 +12,12 @@ import 'package:segui/screens/figure_composer/composer_toolbar.dart';
 import 'package:segui/screens/figure_composer/figure_tray.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
+import 'package:segui/screens/figure_composer/source_location.dart';
 import 'package:segui/screens/home/components/navigation.dart';
 import 'package:segui/screens/home/large_screen.dart';
 import 'package:segui/screens/home/more_page.dart';
 import 'package:segui/screens/viewers/viewer_actions.dart';
+import 'package:segui/services/figures/page_units.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/export.dart';
 import 'package:segui/services/io/input.dart';
@@ -582,7 +584,65 @@ void main() {
             .text,
         '297',
       );
-      expect(find.textContaining('297 × 210 mm'), findsOneWidget);
+      expect(find.text('297 × 210 mm · 1123 × 794 px'), findsOneWidget);
+    });
+
+    testWidgets('custom sizes are entered in pixels at the chosen dpi',
+        (tester) async {
+      await pump(tester, withSettings(), size: const Size(1200, 1200));
+      expect(find.text('210 × 297 mm · 794 × 1123 px'), findsOneWidget);
+      await tester.tap(find.text('Fit').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Custom').last);
+      await tester.pumpAndSettle();
+      Future<void> enter(String key, String text) async {
+        final Finder field = find.descendant(
+          of: find.byKey(ValueKey(key)),
+          matching: find.byType(TextField),
+        );
+        await tester.enterText(field, text);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+      }
+
+      await enter('figure-size-dpi', '300');
+      expect(find.text('210 × 297 mm · 2480 × 3508 px'), findsOneWidget);
+      await tester.tap(find.text('px'));
+      await tester.pumpAndSettle();
+      expect(find.text('Width (px)'), findsOneWidget);
+      await enter('figure-custom-width', '1200');
+      final FigureLayout layout =
+          container.read(figureComposerProvider).recipe.layout;
+      expect(layout.customWidthMm, closeTo(101.6, 1e-9));
+      expect(layout.customHeightMm, 297);
+      expect(tester.takeException(), isNull);
+      // Remembered between launches.
+      container.invalidate(figurePageUnitsProvider);
+      expect(
+        container.read(figurePageUnitsProvider),
+        const FigurePageUnits(unit: FigureSizeUnit.px, dpi: 300),
+      );
+    });
+
+    testWidgets('panel settings show where the file is', (tester) async {
+      final String path = p.join('data', 'trees', 'mammals.nwk');
+      container.read(figureComposerProvider.notifier).addSource(
+            FigureSource({'kind': 'tree', 'path': path, 'name': 'Mammals'}),
+          );
+      await pump(tester, withSettings(), size: const Size(1200, 1600));
+      final Finder location = find.byType(FigureFileLocation);
+      expect(location, findsOneWidget);
+      for (final String text in [
+        'mammals.nwk',
+        p.join('data', 'trees'),
+        'Copy path',
+      ]) {
+        expect(
+          find.descendant(of: location, matching: find.text(text)),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('grid steppers change the current page', (tester) async {

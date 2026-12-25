@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/shape_icon.dart';
+import 'package:segui/screens/figure_composer/source_location.dart';
 import 'package:segui/screens/shared/color_picker.dart';
 import 'package:segui/screens/shared/phylopic/silhouette_image.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
@@ -35,7 +36,7 @@ class FigureItemSettings extends ConsumerWidget {
       // Fields of another item start afresh.
       key: ValueKey('figure-item-settings-${state.page}-$index'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         switch (item) {
           FigureTextItem() => FigureTextSettings(item: item, onChanged: update),
@@ -50,7 +51,7 @@ class FigureItemSettings extends ConsumerWidget {
         FigureItemPosition(item: item, onChanged: update),
         Wrap(
           spacing: SeguiSpacing.sm,
-          runSpacing: SeguiSpacing.xs,
+          runSpacing: SeguiSpacing.md,
           children: [
             TextButton.icon(
               key: const ValueKey('figure-item-front'),
@@ -105,7 +106,7 @@ class FigureTextSettings extends StatelessWidget {
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         const ViewerSectionHeading('Text', isFirst: true),
         FigureTextField(
@@ -125,7 +126,7 @@ class FigureTextSettings extends StatelessWidget {
         ),
         Wrap(
           spacing: SeguiSpacing.md,
-          runSpacing: SeguiSpacing.sm,
+          runSpacing: SeguiSpacing.md,
           children: [
             SegmentedButton<String>(
               key: const ValueKey('figure-item-text-style'),
@@ -207,7 +208,7 @@ class FigureLineSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         const ViewerSectionHeading('Line', isFirst: true),
         FigureStrokeSettings(
@@ -252,7 +253,7 @@ class FigureShapeSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         const ViewerSectionHeading('Shape', isFirst: true),
         DropdownButtonFormField<FigureShape>(
@@ -367,14 +368,14 @@ class FigureImageSettings extends ConsumerWidget {
     final FigureSourceStatus? status = ref
         .watch(figureSourceStatusProvider)
         .whenOrNull(data: (statuses) => statuses[item.source]);
-    final String? name = ref.watch(
-      figureComposerProvider.select((s) => s.recipe.sources[item.source]?.name),
+    final FigureSource? source = ref.watch(
+      figureComposerProvider.select((s) => s.recipe.sources[item.source]),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
-        ViewerSectionHeading(name ?? 'Image', isFirst: true),
+        ViewerSectionHeading(source?.name ?? 'Image', isFirst: true),
         if (status == FigureSourceStatus.changed ||
             status == FigureSourceStatus.missing)
           FigureSourceWarning(
@@ -424,6 +425,10 @@ class FigureImageSettings extends ConsumerWidget {
           value: item.alt ?? '',
           onChanged: (text) => onChanged(item.copyWith(alt: text)),
         ),
+        if (source != null && source.filePaths.isNotEmpty) ...[
+          const ViewerSectionHeading('Source file'),
+          FigureSourceLocations(source: source),
+        ],
       ],
     );
   }
@@ -445,7 +450,7 @@ class FigureSilhouetteSettings extends ConsumerWidget {
     final int? color = item.color;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         const ViewerSectionHeading('Silhouette', isFirst: true),
         SilhouettePreview(
@@ -516,7 +521,7 @@ class FigureItemPosition extends ConsumerWidget {
     final FigureItem item = this.item;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         const ViewerSectionHeading('Position (mm)'),
         ...switch (item) {
@@ -654,7 +659,7 @@ class FigureStrokeSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         Row(
           spacing: SeguiSpacing.md,
@@ -761,7 +766,7 @@ class FigurePanelBorderSettings extends ConsumerWidget {
     return Column(
       key: const ValueKey('figure-panel-border'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         SwitchListTile(
           key: const ValueKey('figure-panel-border-switch'),
@@ -836,7 +841,7 @@ class FigurePanelOverrideSettings extends ConsumerWidget {
     return Column(
       key: const ValueKey('figure-panel-overrides'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         ViewerSectionHeading(isChart ? 'Plot' : 'Tree'),
         _OverrideField(

@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
 import 'package:segui/screens/figure_composer/dialogs.dart';
 import 'package:segui/screens/figure_composer/figure_list.dart';
+import 'package:segui/screens/figure_composer/info_sheet.dart';
 import 'package:segui/screens/figure_composer/saved_figures.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/io/file_browser.dart';
@@ -250,7 +251,7 @@ class _FigureTraySectionState extends ConsumerState<FigureTraySection> {
       });
 }
 
-enum _FigureTrayMenu { rename, locate, remove }
+enum _FigureTrayMenu { info, rename, locate, remove }
 
 /// One tray item. Drag it onto the page, or tap to add it at the end. While
 /// selecting, tap to pick it.
@@ -320,6 +321,11 @@ class FigureTrayTile extends ConsumerWidget {
         onSelected: (item) => _onMenu(context, ref, item),
         actions: [
           const FigureMenuAction(
+            value: _FigureTrayMenu.info,
+            label: 'Info',
+            icon: Icons.info_outline_rounded,
+          ),
+          const FigureMenuAction(
             value: _FigureTrayMenu.rename,
             label: 'Rename',
             icon: Icons.edit_outlined,
@@ -359,6 +365,8 @@ class FigureTrayTile extends ConsumerWidget {
   ) async {
     final FigureTray tray = ref.read(figureTrayProvider.notifier);
     switch (item) {
+      case _FigureTrayMenu.info:
+        await showFigureSourceInfo(context, source, isMissing: isMissing);
       case _FigureTrayMenu.rename:
         final String? name = await showDialog<String>(
           context: context,

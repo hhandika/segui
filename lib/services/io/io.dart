@@ -259,9 +259,8 @@ class UrlLauncherServices {
 
   final File file;
 
-  Future<void> launchExternalApp() async {
-    await launchUrl(_uri);
-  }
+  /// Returns whether the file was opened.
+  Future<bool> launchExternalApp() => launchUrl(_uri);
 
   Future<bool> canLaunch() async {
     return await canLaunchUrl(_uri);

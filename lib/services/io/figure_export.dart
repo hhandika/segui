@@ -51,15 +51,20 @@ enum FigureWidth {
 
 /// PNG resolutions offered for export.
 enum FigureResolution {
-  screen(2, '144 dpi'),
-  print(4, '288 dpi'),
-  high(600 / 72, '600 dpi');
+  draft(72),
+  screen(144),
+  print(300),
+  high(600);
 
-  const FigureResolution(this.scale, this.label);
+  const FigureResolution(this.dpi);
 
-  /// PNG pixels per point.
-  final double scale;
-  final String label;
+  /// PNG pixels per inch.
+  final int dpi;
+
+  /// PNG pixels per logical pixel, of which an inch has 96.
+  double get scale => dpi / 96;
+
+  String get label => '$dpi dpi';
 }
 
 /// Most pixels a PNG figure may hold, about 400 MB in memory. Matches SEGUL.

@@ -12,6 +12,7 @@ import 'package:segui/screens/figure_composer/shape_icon.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/services/figures/items.dart';
+import 'package:segui/services/figures/page_units.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/styles/decoration.dart';
@@ -351,7 +352,8 @@ class FigurePagesControl extends ConsumerWidget {
   }
 }
 
-/// Paper, and the width and height of a custom page.
+/// Paper with its size in millimeters and pixels, the dpi of the pixels, and
+/// the width and height of a custom page in either unit.
 class FigurePageSizeControl extends ConsumerWidget {
   const FigurePageSizeControl({super.key});
 
@@ -360,15 +362,22 @@ class FigurePageSizeControl extends ConsumerWidget {
     final FigureLayout layout =
         ref.watch(figureComposerProvider.select((s) => s.currentLayout));
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    final (double, double) sizeMm =
+        ref.watch(figureComposerProvider.select((s) => s.pageSizeMm));
+    final FigurePageUnits units = ref.watch(figurePageUnitsProvider);
+    final bool isCustom = layout.pageSize == FigurePageSize.custom;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         DropdownButtonFormField<FigurePageSize>(
           key: ValueKey('figure-paper-${layout.pageSize}'),
           isExpanded: true,
           initialValue: layout.pageSize,
-          decoration: const InputDecoration(labelText: 'Page size'),
+          decoration: InputDecoration(
+            labelText: 'Page size',
+            helperText: units.sizeLabel(sizeMm),
+          ),
           items: [
             for (final FigurePageSize size in FigurePageSize.values)
               DropdownMenuItem(value: size, child: Text(size.label)),
@@ -381,30 +390,63 @@ class FigurePageSizeControl extends ConsumerWidget {
             ));
           },
         ),
-        if (layout.pageSize == FigurePageSize.custom)
+        Row(
+          spacing: SeguiSpacing.md,
+          children: [
+            if (isCustom)
+              SegmentedButton<FigureSizeUnit>(
+                key: const ValueKey('figure-size-unit'),
+                showSelectedIcon: false,
+                style: ButtonStyle(visualDensity: controlDensity(context)),
+                segments: [
+                  for (final FigureSizeUnit unit in FigureSizeUnit.values)
+                    ButtonSegment(value: unit, label: Text(unit.label)),
+                ],
+                selected: {units.unit},
+                onSelectionChanged: (picked) => ref
+                    .read(figurePageUnitsProvider.notifier)
+                    .setUnit(picked.first),
+              ),
+            Expanded(
+              child: FigureNumberField(
+                key: const ValueKey('figure-size-dpi'),
+                label: 'DPI',
+                value: units.dpi.toDouble(),
+                min: figureMinDpi.toDouble(),
+                max: figureMaxDpi.toDouble(),
+                onChanged: (dpi) => ref
+                    .read(figurePageUnitsProvider.notifier)
+                    .setDpi(dpi.round()),
+              ),
+            ),
+          ],
+        ),
+        if (isCustom)
           Row(
             spacing: SeguiSpacing.md,
             children: [
               Expanded(
                 child: FigureNumberField(
                   key: const ValueKey('figure-custom-width'),
-                  label: 'Width (mm)',
-                  value: layout.customWidthMm,
-                  min: figureMinPageMm,
-                  max: figureMaxPageMm,
-                  onChanged: (width) =>
-                      composer.setLayout(layout.withCustomSize(widthMm: width)),
+                  label: 'Width (${units.unit.label})',
+                  value: units.fromMm(layout.customWidthMm),
+                  min: units.fromMm(figureMinPageMm),
+                  max: units.fromMm(figureMaxPageMm),
+                  onChanged: (width) => composer.setLayout(
+                    layout.withCustomSize(widthMm: units.toMm(width)),
+                  ),
                 ),
               ),
               Expanded(
                 child: FigureNumberField(
                   key: const ValueKey('figure-custom-height'),
-                  label: 'Height (mm)',
-                  value: layout.customHeightMm,
-                  min: figureMinPageMm,
-                  max: figureMaxPageMm,
-                  onChanged: (height) => composer
-                      .setLayout(layout.withCustomSize(heightMm: height)),
+                  label: 'Height (${units.unit.label})',
+                  value: units.fromMm(layout.customHeightMm),
+                  min: units.fromMm(figureMinPageMm),
+                  max: units.fromMm(figureMaxPageMm),
+                  onChanged: (height) => composer.setLayout(
+                    layout.withCustomSize(heightMm: units.toMm(height)),
+                  ),
                 ),
               ),
             ],
@@ -460,7 +502,7 @@ class FigureGridControl extends ConsumerWidget {
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     return Wrap(
       spacing: SeguiSpacing.md,
-      runSpacing: SeguiSpacing.xs,
+      runSpacing: SeguiSpacing.md,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         FigureCompactStepper(

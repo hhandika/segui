@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/dialogs.dart';
 import 'package:segui/screens/figure_composer/figure_list.dart';
+import 'package:segui/screens/figure_composer/info_sheet.dart';
 import 'package:segui/screens/shared/io/file_browser.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
@@ -13,7 +14,7 @@ import 'package:segui/services/providers/figure_tray.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
-enum _SavedFigureMenu { rename, duplicate, delete }
+enum _SavedFigureMenu { info, rename, duplicate, delete }
 
 /// Saved figures in the composer's side panel and tray sheet. Select mode
 /// deletes several at once; long lists get a search field.
@@ -221,6 +222,11 @@ class SavedFigureTile extends ConsumerWidget {
         onSelected: (item) => _onMenu(context, ref, item),
         actions: const [
           FigureMenuAction(
+            value: _SavedFigureMenu.info,
+            label: 'Info',
+            icon: Icons.info_outline_rounded,
+          ),
+          FigureMenuAction(
             value: _SavedFigureMenu.rename,
             label: 'Rename',
             icon: Icons.edit_outlined,
@@ -266,6 +272,9 @@ class SavedFigureTile extends ConsumerWidget {
   ) async {
     const FigureLibrary library = FigureLibrary();
     switch (item) {
+      case _SavedFigureMenu.info:
+        await showSavedFigureInfo(context, figure);
+        return;
       case _SavedFigureMenu.rename:
         final String? name = await showDialog<String>(
           context: context,

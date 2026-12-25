@@ -111,9 +111,11 @@ void main() {
       );
       await tester.pump();
     }
-    container
-        .read(figureComposerProvider.notifier)
-        .addSource(container.read(figureTrayProvider).values.single);
+    // It goes onto the current page too.
+    expect(
+      container.read(figureComposerProvider).currentPage.panels,
+      hasLength(1),
+    );
     final String recipe = container.read(figureRecipeJsonProvider);
     expect(recipe, contains('Paleogene'));
     expect(recipe, contains('Ruler'));

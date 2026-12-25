@@ -20,7 +20,7 @@ import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/frb_generated.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Tips in the test tree, enough that a 288 dpi PNG would need gigabytes.
+/// Tips in the test tree, enough that a 300 dpi PNG would need gigabytes.
 const int _tips = 20000;
 
 // A caterpillar-free tree: tips joined pairwise, level by level.
@@ -213,7 +213,7 @@ void main() {
     }
     expect(rss.last - rss.first, lessThan(300));
     expect(find.byTooltip('Export figure'), findsOneWidget);
-    // A 288 dpi PNG of this tree would need about 25 GB.
+    // A 300 dpi PNG of this tree would need about 15 GB.
     expect(_maxRssMb(), lessThan(4096));
   });
 

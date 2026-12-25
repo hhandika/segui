@@ -602,6 +602,12 @@ class FigureSource {
     };
   }
 
+  /// The files the source reads: one, both compared trees, or none.
+  List<String> get filePaths => [
+        if (path.isNotEmpty) path,
+        if (comparison case final FigureTreeComparison trees) trees.rightPath,
+      ];
+
   /// How the two trees of a `tanglegram` were compared; null for other
   /// sources.
   FigureTreeComparison? get comparison {

@@ -10,6 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:path/path.dart' as p;
 import 'package:segui/services/figures/items.dart';
 import 'package:segui/services/figures/library.dart';
+import 'package:segui/services/figures/page_units.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/src/rust/api/figure_compose.dart' as bridge;
@@ -219,6 +220,11 @@ class FigureComposer extends Notifier<FigureComposerState> {
       selected: page.panels.length,
     );
   }
+
+  /// Whether a panel of the current page draws [source] as it is.
+  bool isOnPage(FigureSource source) => state.currentPage.panels.any(
+        (panel) => state.recipe.sources[panel.source]?.sameAs(source) ?? false,
+      );
 
   void select(int? index) {
     _keepLastPanel();
@@ -1172,6 +1178,38 @@ double figureZoomFraction(FigureZoom zoom, FigureFitScales fits) =>
       FigureFit.width => fits.width,
       null => zoom.scale,
     };
+
+/// Unit and dpi page sizes show in, remembered between launches.
+final figurePageUnitsProvider =
+    NotifierProvider<FigurePageUnitsNotifier, FigurePageUnits>(
+        FigurePageUnitsNotifier.new);
+
+class FigurePageUnitsNotifier extends Notifier<FigurePageUnits> {
+  static const String _unitKey = 'figureComposerSizeUnit';
+  static const String _dpiKey = 'figureComposerDpi';
+
+  @override
+  FigurePageUnits build() {
+    final SharedPreferences prefs = ref.watch(settingProvider);
+    return FigurePageUnits(
+      unit: FigureSizeUnit.values.asNameMap()[prefs.getString(_unitKey)] ??
+          FigureSizeUnit.mm,
+      dpi: (prefs.getInt(_dpiKey) ?? figureDefaultDpi)
+          .clamp(figureMinDpi, figureMaxDpi),
+    );
+  }
+
+  Future<void> setUnit(FigureSizeUnit unit) async {
+    state = FigurePageUnits(unit: unit, dpi: state.dpi);
+    await ref.read(settingProvider).setString(_unitKey, unit.name);
+  }
+
+  Future<void> setDpi(int dpi) async {
+    final int kept = dpi.clamp(figureMinDpi, figureMaxDpi);
+    state = FigurePageUnits(unit: state.unit, dpi: kept);
+    await ref.read(settingProvider).setInt(_dpiKey, kept);
+  }
+}
 
 /// Whether the tray and settings show beside the page, remembered between
 /// launches. Null follows the window.

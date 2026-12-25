@@ -67,8 +67,12 @@ void main() {
   late ProviderContainer container;
   late _Source source;
 
-  FigureSource drawn() =>
-      container.read(figureComposerProvider).recipe.sources.values.single;
+  // What the first panel draws.
+  FigureSource drawn() {
+    final FigureRecipe recipe = container.read(figureComposerProvider).recipe;
+    return recipe.sources[recipe.pages.first.panels.first.source]!;
+  }
+
   TreeViewController tree(WidgetTester tester) =>
       tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
 
@@ -169,12 +173,21 @@ void main() {
     expect(find.text('First page'), findsOneWidget);
   });
 
-  testWidgets('Quick add puts the tree in the tray', (tester) async {
+  testWidgets('Quick add puts the tree in the tray and on the page once',
+      (tester) async {
     await pump(tester);
     await tester.tap(find.byTooltip('Add to composer'));
     await tester.pumpAndSettle();
     expect(container.read(figureTrayProvider), hasLength(1));
-    expect(find.text('Added to composer'), findsOneWidget);
+    expect(find.text('Added to page 1'), findsOneWidget);
+    List<FigurePanel> panels() =>
+        container.read(figureComposerProvider).currentPage.panels;
+    expect(panels(), hasLength(1));
+    await tester.tap(find.byTooltip('Add to composer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Already on page 1'), findsOneWidget);
+    expect(panels(), hasLength(1));
+    expect(container.read(figureTrayProvider), hasLength(1));
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('First page'), findsOneWidget);
@@ -194,6 +207,10 @@ void main() {
     await tester.pumpAndSettle();
     final FigureSource added = container.read(figureTrayProvider).values.single;
     expect(added.clade, ['B', 'C']);
+    expect(
+      container.read(figureComposerProvider).currentPage.panels,
+      hasLength(2),
+    );
     // The edited panel stays.
     expect(drawn().treeSettings!['rows'], 99);
 
@@ -203,7 +220,7 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     expect(find.text('First page'), findsOneWidget);
-    expect(find.text('Added to composer'), findsNothing);
+    expect(find.text('Added to page 1'), findsNothing);
     expect(find.text('Panel updated'), findsOneWidget);
     expect(drawn().treeSettings!['rows'], 2);
   });

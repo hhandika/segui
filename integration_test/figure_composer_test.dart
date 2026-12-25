@@ -298,6 +298,35 @@ void main() {
     );
   });
 
+  test('PNG pixels match the resolution', () async {
+    final ProviderContainer container = await compose();
+    addTearDown(container.dispose);
+    final FigureComposer composer =
+        container.read(figureComposerProvider.notifier);
+    composer.setLayout(container
+        .read(figureComposerProvider)
+        .currentLayout
+        .withPageSize(FigurePageSize.a4));
+    for (final FigureResolution resolution in FigureResolution.values) {
+      final String png = p.join(dir.path, 'a4-${resolution.dpi}.png');
+      final ({List<String> paths, String? error}) result =
+          await exportComposedFigure(
+        container.read(figureRecipeJsonProvider),
+        png,
+        bridge.FigureExportOptions(
+          format: FigureFormat.png,
+          isArchival: false,
+          pngScale: resolution.scale,
+        ),
+      );
+      expect(result.error, isNull);
+      final Uint8List bytes = await File(result.paths.first).readAsBytes();
+      final ByteData header = ByteData.sublistView(bytes, 16, 24);
+      expect(header.getUint32(0), closeTo(210 / 25.4 * resolution.dpi, 1));
+      expect(header.getUint32(4), closeTo(297 / 25.4 * resolution.dpi, 1));
+    }
+  });
+
   testWidgets('Composer shows the rendered pages', (tester) async {
     final ProviderContainer container =
         await tester.runAsync(compose) as ProviderContainer;

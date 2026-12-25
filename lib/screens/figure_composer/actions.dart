@@ -1,5 +1,5 @@
-/// Opening the figure composer, adding trees and charts to its tray, and
-/// editing a panel again in its viewer.
+/// Opening the figure composer, adding trees and charts to it, and editing
+/// a panel again in its viewer.
 library;
 
 import 'dart:io';
@@ -215,10 +215,11 @@ String figureRefreshMessage(FigureRefresh found) => [
         'Figure is up to date',
     ].join('. ');
 
-/// Adds the figure source [json] to the tray and says so, with a button
+/// Adds the figure source [json] to the tray and to the composer's current
+/// page, unless the page draws it already, and says so, with a button
 /// that opens the composer. A file opened from a panel with
 /// [editFigurePanelInViewer] updates that panel instead. Shows [error]
-/// instead when there is one. With [isNew], it always goes to the tray.
+/// instead when there is one. With [isNew], it is always added.
 /// On phones, the source's files are first copied where they stay.
 Future<void> addToFigureTray(
   WidgetRef ref, {
@@ -284,10 +285,15 @@ Future<void> addToFigureTray(
     ));
     return;
   }
-  container.read(figureTrayProvider.notifier).add(source);
+  final String id = container.read(figureTrayProvider.notifier).add(source);
+  final FigureComposer composer =
+      container.read(figureComposerProvider.notifier);
+  final int page = container.read(figureComposerProvider).page + 1;
+  final bool isOnPage = composer.isOnPage(source);
+  if (!isOnPage) composer.addSource(source, id: id);
   final FigureEditTarget? edited = container.read(figureEditTargetProvider);
   messenger?.showSnackBar(SnackBar(
-    content: const Text('Added to composer'),
+    content: Text(isOnPage ? 'Already on page $page' : 'Added to page $page'),
     showCloseIcon: true,
     action: SnackBarAction(
       label: 'Open',

@@ -437,14 +437,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('PNG').last);
       await tester.pumpAndSettle();
-      expect(find.textContaining('× 24,000 px'), findsOneWidget);
+      expect(find.textContaining('× 18,000 px'), findsOneWidget);
       final SegmentedButton<FigureResolution> resolutions = tester.widget(
         find.byType(SegmentedButton<FigureResolution>),
       );
       expect(resolutions.selected, {FigureResolution.screen});
       expect(
         resolutions.segments.where((s) => s.enabled).map((s) => s.value),
-        [FigureResolution.screen],
+        [FigureResolution.draft, FigureResolution.screen],
       );
       await tester.tap(find.widgetWithText(FilledButton, 'Choose file…'));
       await tester.pumpAndSettle();
@@ -575,9 +575,13 @@ void main() {
   group('PNG size', () {
     test('Pixels follow the resolution', () {
       expect(
-          pngSize(75, 150, FigureResolution.screen), (width: 200, height: 400));
-      expect(
-          pngSize(75, 150, FigureResolution.print), (width: 400, height: 800));
+        [for (final r in FigureResolution.values) r.label],
+        ['72 dpi', '144 dpi', '300 dpi', '600 dpi'],
+      );
+      // One by two inches.
+      for (final FigureResolution r in FigureResolution.values) {
+        expect(pngSize(72, 144, r), (width: r.dpi, height: 2 * r.dpi));
+      }
     });
 
     test('Widths other than fit use their millimeters', () {
@@ -599,7 +603,10 @@ void main() {
 
     test('Large trees allow fewer resolutions', () {
       expect(pngResolutionsFor(300, 900), FigureResolution.values);
-      expect(pngResolutionsFor(300, 9000), [FigureResolution.screen]);
+      expect(
+        pngResolutionsFor(300, 9000),
+        [FigureResolution.draft, FigureResolution.screen],
+      );
       // About 5,000 tips of 15 pt rows.
       expect(pngResolutionsFor(300, 75000), isEmpty);
     });

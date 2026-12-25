@@ -9,6 +9,7 @@ import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
 import 'package:segui/screens/figure_composer/item_settings.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
+import 'package:segui/screens/figure_composer/source_location.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
@@ -154,17 +155,18 @@ class FigurePageSettings extends ConsumerWidget {
     return Column(
       key: const ValueKey('figure-page-settings'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.md,
       children: [
         if (hasPages) const FigureApplyToAllSwitch(),
-        const SizedBox(height: SeguiSpacing.sm),
-        const FigurePageSizeControl(),
-        const SizedBox(height: SeguiSpacing.sm),
+        // Room for the label on the field's outline.
+        const Padding(
+          padding: EdgeInsets.only(top: SeguiSpacing.md),
+          child: FigurePageSizeControl(),
+        ),
         // A fit page follows its panels.
         if (!isFit) ...[
           const ViewerSectionHeading('Orientation'),
-          const SizedBox(height: SeguiSpacing.sm),
           const FigureOrientationControl(),
-          const SizedBox(height: SeguiSpacing.sm),
         ],
         const ViewerSectionHeading('Grid'),
         const FigureGridControl(),
@@ -216,7 +218,7 @@ class FigurePanelSettings extends ConsumerWidget {
     return Column(
       key: const ValueKey('figure-panel-settings'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         ViewerSectionHeading(
           title == null || title.isEmpty ? source?.name ?? 'Panel' : title,
@@ -301,9 +303,13 @@ class FigurePanelSettings extends ConsumerWidget {
             id: panel.source,
             isMissing: status == FigureSourceStatus.missing,
           ),
+        if (source != null && source.filePaths.isNotEmpty) ...[
+          const ViewerSectionHeading('Source file'),
+          FigureSourceLocations(source: source),
+        ],
         Wrap(
           spacing: SeguiSpacing.sm,
-          runSpacing: SeguiSpacing.xs,
+          runSpacing: SeguiSpacing.md,
           children: [
             if (source != null)
               TextButton.icon(
@@ -410,7 +416,7 @@ class FigureSpacingSettings extends ConsumerWidget {
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         const ViewerSectionHeading('Spacing'),
         Row(
@@ -453,7 +459,7 @@ class FigureLabelSettings extends ConsumerWidget {
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         const ViewerSectionHeading('Labels'),
         // The figure title is drawn on the first page only.
@@ -548,7 +554,7 @@ class FigureColorSettings extends ConsumerWidget {
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: SeguiSpacing.md,
+      spacing: SeguiFormLayout.fieldGap,
       children: [
         const ViewerSectionHeading('Theme'),
         // A custom background sets the colors itself.
