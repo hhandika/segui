@@ -17,6 +17,8 @@ const String figureRecipeExtension = 'segul-figure.json';
 
 /// Paper sizes of composed figures.
 enum FigurePageSize {
+  /// As large as the panels need. Pages without panels are A4.
+  fit('Fit', 210, 297),
   a4('A4', 210, 297),
   usLetter('US Letter', 215.9, 279.4),
   custom('Custom', 0, 0);
@@ -77,7 +79,7 @@ enum FigurePanelTitle {
 /// sizes points.
 class FigureLayout {
   const FigureLayout({
-    this.pageSize = FigurePageSize.a4,
+    this.pageSize = FigurePageSize.fit,
     this.customWidthMm = 180,
     this.customHeightMm = 240,
     this.landscape = false,
@@ -85,7 +87,7 @@ class FigureLayout {
     this.columnGutterMm = 4,
     this.rowGutterMm = 6,
     this.title,
-    this.panelLabels = FigurePanelLabels.lowerParen,
+    this.panelLabels = FigurePanelLabels.none,
     this.labelSuffix,
     this.panelTitle = FigurePanelTitle.center,
     this.labelSizePt = 10,
@@ -100,7 +102,9 @@ class FigureLayout {
     FigurePageSize size = FigurePageSize.a4;
     double width = 180;
     double height = 240;
-    if (page == 'us-letter') {
+    if (page == 'fit') {
+      size = FigurePageSize.fit;
+    } else if (page == 'us-letter') {
       size = FigurePageSize.usLetter;
     } else if (page is Map && page['custom'] is Map) {
       final Map custom = page['custom'] as Map;
@@ -184,13 +188,15 @@ class FigureLayout {
     'background',
   };
 
-  /// Page width and height in millimeters, as the page is drawn.
+  /// Page width and height in millimeters, as the page is drawn. A fit page
+  /// gives its size without panels; see [FigureComposerState.pageSizeMm].
   (double, double) get pageSizeMm {
     if (pageSize == FigurePageSize.custom) {
       return (customWidthMm, customHeightMm);
     }
     final double w = pageSize.widthMm;
     final double h = pageSize.heightMm;
+    if (pageSize == FigurePageSize.fit) return (w, h);
     return landscape ? (h, w) : (w, h);
   }
 
@@ -202,19 +208,19 @@ class FigureLayout {
   }
 
   /// This layout on paper of [size]. A custom page starts as the page
-  /// drawn now; a preset keeps the orientation of the page drawn now.
-  FigureLayout withPageSize(FigurePageSize size) {
+  /// drawn now, [drawnMm] large when it is a fit one; a preset keeps the
+  /// orientation of the page drawn now.
+  FigureLayout withPageSize(FigurePageSize size, {(double, double)? drawnMm}) {
     if (size == pageSize) return this;
-    if (size == FigurePageSize.custom) {
-      final (double w, double h) = pageSizeMm;
-      return copyWith(
-        pageSize: size,
-        customWidthMm: w,
-        customHeightMm: h,
-        landscape: false,
-      );
-    }
-    return copyWith(pageSize: size, landscape: isLandscape);
+    final (double w, double h) = drawnMm ?? pageSizeMm;
+    return switch (size) {
+      FigurePageSize.custom => withCustomSize(
+          widthMm: (w * 10).roundToDouble() / 10,
+          heightMm: (h * 10).roundToDouble() / 10,
+        ),
+      FigurePageSize.fit => copyWith(pageSize: size, landscape: false),
+      _ => copyWith(pageSize: size, landscape: w > h),
+    };
   }
 
   /// This layout turned to [isLandscape]. A custom page swaps its width
@@ -320,6 +326,7 @@ class FigureLayout {
   Map<String, dynamic> toJson() => {
         ...extra,
         'page': switch (pageSize) {
+          FigurePageSize.fit => 'fit',
           FigurePageSize.a4 => 'a4',
           FigurePageSize.usLetter => 'us-letter',
           FigurePageSize.custom => {
@@ -427,8 +434,8 @@ class FigurePanel {
 /// over them.
 class FigurePage {
   const FigurePage({
-    this.columns = 2,
-    this.rows = 2,
+    this.columns = 1,
+    this.rows = 1,
     this.layout,
     this.panels = const [],
     this.items = const [],
@@ -834,6 +841,30 @@ class FigureRecipe {
             page.columns == pages.first.columns &&
             page.rows == pages.first.rows,
       );
+
+  /// Whether any page is sized to its panels.
+  bool get hasFitPages =>
+      pages.any((page) => layoutOf(page).pageSize == FigurePageSize.fit);
+
+  /// This recipe with fit pages as custom pages of [sizesMm], page by page.
+  /// Pages without a size there keep theirs.
+  FigureRecipe withFitSizes(List<(double, double)> sizesMm) {
+    if (!hasFitPages) return this;
+    return copyWith(pages: [
+      for (final (int i, FigurePage page) in pages.indexed)
+        if (i < sizesMm.length && layoutOf(page).pageSize == FigurePageSize.fit)
+          page.copyWith(
+            layout: () => layoutOf(page).copyWith(
+              pageSize: FigurePageSize.custom,
+              customWidthMm: sizesMm[i].$1,
+              customHeightMm: sizesMm[i].$2,
+              landscape: false,
+            ),
+          )
+        else
+          page,
+    ]);
+  }
 
   int get panelCount =>
       pages.fold(0, (count, page) => count + page.panels.length);

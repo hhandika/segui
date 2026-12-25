@@ -149,19 +149,23 @@ class FigurePageSettings extends ConsumerWidget {
     final bool hasPages = ref.watch(
       figureComposerProvider.select((s) => s.recipe.pages.length > 1),
     );
+    final bool isFit = ref.watch(figureComposerProvider
+        .select((s) => s.currentLayout.pageSize == FigurePageSize.fit));
     return Column(
       key: const ValueKey('figure-page-settings'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (hasPages) const FigureApplyToAllSwitch(),
-        const ViewerSectionHeading('Page size', isFirst: true),
         const SizedBox(height: SeguiSpacing.sm),
         const FigurePageSizeControl(),
         const SizedBox(height: SeguiSpacing.sm),
-        const ViewerSectionHeading('Orientation'),
-        const SizedBox(height: SeguiSpacing.sm),
-        const FigureOrientationControl(),
-        const SizedBox(height: SeguiSpacing.sm),
+        // A fit page follows its panels.
+        if (!isFit) ...[
+          const ViewerSectionHeading('Orientation'),
+          const SizedBox(height: SeguiSpacing.sm),
+          const FigureOrientationControl(),
+          const SizedBox(height: SeguiSpacing.sm),
+        ],
         const ViewerSectionHeading('Grid'),
         const FigureGridControl(),
         const FigureSpacingSettings(),
@@ -690,7 +694,6 @@ class FigureNumberField extends StatefulWidget {
     required this.onChanged,
     this.min = 0,
     this.max = 1000,
-    this.isDense = false,
   });
 
   final String label;
@@ -698,9 +701,6 @@ class FigureNumberField extends StatefulWidget {
   final double min;
   final double max;
   final ValueChanged<double> onChanged;
-
-  /// Draws a shorter field, as in a toolbar.
-  final bool isDense;
 
   @override
   State<FigureNumberField> createState() => _FigureNumberFieldState();
@@ -732,7 +732,6 @@ class _FigureNumberFieldState extends State<FigureNumberField> {
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
       decoration: InputDecoration(
         labelText: widget.label,
-        isDense: widget.isDense,
       ),
       onSubmitted: (_) => _commit(),
       onTapOutside: (_) => _commit(),

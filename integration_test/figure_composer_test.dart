@@ -110,10 +110,12 @@ void main() {
         container.read(figureComposerProvider.notifier);
     composer.setAppliesToAllPages(false);
     composer.setLayout(
-      container
-          .read(figureComposerProvider)
-          .currentLayout
-          .copyWith(landscape: true, isDark: true, columnGutterMm: 10),
+      container.read(figureComposerProvider).currentLayout.copyWith(
+            pageSize: FigurePageSize.a4,
+            landscape: true,
+            isDark: true,
+            columnGutterMm: 10,
+          ),
     );
     final String recipe = container.read(figureRecipeJsonProvider);
     final List<bridge.FigurePageBoxes> boxes =
@@ -125,6 +127,32 @@ void main() {
     // PNG width and height sit at bytes 16 and 20.
     final ByteData png = ByteData.sublistView(pages.last);
     expect(png.getUint32(16), greaterThan(png.getUint32(20)));
+  });
+
+  test('Fit pages are as large as their panels', () async {
+    final ProviderContainer container = await compose();
+    addTearDown(container.dispose);
+    container.read(figureComposerProvider.notifier)
+      ..setAppliesToAllPages(false)
+      ..setGrid(columns: 1);
+    final subscription = container.listen(figureFitProvider, (_, __) {});
+    addTearDown(subscription.close);
+    await container.read(figureFitProvider.future);
+    final FigureComposerState state = container.read(figureComposerProvider);
+    // The chart alone is 720 by 450 points inside the margins.
+    final (double width, double height) = state.pageSizeMm;
+    expect(width, closeTo(254 + 24, 0.1));
+    expect(height, closeTo(158.75 + 24, 0.1));
+    final List<bridge.FigurePageBoxes> boxes =
+        container.read(figurePageBoxesProvider).pages;
+    expect(boxes.last.panels.single.widthPt, closeTo(720, 0.1));
+    final List<Uint8List> pages = await bridge.renderFigurePreview(
+      recipe: container.read(figureRecipeJsonProvider),
+      scale: 1,
+    );
+    final ByteData png = ByteData.sublistView(pages.last);
+    expect(png.getUint32(16), closeTo(width / 25.4 * 96, 2));
+    expect(png.getUint32(20), closeTo(height / 25.4 * 96, 2));
   });
 
   test('Previews and exports a two-page figure with its recipe', () async {

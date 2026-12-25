@@ -255,7 +255,7 @@ void main() {
       // The colorblind view sits in the app bar.
       expect(find.byKey(const ValueKey('color-vision-button')), findsNothing);
       expect(find.text('Page 1'), findsOneWidget);
-      expect(find.textContaining('A4 portrait'), findsOneWidget);
+      expect(find.textContaining('fit page'), findsOneWidget);
       // Page size and grid moved to the page settings.
       expect(find.byType(FigurePageSizeControl), findsNothing);
       // The header repeats no settings button.
@@ -365,6 +365,10 @@ void main() {
 
     testWidgets('page settings hold every setting in one tab', (tester) async {
       await pump(tester, withSettings(), size: const Size(1200, 1600));
+      container
+          .read(figureComposerProvider.notifier)
+          .setLayout(const FigureLayout(pageSize: FigurePageSize.a4));
+      await tester.pumpAndSettle();
       final List<double> tops = [
         for (final String text in [
           'Page size',
@@ -388,7 +392,10 @@ void main() {
     testWidgets('settings change every page or the current one',
         (tester) async {
       await pump(tester, withSettings(), size: const Size(1200, 1600));
-      container.read(figureComposerProvider.notifier).addPage();
+      container.read(figureComposerProvider.notifier)
+        ..setGrid(columns: 2)
+        ..setLayout(layoutAt(0).withPageSize(FigurePageSize.a4))
+        ..addPage();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Landscape'));
       await tester.tap(find.byTooltip('More columns'));
@@ -477,6 +484,10 @@ void main() {
 
     testWidgets('labels take a suffix, hidden without labels', (tester) async {
       await pump(tester, withSettings(), size: const Size(1200, 1400));
+      expect(find.byKey(const ValueKey('figure-label-suffix')), findsNothing);
+      container.read(figureComposerProvider.notifier).setLayout(
+          const FigureLayout(panelLabels: FigurePanelLabels.lowerParen));
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const ValueKey('figure-label-suffix')),
         '.',
@@ -547,7 +558,11 @@ void main() {
     testWidgets('custom size fields follow orientation', (tester) async {
       await pump(tester, withSettings(), size: const Size(1200, 900));
       expect(find.byKey(const ValueKey('figure-custom-width')), findsNothing);
-      await tester.tap(find.text('Custom'));
+      // A fit page has no orientation of its own.
+      expect(find.byType(FigureOrientationControl), findsNothing);
+      await tester.tap(find.text('Fit').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Custom').last);
       await tester.pumpAndSettle();
       // A4 portrait becomes a custom page of the same size.
       expect(find.text('210'), findsOneWidget);
@@ -574,7 +589,7 @@ void main() {
       await pump(tester, withSettings(), size: const Size(1200, 1600));
       await tester.tap(find.byTooltip('More columns'));
       await tester.pumpAndSettle();
-      expect(container.read(figureComposerProvider).currentPage.columns, 3);
+      expect(container.read(figureComposerProvider).currentPage.columns, 2);
       expect(find.byType(FigureCompactStepper), findsNWidgets(2));
     });
 
@@ -640,7 +655,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(FigurePageSizeControl), findsOneWidget);
       expect(find.byType(FigureGridControl), findsOneWidget);
-      await tester.tap(find.text('Custom'));
+      await tester.tap(find.text('Fit').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Custom').last);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('figure-custom-width')), findsOneWidget);
       expect(tester.takeException(), isNull);

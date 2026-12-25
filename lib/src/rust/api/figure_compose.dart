@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `apply_to_chart`, `apply_to_tree`, `cached_sha256`, `compose`, `draw_chart`, `draw_tanglegram`, `draw_tree`, `of`, `of`, `plot_format`, `recipe_format`, `recipe_images`, `recipe_path_for`, `right_tree_status`, `stamp`, `tanglegram_scene`, `to_bridge_box`, `tree_legend_corner`, `tree_scene`, `worse_status`
+// These functions are ignored because they are not marked as `pub`: `apply_to_chart`, `apply_to_tree`, `cached_sha256`, `compose`, `draw_chart`, `draw_tanglegram`, `draw_tree`, `fit_pages`, `of`, `of`, `plot_format`, `recipe_format`, `recipe_images`, `recipe_path_for`, `resolved_path`, `right_tree_status`, `stamp`, `tanglegram_panel`, `tanglegram_scene`, `to_bridge_box`, `tree_legend_corner`, `tree_panel`, `tree_scene`, `worse_status`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ChartSourceSettings`, `FileStamp`, `PanelOverrides`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
 // These functions are ignored (category: IgnoreBecauseOwnerTyShouldIgnore): `default`
@@ -37,7 +37,15 @@ Future<String> chartFigureSource(
 Future<FigureImageSource> imageFigureSource({required String path}) =>
     RustLib.instance.api.crateApiFigureComposeImageFigureSource(path: path);
 
-/// Page sizes and panel boxes of `recipe`, page by page.
+/// Size of every page of `recipe`, with fit pages as large as their panels
+/// need. Reads the sources of fit pages, so it may take a moment.
+Future<List<FigurePageMm>> figurePageSizes(
+        {required String recipe, String? recipeDir}) =>
+    RustLib.instance.api.crateApiFigureComposeFigurePageSizes(
+        recipe: recipe, recipeDir: recipeDir);
+
+/// Page sizes and panel boxes of `recipe`, page by page. Fit pages need
+/// their size from [`figure_page_sizes`] first.
 List<FigurePageBoxes> figureRecipeBoxes({required String recipe}) =>
     RustLib.instance.api.crateApiFigureComposeFigureRecipeBoxes(recipe: recipe);
 
@@ -167,6 +175,28 @@ class FigurePageBoxes {
           widthPt == other.widthPt &&
           heightPt == other.heightPt &&
           panels == other.panels;
+}
+
+/// Width and height of a page in millimeters.
+class FigurePageMm {
+  final double widthMm;
+  final double heightMm;
+
+  const FigurePageMm({
+    required this.widthMm,
+    required this.heightMm,
+  });
+
+  @override
+  int get hashCode => widthMm.hashCode ^ heightMm.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FigurePageMm &&
+          runtimeType == other.runtimeType &&
+          widthMm == other.widthMm &&
+          heightMm == other.heightMm;
 }
 
 /// A panel's place on its page with its border, in points from the

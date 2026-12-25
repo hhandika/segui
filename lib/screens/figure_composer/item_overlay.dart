@@ -240,7 +240,7 @@ class _FigureItemLayerState extends ConsumerState<FigureItemLayer> {
     if (drag == null) return;
     final Offset moved = details.localPosition / _pixelsPerMm - drag.from;
     final (double width, double height) =
-        ref.read(figureComposerProvider).currentLayout.pageSizeMm;
+        ref.read(figureComposerProvider).pageSizeMm;
     final Size page = Size(width, height);
     final FigureItemHandle? handle = drag.handle;
     setState(() {

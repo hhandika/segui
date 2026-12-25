@@ -1,16 +1,12 @@
 ---
 title: "Tutorial 2: Inspect raw reads on a phone"
-description: Download a paired-end Illumina run from a public archive and check its quality with SEGUI on an Android or iOS phone.
+description: Check paired-end Illumina reads in SEGUI on Android or iOS, then compare four runs from the same study.
 sidebar:
   order: 2
   label: "2. Raw reads on a phone"
 ---
 
-This tutorial takes one sequencing run from a public archive to a full quality report, using only a phone. You will:
-
-1. Find the run and download its reads in SEGUI.
-2. Summarize the reads in Complete mode.
-3. Read the report: quality, composition, duplication, and adapters.
+Use SEGUI to check whether read quality drops near the ends of a paired-end Illumina run. You’ll also look for adapters and repeated sequences. In the optional final step, compare four runs to see which patterns they share.
 
 ## Before you start
 
@@ -18,6 +14,7 @@ This tutorial takes one sequencing run from a public archive to a full quality r
 - **SEGUI v2.0.0 or newer.** See [GUI installation](/docs/installation/install_gui/).
 - **About 250 MB of free storage** for the reads and the report.
 - **Wi-Fi.** The two files add up to 238 MB.
+- **For the optional cohort step**, another 1.1 GB of free storage and a 1.02 GB download.
 
 {% aside type="note" title="Android and iOS" %}
 The steps are the same on both systems. The screenshots show SEGUI on Android.
@@ -25,9 +22,9 @@ The steps are the same on both systems. The screenshots show SEGUI on Android.
 
 ## The dataset
 
-The data are the raw reads of one sample from [Esselstyn et al. 2017](https://doi.org/10.1093/gbe/evx168), a study of the placental mammal tree based on ultraconserved elements (UCEs). The sample is a short-tailed gymnure, *Hylomys suillus*, from the Field Museum (FMNH 168652).
+The sample is a short-tailed gymnure (*Hylomys suillus*, Field Museum specimen FMNH 168652). [Esselstyn et al. (2017)](https://doi.org/10.1093/gbe/evx168) sequenced ultraconserved elements (UCEs) to study relationships among placental mammals.
 
-| | |
+| Sample | Details |
 | --- | --- |
 | Run | [SRR6053059](https://www.ncbi.nlm.nih.gov/sra/?term=SRR6053059) |
 | BioProject | [PRJNA390442](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA390442) |
@@ -38,14 +35,14 @@ The data are the raw reads of one sample from [Esselstyn et al. 2017](https://do
 
 ## 1. Download the reads
 
-Reads submitted to the Sequence Read Archive (SRA) get a run accession that starts with `SRR`. A paper lists either the runs or a BioProject that groups them. SEGUI finds the run by its accession and downloads its FASTQ files from the [European Nucleotide Archive](https://www.ebi.ac.uk/ena/browser/view/SRR6053059) (ENA), which mirrors the SRA.
+A run accession identifies a single sequencing run. Use `SRR6053059` to retrieve both FASTQ files from the [European Nucleotide Archive](https://www.ebi.ac.uk/ena/browser/view/SRR6053059) (ENA). If you have only a BioProject accession, you can use it to find the runs in that project.
 
 {% steps %}
 
 1. Open SEGUI. On the home screen, select **Summarize genomic reads**.
 2. In the **Input** card, select **Browse**, then **Search databases**.
 3. Select **Paste accessions**, enter `SRR6053059`, and select **Find**.
-4. Check the record: the organism is *Hylomys suillus*, the layout is **PAIRED**, and the run has 2 files. SEGUI selects it for you.
+4. Verify that the selected record shows *Hylomys suillus*, a **PAIRED** layout, and two files.
 5. Select **Download and add**. Keep SEGUI open until the download finishes.
 
 {% /steps %}
@@ -75,21 +72,21 @@ The **FASTA/FASTQ download** tab of the SRA Run Browser replaces the quality sco
 {% steps %}
 
 1. In the **Output** card, enter a **Directory name**, such as `read-summary`.
-2. Enter a **Prefix**, such as `hylomys`. It starts the name of each output file.
+2. Enter `hylomys` as the **Prefix** to match the filenames below.
 3. Leave **Summary Mode** on **Complete**. Only this mode writes the read report.
 4. Leave **Quality check profile** on **Auto**, **Duplication sketch size** on **100k**, and **Quality score offset** on **Auto**.
 5. Select **Summarize**.
 
 {% /steps %}
 
-The run takes a few seconds. SEGUI then opens the **Workbench** tab, with 2 input files and 4 output files.
+When the summary finishes, check the **Workbench** tab for two input files and four output files.
 
 {% phoneshots
    shots=["tutorials/reads-phone-form.webp", "tutorials/reads-phone-running.webp", "tutorials/reads-phone-workbench.webp"]
    alts=["SEGUI Summarize genomic reads output card with directory name read-summary, prefix hylomys, Complete summary mode, and Auto quality check profile", "SEGUI running the read summary with a progress bar at 0 of 2 files and a Cancel button", "SEGUI workbench after the read summary with 2 input files, 4 output files, and the Report card"]
    captions=["The output settings before the run.", "Progress while SEGUI reads the files.", "The workbench after the run, with the Report card."] /%}
 
-The output files are:
+With the prefix `hylomys`, you should see these files.
 
 - `hylomys_read-summary.csv`: one row of statistics per file.
 - `hylomys_read-pos-summary.zip` and `hylomys_read-dist-summary.zip`: tables per read position and distributions for each file.
@@ -97,11 +94,11 @@ The output files are:
 
 ## 3. Read the report
 
-Select **View report** on the **Report** card. The report shows one file at a time. The two files are the two directions of the same read pairs, so inspect both.
+Select **View report** on the **Report** card. Each read pair contributes one read to `SRR6053059_1` (R1) and one to `SRR6053059_2` (R2). Check both files because quality can differ between the two reads.
 
 ### Start with the checks
 
-The **Summary** tab lists both files with their read counts. Scroll down to the checks of the open file. Each one is marked pass, warn, or fail.
+On **Summary**, check the read counts for both files. Scroll down to see the pass, warning, or failure status of each check for the selected file. **Q30 bases** is the percentage of bases with a quality score of at least 30.
 
 | Check | `SRR6053059_1` | `SRR6053059_2` |
 | --- | --- | --- |
@@ -114,9 +111,9 @@ The **Summary** tab lists both files with their read counts. Scroll down to the 
 | Overrepresented | 0.2% | 0.2% |
 | Low complexity | 0.3% | 0.3% |
 
-Quality, N content, adapters, poly-G, and low complexity pass. Duplication fails and overrepresented sequences get a warning. Tap a check to see what it measures and its thresholds.
+Both files fail the duplication check and trigger a warning for overrepresented sequences. All other checks pass. Tap a check to see how SEGUI assigns its status.
 
-To open the other file, use the arrows next to the file name, or the list button to see both files with their reads and Q30 bases. For every statistic side by side, tap the settings button above the bars and select **Table**.
+Use the arrows beside the filename to switch between R1 and R2. The list button shows read counts and Q30 percentages for both files. To compare all statistics side by side, tap the settings button above the bars and select **Table**.
 
 {% phoneshots
    shots=["tutorials/reads-phone-report-summary.webp", "tutorials/reads-phone-check-duplication.webp", "tutorials/reads-phone-sample-list.webp"]
@@ -125,29 +122,29 @@ To open the other file, use the arrows next to the file name, or the list button
 
 ### Quality
 
-Open the **Quality** tab. The per-base quality chart plots the quality score at each position of the read, over green, yellow, and red zones for good, reasonable, and poor quality.
+Open **Quality** and compare the per-base quality charts for R1 and R2. Look for the point where the lower end of the quality distribution begins to fall.
 
 - The median stays at 37 from position 6 to 124, well inside the green zone.
 - The mean falls slowly, from about 35 near the start to 30 at position 120, then drops to 23 at the last base.
 - The effective quality averages error rates instead of scores, so a few poor bases pull it down. It falls from about 24 to 7 in the first file, and starts lower in the second.
 - The shaded band shows the 10th percentile. It reaches a score of 2 at position 115 in the first file and at position 107 in the second.
 
-So most bases are good, but a share of reads have poor ends, and the second file is slightly worse than the first. Both are typical of Illumina paired-end runs. The bands move in steps because this instrument reports only a few quality values.
+The high median masks a drop in quality toward the ends of some reads. That drop starts earlier in R2. The chart changes in steps because the instrument reports a limited set of scores.
 
 {% phoneshots
    shots=["tutorials/reads-phone-report-quality.webp", "tutorials/reads-phone-report-quality-r2.webp"]
    alts=["SEGUI per-base quality chart of SRR6053059_1 with a median of 37, and mean and effective quality falling toward the read end", "SEGUI per-base quality chart of SRR6053059_2 with the low quality band starting earlier in the read"]
    captions=["Per-base quality of the first file.", "The second file loses quality earlier."] /%}
 
-Scroll down to **Per-read quality**, which compares both files. Most reads have a mean quality above 30. In total, 82,824 reads of the first file and 118,992 of the second have a mean quality below 20, or 4.7% and 6.8%.
+Scroll to **Per-read quality**. Most reads in both files have a mean score above 30. At the low end, 82,824 reads in R1 (4.7%) and 118,992 in R2 (6.8%) have a mean score below 20.
 
 ### Composition
 
 Open the **Composition** tab.
 
-- **GC content**: the reads average 46.3% GC, and their distribution follows the theoretical curve closely. A second peak would point to contamination.
-- **Base composition**: the four lines are flat after the first few bases, as expected of a random library.
-- **N content**: the sequencer could not call 0.01% of the bases in the first file and 0.13% in the second.
+- **GC content** averages 46.3% in R1. The observed distribution closely follows the theoretical curve. An extra peak would warrant investigation.
+- **Base composition** stabilizes after the first few positions. Each line tracks the proportion of one base along the read.
+- **N content** shows how often the sequencer could not identify a base. The rates are 0.01% in R1 and 0.13% in R2.
 
 Touch a chart to read its values, and pinch to zoom.
 
@@ -158,18 +155,110 @@ Touch a chart to read its values, and pinch to zoom.
 
 ### Duplication, adapters, and overrepresented sequences
 
-- **Duplication**: 76.0% of the reads in the first file repeat another read. This fails the check, but it is common in target enrichment libraries, which sequence a small part of the genome many times after PCR. Remove duplicates before calling variants, or let the assembler handle them.
-- **Adapters**: the Illumina Universal adapter is found in 0.4% of the reads, mostly from position 100 onward, where short fragments run out. The line is low, but it rises, so trim the reads before assembly.
-- **Overrepresented**: one sequence makes up 0.2% of each file. Both start with `GATCGGAAGAGC`, which is Illumina adapter sequence. These are reads of adapters with almost no insert, and trimming removes them. Use the copy button to search for a sequence elsewhere.
+- **Duplication** reaches 76.0% in R1. Target enrichment can produce many repeated reads because sequencing concentrates on a small part of the genome. Interpret this flag in light of the library design.
+- **Adapters** appear in 0.4% of reads. The Illumina Universal adapter signal rises around position 100, consistent with reads extending beyond short inserts.
+- **Overrepresented** lists one sequence in each file at 0.2%. Both begin with `GATCGGAAGAGC`, part of an Illumina adapter. Use the copy button to inspect a sequence in another tool.
 
 {% phoneshots
    shots=["tutorials/reads-phone-report-duplication.webp", "tutorials/reads-phone-report-adapters.webp", "tutorials/reads-phone-report-overrepresented.webp"]
    alts=["SEGUI duplication chart of SRR6053059_1 showing 76.0% of 1,761,846 reads repeat another read", "SEGUI adapter content chart of SRR6053059_1 with the Illumina Universal line rising to 0.4% near the read end", "SEGUI overrepresented sequences table of SRR6053059_1 with one sequence starting with GATCGGAAGAGC"]
    captions=["Duplication of the first file.", "Adapter content along the read.", "The overrepresented sequence."] /%}
 
-The **Length** tab has little to show here: every read is 125 bp, because the reads are untrimmed.
+Open **Length** to confirm that all reads are 125 bp long.
+
+## 4. Compare a cohort
+
+Compare four runs from the same BioProject to spot differences in read counts, length, and quality. This step is optional. If you want to keep a separate copy of the first report, select **Quick Share** on **Workbench** before starting a new run.
+
+| Run | Species | Read pairs | Download |
+| --- | --- | --- | --- |
+| SRR6053059 | *Hylomys suillus*, short-tailed gymnure | 1,761,846 | 238 MB |
+| SRR6053055 | *Callorhinus ursinus*, northern fur seal | 1,163,789 | 210 MB |
+| SRR6053051 | *Proteles cristata*, aardwolf | 1,481,715 | 284 MB |
+| SRR6053068 | *Ailurus fulgens*, red panda | 1,606,704 | 292 MB |
+
+### Summarize the four runs
+
+{% steps %}
+
+1. On the **Workbench** tab, select **New run**.
+2. Select **Browse**, then **Search databases**, then **Paste accessions**.
+3. Enter `SRR6053059, SRR6053055, SRR6053051, SRR6053068` and select **Find**.
+4. Select **Download and add**, then **Download** to confirm. If a run fails, select **Retry**. The finished runs are kept.
+5. When the input card shows **8 files selected**, enter a new **Directory name**, such as `cohort-summary`, and a **Prefix**, such as `mammals`.
+6. Keep the other settings as before, select **Summarize**, then **View report**.
+
+{% /steps %}
+
+### Compare the samples
+
+On **Summary**, tap the settings button above the bars and select **Heatmap**. Each row represents one file. Each column has its own color scale, so compare colors within a column. Swipe sideways to see more statistics.
+
+- `SRR6053059` has shorter reads (125 bp versus 151 bp) and higher GC content (about 46% versus 41–43%).
+- In the other three runs, the share of Q30 bases drops sharply from R1 to R2.
+
+{% phoneshots
+   shots=["tutorials/reads-phone-cohort-search.webp", "tutorials/reads-phone-cohort-heatmap.webp"]
+   alts=["SEGUI Search databases screen with four paired runs selected, 976.25 Mb in total", "SEGUI Summary heatmap of eight files with GC content, Q30 bases, and mean quality columns"]
+   captions=["The four runs of the cohort.", "The heatmap compares every file."] /%}
+
+### Read the Cohort tab
+
+Swipe along the tab bar and open **Cohort**. SEGUI counts each FASTQ file as a sample, so the four paired runs appear as eight samples.
+
+#### Pooling depth balance
+
+Compare read counts across the eight files.
+
+| Statistic | Value | Meaning |
+| --- | --- | --- |
+| Median reads | 1.5M | Median read count per file |
+| P90/P10 ratio | 1.51× | Read count at the 90th percentile divided by the count at the 10th |
+| Depth CV | 0.16 | Standard deviation divided by the mean |
+| Depth Gini | 0.08 | A value near zero indicates similar counts across files |
+
+Read counts are fairly even. No file falls below 10% of the median, the threshold SEGUI uses to flag low yield.
+
+#### Paired-end R1/R2 consistency
+
+Swipe sideways to compare read counts and Q30 percentages. **Q30 drop** is the percentage of Q30 bases in R1 minus the percentage in R2.
+
+| Pair | Status | Read counts | Q30 drop (percentage points) |
+| --- | --- | --- | --- |
+| SRR6053051 | Warn | In sync | 10.8 |
+| SRR6053055 | Warn | In sync | 16.1 |
+| SRR6053059 | Pass | In sync | 2.5 |
+| SRR6053068 | Warn | In sync | 15.0 |
+
+R1 and R2 have equal read counts in every run. The three warnings reflect drops in quality. SEGUI warns at 10 percentage points and fails the check at 20. Inspect the R2 quality charts for those three runs before choosing where to trim.
+
+#### Cohort-relative outliers
+
+With at least four files, SEGUI compares GC content, effective quality, read length, low complexity, and duplication against the cohort medians. Both files from `SRR6053059` stand out for **Mean length (bp)**. Their reads average 125 bp compared with the cohort median of 151 bp.
+
+{% phoneshots
+   shots=["tutorials/reads-phone-cohort-balance.webp", "tutorials/reads-phone-cohort-pairs.webp", "tutorials/reads-phone-cohort-outliers.webp"]
+   alts=["SEGUI Cohort tab with 8 samples, 12.0M reads, a P90/P10 ratio of 1.51, and a depth Gini of 0.08", "SEGUI paired-end consistency table with the read counts in sync and the Q30 drop of each pair", "SEGUI cohort-relative outliers table with both files of SRR6053059 listed for mean length"]
+   captions=["Depth balance across the files.", "Q30 drop of each pair.", "The outliers of the cohort."] /%}
+
+### Assess the cohort
+
+| Question | Result | Action |
+| --- | --- | --- |
+| Did any file trigger a low-yield flag? | No | Keep all four runs |
+| Do R1 and R2 counts match? | Yes, in every run | No count mismatch to investigate |
+| Are the second reads weaker? | In three runs | Trim by quality |
+| Does any sample differ? | `SRR6053059` has shorter reads | Keep it, and note the difference |
+
+Keep `SRR6053059` in the comparison. Its shorter reads could reflect different sequencing settings. Check the run metadata before attributing differences to biology or excluding a sample.
+
+{% aside type="note" title="A small cohort" %}
+These four runs were chosen for their small downloads. Their balance may differ from that of the full study. For your own analysis, compare all samples from the same sequencing run when possible.
+{% /aside %}
 
 ## What you found
+
+The table summarizes the original run, `SRR6053059`.
 
 | Statistic | `SRR6053059_1` | `SRR6053059_2` |
 | --- | --- | --- |
@@ -184,12 +273,12 @@ The **Length** tab has little to show here: every read is 125 bp, because the re
 | Duplication | 76.0% | 73.7% |
 | Reads with adapters | 0.4% | 0.4% |
 
-The run is good enough to use: both files have the same number of reads, more than 83% of the bases reach Q30, and there is no sign of contamination. Before assembly, trim the adapters and the low quality read ends.
+Both files contain 1,761,846 reads, and more than 83% of bases reach Q30 in each. R2 has more low-quality reads. [Tutorial 6](/docs/tutorials/tutorial-6/) shows how adapter and quality trimming affect these numbers before assembly.
 
 {% aside type="caution" title="Checks are a guide" %}
-On **Auto**, SEGUI judges these reads with the **Short (WGS)** ranges, which suit whole-genome libraries. This run is a target capture library, so set **Quality check profile** to **Amplicon / Capture** to judge it by looser ranges. Duplication and overrepresented sequences then pass.
+With **Auto**, SEGUI applies the **Short (WGS)** thresholds. To see how library design affects the checks, rerun this target capture sample with **Quality check profile** set to **Amplicon / Capture**. Duplication and overrepresented sequences then pass because the thresholds change. The measured percentages stay the same.
 {% /aside %}
 
-To keep the results, select the back arrow, then **Quick Share** on the **Workbench** tab. See [exporting output](/docs/gui-usage/intro/#exporting-output). For every chart and control of the report, see the [read report](/docs/gui-usage/read-summary/#read-report) guide.
+To share the current report, go back to **Workbench** and select **Quick Share**. See [exporting output](/docs/gui-usage/intro/#exporting-output) and the [read report guide](/docs/gui-usage/read-summary/#read-report) for more options.
 
-The same summary runs from the command line with [`segul read summary`](/docs/cli-usage/read-summary/) and `--mode complete`, and gives the same numbers.
+To reproduce the summary in a terminal, use [`segul read summary`](/docs/cli-usage/read-summary/) with `--mode complete`.

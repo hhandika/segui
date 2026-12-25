@@ -628,7 +628,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
               children: [
                 AlignmentPhoneHeader(
                   leading: widget.leading,
-                  onShowWindows: _showWindowSheet,
+                  onShowList: _showWindowSheet,
                   onShowSettings: _showSettingsSheet,
                 ),
                 // Folding the overview leaves the view more room.

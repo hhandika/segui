@@ -784,11 +784,13 @@ String figureSummary(FigureRecipe recipe) {
       '${items == 0 ? '' : '$items ${items == 1 ? 'item' : 'items'} · '}$size';
 }
 
-String _sizeLabel(FigureLayout layout) =>
-    layout.pageSize == FigurePageSize.custom
-        ? '${_mm(layout.customWidthMm)} × ${_mm(layout.customHeightMm)} mm'
-        : '${layout.pageSize.label} '
-            '${layout.isLandscape ? 'landscape' : 'portrait'}';
+String _sizeLabel(FigureLayout layout) => switch (layout.pageSize) {
+      FigurePageSize.fit => 'fit page',
+      FigurePageSize.custom =>
+        '${_mm(layout.customWidthMm)} × ${_mm(layout.customHeightMm)} mm',
+      _ => '${layout.pageSize.label} '
+          '${layout.isLandscape ? 'landscape' : 'portrait'}',
+    };
 
 String _mm(double value) =>
     value == value.roundToDouble() ? '${value.round()}' : '$value';

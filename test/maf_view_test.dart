@@ -4,6 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
+import 'package:segui/screens/viewers/alignment/alignment_toolbar.dart';
+import 'package:segui/screens/viewers/maf/maf_block_list.dart';
 import 'package:segui/screens/viewers/maf/maf_overview.dart';
 import 'package:segui/screens/viewers/maf/maf_view.dart';
 import 'package:segui/services/providers/maf_view.dart';
@@ -39,6 +42,12 @@ class _FakeMafHandle implements MafHandle {
       _blocks.skip(start).take(count).toList();
 
   @override
+  Future<MafBlock> block({required int index}) async => _block([
+        _row('mm39.chr19', index * 100, 'AC-GTA'),
+        _row('rn7.chr1', index * 100, 'ACTGTA'),
+      ], index: index);
+
+  @override
   void dispose() {}
 
   @override
@@ -57,9 +66,9 @@ MafRow _row(String source, int start, String text, {bool reverse = false}) {
   );
 }
 
-MafBlock _block(List<MafRow> rows) {
+MafBlock _block(List<MafRow> rows, {int index = 4}) {
   return MafBlock(
-    index: 4,
+    index: index,
     score: 12.5,
     columns: rows.first.text.length,
     rows: rows,
@@ -302,56 +311,192 @@ void main() {
     expect(jumped, isNotNull);
   });
 
-  testWidgets('File summary sits above the controls on phones', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final TextEditingController controller = TextEditingController();
-    addTearDown(controller.dispose);
-    final MafViewFile file = MafViewFile(
-      'rodents.maf',
-      _FakeMafHandle(
-        MafFileSummary(
-          blockCount: 60,
-          species: const ['mm39', 'rn7'],
-          reference: 'mm39.chr19',
-          references: const ['mm39.chr19'],
-          referenceLength: BigInt.from(1000),
-          alignedBases: BigInt.from(400),
-          maxSequences: 2,
-        ),
-        MafOverview(
-          isByPosition: true,
-          start: BigInt.zero,
-          end: BigInt.from(1000),
-          minScore: 0,
-          maxScore: 0,
-          bins: const [],
-        ),
-        const [],
-      ),
-    );
-    addTearDown(file.dispose);
-    await tester.pumpWidget(ProviderScope(
-      child: MaterialApp(
-        theme: SeguiTheme.lightTheme(),
-        home: Scaffold(
-          body: MafHeaderBar(
-            file: file,
-            goToController: controller,
-            canShowBlockList: false,
-            onGoTo: (_) {},
-            onPrevious: null,
-            onNext: null,
+  group('MafExplorer', () {
+    const int blockCount = 60;
+
+    MafViewFile openFile() {
+      final MafViewFile file = MafViewFile(
+        'rodents.maf',
+        _FakeMafHandle(
+          MafFileSummary(
+            blockCount: blockCount,
+            species: const ['mm39', 'rn7'],
+            reference: 'mm39.chr19',
+            references: const ['mm39.chr19'],
+            referenceLength: BigInt.from(6000),
+            alignedBases: BigInt.from(400),
+            maxSequences: 2,
           ),
+          MafOverview(
+            isByPosition: true,
+            start: BigInt.zero,
+            end: BigInt.from(6000),
+            minScore: 0,
+            maxScore: 0,
+            bins: [
+              for (int i = 0; i < blockCount; i++)
+                MafOverviewBin(
+                  firstBlock: i,
+                  blockCount: 1,
+                  minScore: 10,
+                  maxScore: 10,
+                  maxSequences: 2,
+                  alignedBases: BigInt.from(5),
+                  gapFraction: 0,
+                  reverseBlocks: 0,
+                ),
+            ],
+          ),
+          [
+            for (int i = 0; i < blockCount; i++)
+              MafBlockSummary(
+                index: i,
+                score: 10,
+                reference: 'mm39.chr19',
+                start: BigInt.from(i * 100),
+                end: BigInt.from(i * 100 + 5),
+                isReverse: false,
+                sequenceCount: 2,
+                columns: 6,
+              ),
+          ],
         ),
-      ),
-    ));
-    expect(tester.takeException(), isNull);
-    expect(
-      tester.getBottomLeft(find.text('rodents.maf')).dy,
-      lessThan(tester.getTopLeft(find.byType(TextField)).dy),
-    );
-    expect(tester.getSize(find.text('rodents.maf')).height, lessThan(30));
+      );
+      addTearDown(file.dispose);
+      return file;
+    }
+
+    Future<void> pumpExplorer(WidgetTester tester, Size size) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(
+          theme: SeguiTheme.lightTheme(),
+          home: Scaffold(body: MafExplorer(file: openFile())),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    Future<void> pumpPhone(WidgetTester tester) =>
+        pumpExplorer(tester, const Size(390, 800));
+
+    MafViewSettings settingsOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(MafExplorer)))
+            .read(mafViewSettingsProvider);
+
+    IconButton buttonOf(WidgetTester tester, String tooltip) =>
+        tester.widget<IconButton>(find.ancestor(
+          of: find.byTooltip(tooltip),
+          matching: find.byType(IconButton),
+        ));
+
+    testWidgets('Phones keep zoom and overview above the grid', (tester) async {
+      await pumpPhone(tester);
+      expect(find.byType(AlignmentPhoneHeader), findsOneWidget);
+      expect(find.byType(AlignmentZoomControls), findsOneWidget);
+      expect(find.byType(MafOverviewStrip), findsOneWidget);
+      expect(find.byType(MafToolbar), findsNothing);
+      expect(find.byType(MafHeaderBar), findsNothing);
+      expect(find.byType(MafBlockList), findsNothing);
+      expect(find.text('Block 1 of 60 · Pinch to zoom'), findsOneWidget);
+    });
+
+    testWidgets('The overview folds away for a taller grid', (tester) async {
+      await pumpPhone(tester);
+      final double height = tester.getSize(find.byType(AlignmentGrid)).height;
+      await tester.tap(find.byTooltip('Hide overview'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MafOverviewStrip), findsNothing);
+      expect(
+        tester.getSize(find.byType(AlignmentGrid)).height,
+        greaterThan(height),
+      );
+    });
+
+    testWidgets('Settings open in a sheet on phones', (tester) async {
+      await pumpPhone(tester);
+      await tester.tap(find.byTooltip('View settings'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(MafSettingsSheet), findsOneWidget);
+      await tester.tap(find.text('Hide'));
+      await tester.pumpAndSettle();
+      expect(settingsOf(tester).hideReferenceGaps, isTrue);
+      final Finder measure = find.text(MafOverviewMeasure.gaps.label);
+      await tester.ensureVisible(measure);
+      await tester.pumpAndSettle();
+      await tester.tap(measure);
+      await tester.pumpAndSettle();
+      expect(settingsOf(tester).overview, MafOverviewMeasure.gaps);
+
+      await tester.enterText(find.byType(TextField), '#12');
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await tester.pumpAndSettle();
+      expect(find.byType(MafSettingsSheet), findsNothing);
+      expect(find.textContaining('Block 12 of 60'), findsOneWidget);
+    });
+
+    testWidgets('The block list opens in a sheet at the block shown',
+        (tester) async {
+      await pumpPhone(tester);
+      await tester.tap(find.byTooltip('Blocks'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(MafBlockList), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      final Finder picked = find.descendant(
+        of: find.byType(MafBlockTile),
+        matching: find.text('Block 38'),
+      );
+      await tester.ensureVisible(picked);
+      await tester.pumpAndSettle();
+      await tester.tap(picked);
+      await tester.pumpAndSettle();
+      expect(find.byType(MafBlockList), findsNothing);
+      expect(find.textContaining('Block 38 of 60'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Blocks'));
+      await tester.pumpAndSettle();
+      expect(picked.hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('Phones step through blocks at the bottom', (tester) async {
+      await pumpPhone(tester);
+      expect(buttonOf(tester, 'Previous block (↑)').onPressed, isNull);
+      expect(
+        tester.getTopLeft(find.byType(MafBlockStepButtons)).dy,
+        greaterThanOrEqualTo(
+          tester.getBottomLeft(find.byType(AlignmentGrid)).dy,
+        ),
+      );
+      await tester.tap(find.byTooltip('Next block (↓)'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Block 2 of 60'), findsOneWidget);
+      expect(buttonOf(tester, 'Previous block (↑)').onPressed, isNotNull);
+
+      await tester.tap(find.byTooltip('Blocks'));
+      await tester.pumpAndSettle();
+      await tester.fling(
+        find.byType(MafBlockList),
+        const Offset(0, -6000),
+        9000,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Block 60'));
+      await tester.pumpAndSettle();
+      expect(buttonOf(tester, 'Next block (↓)').onPressed, isNull);
+    });
+
+    testWidgets('Large screens keep the toolbar and block list',
+        (tester) async {
+      await pumpExplorer(tester, const Size(1280, 800));
+      expect(find.byType(AlignmentPhoneHeader), findsNothing);
+      expect(find.byType(MafHeaderBar), findsOneWidget);
+      expect(find.byType(MafToolbar), findsOneWidget);
+      expect(find.byType(MafBlockList), findsOneWidget);
+      expect(find.textContaining('step through blocks'), findsOneWidget);
+    });
   });
 }

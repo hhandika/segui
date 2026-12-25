@@ -52,10 +52,6 @@ abstract final class SeguiElevation {
 }
 
 abstract final class SeguiControlSize {
-  /// Width of the custom page width and height fields in the figure
-  /// composer's top panel.
-  static const double figureSizeField = 112;
-
   static const double indicator = 8;
 
   /// Width over height of a shortcut tile on the phone More tab.
@@ -454,9 +450,10 @@ abstract final class SeguiTableLayout {
   static const double maxColumn = 320;
 
   /// Widest a column gets when dragged, and the grab area of its resize
-  /// handle.
+  /// handle, wider on touch screens.
   static const double maxResizedColumn = 640;
   static const double resizeHandle = 12;
+  static const double touchResizeHandle = cellPadding * 2;
 
   /// Width of the light line between columns.
   static const double columnDivider = 0.5;

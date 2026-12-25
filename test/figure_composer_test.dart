@@ -165,7 +165,10 @@ void main() {
     });
 
     test('changing paper keeps the page as drawn', () {
-      const FigureLayout a4Landscape = FigureLayout(landscape: true);
+      const FigureLayout a4Landscape = FigureLayout(
+        pageSize: FigurePageSize.a4,
+        landscape: true,
+      );
       final FigureLayout custom =
           a4Landscape.withPageSize(FigurePageSize.custom);
       expect(custom.pageSizeMm, (297.0, 210.0));
@@ -337,7 +340,7 @@ void main() {
       composer().addSource(_source('tree', 'a.nwk'));
       composer().setGrid(columns: 3);
       composer().undo();
-      expect(state().currentPage.columns, 2);
+      expect(state().currentPage.columns, 1);
       expect(composer().canRedo, isTrue);
       composer().redo();
       expect(state().currentPage.columns, 3);
@@ -443,6 +446,59 @@ void main() {
       zoom.fit(FigureFit.width);
       expect(container.read(figureZoomProvider).fit, FigureFit.width);
       expect(figureZoomLabel(1.25), '125%');
+    });
+
+    test('new figures fit one panel without labels', () {
+      final FigureRecipe recipe = state().recipe;
+      expect(recipe.layout.pageSize, FigurePageSize.fit);
+      expect(recipe.layout.panelLabels, FigurePanelLabels.none);
+      expect(recipe.pages.single.columns, 1);
+      expect(recipe.pages.single.rows, 1);
+      final FigureRecipe read = FigureRecipe.parse(recipe.encode());
+      expect(read.layout.pageSize, FigurePageSize.fit);
+      // Recipes that leave these out keep the defaults of SEGUL.
+      final FigureLayout older = FigureLayout.fromJson(const {});
+      expect(older.pageSize, FigurePageSize.a4);
+      expect(older.panelLabels, FigurePanelLabels.lowerParen);
+    });
+
+    test('fit pages take their measured size', () async {
+      final List<String> measured = [];
+      final ProviderContainer container = ProviderContainer(overrides: [
+        figurePageSizerProvider.overrideWithValue((recipe) async {
+          measured.add(recipe);
+          return const [(278.04, 182.0)];
+        }),
+      ]);
+      addTearDown(container.dispose);
+      final FigureComposer composer =
+          container.read(figureComposerProvider.notifier);
+      FigureComposerState state() => container.read(figureComposerProvider);
+      expect(state().pageSizeMm, (210.0, 297.0));
+      composer.addSource(_source('chart', 'B'));
+      final int undoSteps = state().history.length;
+      final subscription = container.listen(figureFitProvider, (_, __) {});
+      await container.read(figureFitProvider.future);
+      expect(state().pageSizeMm, (278.04, 182.0));
+      expect(state().history, hasLength(undoSteps));
+      // Taking the size measures nothing again.
+      await container.pump();
+      expect(measured, hasLength(1));
+      final FigureRecipe drawn =
+          state().recipe.withFitSizes(state().fitSizesMm);
+      expect(drawn.layoutOf(drawn.pages.first).pageSizeMm, (278.04, 182.0));
+      // Other sizes start from the page as drawn.
+      final FigureLayout layout = state().currentLayout;
+      final (double, double) size = state().pageSizeMm;
+      expect(
+        layout.withPageSize(FigurePageSize.custom, drawnMm: size).pageSizeMm,
+        (278.0, 182.0),
+      );
+      expect(
+        layout.withPageSize(FigurePageSize.a4, drawnMm: size).isLandscape,
+        isTrue,
+      );
+      subscription.close();
     });
 
     test('grid sizes stay in range', () {

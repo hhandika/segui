@@ -360,64 +360,54 @@ class FigurePageSizeControl extends ConsumerWidget {
     final FigureLayout layout =
         ref.watch(figureComposerProvider.select((s) => s.currentLayout));
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
-    final ButtonStyle style = ButtonStyle(
-      visualDensity: controlDensity(context),
-    );
-    return Wrap(
-      spacing: SeguiSpacing.sm,
-      runSpacing: SeguiSpacing.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.md,
       children: [
-        SegmentedButton<FigurePageSize>(
-          key: const ValueKey('figure-paper'),
-          showSelectedIcon: false,
-          style: style,
-          segments: [
+        DropdownButtonFormField<FigurePageSize>(
+          key: ValueKey('figure-paper-${layout.pageSize}'),
+          isExpanded: true,
+          initialValue: layout.pageSize,
+          decoration: const InputDecoration(labelText: 'Page size'),
+          items: [
             for (final FigurePageSize size in FigurePageSize.values)
-              ButtonSegment(value: size, label: Text(size.label)),
+              DropdownMenuItem(value: size, child: Text(size.label)),
           ],
-          selected: {layout.pageSize},
-          onSelectionChanged: (sizes) =>
-              composer.setLayout(layout.withPageSize(sizes.first)),
+          onChanged: (size) {
+            if (size == null) return;
+            composer.setLayout(layout.withPageSize(
+              size,
+              drawnMm: ref.read(figureComposerProvider).pageSizeMm,
+            ));
+          },
         ),
-        // Width and height wrap as one, so a narrow sheet keeps them on
-        // the same line. Their labels float above the border, so they get
-        // room from the row above.
         if (layout.pageSize == FigurePageSize.custom)
-          Padding(
-            padding: const EdgeInsets.only(top: SeguiSpacing.sm),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: SeguiSpacing.sm,
-              children: [
-                SizedBox(
-                  width: SeguiControlSize.figureSizeField,
-                  child: FigureNumberField(
-                    key: const ValueKey('figure-custom-width'),
-                    label: 'Width (mm)',
-                    value: layout.customWidthMm,
-                    min: figureMinPageMm,
-                    max: figureMaxPageMm,
-                    isDense: true,
-                    onChanged: (width) => composer
-                        .setLayout(layout.withCustomSize(widthMm: width)),
-                  ),
+          Row(
+            spacing: SeguiSpacing.md,
+            children: [
+              Expanded(
+                child: FigureNumberField(
+                  key: const ValueKey('figure-custom-width'),
+                  label: 'Width (mm)',
+                  value: layout.customWidthMm,
+                  min: figureMinPageMm,
+                  max: figureMaxPageMm,
+                  onChanged: (width) =>
+                      composer.setLayout(layout.withCustomSize(widthMm: width)),
                 ),
-                SizedBox(
-                  width: SeguiControlSize.figureSizeField,
-                  child: FigureNumberField(
-                    key: const ValueKey('figure-custom-height'),
-                    label: 'Height (mm)',
-                    value: layout.customHeightMm,
-                    min: figureMinPageMm,
-                    max: figureMaxPageMm,
-                    isDense: true,
-                    onChanged: (height) => composer
-                        .setLayout(layout.withCustomSize(heightMm: height)),
-                  ),
+              ),
+              Expanded(
+                child: FigureNumberField(
+                  key: const ValueKey('figure-custom-height'),
+                  label: 'Height (mm)',
+                  value: layout.customHeightMm,
+                  min: figureMinPageMm,
+                  max: figureMaxPageMm,
+                  onChanged: (height) => composer
+                      .setLayout(layout.withCustomSize(heightMm: height)),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
       ],
     );

@@ -639,6 +639,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FigurePageBoxes dco_decode_figure_page_boxes(dynamic raw);
 
   @protected
+  FigurePageMm dco_decode_figure_page_mm(dynamic raw);
+
+  @protected
   FigurePanelBox dco_decode_figure_panel_box(dynamic raw);
 
   @protected
@@ -763,6 +766,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FigurePageBoxes> dco_decode_list_figure_page_boxes(dynamic raw);
+
+  @protected
+  List<FigurePageMm> dco_decode_list_figure_page_mm(dynamic raw);
 
   @protected
   List<FigurePanelBox> dco_decode_list_figure_panel_box(dynamic raw);
@@ -2182,6 +2188,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FigurePageBoxes sse_decode_figure_page_boxes(SseDeserializer deserializer);
 
   @protected
+  FigurePageMm sse_decode_figure_page_mm(SseDeserializer deserializer);
+
+  @protected
   FigurePanelBox sse_decode_figure_panel_box(SseDeserializer deserializer);
 
   @protected
@@ -2328,6 +2337,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FigurePageBoxes> sse_decode_list_figure_page_boxes(
+      SseDeserializer deserializer);
+
+  @protected
+  List<FigurePageMm> sse_decode_list_figure_page_mm(
       SseDeserializer deserializer);
 
   @protected
@@ -3865,6 +3878,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       FigurePageBoxes self, SseSerializer serializer);
 
   @protected
+  void sse_encode_figure_page_mm(FigurePageMm self, SseSerializer serializer);
+
+  @protected
   void sse_encode_figure_panel_box(
       FigurePanelBox self, SseSerializer serializer);
 
@@ -4020,6 +4036,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_figure_page_boxes(
       List<FigurePageBoxes> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_figure_page_mm(
+      List<FigurePageMm> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_figure_panel_box(

@@ -28,7 +28,7 @@ class FigureItemSettings extends ConsumerWidget {
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
     final FigureItem item = state.currentItem!;
     final int index = state.selectedItem!;
-    final (double width, double height) = state.currentLayout.pageSizeMm;
+    final (double width, double height) = state.pageSizeMm;
     void update(FigureItem item) =>
         composer.updateItem(index, item.keptOn(Size(width, height)));
     return Column(
@@ -510,7 +510,7 @@ class FigureItemPosition extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (double width, double height) = ref.watch(
-      figureComposerProvider.select((s) => s.currentLayout.pageSizeMm),
+      figureComposerProvider.select((s) => s.pageSizeMm),
     );
     final Size page = Size(width, height);
     final FigureItem item = this.item;

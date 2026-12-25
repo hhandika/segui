@@ -1,20 +1,14 @@
 ---
 title: "Tutorial 7: Summarize and concatenate alignments with an AI agent"
-description: Connect SEGUL to Codex or Claude, then ask the agent to summarize and concatenate 4,040 UCE alignments while your data stay private.
+description: Connect Codex or Claude to SEGUL, run a summary and concatenation on 4,040 UCE alignments, and review the outputs locally.
 sidebar:
   order: 7
   label: "7. Alignments with an AI agent"
 ---
 
-This tutorial asks an AI agent to run SEGUL for you. You describe the job in plain words, the agent plans it, and SEGUL runs it on your computer. The agent sees only short receipts, never your sequences or taxon names. You will:
+Ask Codex or Claude to summarize 4,040 alignments and combine them into a supermatrix. SEGUL runs both tasks on your computer through its Model Context Protocol (MCP) server. You’ll review the settings, check the files locally, and decide whether to share summary statistics with the agent.
 
-1. Install SEGUL.
-2. Download the alignments.
-3. Connect SEGUL to Codex or Claude.
-4. Ask the agent to summarize and concatenate the alignments.
-5. Approve the run and check the results.
-
-The screenshots show the Codex app on macOS. The steps are the same in Claude.
+The screenshots show Codex on macOS. The connection steps vary by app.
 
 ## Before you start
 
@@ -26,11 +20,11 @@ The run takes about a minute after the download.
 
 ## The dataset
 
-The data are the shrew UCE alignments from [Tutorial 1](/docs/tutorials/tutorial-1/) and [Tutorial 5](/docs/tutorials/tutorial-5/), from [Esselstyn et al. 2021](https://doi.org/10.1206/0003-0090.454.1.1): 4,040 NEXUS alignments of 102 taxa, in a 14.6 MB archive on [Zenodo](https://zenodo.org/records/6459213).
+The [Zenodo archive](https://zenodo.org/records/6459213) (14.6 MB) contains 4,040 NEXUS alignments of ultraconserved elements (UCEs) across 102 shrew taxa. These are the [Esselstyn et al. (2021)](https://doi.org/10.1206/0003-0090.454.1.1) data used in [Tutorial 1](/docs/tutorials/tutorial-1/).
 
 ## 1. Install SEGUL
 
-The agent server is part of the SEGUL command line, so there is nothing else to install. Version 0.25.0 or newer is needed.
+Install SEGUL CLI version 0.25.0 or later. It includes the MCP server.
 
 {% tabs syncKey="os" %}
 {% tabitem label="Linux and macOS" %}
@@ -113,14 +107,14 @@ New-Item -ItemType Directory -Force data\esselstyn_etal_2021; Get-ChildItem data
 `data/esselstyn_etal_2021` should hold 4,040 `.nex` files.
 
 {% aside type="tip" title="Keep inputs and outputs apart" %}
-The agent can only read `data` and only write to `results`. Use an empty `results` folder, so new output is easy to find and never mixes with old files.
+Use an empty `results` folder to keep this run separate from earlier work. The mounts below limit access through SEGUL. Other tools available to your agent may have separate file permissions.
 {% /aside %}
 
 ## 3. Connect your agent
 
-You do not start SEGUL yourself. You add it to the agent's settings once, and the agent starts it when needed. `segul mcp config` prints the settings with full paths, so the app finds SEGUL even when it does not read your shell `PATH`.
+Run `segul mcp config` from the project folder to generate settings with absolute paths. Once configured, your agent app starts the server when needed.
 
-Each folder gets a short name, called a mount. The agent uses these names instead of real paths: `data` can be read, and `out` can be written.
+A **mount** gives a local folder a short name. In this example, `data` points to the read-only input folder and `out` points to the writable `results` folder.
 
 {% tabs syncKey="agent" %}
 {% tabitem label="Codex" %}
@@ -199,29 +193,31 @@ Start `claude` in the project folder and run `/mcp`. `segul` should be listed as
 {% /tabs %}
 
 {% aside type="caution" title="If the server fails to start" %}
-Agent apps do not expand `~` in their settings. Keep the full paths that `segul mcp config` prints, and do not add a `cwd` setting with `~` in it. A wrong path shows up as **No such file or directory** even when SEGUL is installed.
+If the app reports **No such file or directory**, check the paths in its settings. Keep the absolute paths printed by `segul mcp config`. A path starting with `~` may fail to resolve.
 {% /aside %}
 
 ## 4. Ask the agent
 
-Start a new chat. In Codex, attach the `esselstyn_etal_2021` folder so the agent knows which data you mean. In Claude, naming the folder is enough. Then send:
+Start a new chat and refer to the input folder by its name on the `data` mount. You can use this prompt without attaching the sequence files.
 
 ```plaintext
-Generate an alignment summary of Esselstyn et al. 2021 first and then
-concat the alignments. Name the output prefix essel-2021
+Use the SEGUL MCP tools to summarize the NEXUS alignments in
+esselstyn_etal_2021 on the data mount, then concatenate them.
+Write the summary, NEXUS supermatrix, and NEXUS partitions to the out
+mount under essel-2021. Use essel-2021 as the filename prefix.
 ```
 
 ![Codex app with the esselstyn_etal_2021 folder attached and the prompt to summarize and concatenate the alignments with the prefix essel-2021](../../../../assets/screenshots/tutorials/agent-codex-prompt.webp)
 
-The agent lists the mounts, looks up the options of each task, and checks them with SEGUL before running anything.
+The agent can list the mounts and validate each task’s settings with SEGUL before starting the run.
 
 {% aside type="tip" title="If the agent skips SEGUL" %}
-Agents may write their own scripts or use other tools instead. Add *"with SEGUL"* to the prompt so the agent uses the SEGUL tools.
+If the agent proposes a custom script, ask it to check that `segul` is connected and use the SEGUL MCP tools for both tasks.
 {% /aside %}
 
 ## 5. Approve the run
 
-Before SEGUL reads or writes files, the app asks for your approval and shows the exact settings. Here, the agent chains both tasks into one workflow: `align.summary`, then `align.concat` with NEXUS output, NEXUS partitions, and the prefix `essel-2021`.
+In the example below, Codex requests approval for one workflow. Check that `align.summary` runs first, followed by `align.concat` with NEXUS output, NEXUS partitions, and the prefix `essel-2021`. Approval prompts depend on your app and permission settings.
 
 ![Codex approval prompt to run the segul_run_workflow tool with output mount out, output folder essel-2021, and the summary and concat steps](../../../../assets/screenshots/tutorials/agent-codex-approve-workflow.webp)
 
@@ -231,7 +227,7 @@ The agent may instead run each task as its own call, such as `segul_transform` f
 
 ![Codex approval prompt to run the segul_transform tool for align.concat on the data mount](../../../../assets/screenshots/tutorials/agent-codex-approve-transform.webp)
 
-SEGUL runs each task in a separate process and returns a receipt with a run ID, file counts, and output paths. The agent never receives sequences, taxon names, or folder paths outside the mounts.
+SEGUL runs each task in a separate process. In the default `blind` mode, the MCP server returns a receipt with the run ID, status, file counts, and output mount. The receipt excludes sequences and taxon names.
 
 ## 6. Check the results
 
@@ -239,7 +235,7 @@ When the run finishes, the agent reports where the files are:
 
 ![Codex reply saying it completed the summary and concatenated all 4,040 alignments with the prefix essel-2021, with outputs in essel-2021/summary and essel-2021/concat](../../../../assets/screenshots/tutorials/agent-codex-result.webp)
 
-The `results` folder holds:
+For the combined workflow, look for these files under `results`.
 
 ```plaintext
 results/
@@ -254,7 +250,7 @@ results/
         └── essel-2021_report.json
 ```
 
-The numbers should match [Tutorial 5](/docs/tutorials/tutorial-5/):
+All 4,040 loci go into this supermatrix. Compare the summary with the **Raw** row in [Tutorial 5](/docs/tutorials/tutorial-5/), before any taxa or loci were removed.
 
 | Statistic | Value |
 | --- | --- |
@@ -262,7 +258,7 @@ The numbers should match [Tutorial 5](/docs/tutorials/tutorial-5/):
 | Loci | 4,040 |
 | Sites | 5,398,947 |
 
-Open the reports and the supermatrix yourself. The agent does not need to see them:
+From the project folder, open the summary and supermatrix locally.
 
 ```bash
 segul view summary --input results/essel-2021/summary/essel-2021_report.json
@@ -276,12 +272,12 @@ You can also open both in the [SEGUI viewer](/docs/gui-usage/viewer/).
 
 ## 7. Let the agent read the summary (optional)
 
-By default the agent knows only that the run worked. To let it discuss the results, such as missing data or which loci to drop, ask it to read the summary. It calls `segul_disclose`, and SEGUL asks you first:
+To discuss missing data with the agent, ask it to request aggregate statistics from the summary using `segul_disclose`. Review the requested scope before granting access.
 
 - In apps that support approval forms, such as Codex, a form appears in the chat. Check **approve** to allow it, or decline.
 - In other apps, the agent shows a command, such as `segul mcp grant run_001 --scope aggregate`, for you to run in your own terminal.
 
-Declining is safe: the agent gets nothing and the run is kept. Every approval and refusal is logged on your computer. See [Privacy](/docs/agent-usage/privacy/) for what each level shares.
+If you decline, SEGUL keeps the run and withholds the requested statistics. It logs the decision locally. See [Privacy](/docs/agent-usage/privacy/) for the information each scope shares.
 
 ## Where to go next
 

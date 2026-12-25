@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show Offset, Rect, Size;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
@@ -39,6 +40,7 @@ class FigureComposerState {
     this.appliesBorderToAll = false,
     this.history = const [],
     this.future = const [],
+    this.fitSizesMm = const [],
   });
 
   final FigureRecipe recipe;
@@ -72,10 +74,21 @@ class FigureComposerState {
   /// Recipes undone, to redo, newest last.
   final List<FigureRecipe> future;
 
+  /// Page sizes in millimeters measured last for fit pages, page by page.
+  final List<(double, double)> fitSizesMm;
+
   FigurePage get currentPage => recipe.pages[page];
 
   /// The settings the current page is drawn with.
   FigureLayout get currentLayout => recipe.layoutOf(currentPage);
+
+  /// Width and height in millimeters of the current page, as drawn.
+  (double, double) get pageSizeMm {
+    final FigureLayout layout = currentLayout;
+    return layout.pageSize == FigurePageSize.fit && page < fitSizesMm.length
+        ? fitSizesMm[page]
+        : layout.pageSizeMm;
+  }
 
   /// Whether page settings change every page. Pages that differ are edited
   /// one at a time.
@@ -106,6 +119,7 @@ class FigureComposerState {
     bool? appliesBorderToAll,
     List<FigureRecipe>? history,
     List<FigureRecipe>? future,
+    List<(double, double)>? fitSizesMm,
   }) {
     return FigureComposerState(
       recipe: recipe ?? this.recipe,
@@ -120,6 +134,7 @@ class FigureComposerState {
       appliesBorderToAll: appliesBorderToAll ?? this.appliesBorderToAll,
       history: history ?? this.history,
       future: future ?? this.future,
+      fitSizesMm: fitSizesMm ?? this.fitSizesMm,
     );
   }
 }
@@ -150,6 +165,12 @@ class FigureComposer extends Notifier<FigureComposerState> {
       isNamed: name != null || path != null,
       appliesBorderToAll: opened.hasSharedBorder,
     );
+  }
+
+  /// Records the measured [sizesMm] of the pages. This is no edit.
+  void setFitSizes(List<(double, double)> sizesMm) {
+    if (listEquals(sizesMm, state.fitSizesMm)) return;
+    state = state.copyWith(fitSizesMm: sizesMm);
   }
 
   /// Records that the figure was saved at [path].
@@ -380,8 +401,7 @@ class FigureComposer extends Notifier<FigureComposerState> {
   void addImage(FigureSource source, Size size) {
     final FigureRecipe recipe = state.recipe;
     final String id = _sourceId(source);
-    final (double pageWidth, double pageHeight) =
-        state.currentLayout.pageSizeMm;
+    final (double pageWidth, double pageHeight) = state.pageSizeMm;
     // Small images keep their size at 96 pixels an inch.
     final double scale = [
       25.4 / 96,
@@ -729,7 +749,7 @@ class FigureComposer extends Notifier<FigureComposerState> {
   }
 
   Size get _pageSize {
-    final (double width, double height) = state.currentLayout.pageSizeMm;
+    final (double width, double height) = state.pageSizeMm;
     return Size(width, height);
   }
 
@@ -805,10 +825,13 @@ class FigureComposer extends Notifier<FigureComposerState> {
   }
 
   // [recipe] with items a smaller page would leave out pulled back onto it.
+  // Fit pages reach their items instead.
   FigureRecipe _withItemsOnPages(FigureRecipe recipe) {
     return recipe.copyWith(pages: [
       for (final FigurePage page in recipe.pages)
-        if (page.items.isEmpty)
+        if (page.items.isEmpty ||
+            page.panels.isNotEmpty &&
+                recipe.layoutOf(page).pageSize == FigurePageSize.fit)
           page
         else
           page.copyWith(items: [
@@ -921,13 +944,45 @@ final figureRecipeJsonProvider = Provider<String>(
   (ref) => ref.watch(figureComposerProvider.select((s) => s.recipe)).encode(),
 );
 
+/// Page sizes of a recipe in millimeters; faked in tests.
+final figurePageSizerProvider =
+    Provider<Future<List<(double, double)>> Function(String recipe)>(
+  (ref) => (recipe) async => [
+        for (final bridge.FigurePageMm size
+            in await bridge.figurePageSizes(recipe: recipe))
+          (size.widthMm, size.heightMm),
+      ],
+);
+
+/// Measures fit pages after each edit. Pages keep their last size
+/// meanwhile, or when a source cannot be read, which the preview reports.
+final figureFitProvider = FutureProvider.autoDispose<void>((ref) async {
+  final FigureRecipe recipe =
+      ref.watch(figureComposerProvider.select((s) => s.recipe));
+  if (!recipe.hasFitPages) return;
+  bool isCancelled = false;
+  ref.onDispose(() => isCancelled = true);
+  try {
+    final List<(double, double)> sizes =
+        await ref.read(figurePageSizerProvider)(recipe.encode());
+    if (isCancelled) return;
+    ref.read(figureComposerProvider.notifier).setFitSizes(sizes);
+  } on AnyhowException {
+    return;
+  }
+});
+
 /// Panel boxes of each page, or the layout error.
 final figurePageBoxesProvider =
     Provider<({List<bridge.FigurePageBoxes> pages, String? error})>((ref) {
+  final (FigureRecipe recipe, List<(double, double)> sizes) = ref.watch(
+    figureComposerProvider.select((s) => (s.recipe, s.fitSizesMm)),
+  );
   try {
     return (
-      pages:
-          bridge.figureRecipeBoxes(recipe: ref.watch(figureRecipeJsonProvider)),
+      pages: bridge.figureRecipeBoxes(
+        recipe: recipe.withFitSizes(sizes).encode(),
+      ),
       error: null,
     );
   } on AnyhowException catch (e) {

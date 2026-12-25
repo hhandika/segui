@@ -14,9 +14,9 @@ use std::time::SystemTime;
 use anyhow::{bail, Context};
 use flutter_rust_bridge::frb;
 use segul_core::core::tree::figure::{TreeFigure, TreeFigureStyle, TreeLegendCorner, TreeScene};
-use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene};
+use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene, TanglegramStyle};
 use segul_core::plot::spec::{LegendPosition, PlotFormat, PlotSpec};
-use segul_core::plot::typst::compose::{Composition, PanelBox, PanelContent};
+use segul_core::plot::typst::compose::{Composition, PanelBox, PanelContent, PT_PER_MM};
 use segul_core::plot::typst::items::ImageAsset;
 use segul_core::plot::typst::recipe::{
     FigureRecipe, RecipeFormat, RecipeSource, SourceStatus, IMAGE_SOURCE, RECIPE_EXTENSION,
@@ -81,6 +81,12 @@ pub struct FigurePageBoxes {
     pub width_pt: f64,
     pub height_pt: f64,
     pub panels: Vec<FigurePanelBox>,
+}
+
+/// Width and height of a page in millimeters.
+pub struct FigurePageMm {
+    pub width_mm: f64,
+    pub height_mm: f64,
 }
 
 /// Whether a source file still matches its recipe.
@@ -231,7 +237,29 @@ pub fn image_figure_source(path: String) -> anyhow::Result<FigureImageSource> {
     })
 }
 
-/// Page sizes and panel boxes of `recipe`, page by page.
+/// Size of every page of `recipe`, with fit pages as large as their panels
+/// need. Reads the sources of fit pages, so it may take a moment.
+pub fn figure_page_sizes(
+    recipe: String,
+    recipe_dir: Option<String>,
+) -> anyhow::Result<Vec<FigurePageMm>> {
+    let recipe = FigureRecipe::from_json(&recipe)?;
+    let fitted = fit_pages(&recipe, recipe_dir.as_deref().map(Path::new))?;
+    Ok(fitted
+        .pages
+        .iter()
+        .map(|page| {
+            let (width_pt, height_pt) = fitted.layout.for_page(&page.style).page_size_pt();
+            FigurePageMm {
+                width_mm: width_pt / PT_PER_MM,
+                height_mm: height_pt / PT_PER_MM,
+            }
+        })
+        .collect())
+}
+
+/// Page sizes and panel boxes of `recipe`, page by page. Fit pages need
+/// their size from [`figure_page_sizes`] first.
 #[frb(sync)]
 pub fn figure_recipe_boxes(recipe: String) -> anyhow::Result<Vec<FigurePageBoxes>> {
     let recipe = FigureRecipe::from_json(&recipe)?;
@@ -464,7 +492,8 @@ fn stamp(recipe: &mut FigureRecipe) {
 }
 
 fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composition> {
-    let composition = recipe.to_composition(|_, source, b| {
+    let fitted = fit_pages(recipe, dir)?;
+    let composition = fitted.to_composition(|_, source, b| {
         // Trees take the theme and background of their own page.
         let (theme, background) = recipe.pages.get(b.page).map_or(
             (recipe.layout.theme, recipe.layout.background),
@@ -473,13 +502,18 @@ fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composit
                 (layout.theme, layout.background)
             },
         );
-        let path = match dir {
-            Some(dir) if source.path.is_relative() => dir.join(&source.path),
-            _ => source.path.clone(),
-        };
+        let path = resolved_path(source, dir);
+        // Trees on a fit page keep the width the page was sized for.
+        let width_pt = (!recipe.is_fit_page(b.page)).then_some(b.width_pt);
         match source.kind.as_str() {
-            "tree" => draw_tree(source, &path, b, theme, background),
-            TANGLEGRAM_SOURCE => draw_tanglegram(source, &path, b, theme, background),
+            "tree" => {
+                let (scene, style) = tree_panel(source, &path, theme, width_pt)?;
+                draw_tree(&scene, style, b, background)
+            }
+            TANGLEGRAM_SOURCE => {
+                let (scene, style) = tanglegram_panel(source, &path, theme, width_pt)?;
+                draw_tanglegram(&scene, style, b, background)
+            }
             "chart" => draw_chart(source),
             other => bail!("Unknown figure source {other}"),
         }
@@ -488,6 +522,34 @@ fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composit
     Ok(images
         .into_iter()
         .fold(composition, |c, (id, image)| c.with_image(id, image)))
+}
+
+fn resolved_path(source: &RecipeSource, dir: Option<&Path>) -> PathBuf {
+    match dir {
+        Some(dir) if source.path.is_relative() => dir.join(&source.path),
+        _ => source.path.clone(),
+    }
+}
+
+// `recipe` with fit pages sized to their panels.
+fn fit_pages(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<FigureRecipe> {
+    // The theme changes colors only, never the size.
+    let theme = recipe.layout.theme;
+    recipe.fit_pages(|_, source| {
+        let path = resolved_path(source, dir);
+        match source.kind.as_str() {
+            "tree" => {
+                let (scene, style) = tree_panel(source, &path, theme, None)?;
+                Ok(TreeFigure::new(&scene, &style).size_pt())
+            }
+            TANGLEGRAM_SOURCE => {
+                let (scene, style) = tanglegram_panel(source, &path, theme, None)?;
+                Ok(TanglegramFigure::new(&scene, &style).size_pt())
+            }
+            "chart" => Ok(draw_chart(source)?.natural_size_pt()),
+            other => bail!("Unknown figure source {other}"),
+        }
+    })
 }
 
 // Images of the recipe by source id. Those of the last recipe stay in
@@ -532,48 +594,66 @@ fn draw_chart(source: &RecipeSource) -> anyhow::Result<PanelContent> {
     Ok(PanelContent::Chart(Box::new(spec)))
 }
 
-fn draw_tree(
+// Scene and style of a tree panel `width_pt` wide, or sized to the tree.
+fn tree_panel(
     source: &RecipeSource,
     path: &Path,
-    b: &PanelBox,
     theme: segul_core::color::Theme,
-    background: Option<segul_core::color::Rgb>,
-) -> anyhow::Result<PanelContent> {
+    width_pt: Option<f64>,
+) -> anyhow::Result<(Arc<TreeScene>, TreeFigureStyle)> {
     let settings: TreeSourceSettings = serde_json::from_value(source.settings.clone())
         .context("Failed reading the tree settings")?;
     let scene = tree_scene(source, path, &settings)?;
-    let mut style = tree_style_for(settings.figure, theme, Some(b.width_pt))?;
+    let mut style = tree_style_for(settings.figure, theme, width_pt)?;
     PanelOverrides::of(source).apply_to_tree(&mut style);
+    Ok((scene, style))
+}
+
+fn draw_tree(
+    scene: &TreeScene,
+    mut style: TreeFigureStyle,
+    b: &PanelBox,
+    background: Option<segul_core::color::Rgb>,
+) -> anyhow::Result<PanelContent> {
     // Panels sit on the page, so they take its background.
     style.background = background;
     // The panel shrinks tall trees to fit; drawing them at that scale skips
     // text and lines too small to see.
-    let (width_pt, height_pt) = TreeFigure::new(&scene, &style).size_pt();
+    let (width_pt, height_pt) = TreeFigure::new(scene, &style).size_pt();
     style.display_scale = (b.width_pt / width_pt)
         .min(b.height_pt / height_pt)
         .min(1.0);
-    TreeFigure::new(&scene, &style).to_panel_content()
+    TreeFigure::new(scene, &style).to_panel_content()
 }
 
-fn draw_tanglegram(
+// Scene and style of a tanglegram panel `width_pt` wide, or sized to the
+// trees.
+fn tanglegram_panel(
     source: &RecipeSource,
     path: &Path,
-    b: &PanelBox,
     theme: segul_core::color::Theme,
-    background: Option<segul_core::color::Rgb>,
-) -> anyhow::Result<PanelContent> {
+    width_pt: Option<f64>,
+) -> anyhow::Result<(Arc<TanglegramScene>, TanglegramStyle)> {
     let settings: TanglegramSourceSettings = serde_json::from_value(source.settings.clone())
         .context("Failed reading the tanglegram settings")?;
     let scene = tanglegram_scene(source, path, &settings)?;
-    let mut tree = tree_style_for(settings.left.figure.clone(), theme, Some(b.width_pt))?;
+    let mut tree = tree_style_for(settings.left.figure.clone(), theme, width_pt)?;
     PanelOverrides::of(source).apply_to_tree(&mut tree);
-    tree.background = background;
-    let mut style = tanglegram_style(tree);
-    let (width_pt, height_pt) = TanglegramFigure::new(&scene, &style).size_pt();
+    Ok((scene, tanglegram_style(tree)))
+}
+
+fn draw_tanglegram(
+    scene: &TanglegramScene,
+    mut style: TanglegramStyle,
+    b: &PanelBox,
+    background: Option<segul_core::color::Rgb>,
+) -> anyhow::Result<PanelContent> {
+    style.tree.background = background;
+    let (width_pt, height_pt) = TanglegramFigure::new(scene, &style).size_pt();
     style.tree.display_scale = (b.width_pt / width_pt)
         .min(b.height_pt / height_pt)
         .min(1.0);
-    TanglegramFigure::new(&scene, &style).to_panel_content()
+    TanglegramFigure::new(scene, &style).to_panel_content()
 }
 
 // Tanglegram scenes by source, so the preview reads tree files once.
@@ -849,6 +929,35 @@ mod tests {
         assert_eq!(pages[0].panels[0].row_span, 2);
         assert_eq!(pages[1].panels[0].number, 2);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn test_fit_pages() {
+        use segul_core::plot::typst::compose::PageSize;
+
+        let dir = temp_dir("fit");
+        let mut recipe = FigureRecipe::from_json(&recipe(&dir)).unwrap();
+        recipe.layout.page = PageSize::Fit;
+        let sizes = figure_page_sizes(recipe.to_json().unwrap(), None).unwrap();
+        assert_eq!(sizes.len(), 2);
+        // The chart alone fills page two inside its margins.
+        let margins = 2.0 * recipe.layout.margin_mm;
+        assert!((sizes[1].width_mm - margins - 720.0 / PT_PER_MM).abs() < 0.1);
+        assert!((sizes[1].height_mm - margins - 450.0 / PT_PER_MM).abs() < 0.1);
+        // The drawn pages have these sizes, and nothing shrinks.
+        let typst = compose(&recipe, None).unwrap().to_typst().unwrap();
+        assert!(typst.contains("scale(x: 100"));
+        if !fonts().is_empty() {
+            let json = recipe.to_json().unwrap();
+            let png = render_figure_preview(json, None, 1.0).unwrap().remove(1);
+            let width = u32::from_be_bytes(png[16..20].try_into().unwrap());
+            let expected = sizes[1].width_mm * 96.0 / 25.4;
+            assert!((f64::from(width) - expected).abs() < 2.0);
+        }
+        // Without its file, a tree has no size.
+        std::fs::remove_dir_all(&dir).unwrap();
+        recipe.sources.get_mut("tree-1").unwrap().sha256 = None;
+        assert!(figure_page_sizes(recipe.to_json().unwrap(), None).is_err());
     }
 
     #[test]

@@ -18,6 +18,7 @@ import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
 import 'package:segui/screens/viewers/alignment/alignment_toolbar.dart';
 import 'package:segui/screens/viewers/maf/maf_block_list.dart';
 import 'package:segui/screens/viewers/maf/maf_overview.dart';
+import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/viewer_actions.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/providers/alignment_view.dart';
@@ -146,48 +147,72 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
         if (mounted) _jumpToPositionInView(view, targetPosition);
       });
     }
+    final VoidCallback? onPrevious =
+        _index > 0 ? () => _select(_index - 1) : null;
+    final VoidCallback? onNext =
+        _index < _file.blockCount - 1 ? () => _select(_index + 1) : null;
+    final Widget overview = MafOverviewStrip(
+      file: _file,
+      current: _index,
+      measure: mafSettings.overview,
+      onJump: _select,
+      height: isCompact
+          ? SeguiAlignmentLayout.overviewCompact
+          : SeguiAlignmentLayout.overview,
+    );
     final Widget header = OutlinedPanel(
-      padding: EdgeInsets.all(isCompact ? SeguiSpacing.md : SeguiSpacing.lg),
+      padding: isCompact
+          ? const EdgeInsets.fromLTRB(
+              SeguiSpacing.md,
+              SeguiSpacing.xxs,
+              SeguiSpacing.xxs,
+              SeguiSpacing.xxs,
+            )
+          : const EdgeInsets.all(SeguiSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MafHeaderBar(
-            file: _file,
-            goToController: _goTo,
-            canShowBlockList: !isCompact,
-            onGoTo: _goToText,
-            onPrevious: _index > 0 ? () => _select(_index - 1) : null,
-            onNext: _index < _file.blockCount - 1
-                ? () => _select(_index + 1)
-                : null,
-          ),
+          if (isCompact)
+            AlignmentPhoneHeader(
+              listTooltip: 'Blocks',
+              onShowList: _showBlockSheet,
+              onShowSettings: _showSettingsSheet,
+            )
+          else
+            MafHeaderBar(
+              file: _file,
+              goToController: _goTo,
+              onGoTo: _goToText,
+              onPrevious: onPrevious,
+              onNext: onNext,
+            ),
           AnimatedSize(
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
                 : _settingsDuration,
             curve: Curves.easeInOut,
             alignment: Alignment.topCenter,
-            child: settings.showSettings
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SizedBox(height: SeguiSpacing.md),
-                      const Divider(height: SeguiStroke.thin),
-                      const SizedBox(height: SeguiSpacing.md),
-                      MafToolbar(file: _file),
-                      const SizedBox(height: SeguiSpacing.lg),
-                      MafOverviewStrip(
-                        file: _file,
-                        current: _index,
-                        measure: mafSettings.overview,
-                        onJump: _select,
-                        height: isCompact
-                            ? SeguiAlignmentLayout.overviewCompact
-                            : SeguiAlignmentLayout.overview,
+            child: !settings.showSettings
+                ? const SizedBox(width: double.infinity)
+                : isCompact
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                          right: SeguiSpacing.sm,
+                          bottom: SeguiSpacing.sm,
+                        ),
+                        child: overview,
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: SeguiSpacing.md),
+                          const Divider(height: SeguiStroke.thin),
+                          const SizedBox(height: SeguiSpacing.md),
+                          MafToolbar(file: _file),
+                          const SizedBox(height: SeguiSpacing.lg),
+                          overview,
+                        ],
                       ),
-                    ],
-                  )
-                : const SizedBox(width: double.infinity),
           ),
         ],
       ),
@@ -231,6 +256,15 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
         ],
       ),
     );
+    final Widget status = block.hasValue
+        ? MafStatusBar(
+            block: block.requireValue,
+            blockCount: _file.blockCount,
+            hover: _hover,
+            selection: _selection,
+            isTouch: isCompact,
+          )
+        : const SizedBox.shrink();
     return CallbackShortcuts(
       bindings: {
         viewerSettingsShortcut:
@@ -252,24 +286,74 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
               height: isCompact ? SeguiPanelGap.compact : SeguiPanelGap.regular,
             ),
             Expanded(child: gridPanel),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                SeguiSpacing.lg,
-                SeguiSpacing.xs,
-                SeguiSpacing.lg,
-                0,
+            if (isCompact)
+              // Block steps stay in reach of the thumb.
+              Padding(
+                padding: const EdgeInsets.only(left: SeguiSpacing.md),
+                child: SizedBox(
+                  height: SeguiControlSize.touchTarget,
+                  child: Row(
+                    children: [
+                      Expanded(child: status),
+                      MafBlockStepButtons(
+                        onPrevious: onPrevious,
+                        onNext: onNext,
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  SeguiSpacing.lg,
+                  SeguiSpacing.xs,
+                  SeguiSpacing.lg,
+                  0,
+                ),
+                child: status,
               ),
-              child: block.hasValue
-                  ? MafStatusBar(
-                      block: block.requireValue,
-                      blockCount: _file.blockCount,
-                      hover: _hover,
-                      selection: _selection,
-                      isTouch: isCompact,
-                    )
-                  : const SizedBox.shrink(),
-            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Phones show the display settings in a sheet.
+  Future<void> _showSettingsSheet() {
+    return showResponsiveSheet<void>(
+      context: context,
+      builder: (context) => SheetContent(
+        title: 'View settings',
+        hasDone: true,
+        child: MafSettingsSheet(
+          file: _file,
+          goToController: _goTo,
+          onGoTo: _goToText,
+        ),
+      ),
+    );
+  }
+
+  /// Phones show the block list in a sheet that closes on a pick.
+  Future<void> _showBlockSheet() {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: SeguiAlignmentLayout.windowSheetHeight,
+        child: SafeArea(
+          top: false,
+          child: MafBlockSheet(
+            file: _file,
+            current: _index,
+            onSelected: (index) {
+              Navigator.of(sheetContext).pop();
+              _select(index);
+            },
+          ),
         ),
       ),
     );
@@ -505,13 +589,13 @@ class _MafBlockPanelState extends ConsumerState<MafBlockPanel> {
   }
 }
 
-/// File summary, go to, block steps, and view toggles.
+/// File summary, go to, block steps, and view toggles. Phones use
+/// [AlignmentPhoneHeader] instead.
 class MafHeaderBar extends ConsumerWidget {
   const MafHeaderBar({
     super.key,
     required this.file,
     required this.goToController,
-    required this.canShowBlockList,
     required this.onGoTo,
     required this.onPrevious,
     required this.onNext,
@@ -519,7 +603,6 @@ class MafHeaderBar extends ConsumerWidget {
 
   final MafViewFile file;
   final TextEditingController goToController;
-  final bool canShowBlockList;
   final ValueChanged<String> onGoTo;
   final VoidCallback? onPrevious;
   final VoidCallback? onNext;
@@ -530,15 +613,48 @@ class MafHeaderBar extends ConsumerWidget {
         ref.watch(alignmentViewSettingsProvider);
     final AlignmentViewSettingsNotifier notifier =
         ref.read(alignmentViewSettingsProvider.notifier);
-    final bool isPhone = isPhoneScreen(context);
-    final Widget goTo = _GoToField(controller: goToController, onGoTo: onGoTo);
-    final Row controls = Row(
-      mainAxisSize: isPhone ? MainAxisSize.max : MainAxisSize.min,
+    return Row(
       children: [
-        if (isPhone)
-          Expanded(child: goTo)
-        else
-          SizedBox(width: SeguiAlignmentLayout.siteFieldMax, child: goTo),
+        Expanded(child: _FileSummary(file: file)),
+        const SizedBox(width: SeguiSpacing.md),
+        SizedBox(
+          width: SeguiAlignmentLayout.siteFieldMax,
+          child: _GoToField(controller: goToController, onGoTo: onGoTo),
+        ),
+        MafBlockStepButtons(onPrevious: onPrevious, onNext: onNext),
+        IconButton(
+          tooltip:
+              settings.showWindowList ? 'Hide block list' : 'Show block list',
+          isSelected: settings.showWindowList,
+          visualDensity: controlDensity(context),
+          icon: const Icon(Icons.view_sidebar_rounded),
+          onPressed: notifier.toggleWindowList,
+        ),
+        ViewerSettingsToggle(
+          isShown: settings.showSettings,
+          onPressed: notifier.toggleSettings,
+        ),
+      ],
+    );
+  }
+}
+
+/// Previous and next block. A null callback disables its button.
+class MafBlockStepButtons extends StatelessWidget {
+  const MafBlockStepButtons({
+    super.key,
+    required this.onPrevious,
+    required this.onNext,
+  });
+
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         IconButton(
           tooltip: 'Previous block (↑)',
           visualDensity: controlDensity(context),
@@ -551,39 +667,144 @@ class MafHeaderBar extends ConsumerWidget {
           icon: const Icon(Icons.keyboard_arrow_down_rounded),
           onPressed: onNext,
         ),
-        if (canShowBlockList)
-          IconButton(
-            tooltip:
-                settings.showWindowList ? 'Hide block list' : 'Show block list',
-            isSelected: settings.showWindowList,
-            visualDensity: controlDensity(context),
-            icon: const Icon(Icons.view_sidebar_rounded),
-            onPressed: notifier.toggleWindowList,
+      ],
+    );
+  }
+}
+
+/// Display settings in a sheet on phones: color, reference gaps, overview,
+/// and go to.
+class MafSettingsSheet extends ConsumerWidget {
+  const MafSettingsSheet({
+    super.key,
+    required this.file,
+    required this.goToController,
+    required this.onGoTo,
+  });
+
+  final MafViewFile file;
+  final TextEditingController goToController;
+
+  /// Called with the submitted go-to text, after the sheet closes.
+  final ValueChanged<String> onGoTo;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      spacing: SeguiSpacing.xl,
+      children: [
+        Text(
+          mafFileLabel(file.summary),
+          style: theme.textTheme.bodySmall!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
-        ViewerSettingsToggle(
-          isShown: settings.showSettings,
-          onPressed: notifier.toggleSettings,
+        ),
+        const SheetSection(
+          label: 'Color',
+          child: AlignmentColorControls(expand: true),
+        ),
+        const SheetSection(
+          label: 'Reference gaps',
+          child: SizedBox(
+            width: double.infinity,
+            child: MafReferenceGapsControl(),
+          ),
+        ),
+        SheetSection(
+          label: 'Overview',
+          child: SheetRadioChoice<MafOverviewMeasure>(
+            value: ref.watch(mafViewSettingsProvider.select((s) => s.overview)),
+            choices: [
+              for (final MafOverviewMeasure m in MafOverviewMeasure.values)
+                (value: m, label: m.label),
+            ],
+            onSelected: ref.read(mafViewSettingsProvider.notifier).setOverview,
+          ),
+        ),
+        MafOverviewFigureButton(file: file, isSheet: true),
+        SheetSection(
+          label: 'Go to',
+          child: _GoToField(
+            controller: goToController,
+            onGoTo: (text) {
+              Navigator.of(context).pop();
+              onGoTo(text);
+            },
+          ),
         ),
       ],
     );
-    // The name and the controls do not fit one row on phones.
-    if (isPhone) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _FileSummary(file: file),
-          const SizedBox(height: SeguiSpacing.sm),
-          controls,
-        ],
-      );
-    }
-    return Row(
+  }
+}
+
+/// Block list in a sheet on phones, opened at the block shown.
+class MafBlockSheet extends StatefulWidget {
+  const MafBlockSheet({
+    super.key,
+    required this.file,
+    required this.current,
+    required this.onSelected,
+  });
+
+  final MafViewFile file;
+  final int current;
+  final ValueChanged<int> onSelected;
+
+  @override
+  State<MafBlockSheet> createState() => _MafBlockSheetState();
+}
+
+class _MafBlockSheetState extends State<MafBlockSheet> {
+  ScrollController? _controller;
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: _FileSummary(file: file)),
-        const SizedBox(width: SeguiSpacing.md),
-        controls,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            SeguiSpacing.xxl,
+            0,
+            SeguiSpacing.xxl,
+            SeguiSpacing.md,
+          ),
+          child: Text(
+            'Blocks',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => MafBlockList(
+              file: widget.file,
+              current: widget.current,
+              controller: _controller ??= ScrollController(
+                initialScrollOffset: _offsetIn(constraints.maxHeight),
+              ),
+              width: double.infinity,
+              onSelected: widget.onSelected,
+            ),
+          ),
+        ),
       ],
     );
+  }
+
+  /// Offset that centers the current block in a list [height] tall.
+  double _offsetIn(double height) {
+    const double extent = SeguiAlignmentLayout.mafBlockTile;
+    final double end = math.max(0, widget.file.blockCount * extent - height);
+    return ((widget.current + 0.5) * extent - height / 2).clamp(0, end);
   }
 }
 
@@ -704,18 +925,9 @@ class MafToolbar extends ConsumerWidget {
           child: AlignmentColorControls(),
         ),
         const ViewerToolbarGroup(label: 'Zoom', child: AlignmentZoomControls()),
-        ViewerToolbarGroup(
+        const ViewerToolbarGroup(
           label: 'Reference gaps',
-          child: SegmentedButton<bool>(
-            showSelectedIcon: false,
-            style: ButtonStyle(visualDensity: controlDensity(context)),
-            segments: const [
-              ButtonSegment(value: false, label: Text('Show')),
-              ButtonSegment(value: true, label: Text('Hide')),
-            ],
-            selected: {settings.hideReferenceGaps},
-            onSelectionChanged: (s) => notifier.setHideReferenceGaps(s.first),
-          ),
+          child: MafReferenceGapsControl(),
         ),
         ViewerToolbarGroup(
           label: 'Overview',
@@ -742,6 +954,29 @@ class MafToolbar extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Shows or hides columns where the reference has a gap.
+class MafReferenceGapsControl extends ConsumerWidget {
+  const MafReferenceGapsControl({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SegmentedButton<bool>(
+      showSelectedIcon: false,
+      style: ButtonStyle(visualDensity: controlDensity(context)),
+      segments: const [
+        ButtonSegment(value: false, label: Text('Show')),
+        ButtonSegment(value: true, label: Text('Hide')),
+      ],
+      selected: {
+        ref.watch(mafViewSettingsProvider.select((s) => s.hideReferenceGaps)),
+      },
+      onSelectionChanged: (s) => ref
+          .read(mafViewSettingsProvider.notifier)
+          .setHideReferenceGaps(s.first),
     );
   }
 }
@@ -875,11 +1110,11 @@ class MafStatusBar extends StatelessWidget {
           '${_countFormat.format(block.block.columns)}'
           '${code == null ? '' : ' · ${String.fromCharCode(code)}'}';
     }
-    final String zoomHint = isTouch
+    final String hint = isTouch
         ? 'Pinch to zoom'
-        : '${PlatformKeys.primaryLabel} + scroll to zoom';
+        : '↑ ↓ step through blocks · '
+            '${PlatformKeys.primaryLabel} + scroll to zoom';
     return 'Block ${_countFormat.format(block.block.index + 1)} of '
-        '${_countFormat.format(blockCount)} · ↑ ↓ step through blocks · '
-        '$zoomHint';
+        '${_countFormat.format(blockCount)} · $hint';
   }
 }

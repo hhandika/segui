@@ -156,7 +156,7 @@ class ReadPairsTable extends StatelessWidget {
           ),
           PagedTableColumn(
             label: 'Sync',
-            width: 110,
+            width: 160,
             sortValue: (p) => p.inSync ? 0 : 1,
             cell: (p) => QcStatusChip(
               status: p.inSync ? ReadQcStatus.pass : ReadQcStatus.fail,

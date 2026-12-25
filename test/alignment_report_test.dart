@@ -16,6 +16,7 @@ import 'package:segui/services/providers/alignment_report.dart';
 import 'package:segui/services/viewers/alignment_report.dart';
 import 'package:segui/services/viewers/natural_sort.dart';
 import 'package:segui/src/rust/api/alignment_report.dart';
+import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 
 Float64List _values(List<double> values) => Float64List.fromList(values);
@@ -337,6 +338,54 @@ void main() {
       expect(find.bySemanticsLabel('Resize sites column'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'Columns resize by touch in a table that scrolls sideways',
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: SeguiTheme.lightTheme(),
+            home: Scaffold(
+              body: PagedTable<int>(
+                rows: const [1],
+                columns: [
+                  for (final String name in ['a', 'b', 'c', 'd'])
+                    PagedTableColumn(
+                      label: name,
+                      width: 160,
+                      cell: (row) => Text('$name$row'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        // Labels sit in the middle of the header.
+        expect(
+          tester.getCenter(find.text('a')).dy,
+          closeTo(SeguiTableLayout.heading / 2, 1),
+        );
+        final Finder handle = find.bySemanticsLabel('Resize a column');
+        final double left = tester.getTopLeft(find.text('a1')).dx;
+        final double before = tester.getTopLeft(find.text('b1')).dx;
+        expect(
+            tester.getSize(handle).width, SeguiTableLayout.touchResizeHandle);
+        await tester.drag(handle, const Offset(80, 0));
+        await tester.pumpAndSettle();
+        // The column grows and the table does not scroll.
+        expect(tester.getTopLeft(find.text('a1')).dx, left);
+        expect(
+          tester.getTopLeft(find.text('b1')).dx,
+          closeTo(before + 80, 20),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     test('Numeric columns hold only numbers', () {
       final CsvColumnStats numbers = CsvColumnStats.of([3, null, 1.5, '']);

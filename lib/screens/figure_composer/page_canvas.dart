@@ -64,6 +64,7 @@ class FigurePageCanvas extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final FigureComposerState state = ref.watch(figureComposerProvider);
+    ref.watch(figureFitProvider);
     final ({List<FigurePageBoxes> pages, String? error}) layout =
         ref.watch(figurePageBoxesProvider);
     final AsyncValue<List<Uint8List>> preview =

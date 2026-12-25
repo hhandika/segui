@@ -612,18 +612,22 @@ class AlignmentOverviewModeControl extends ConsumerWidget {
 }
 
 /// Phone header: [leading], such as the file switcher, on its own row,
-/// then zoom beside buttons that open the window list and the display
-/// settings as sheets, and the button that folds the overview away.
-/// Without [leading], the app bar names the file.
+/// then zoom beside buttons that open the window or block list and the
+/// display settings as sheets, and the button that folds the overview away.
+/// Without [leading], the app bar names the file. Shared with the MAF viewer.
 class AlignmentPhoneHeader extends ConsumerWidget {
   const AlignmentPhoneHeader({
     super.key,
-    required this.onShowWindows,
+    required this.onShowList,
     required this.onShowSettings,
+    this.listTooltip = 'Windows',
     this.leading,
   });
 
-  final VoidCallback onShowWindows;
+  final VoidCallback onShowList;
+
+  /// What the list button opens.
+  final String listTooltip;
   final VoidCallback onShowSettings;
   final Widget? leading;
 
@@ -641,9 +645,9 @@ class AlignmentPhoneHeader extends ConsumerWidget {
           children: [
             const Expanded(child: AlignmentZoomControls(expand: true)),
             IconButton(
-              tooltip: 'Windows',
+              tooltip: listTooltip,
               icon: const Icon(Icons.view_agenda_outlined),
-              onPressed: onShowWindows,
+              onPressed: onShowList,
             ),
             ReportSettingsButton(onPressed: onShowSettings),
             ViewerFoldToggle(

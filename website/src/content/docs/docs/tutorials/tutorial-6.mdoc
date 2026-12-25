@@ -6,23 +6,17 @@ sidebar:
   label: "6. Reads to contigs with Python"
 ---
 
-This tutorial writes one Python script that takes the raw reads of a sample to assembled contigs. PySEGUL checks the data at each step, and Python runs the other programs in between. You will:
-
-1. Install fastp, SPAdes, and PySEGUL.
-2. Download a sequencing run and check its quality.
-3. Clean the reads with fastp and compare them with the raw reads.
-4. Assemble the clean reads with SPAdes.
-5. Summarize the contigs.
+Write a Python script to clean paired-end reads with fastp and assemble them into contigs with SPAdes. Use PySEGUL to compare read quality before and after cleaning, then check the number and lengths of the assembled contigs.
 
 ## The software
 
 | Software | Role in the script |
 | --- | --- |
 | [PySEGUL](/docs/api-usage/python/intro/) | Summarizes the reads and the contigs, and loads the reports as Python dictionaries. |
-| [fastp](https://github.com/OpenGene/fastp) | Trims adapters and low quality ends, and drops poor reads. |
+| [fastp](https://github.com/OpenGene/fastp) | Trims adapters and low-quality ends and filters out poor reads. |
 | [SPAdes](https://github.com/ablab/spades) | Assembles the reads into contigs. |
 
-[Tutorial 5](/docs/tutorials/tutorial-5/) covers PySEGUL on its own. This one adds the pattern for any other program: run it with `subprocess`, then check its output with PySEGUL.
+[Tutorial 5](/docs/tutorials/tutorial-5/) uses PySEGUL alone. Here you’ll use Python’s `subprocess` module to run external programs and PySEGUL to check their output.
 
 ## Before you start
 
@@ -31,11 +25,13 @@ This tutorial writes one Python script that takes the raw reads of a sample to a
 - **About 1 GB of free storage** and 8 GB of memory.
 - **Basic Python**: functions, lists, and dictionaries.
 
-With 8 cores, the script takes about 5 minutes after the download. The download is 238 MB and can take 10 minutes or more.
+Allow about five minutes for the analysis on eight cores, plus time for the 238 MB download.
 
 ## The dataset
 
-The data are the raw reads of [Tutorial 2](/docs/tutorials/tutorial-2/): run [SRR6053059](https://www.ncbi.nlm.nih.gov/sra/?term=SRR6053059), a UCE target enrichment library of a short-tailed gymnure, *Hylomys suillus*, from [Esselstyn et al. 2017](https://doi.org/10.1093/gbe/evx168). It has 1,761,846 read pairs of 125 bp. The script downloads the two FASTQ files from the European Nucleotide Archive, which keeps the quality scores from the sequencer.
+Use the short-tailed gymnure (*Hylomys suillus*) sample from [Tutorial 2](/docs/tutorials/tutorial-2/). [Esselstyn et al. (2017)](https://doi.org/10.1093/gbe/evx168) sequenced this sample using ultraconserved element (UCE) target enrichment.
+
+Run [SRR6053059](https://www.ncbi.nlm.nih.gov/sra/?term=SRR6053059) contains 1,761,846 pairs of 125 bp reads. The script downloads both FASTQ files from the European Nucleotide Archive.
 
 ## 1. Set up the project
 
@@ -120,10 +116,10 @@ def run_program(command: list[str], log_name: str) -> None:
         subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
 ```
 
-These two functions are all the script needs to work with other programs:
+These helpers handle two common failure cases.
 
-- `check_programs` looks for each program before anything runs. A missing program then stops the script at once, not after ten minutes of work.
-- `run_program` runs a command given as a list, one item per word. `check=True` stops the script if the program fails, and the program's messages go to a file in `logs`.
+- `check_programs` checks that Python can find fastp and SPAdes before downloading the reads.
+- `run_program` takes a list containing the executable and its arguments. It saves messages in `logs`. If the command returns a nonzero exit status, `check=True` raises an exception and stops the script.
 
 ## 4. Download the reads
 
@@ -139,7 +135,7 @@ def download_reads() -> list[Path]:
     return reads
 ```
 
-The function skips the files that are already in `data`. If you did Tutorial 2 on a computer, copy the two files there.
+If you already have both FASTQ files from [Tutorial 2](/docs/tutorials/tutorial-2/), copy them into `data` with their original filenames. The script downloads only missing files.
 
 ## 5. Check the reads
 
@@ -166,7 +162,7 @@ def print_checks(report: dict) -> None:
             print(f"  {check['name']:16}{value:>8}  {check['status']}")
 ```
 
-`ReadSummary` in `complete` mode writes a JSON report, which `load_read_report` loads as a dictionary. Each sample in it has:
+In `complete` mode, `ReadSummary` writes a JSON report. `load_read_report` loads it as a dictionary. Each sample includes the following entries.
 
 | Key | Content |
 | --- | --- |
@@ -174,7 +170,7 @@ def print_checks(report: dict) -> None:
 | `qc` | The quality checks, each with a `name`, `value`, and `status` |
 | `qc_status` | The worst status among the checks: `Pass`, `Warn`, or `Fail` |
 
-These are the checks that the [SEGUI read report](/docs/gui-usage/read-summary/#read-report) shows. `summarize_reads` takes a name, so the script can use it twice: on the raw reads and on the clean reads.
+These checks match the [SEGUI read report](/docs/gui-usage/read-summary/#read-report). Passing a different name to `summarize_reads` keeps the raw and cleaned reports separate.
 
 ## 6. Clean the reads with fastp
 
@@ -202,7 +198,7 @@ def clean_reads(reads: list[Path]) -> list[Path]:
     return cleaned
 ```
 
-The options tell fastp to find the adapters of paired-end reads (`--detect_adapter_for_pe`) and to cut each read where its quality drops (`--cut_right`). fastp also drops reads that are poor or too short. It writes its own report to `fastp.html`.
+`--detect_adapter_for_pe` enables adapter detection for paired-end reads. `--cut_right` trims the remainder of a read when the average quality in a sliding window falls below the threshold. fastp also filters out short and low-quality reads and writes its report to `fastp.html`.
 
 ## 7. Assemble and summarize the contigs
 
@@ -289,17 +285,21 @@ if __name__ == "__main__":
     main()
 ```
 
-`main` reads like the plan of the analysis: check, clean, check again, assemble, summarize.
+`main` checks the raw reads, runs fastp, and repeats the same checks on the cleaned reads. It then passes the cleaned pair of files to SPAdes and summarizes the resulting contigs.
 
 ## 9. Run the script
+
+{% aside type="caution" title="Save previous results before running" %}
+The script deletes `results` and overwrites the program logs on each run. Move any results or logs you want to keep outside the project folder first.
+{% /aside %}
 
 ```bash
 python reads_to_contigs.py
 ```
 
-PySEGUL prints the log of each step. Among it, the script prints three results.
+Look for three sets of results in the log.
 
-### The quality checks of the raw reads
+### Raw read quality
 
 ```plaintext
 SRR6053059_1.fastq: Fail
@@ -320,7 +320,7 @@ SRR6053059_2.fastq: Fail
   Overrepresented     0.2%  Warn
 ```
 
-These match the report in [Tutorial 2](/docs/tutorials/tutorial-2/#start-with-the-checks), which explains each check. The duplication is expected for a target enrichment library.
+Compare these values with [Tutorial 2](/docs/tutorials/tutorial-2/#start-with-the-checks). High duplication is common in target enrichment libraries.
 
 ### The reads before and after fastp
 
@@ -339,7 +339,7 @@ SRR6053059_2.fastq             Raw       Clean
   Adapters (%)                0.43        0.00
 ```
 
-fastp kept 89% of the read pairs. The clean reads are shorter, because their poor ends are gone, and more than 94% of their bases reach Q30. No read has a mean quality below 20, and the adapters are gone. Both files still have the same number of reads, which the assembler needs.
+fastp retained 1,560,875 pairs (89%). Mean read length fell from 125 bp to 114.5 bp in R1 and 112.4 bp in R2. In both files, more than 94% of bases now reach Q30, no read has a mean quality below 20, and the reported adapter rate rounds to 0.00%.
 
 ### The assembly
 
@@ -353,7 +353,7 @@ Contigs longer than 1,000 bp: 12
 Contigs longer than 1,500 bp: 2
 ```
 
-Most contigs are short, which is common for a target enrichment library: reads pile up on the targeted loci and thin out away from them. The next step of a UCE study matches the contigs to the probes and keeps the ones that hit.
+The N50 of 283 bp means that at least half of all assembled bases lie in contigs 283 bp or longer. Only 12 contigs exceed 1,000 bp. In a UCE study, the next step is to match contigs to probes to identify the target loci.
 
 The `results` folder holds:
 
@@ -371,6 +371,6 @@ To browse a read report, open its `report.json` (or `<prefix>_report.json`) file
 ## Where to go next
 
 - **Process many samples.** Put the steps of `main` in a loop over your samples. `ReadSummary` and `ContigSummary` also take a whole folder with `from_dir`, and their reports then have one entry per file.
-- **Act on the checks.** The report is a dictionary, so the script can decide: skip the assembly of a sample whose clean reads fail a check, or list the samples that need a second look.
+- **Flag samples for review.** Read `qc_status` from each report and list samples that still trigger warnings or failures after cleaning.
 - **Change the programs.** `run_program` works with any command. Swap SPAdes for another assembler, or add a step after the assembly.
 - **Scale up.** For many samples and steps, a workflow manager reruns only what changed and runs jobs in parallel. See [Tutorial 3](/docs/tutorials/tutorial-3/).

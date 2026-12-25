@@ -191,33 +191,72 @@ class _PagedTableState<T> extends State<PagedTable<T>> {
     final ThemeData theme = Theme.of(context);
     return SizedBox(
       height: SeguiTableLayout.heading,
-      child: Row(
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          for (final (int i, PagedTableColumn<T> column)
-              in widget.columns.indexed)
-            _HeaderCell(
-              label: column.label,
-              divider: _hasDivider(i),
-              width: _widthOf(i),
-              numeric: column.numeric,
-              style: theme.textTheme.titleSmall,
-              sortedAscending: _sortColumn == i ? _ascending : null,
-              onSort: column.sortValue == null ? null : () => _sortBy(i),
-              onResize: column.resizable
-                  ? (delta) => setState(() {
-                        _widths[i] = (_widthOf(i) + delta).clamp(
-                          SeguiTableLayout.minColumn,
-                          SeguiTableLayout.maxResizedColumn,
-                        );
-                      })
-                  : null,
-              onResetWidth: column.resizable
-                  ? () => setState(() => _widths.remove(i))
-                  : null,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (int i, PagedTableColumn<T> column)
+                  in widget.columns.indexed)
+                _HeaderCell(
+                  label: column.label,
+                  divider: _hasDivider(i),
+                  width: _widthOf(i),
+                  numeric: column.numeric,
+                  style: theme.textTheme.titleSmall,
+                  sortedAscending: _sortColumn == i ? _ascending : null,
+                  onSort: column.sortValue == null ? null : () => _sortBy(i),
+                ),
+            ],
+          ),
+          ..._resizeHandles(theme.platform),
         ],
       ),
     );
+  }
+
+  /// Handles centered on the column lines. They reach only into the cell
+  /// padding, so the labels beside them still sort. The last one ends at
+  /// the table's edge.
+  List<Widget> _resizeHandles(TargetPlatform platform) {
+    final double reach = switch (platform) {
+          TargetPlatform.android ||
+          TargetPlatform.iOS =>
+            SeguiTableLayout.touchResizeHandle,
+          _ => SeguiTableLayout.resizeHandle,
+        } /
+        2;
+    final List<Widget> handles = [];
+    double edge = 0;
+    for (final (int i, PagedTableColumn<T> column) in widget.columns.indexed) {
+      edge += _widthOf(i);
+      if (!column.resizable) continue;
+      handles.add(
+        Positioned(
+          key: ValueKey(i),
+          top: 0,
+          bottom: 0,
+          left: edge - reach,
+          width: _hasDivider(i) ? reach * 2 : reach,
+          child: _ResizeHandle(
+            label: column.label,
+            onResize: (delta) => _resize(i, delta),
+            onReset: () => setState(() => _widths.remove(i)),
+          ),
+        ),
+      );
+    }
+    return handles;
+  }
+
+  void _resize(int column, double delta) {
+    setState(() {
+      _widths[column] = (_widthOf(column) + delta).clamp(
+        SeguiTableLayout.minColumn,
+        SeguiTableLayout.maxResizedColumn,
+      );
+    });
   }
 
   Widget _row(BuildContext context, T row) {
@@ -418,8 +457,6 @@ class _HeaderCell extends StatelessWidget {
     required this.style,
     required this.sortedAscending,
     required this.onSort,
-    required this.onResize,
-    required this.onResetWidth,
   });
 
   final String label;
@@ -433,11 +470,6 @@ class _HeaderCell extends StatelessWidget {
   /// Sort direction when the table sorts by this column, otherwise null.
   final bool? sortedAscending;
   final VoidCallback? onSort;
-
-  /// Called with the drag distance on the resize handle. Columns without
-  /// it have no handle.
-  final ValueChanged<double>? onResize;
-  final VoidCallback? onResetWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -468,7 +500,6 @@ class _HeaderCell extends StatelessWidget {
         ),
       ),
     );
-    final ValueChanged<double>? resize = onResize;
     return Container(
       width: width,
       decoration: divider
@@ -476,31 +507,14 @@ class _HeaderCell extends StatelessWidget {
               border: _columnDivider(Theme.of(context).colorScheme),
             )
           : null,
-      child: resize == null
-          ? cell
-          : Stack(
-              children: [
-                Positioned.fill(child: cell),
-                Positioned(
-                  top: 0,
-                  bottom: 0,
-                  right: 0,
-                  width: SeguiTableLayout.resizeHandle,
-                  child: _ResizeHandle(
-                    label: label,
-                    onResize: resize,
-                    onReset: onResetWidth,
-                  ),
-                ),
-              ],
-            ),
+      child: cell,
     );
   }
 }
 
-/// A grab area at a column's right edge, beside the column line. Dragging
-/// it resizes the column, and a double tap resets the width.
-class _ResizeHandle extends StatelessWidget {
+/// A grab area with a short grip on a column's right line. Dragging it
+/// resizes the column, and a double tap resets the width.
+class _ResizeHandle extends StatefulWidget {
   const _ResizeHandle({
     required this.label,
     required this.onResize,
@@ -509,21 +523,48 @@ class _ResizeHandle extends StatelessWidget {
 
   final String label;
   final ValueChanged<double> onResize;
-  final VoidCallback? onReset;
+  final VoidCallback onReset;
+
+  @override
+  State<_ResizeHandle> createState() => _ResizeHandleState();
+}
+
+class _ResizeHandleState extends State<_ResizeHandle> {
+  bool _isHovered = false;
+  bool _isDragging = false;
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
     return Semantics(
-      label: 'Resize $label column',
+      label: 'Resize ${widget.label} column',
       child: MouseRegion(
         cursor: SystemMouseCursors.resizeColumn,
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onHorizontalDragUpdate: (details) => onResize(details.delta.dx),
-          onDoubleTap: onReset,
-          child: const SizedBox.expand(),
+          onHorizontalDragStart: (_) => setState(() => _isDragging = true),
+          onHorizontalDragUpdate: (details) =>
+              widget.onResize(details.delta.dx),
+          onHorizontalDragEnd: (_) => _finishDrag(),
+          onHorizontalDragCancel: _finishDrag,
+          onDoubleTap: widget.onReset,
+          child: Center(
+            child: Container(
+              width: SeguiStroke.regular,
+              height: SeguiControlSize.iconSmall,
+              decoration: BoxDecoration(
+                color:
+                    _isHovered || _isDragging ? colors.primary : colors.outline,
+                borderRadius: BorderRadius.circular(SeguiRadius.xs),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
+
+  void _finishDrag() => setState(() => _isDragging = false);
 }

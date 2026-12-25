@@ -357,17 +357,38 @@ class _OverviewPainter extends CustomPainter {
       old.track != track;
 }
 
-/// Adds the overview bars to the composer as a chart.
+/// Adds the overview bars to the composer as a chart: an icon button in the
+/// toolbar, or a list row in the phone settings sheet that closes the sheet
+/// once the chart is added.
 class MafOverviewFigureButton extends ConsumerWidget {
-  const MafOverviewFigureButton({super.key, required this.file});
+  const MafOverviewFigureButton({
+    super.key,
+    required this.file,
+    this.isSheet = false,
+  });
 
   final MafViewFile file;
+  final bool isSheet;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final MafOverviewMeasure measure =
         ref.watch(mafViewSettingsProvider.select((s) => s.overview));
     final bool canAdd = file.blockCount > 0 && isMafOverviewGraph(measure);
+    if (isSheet) {
+      return ListTile(
+        contentPadding: EdgeInsets.zero,
+        enabled: canAdd,
+        leading: const Icon(SeguiIcons.composerAddOutlined),
+        title: const Text('Add overview to composer'),
+        subtitle: canAdd ? null : const Text('Pick a bar overview'),
+        onTap: () async {
+          final NavigatorState navigator = Navigator.of(context);
+          await _add(context, ref, measure);
+          if (context.mounted) navigator.pop();
+        },
+      );
+    }
     return IconButton(
       key: const ValueKey('maf-overview-figure'),
       tooltip: canAdd

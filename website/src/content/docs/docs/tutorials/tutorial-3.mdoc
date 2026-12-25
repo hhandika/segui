@@ -6,37 +6,33 @@ sidebar:
   label: "3. Workflow with Snakemake"
 ---
 
-This tutorial builds a workflow that takes a published set of alignments to two phylogenetic trees with one command. SEGUL does the alignment work, and other software infers the trees. You will:
+Build a Snakemake workflow that estimates two trees from the same 983 loci. IQ-TREE infers one tree from the combined alignment. ASTRAL estimates the other from individual gene trees.
 
-1. Install Snakemake.
-2. Describe the software of each step.
-3. Write the workflow, one rule at a time.
-4. Run it and check the results.
-5. Change a setting and rerun only the steps it affects.
+After the first run, you’ll tighten the taxon filter and use a dry run to see which steps Snakemake needs to repeat.
 
 ## The software
 
 | Software | Role in the workflow |
 | --- | --- |
-| [Snakemake](https://snakemake.github.io/) | Runs the steps in order, in parallel where it can, and only when their input changed. |
+| [Snakemake](https://snakemake.github.io/) | Tracks dependencies, runs independent jobs in parallel, and reuses completed work. |
 | [SEGUL](/docs/cli-usage/intro/) | Summarizes, filters, trims, and concatenates the alignments. |
 | [IQ-TREE](https://iqtree.github.io/) | Infers a maximum likelihood tree from the supermatrix, and one gene tree per locus. |
 | [ASTRAL](https://github.com/chaoszhang/ASTER) | Estimates a species tree from the gene trees. |
 
-You install only Snakemake. It installs the other three from [Bioconda](https://bioconda.github.io/) the first time the workflow runs.
+Install Snakemake first. On the first run, Snakemake uses the environment files you’ll create to install SEGUL, IQ-TREE, and ASTRAL from [Bioconda](https://bioconda.github.io/).
 
 ## Before you start
 
 - **A computer with Linux or macOS.** On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
 - **Conda 24.7.1 or newer.** [Miniforge](https://conda-forge.org/download/) is a good way to get it. Check with `conda --version`.
-- **About 1 GB of free storage**, and an internet connection for the first run.
+- **About 1 GB of free storage** and an internet connection for the first run.
 - **Basic use of a terminal.** You do not need to know Snakemake or Python.
 
-With 8 cores, the whole workflow takes about 10 minutes.
+Allow about 10 minutes on a computer with eight cores. Runtime varies with hardware and download speed.
 
 ## The dataset
 
-The data are the same shrew UCE alignments as in [Tutorial 1](/docs/tutorials/tutorial-1/), from [Esselstyn et al. 2021](https://doi.org/10.1206/0003-0090.454.1.1): 4,040 NEXUS alignments of 102 taxa, in a 14.6 MB archive on [Zenodo](https://zenodo.org/records/6459213). The workflow downloads it.
+The [Zenodo archive](https://zenodo.org/records/6459213) (14.6 MB) contains 4,040 NEXUS alignments of ultraconserved elements (UCEs) across 102 shrew taxa. These are the [Esselstyn et al. (2021)](https://doi.org/10.1206/0003-0090.454.1.1) data used in [Tutorial 1](/docs/tutorials/tutorial-1/). The workflow downloads the archive for you.
 
 ## The workflow
 
@@ -48,8 +44,8 @@ The data are the same shrew UCE alignments as in [Tutorial 1](/docs/tutorials/tu
 | Trim sites with missing data | `trim` | SEGUL | `results/03-trimmed` |
 | Summarize the clean alignments | `summary_clean` | SEGUL | `results/04-summary-clean` |
 | Concatenate the loci | `concat` | SEGUL | `results/05-supermatrix` |
-| Infer the concatenated tree | `concat_tree` | IQ-TREE | `results/06-concat-tree` |
-| Infer a tree per locus | `gene_tree` | IQ-TREE | `results/07-gene-trees` |
+| Infer a tree from the supermatrix | `concat_tree` | IQ-TREE | `results/06-concat-tree` |
+| Infer one tree per locus | `gene_tree` | IQ-TREE | `results/07-gene-trees` |
 | Estimate the species tree | `collect_gene_trees`, `species_tree` | ASTRAL | `results/08-species-tree` |
 
 ## 1. Install Snakemake
@@ -94,9 +90,9 @@ cd segul-phylo
 
 Create the files in the next sections with any text editor.
 
-## 3. Describe the software
+## 3. Define the software environments
 
-Each file in `envs` lists the conda channels and one package with its version. Fixed versions give the same results on another computer or a year from now.
+Create the three files below in `envs`. Each specifies the conda channels and a package version. Pinning these versions makes it easier to reproduce the workflow on another computer.
 
 ```yaml title="envs/segul.yaml"
 channels:
@@ -126,7 +122,7 @@ dependencies:
 
 ## 4. Set the options
 
-Settings you may want to change go in `config.yaml`, so you never edit the commands themselves:
+Save the following settings in `config.yaml`. You can then adjust the thresholds and tree search options without editing the Snakefile.
 
 ```yaml title="config.yaml"
 # Alignments to download: a zip archive of NEXUS files, one per locus.
@@ -151,13 +147,13 @@ iqtree_options: "--fast"
 
 ## 5. Write the Snakefile
 
-A Snakefile is a list of rules. A rule names its `input` files, its `output` files, and the `shell` command that makes one from the other. Snakemake reads the rules backward from the files you ask for and works out which commands to run.
+Each rule specifies the files it needs (`input`), the files it creates (`output`), and the command to run (`shell`). Snakemake starts with the requested outputs and works backward to find the rules it needs.
 
 Add each block below to the `Snakefile`, in order.
 
 ### Settings and targets
 
-The first lines load the settings. The rule `all` lists the final files of the workflow: the two summaries and the two trees.
+Load `config.yaml` and use `rule all` to request four outputs, the two summaries and the two trees.
 
 ```python title="Snakefile"
 configfile: "config.yaml"
@@ -234,14 +230,14 @@ rule filter:
         "mv {output}_*p {output}"
 ```
 
-Four things make SEGUL fit a workflow:
+These four settings control how Snakemake runs SEGUL.
 
 - **`conda:`** names the environment file, so the rule runs with that SEGUL version.
 - **`--log {log}`** sends SEGUL's log file to the `logs` folder. Without it, every step writes `segul.log` in the project folder.
 - **`--force`** lets SEGUL write into a folder that already exists. Snakemake creates the folder of a rule's output files before it runs the command.
 - **`params:`** passes a setting from `config.yaml` to the command, here `--percent {params.min_taxa}`.
 
-`segul align filter` adds the threshold to the name of its output folder, such as `02-filtered_75p`. The `mv` command gives it back the name that the rule declares.
+SEGUL includes the threshold in the output folder name, such as `02-filtered_75p`. The `mv` command renames that folder to match the output declared in `filter`.
 
 ### Trim, summarize again, and concatenate
 
@@ -302,7 +298,7 @@ rule concat:
         "--output results/05-supermatrix --prefix {params.prefix} --force --log {log}"
 ```
 
-`trim` is a `checkpoint`, not a `rule`. Snakemake cannot know which loci pass the filter before it runs, so it cannot plan one gene tree per locus yet. A checkpoint tells Snakemake to look at the files again after this step and extend its plan.
+The number of gene trees depends on which loci survive filtering and trimming. Defining `trim` as a `checkpoint` lets Snakemake inspect the resulting files before it schedules the gene trees.
 
 `segul align trim` writes the alignments to a `trimmed_alignments` folder inside its output folder, next to `trimming_summary.csv`. The function `trimmed_dir` waits for the checkpoint, then gives that folder to the rules that need it.
 
@@ -380,7 +376,7 @@ rule species_tree:
         "astral4 -t {threads} -i {input} -o {output} 2> {log}"
 ```
 
-`gene_tree` has a wildcard, `{locus}`. It is one rule that Snakemake runs once per locus, several at a time. The function `gene_trees` lists the trimmed alignments after the checkpoint and asks for one tree for each. `collect_gene_trees` joins the trees into one file, the input that ASTRAL needs.
+The `{locus}` wildcard lets one rule build a tree for each locus. After the checkpoint, `gene_trees` lists the expected tree files. Snakemake runs independent `gene_tree` jobs in parallel, then `collect_gene_trees` combines their outputs into one file for ASTRAL.
 
 ## 6. Check the plan
 
@@ -409,7 +405,7 @@ all                       1
 total                    11
 ```
 
-The gene trees are missing, because Snakemake adds them after the `trim` checkpoint. An error here usually means a typo or a wrong indent in the `Snakefile`. Snakemake names the line.
+The initial plan omits individual gene trees. Snakemake adds them after the `trim` checkpoint. If the dry run fails, check the spelling and indentation at the line Snakemake reports.
 
 ## 7. Run the workflow
 
@@ -418,16 +414,16 @@ snakemake --cores 8 --sdm conda
 ```
 
 - `--cores 8` is the number of cores Snakemake may use. Jobs run side by side up to this limit.
-- `--sdm conda` creates the environments in `envs` and runs each rule in its own. This takes a few minutes on the first run only.
+- `--sdm conda` tells Snakemake to create environments from the files in `envs` and use them for the corresponding rules. The initial setup can take a few minutes.
 
-After the `trim` checkpoint, the plan grows to 994 steps: one gene tree for each of the 983 loci that passed the filter. The run ends with:
+After `trim`, Snakemake adds 983 gene tree jobs, one per retained locus. The final progress message should show 994 completed steps.
 
 ```plaintext
 994 of 994 steps (100%) done
 ```
 
 {% aside type="tip" title="When a step fails" %}
-Snakemake prints the rule and its command. SEGUL's own messages are in the `logs` folder. Fix the cause and run the same command again: Snakemake continues from the failed step and keeps the finished ones.
+Find the failed rule and command in the terminal output. For SEGUL tasks, check the corresponding file in `logs`. Fix the error and repeat the same Snakemake command to reuse completed steps.
 {% /aside %}
 
 ## 8. Check the results
@@ -450,14 +446,14 @@ Compare the two summaries:
 head -n 7 results/01-summary-raw/raw_alignment_summary.txt results/04-summary-clean/clean_alignment_summary.txt
 ```
 
-| | Raw | Clean |
+| Statistic | Raw | Clean |
 | --- | --- | --- |
 | Taxa | 102 | 102 |
 | Loci | 4,040 | 983 |
 | Sites | 5,398,947 | 756,449 |
 | Missing data | 49.43% | 13.55% |
 
-These match [Tutorial 1](/docs/tutorials/tutorial-1/#what-you-did), which runs the same steps in SEGUI. To browse a summary in the terminal, run `segul view summary` on its `report.json` file (such as `raw_report.json` or `clean_report.json`). See [viewing summaries](/docs/cli-usage/view-summary/).
+The cleaned dataset retains all 102 taxa while missing data drops from 49.43% to 13.55%. Compare your counts with [Tutorial 1](/docs/tutorials/tutorial-1/#what-you-did). If SEGUL is on your `PATH`, use [`segul view summary`](/docs/cli-usage/view-summary/) to inspect `raw_report.json` or `clean_report.json`.
 
 The two trees are in Newick format, each with 102 taxa:
 
@@ -479,7 +475,7 @@ Snakemake records how each file was made. Change a setting, and it reruns only t
    snakemake --dry-run --cores 8 --sdm conda
    ```
 
-   Snakemake lists `filter` and every step after it. It leaves out `download`, `unpack`, and `summary_raw`, whose results still hold.
+   Look for `filter` and its downstream steps. Snakemake can reuse the outputs of `download`, `unpack`, and `summary_raw`.
 
 3. Run the workflow again:
 
@@ -489,7 +485,7 @@ Snakemake records how each file was made. Change a setting, and it reruns only t
 
 {% /steps %}
 
-The stricter filter keeps 308 loci, so this run is faster.
+The stricter filter keeps 308 loci, down from 983. That leaves 675 fewer gene trees to infer.
 
 ## Where to go next
 

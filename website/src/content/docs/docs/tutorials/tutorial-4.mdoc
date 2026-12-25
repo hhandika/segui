@@ -1,20 +1,14 @@
 ---
 title: "Tutorial 4: A phylogenomic workflow with a shell script"
-description: Run SEGUL, IQ-TREE, and ASTRAL from one Bash script, from 4,040 UCE alignments to concatenated and species trees.
+description: Use Bash to prepare UCE alignments with SEGUL, infer trees with IQ-TREE and ASTRAL, and submit the workflow to a Slurm cluster.
 sidebar:
   order: 4
   label: "4. Workflow with a shell script"
 ---
 
-This tutorial builds the same workflow as [Tutorial 3](/docs/tutorials/tutorial-3/), as one Bash script instead of a Snakemake workflow. It takes a published set of alignments to two phylogenetic trees with one command. You will:
+Write a Bash script that builds a supermatrix, infers a tree from it, and estimates a species tree from individual gene trees. Run the script locally or submit it as a single Slurm job.
 
-1. Install the software in one conda environment.
-2. Write the script, one step at a time.
-3. Run it and check the results.
-4. Change a setting and run it again.
-5. Submit it as a job on a cluster.
-
-A script needs nothing beyond a shell, and every line is a command you could type yourself. It suits a short, linear analysis. For many samples, jobs spread over cluster nodes, or reruns that skip finished steps, use [Snakemake](/docs/tutorials/tutorial-3/).
+The script runs each stage in order and builds gene trees in parallel. If you want to reuse completed steps after changing a setting, [Tutorial 3](/docs/tutorials/tutorial-3/) implements the same analysis in Snakemake.
 
 ## The software
 
@@ -29,14 +23,14 @@ A script needs nothing beyond a shell, and every line is a command you could typ
 
 - **A computer with Linux or macOS.** On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
 - **Conda.** [Miniforge](https://conda-forge.org/download/) is a good way to get it. Check with `conda --version`.
-- **About 1 GB of free storage**, and an internet connection for the first run.
+- **About 1 GB of free storage** and an internet connection for the first run.
 - **Basic use of a terminal.** You do not need to know how to write shell scripts.
 
-With 8 cores, the whole workflow takes about 10 minutes.
+Allow about 10 minutes on a computer with eight cores. Runtime varies with hardware and download speed.
 
 ## The dataset
 
-The data are the same shrew UCE alignments as in [Tutorial 1](/docs/tutorials/tutorial-1/), from [Esselstyn et al. 2021](https://doi.org/10.1206/0003-0090.454.1.1): 4,040 NEXUS alignments of 102 taxa, in a 14.6 MB archive on [Zenodo](https://zenodo.org/records/6459213). The script downloads it.
+The [Zenodo archive](https://zenodo.org/records/6459213) (14.6 MB) contains 4,040 NEXUS alignments of ultraconserved elements (UCEs) across 102 shrew taxa. These are the [Esselstyn et al. (2021)](https://doi.org/10.1206/0003-0090.454.1.1) data used in [Tutorial 1](/docs/tutorials/tutorial-1/). The workflow downloads the archive for you.
 
 ## The workflow
 
@@ -48,8 +42,8 @@ The data are the same shrew UCE alignments as in [Tutorial 1](/docs/tutorials/tu
 | Trim sites with missing data | SEGUL | `results/03-trimmed` |
 | Summarize the clean alignments | SEGUL | `results/04-summary-clean` |
 | Concatenate the loci | SEGUL | `results/05-supermatrix` |
-| Infer the concatenated tree | IQ-TREE | `results/06-concat-tree` |
-| Infer a tree per locus | IQ-TREE | `results/07-gene-trees` |
+| Infer a tree from the supermatrix | IQ-TREE | `results/06-concat-tree` |
+| Infer one tree per locus | IQ-TREE | `results/07-gene-trees` |
 | Estimate the species tree | ASTRAL | `results/08-species-tree` |
 
 ## 1. Create the project
@@ -75,7 +69,7 @@ Create the files in the next sections with any text editor.
 
 ## 2. Install the software
 
-`environment.yaml` lists the conda channels and each package with its version. Fixed versions give the same results on another computer or a year from now. The `aster` package contains ASTRAL.
+Save the channels and package versions below in `environment.yaml`. Pinning versions makes it easier to recreate the environment on another computer. The `aster` package provides ASTRAL.
 
 ```yaml title="environment.yaml"
 name: segul-phylo
@@ -116,7 +110,7 @@ Add each block below to `run.sh`, in order.
 
 ### Settings
 
-The first lines make the script stop at the first error, so a failed step never feeds an empty file to the next one. The settings you may want to change come next, so you never edit the commands themselves.
+`set -euo pipefail` helps catch failed commands, unset variables, and errors in pipelines. Edit the settings at the top of the script to change the analysis.
 
 ```bash title="run.sh"
 #!/usr/bin/env bash
@@ -145,7 +139,7 @@ rm -rf results logs
 mkdir -p data results logs
 ```
 
-`THREADS` is 8 unless you set it when you run the script, as in `THREADS=16 ./run.sh`. A cluster job uses this to match the cores it was given. `step` prints the time and the name of each step, so you can follow the run. The script deletes `results` and `logs` when it starts. Keep nothing of your own in them.
+The script uses eight cores by default. Override that setting with `THREADS=16 ./run.sh`, for example. The `step` function prints a timestamp and a label for each stage.
 
 ### Get the data
 
@@ -213,7 +207,7 @@ iqtree -s "results/05-supermatrix/$PREFIX.phy" -m "$MODEL" $IQTREE_OPTIONS -T "$
     --prefix "results/06-concat-tree/$PREFIX" --quiet
 ```
 
-IQ-TREE writes its files with the `--prefix` path but does not create the folder, hence the `mkdir`. `$IQTREE_OPTIONS` has no quotes, so several options split into separate arguments, and an empty value adds none.
+Create the output directory with `mkdir` before passing its path to IQ-TREE with `--prefix`. Leaving `$IQTREE_OPTIONS` unquoted lets the shell pass several options as separate arguments or omit them when the variable is empty.
 
 ### Infer gene trees in parallel
 
@@ -232,7 +226,7 @@ export MODEL IQTREE_OPTIONS
 find "$TRIMMED" -name '*.nex' | xargs -P "$THREADS" -I {} bash -c 'gene_tree "$1"' _ {}
 ```
 
-A `for` loop would infer one gene tree at a time. Instead, `find` lists the trimmed alignments and `xargs -P` runs `gene_tree` on up to `THREADS` of them at once, each with one core. `export` makes the function and the settings visible to the shells that `xargs` starts. If any gene tree fails, `xargs` reports it and the script stops.
+`find` lists the trimmed alignments. `xargs -P` runs up to `THREADS` copies of `gene_tree` in parallel, each using one core. `export` makes the function and its settings available to each new shell. If a job fails, `xargs` reports the error and the script stops.
 
 ### Estimate the species tree
 
@@ -261,15 +255,19 @@ chmod +x run.sh
 bash -n run.sh
 ```
 
-No output means no errors. Otherwise, Bash names the line.
+If Bash prints nothing, the script passed the syntax check. If it reports an error, inspect the indicated line before running the script.
 
 ## 5. Run the workflow
+
+{% aside type="caution" title="Save previous results before running" %}
+Every run deletes `results` and `logs` in the current directory. Run `./run.sh` from the project folder and move any files you want to keep elsewhere first.
+{% /aside %}
 
 ```bash
 ./run.sh
 ```
 
-The script prints each step as it starts, followed by SEGUL's report for that step. The step lines look like this. The SEGUL steps take seconds, and IQ-TREE takes most of the time:
+Look for these timestamped messages between SEGUL reports. The IQ-TREE steps usually take the longest.
 
 ```plaintext
 [13:37:31] Downloading the alignments
@@ -287,7 +285,7 @@ The script prints each step as it starts, followed by SEGUL's report for that st
 To keep the run going after you close the terminal, and save its messages, run it with `nohup ./run.sh > run.log 2>&1 &` instead.
 
 {% aside type="tip" title="When a step fails" %}
-The script stops at the failed step, and the last line printed names it. SEGUL's own messages are in the `logs` folder. Fix the cause and run the script again. It starts over from the first step, but reuses the downloaded alignments.
+Find the last timestamped step in the terminal output and check its log in `logs`. Save any logs you need before restarting. The script reuses the downloaded alignments and repeats the analysis from the beginning.
 {% /aside %}
 
 ## 6. Check the results
@@ -310,14 +308,14 @@ Compare the two summaries:
 head -n 7 results/01-summary-raw/raw_alignment_summary.txt results/04-summary-clean/clean_alignment_summary.txt
 ```
 
-| | Raw | Clean |
+| Statistic | Raw | Clean |
 | --- | --- | --- |
 | Taxa | 102 | 102 |
 | Loci | 4,040 | 983 |
 | Sites | 5,398,947 | 756,449 |
 | Missing data | 49.43% | 13.55% |
 
-These match [Tutorial 1](/docs/tutorials/tutorial-1/#what-you-did) and [Tutorial 3](/docs/tutorials/tutorial-3/#8-check-the-results). To browse a summary in the terminal, run `segul view summary` on its `report.json` file (such as `raw_report.json` or `clean_report.json`). See [viewing summaries](/docs/cli-usage/view-summary/).
+The cleaned dataset retains all 102 taxa while missing data drops from 49.43% to 13.55%. Compare your counts with [Tutorial 1](/docs/tutorials/tutorial-1/#what-you-did). If SEGUL is on your `PATH`, use [`segul view summary`](/docs/cli-usage/view-summary/) to inspect `raw_report.json` or `clean_report.json`. [Tutorial 3](/docs/tutorials/tutorial-3/#8-check-the-results) shows the same results with Snakemake.
 
 The two trees are in Newick format, each with 102 taxa:
 
@@ -339,7 +337,7 @@ Open them in a tree viewer such as [FigTree](https://github.com/rambaut/figtree/
 
 {% /steps %}
 
-The script skips the download and reruns every other step. The stricter filter keeps 308 loci, so this run is faster. Unlike [Snakemake](/docs/tutorials/tutorial-3/#9-change-a-setting-and-rerun), the script does not know which steps a setting affects, so it reruns the raw summary too.
+The stricter filter keeps 308 loci, down from 983. The script reuses the download but repeats the raw summary. Compare this with [Snakemake’s rerun plan](/docs/tutorials/tutorial-3/#9-change-a-setting-and-rerun).
 
 ## 8. Run on a cluster
 
@@ -371,7 +369,7 @@ THREADS="$SLURM_CPUS_PER_TASK" ./run.sh
 
 ### Settings for your cluster
 
-The header above works on many clusters, but most university HPC centers add their own rules. Common ones are an account or allocation to charge the job to (`--account`), a partition or queue (`--partition`), and limits on memory and time. Check your center's documentation, or ask its support team, before you submit.
+Check your cluster’s submission guide for account requirements (`--account`), available queues (`--partition`), and limits on memory and run time. Adjust the header before submitting.
 
 For example, [LSU HPC](https://www.hpc.lsu.edu/documentation/job-submission/) requires an allocation, uses the `single` partition for jobs on part of one node, and gives each core 4 GB of memory instead of taking `--mem`:
 

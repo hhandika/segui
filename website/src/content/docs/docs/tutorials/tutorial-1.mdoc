@@ -1,22 +1,14 @@
 ---
 title: "Tutorial 1: Build a supermatrix on a phone"
-description: Summarize, filter, trim, and concatenate 4,040 UCE loci, then infer and root a quick tree, with SEGUI on an Android or iOS phone.
+description: Use SEGUI to filter and trim 4,040 UCE alignments, build a supermatrix, and export a rooted neighbor-joining tree as a PDF.
 sidebar:
   order: 1
   label: "1. Supermatrix on a phone"
 ---
 
-This tutorial takes a published phylogenomic dataset from download to a concatenated supermatrix and a first tree, using only a phone. You will:
+Start with 4,040 shrew alignments and combine 983 of them into a single alignment called a **supermatrix**. You’ll use it to infer a neighbor-joining tree, root the tree on two outgroup taxa, and export a PDF.
 
-1. Download the dataset.
-2. Summarize the alignments.
-3. Filter out poorly sampled loci.
-4. Trim sites with too much missing data.
-5. Concatenate the loci into a supermatrix with a partition file.
-6. Infer a quick Neighbor-Joining tree from the supermatrix.
-7. Root the tree in the tree viewer and export it as a PDF.
-
-It follows the **Build a phylogenomic supermatrix** workflow on the SEGUI home screen, with one extra trimming step.
+Follow **Build a phylogenomic supermatrix** on the SEGUI home screen. This tutorial adds a trimming step between filtering and concatenation.
 
 ## Before you start
 
@@ -25,14 +17,14 @@ It follows the **Build a phylogenomic supermatrix** workflow on the SEGUI home s
 - **About 700 MB of free storage** for SEGUI's working copy of the dataset and the output of each step.
 
 {% aside type="note" title="Android and iOS" %}
-The steps inside SEGUI are the same on both systems. They differ in where the browser saves the download, how the file picker looks, and how the share sheet looks. Those steps have an Android tab and an iOS tab. The screenshots show SEGUI on Android, except for the iOS share sheet.
+The screenshots show Android except for the iOS share sheet. Choose your platform in the tabs for downloads, file selection, and sharing.
 {% /aside %}
 
 ## The dataset
 
-The data are the ultraconserved element (UCE) alignments of shrews from [Esselstyn et al. 2021](https://doi.org/10.1206/0003-0090.454.1.1), archived on Zenodo for the SEGUL publication.
+The archive contains shrew ultraconserved element (UCE) alignments from [Esselstyn et al. (2021)](https://doi.org/10.1206/0003-0090.454.1.1).
 
-| | |
+| Dataset | Details |
 | --- | --- |
 | Record | [zenodo.org/records/6459213](https://zenodo.org/records/6459213) |
 | File | `esselstyn_et_al_2021_uce_aln.zip`, 14.6 MB |
@@ -60,7 +52,7 @@ The data are the ultraconserved element (UCE) alignments of shrews from [Esselst
 
 1. Open [zenodo.org/records/6459213](https://zenodo.org/records/6459213) in Safari.
 2. Scroll to **Files** and select **Download** next to `esselstyn_et_al_2021_uce_aln.zip`. Select **Download** again if Safari asks.
-3. Safari saves the file to the **Downloads** folder in the Files app, in iCloud Drive or **On My iPhone**. Do not tap the file there: Files would extract it, and SEGUI reads the archive as it is.
+3. In the Files app, look for **Downloads** under iCloud Drive or **On My iPhone**. Leave the ZIP file unopened so you can import it directly into SEGUI.
 
 {% /steps %}
 
@@ -73,7 +65,7 @@ On a phone, an archive is the fastest way to load thousands of files. Only one f
 
 ## 2. Summarize the alignments
 
-Start with summary statistics, so the filtering thresholds come from the data.
+Use the summary to see how many loci you would keep at different taxon thresholds.
 
 ### Open the tool and add the dataset
 
@@ -107,8 +99,8 @@ Start with summary statistics, so the filtering thresholds come from the data.
 {% steps %}
 
 1. Scroll to the **Output** card. Enter a **Directory name**, such as `summary`.
-2. Enter an **Output Prefix**, such as `shrews`. It starts the name of each output file, and the run button stays off without it.
-3. Under **Summary Interval**, select **5**. The matrix completeness chart then steps by 5%.
+2. Enter `shrews` as the **Output Prefix** to match the filenames below. SEGUI requires a prefix before you can run the summary.
+3. Under **Summary Interval**, select **5** to show taxon thresholds in five-percentage-point increments.
 4. Select **Summarize**.
 
 {% /steps %}
@@ -134,9 +126,9 @@ The **Overview** tab should show these numbers:
 | Taxa per locus | 3 to 92, mean 63.2 |
 | Parsimony informative sites | 248,319 |
 
-Two things stand out. Half of the matrix is missing data, and some loci have as few as 3 taxa. Scroll to the **Matrix completeness** chart to see what a taxon filter would keep. Touch a bar to read its value:
+Nearly half the matrix is missing, and some loci contain only three taxa. Scroll to **Matrix completeness** and tap a bar to see how many loci meet that threshold.
 
-| Loci with at least | Loci |
+| Minimum share of taxa | Loci retained |
 | --- | --- |
 | 90% of taxa | 2 |
 | 80% of taxa | 308 |
@@ -149,7 +141,7 @@ Two things stand out. Half of the matrix is missing data, and some loci have as 
    alts=["SEGUI alignment report overview with 102 taxa, 4,040 loci, 5,398,947 sites, and 49.4% missing data", "SEGUI alignment report matrix completeness chart with bars from 100% to 65% of taxa"]
    captions=["The Overview tab of the report.", "Matrix completeness: loci kept at each taxon threshold."] /%}
 
-This tutorial uses 75%, which keeps 983 loci. Open the **Taxa** and **Distributions** tabs to see which taxa are missing from many loci and how locus length varies. See the [alignment report](/docs/gui-usage/align-summary/#alignment-report) guide for every tab.
+Raising the threshold from 75% to 80% would reduce the dataset from 983 loci to 308. Use 75% for this example. To see which taxa occur least often and how locus lengths vary, open **Taxa** and **Distributions**. The [alignment report guide](/docs/gui-usage/align-summary/#alignment-report) covers each tab.
 
 ## 3. Filter poorly sampled loci
 
@@ -171,10 +163,10 @@ This tutorial uses 75%, which keeps 983 loci. Open the **Taxa** and **Distributi
    alts=["SEGUI workbench suggested workflows with Build a phylogenomic supermatrix at step 1 of 4 and a Continue button", "SEGUI Filter alignments form with Minimal taxa, 0.75, directory name filtered, and NEXUS output", "SEGUI workbench after filtering with 4,040 input files, 983 NEXUS files, and a report"]
    captions=["Continue passes the files to the next tool.", "The filter settings.", "983 alignments pass the filter."] /%}
 
-SEGUI keeps the loci with at least 76 of the 102 taxa. The output has **983 alignments** with 1,504,374 sites. Missing data is still 48.38%, because the filter removes whole loci and not the gappy sites inside them.
+The filter keeps **983 alignments** with 1,504,374 sites. Missing data remains high at 48.38% because filtering removes whole loci. The next step removes individual columns within those loci.
 
 {% aside type="note" %}
-The proportion counts against all 102 taxa in the dataset, not the most taxa in a single locus. No locus here has more than 92 taxa, so `0.9` would keep only 2 loci.
+SEGUI calculates the threshold across all 102 taxa. At `0.75`, it keeps loci with at least 76 taxa. The most complete locus contains 92 taxa, and only two loci pass at `0.9`.
 {% /aside %}
 
 ## 4. Trim sites with missing data
@@ -183,7 +175,7 @@ Trimming removes alignment columns where most samples have a gap or missing char
 
 {% steps %}
 
-1. In the **Workbench** tab, scroll to **Other compatible tools** and select **Show 11 more**.
+1. On the **Workbench** tab, scroll to **Other compatible tools**. Expand the list if **Trim alignments** is hidden.
 2. Select **Trim alignments**. SEGUI passes the 983 filtered alignments to it.
 3. Leave **Trim by** on **Maximal missing data per site**.
 4. Enter `0.5` as the **Maximum missing data**. SEGUI keeps a site when at most half of the samples are missing there.
@@ -198,16 +190,16 @@ Trimming removes alignment columns where most samples have a gap or missing char
    alts=["SEGUI workbench Other compatible tools list with Trim alignments using 983 output files", "SEGUI Trim alignments form with Maximal missing data per site, 0.5, directory name trimmed, and NEXUS format", "SEGUI workbench after trimming with 983 input files, 983 NEXUS files, a CSV table, and a report"]
    captions=["Trim alignments under Other compatible tools.", "The trim settings.", "983 trimmed alignments, a summary table, and a report."] /%}
 
-The output has 983 trimmed alignments, a report of the run, and `trimming_summary.csv`, which lists the sites of each locus before and after trimming. Open it from the **Output** tab to sort it in the table viewer.
+You should see 983 trimmed alignments, a run report, and `trimming_summary.csv`. Open the CSV from **Output** to compare site counts for each locus before and after trimming.
 
-| | Before trimming | After trimming |
+| Statistic | Before trimming | After trimming |
 | --- | --- | --- |
 | Loci | 983 | 983 |
 | Sites | 1,504,374 | 756,449 |
 | Missing data | 48.38% | 13.55% |
 
 {% aside type="caution" title="Choose thresholds for your study" %}
-The 75% and 0.5 thresholds are examples. The right values depend on your taxa, your loci, and the analysis that follows. Run the summary again after each step to see what a threshold removes.
+The 75% filter sets a minimum for taxon coverage per locus. The 50% limit sets a maximum for missing data per site. When choosing thresholds for your own data, rerun the summary after each step to see what changed.
 {% /aside %}
 
 ## 5. Build the supermatrix
@@ -234,16 +226,18 @@ The **Output** tab lists the results:
 - `shrews_partition.txt`: the position of each of the 983 loci, such as `DNA, uce-2 = 1-765`.
 - `shrews_report.json`: a record of the run, shown when you tap it.
 
-To check the result, tap `shrews.phy`. The [alignment viewer](/docs/gui-usage/viewer-alignment/) loads large alignments in parts, so it opens on a phone. The line under the grid should read **Showing sites 1–21 of 756,449**, though the last site depends on your screen. The strip above the grid names the locus.
+Tap `shrews.phy` to open the [alignment viewer](/docs/gui-usage/viewer-alignment/). Check that the total below the grid is **756,449 sites**. The number of visible columns depends on your screen width. The strip above the grid identifies the current locus.
 
 {% phoneshots
    shots=["tutorials/supermatrix-phone-viewer.webp"]
    alts=["SEGUI alignment viewer on Android showing the first 21 of 756,449 sites of shrews.phy with colored bases and the uce-2 partition above them"]
    captions=["The supermatrix in the alignment viewer."] /%}
 
+To transfer the supermatrix to another device, [share the concatenation output](#8-get-the-files-off-your-phone) before starting the next run.
+
 ## 6. Infer a quick tree
 
-Neighbor-Joining builds a tree from pairwise distances, so it finishes in seconds on a phone, even with 756,449 sites. Use it to check the supermatrix, not as your final tree: for publication, infer a maximum likelihood tree on a computer.
+Neighbor-joining (NJ) uses pairwise distances to give you a quick look at how the taxa cluster. For a maximum likelihood analysis of the same data, follow [Tutorial 3](/docs/tutorials/tutorial-3/) or [Tutorial 4](/docs/tutorials/tutorial-4/).
 
 {% steps %}
 
@@ -271,7 +265,7 @@ The **Output** tab lists three files:
 
 ## 7. Root the tree and export a figure
 
-An NJ tree has no root, so the viewer draws it from wherever the file starts. Esselstyn et al. 2021 root the shrew tree with the subfamily Myosoricinae, represented here by *Myosorex geata* and *Congosorex phillipsorum*. Root yours the same way.
+The tree is unrooted. To orient it as in Esselstyn et al. (2021), use the two members of Myosoricinae as the outgroup, *Myosorex geata* and *Congosorex phillipsorum*.
 
 ### Root on the outgroup
 
@@ -291,7 +285,7 @@ The two outgroup tips move to the top of the tree, and the shrews of the subfami
    alts=["SEGUI tree viewer with the branch joining CONGOPHILLIPSORUM_FMNH177682 and MYOGEATA_FMNH158299 selected, Clade · 2 tips", "SEGUI tree viewer Selection sheet with Root on selected branch, Midpoint root, and Restore original root", "SEGUI tree viewer with the rooted tree and the two Myosoricinae tips at the top"]
    captions=["Select the branch joining the two outgroup tips.", "Root on selected branch.", "The tree rooted on Myosoricinae."] /%}
 
-Rooting changes only the view. `shrews.nwk` keeps its original root.
+Rooting changes the view and the exported figure. The original `shrews.nwk` file stays unchanged.
 
 ### Export a PDF
 
@@ -313,12 +307,12 @@ SEGUI saves `shrews.pdf` in the `tree` folder, next to `shrews.nwk`, and shows *
 
 ## 8. Get the files off your phone
 
-On phones, SEGUI saves output in its own folder. To use the supermatrix elsewhere, such as for a maximum likelihood tree on a cluster:
+**Quick Share** packages the output of the current run. To share `supermatrix.zip`, follow these steps immediately after concatenation in [step 5](#5-build-the-supermatrix). After tree inference, the same steps share the tree files.
 
 {% steps %}
 
-1. Select the back arrow to leave the viewer.
-2. Select **Quick Share**. SEGUI compresses the output into `supermatrix.zip` and opens the share sheet.
+1. If the viewer is open, tap the back arrow to return to the run.
+2. Select **Quick Share**. SEGUI compresses the output files and opens the share sheet.
 3. Pick a destination:
 
    {% tabs syncKey="mobile-os" %}
@@ -349,4 +343,4 @@ To save an archive to a folder instead, use **Select** and **Export** in the **O
 | Concatenate | Concatenate alignments | 1 supermatrix | 756,449 | 13.55% |
 | Tree | Infer trees, NJ with K2P | 1 tree, 102 taxa | 756,449 | 13.55% |
 
-The same workflow runs from the command line with [`segul align summary`](/docs/cli-usage/align-summary/), [`filter`](/docs/cli-usage/align-filter/), [`trim`](/docs/cli-usage/align-trim/), and [`concat`](/docs/cli-usage/align-concat/), and gives the same numbers. Infer the tree with [`segul tree infer`](/docs/cli-usage/tree-infer/), and root it with `--outgroup`.
+To prepare the same supermatrix in a terminal, run [`segul align summary`](/docs/cli-usage/align-summary/), [`filter`](/docs/cli-usage/align-filter/), [`trim`](/docs/cli-usage/align-trim/), and [`concat`](/docs/cli-usage/align-concat/). Infer the tree with [`segul tree infer`](/docs/cli-usage/tree-infer/), and root it with `--outgroup`.
