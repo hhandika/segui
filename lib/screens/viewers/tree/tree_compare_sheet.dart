@@ -11,6 +11,7 @@ import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/services/io/drop.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 /// Shows the [TreeCompareSheet]. Returns the files to compare, or null when
 /// closed without comparing.
@@ -54,7 +55,7 @@ class _TreeCompareSheetState extends State<TreeCompareSheet> {
           child: const Text('Cancel'),
         ),
         FilledButton.icon(
-          icon: const Icon(Icons.compare_arrows_rounded),
+          icon: const Icon(SeguiIcons.treeCompareOutlined),
           label: const Text('Compare'),
           onPressed: tree == null
               ? null
@@ -72,7 +73,7 @@ class _TreeCompareSheetState extends State<TreeCompareSheet> {
             label: 'Tree',
             child: TreeCompareFileField(
               path: tree,
-              icon: Icons.account_tree_outlined,
+              icon: SeguiIcons.treesOutlined,
               title: 'Choose a tree',
               hint: 'Newick or NEXUS tree to compare.',
               wrongType: 'Drop a tree file.',

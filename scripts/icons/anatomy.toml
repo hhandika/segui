@@ -1,13 +1,13 @@
 # Limb-count manifest for the SEGUI icon sources in assets/icons/.
 #
-# nahpu-icon-generator lints every family against a manifest like this one.
+# sika lints every family against a manifest like this one.
 # SEGUI icons draw tools rather than animals, so every count is zero.
 #
-# Lint and build from the nahpu-icon-generator checkout:
+# Lint and build from the sika checkout:
 #
-#   uv run python main.py lint --input <segui>/assets/icons \
+#   uv run sika icons lint --input <segui>/assets/icons \
 #     --anatomy <segui>/scripts/icons/anatomy.toml
-#   uv run python main.py build --input <segui>/assets/icons \
+#   uv run sika icons build --input <segui>/assets/icons \
 #     --output <out>/segui_icons.ttf --font-name SeguiIcons --specimen
 #
 # Copy segui_icons.ttf to assets/fonts/ and segui_icons.dart to lib/styles/
@@ -166,6 +166,116 @@ antennae = 0
 wings = 0
 
 [trees]
+legs = 0
+antennae = 0
+wings = 0
+
+[composer]
+legs = 0
+antennae = 0
+wings = 0
+
+[composer_add]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_rectangular]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_slanted]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_curved]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_circular]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_unrooted]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_root]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_root_branch]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_root_midpoint]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_rotate]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_ladderize]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_fold]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_unfold]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_density]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_compare]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_size]
+legs = 0
+antennae = 0
+wings = 0
+
+[tree_support]
+legs = 0
+antennae = 0
+wings = 0
+
+[clade_highlight]
+legs = 0
+antennae = 0
+wings = 0
+
+[clade_box]
+legs = 0
+antennae = 0
+wings = 0
+
+[clade_label]
+legs = 0
+antennae = 0
+wings = 0
+
+[clade_group]
 legs = 0
 antennae = 0
 wings = 0

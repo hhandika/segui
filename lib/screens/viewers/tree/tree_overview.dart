@@ -17,6 +17,7 @@ import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 /// The overview plot in its own tinted box, apart from the controls above
 /// it. The plot names itself.
@@ -628,7 +629,7 @@ class TreeOverviewFigureButton extends ConsumerWidget {
         key: const ValueKey('tree-overview-figure'),
         contentPadding: EdgeInsets.zero,
         enabled: canAdd,
-        leading: const Icon(Icons.dashboard_customize_outlined),
+        leading: const Icon(SeguiIcons.composerAddOutlined),
         title: const Text('Add overview to composer'),
         subtitle: canAdd ? null : const Text('Pick another overview'),
         onTap: () async {
@@ -644,7 +645,7 @@ class TreeOverviewFigureButton extends ConsumerWidget {
           ? 'Add overview to composer'
           : 'Add overview to composer · pick another overview',
       visualDensity: controlDensity(context),
-      icon: const Icon(Icons.dashboard_customize_outlined),
+      icon: const Icon(SeguiIcons.composerAddOutlined),
       onPressed: canAdd ? () => _add(context, ref, kind) : null,
     );
   }

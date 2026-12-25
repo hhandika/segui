@@ -12,6 +12,7 @@ import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/screens/viewers/tree/tree_header.dart';
 import 'package:segui/screens/viewers/tree/tree_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_overview.dart';
@@ -19,10 +20,31 @@ import 'package:segui/screens/viewers/tree/tree_status.dart';
 
 /// An icon in the outline of [shape], for the Shape preset.
 IconData treeShapeIcon(TreeViewShape shape) => switch (shape) {
-      TreeViewShape.circular => Icons.donut_large_rounded,
-      TreeViewShape.unrooted => Icons.hub_outlined,
-      _ => Icons.account_tree_outlined,
+      TreeViewShape.rectangular ||
+      TreeViewShape.vertical ||
+      TreeViewShape.verticalUp =>
+        SeguiIcons.treeRectangularOutlined,
+      TreeViewShape.slanted => SeguiIcons.treeSlantedOutlined,
+      TreeViewShape.curved => SeguiIcons.treeCurvedOutlined,
+      TreeViewShape.circular => SeguiIcons.treeCircularOutlined,
+      TreeViewShape.unrooted => SeguiIcons.treeUnrootedOutlined,
     };
+
+/// The icon of [shape], turned the way the tree grows.
+class TreeShapeIcon extends StatelessWidget {
+  const TreeShapeIcon({super.key, required this.shape, this.color});
+
+  final TreeViewShape shape;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return RotatedBox(
+      quarterTurns: treeQuarterTurns(shape),
+      child: Icon(treeShapeIcon(shape), color: color),
+    );
+  }
+}
 
 /// Ways to size the tree in one tap.
 enum TreeSizePreset { shape, fitPanel, readable }
@@ -461,7 +483,7 @@ class TreeSelectionList extends StatelessWidget {
               ],
             ),
             TreeActionTile(
-              icon: Icons.call_split_rounded,
+              icon: SeguiIcons.treeRootBranchOutlined,
               label: 'Root on selected branch',
               reason: !isSelected
                   ? 'Select a branch first'
@@ -471,7 +493,7 @@ class TreeSelectionList extends StatelessWidget {
               onTap: () => onRoot(TreeRootAction.branch),
             ),
             TreeActionTile(
-              icon: Icons.vertical_align_center_rounded,
+              icon: SeguiIcons.treeRootMidpointOutlined,
               label: 'Midpoint root',
               reason: summary.hasLengths ? null : 'No branch lengths',
               onTap: () => onRoot(TreeRootAction.midpoint),
@@ -483,7 +505,7 @@ class TreeSelectionList extends StatelessWidget {
               onTap: () => onRoot(TreeRootAction.original),
             ),
             TreeActionTile(
-              icon: Icons.swap_vert_rounded,
+              icon: SeguiIcons.treeRotateOutlined,
               label: 'Rotate selected branch',
               reason: !isSelected
                   ? 'Select a branch first'
@@ -500,7 +522,7 @@ class TreeSelectionList extends StatelessWidget {
             ),
             if (onAddClade case final VoidCallback onAddClade)
               TreeActionTile(
-                icon: Icons.dashboard_customize_outlined,
+                icon: SeguiIcons.composerAddOutlined,
                 label: 'Add clade to composer',
                 reason:
                     isSelected && !info.isLeaf && controller.selectionCount == 1
@@ -635,13 +657,13 @@ class TreeSettingsSheet extends StatelessWidget {
               ),
               if (onCompare case final VoidCallback compare)
                 TreeActionTile(
-                  icon: Icons.compare_arrows_rounded,
+                  icon: SeguiIcons.treeCompareOutlined,
                   label: 'Compare with another tree',
                   onTap: compare,
                 ),
               if (onDensity case final VoidCallback density)
                 TreeActionTile(
-                  icon: Icons.blur_linear_rounded,
+                  icon: SeguiIcons.treeDensityOutlined,
                   label: 'Density tree',
                   onTap: density,
                 ),

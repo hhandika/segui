@@ -124,7 +124,7 @@ flutter:
   # For details regarding adding assets from package dependencies, see
   # https://flutter.dev/assets-and-images/#from-packages
 
-  # SeguiIcons is built from assets/icons/ with nahpu-icon-generator.
+  # SeguiIcons is built from assets/icons/ with sika.
   # See scripts/icons/anatomy.toml for the build commands.
   fonts:
     - family: SeguiIcons

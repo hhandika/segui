@@ -17,6 +17,7 @@ import 'package:segui/services/types.dart';
 import 'package:segui/services/utils.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 /// Where to write a figure and how it looks.
 typedef FigureRequest = ({
@@ -212,7 +213,7 @@ class _FigureSheetState extends State<FigureSheet> {
         if (widget.onAddToFigure != null)
           OutlinedButton.icon(
             key: const ValueKey('figure-add'),
-            icon: const Icon(Icons.dashboard_customize_outlined),
+            icon: const Icon(SeguiIcons.composerAddOutlined),
             label: const Text('Add to composer'),
             onPressed: _addToFigure,
           ),

@@ -17,6 +17,7 @@ import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 /// Groups of tree style settings, each its own toolbar button on larger
 /// screens.
@@ -149,7 +150,7 @@ class TreeStyleButtons extends StatelessWidget {
     ),
     TreeStyleSection.support: (
       label: 'Support',
-      icon: Icons.verified_outlined,
+      icon: SeguiIcons.treeSupportOutlined,
     ),
     TreeStyleSection.legend: (
       label: 'Legend',

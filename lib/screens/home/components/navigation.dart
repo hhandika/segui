@@ -276,7 +276,7 @@ class FigureComposerMenuTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return SecondaryMenuTile(
       text: 'Composer',
-      icon: Icons.dashboard_customize_outlined,
+      icon: SeguiIcons.composerOutlined,
       onTap: () => openFigureComposer(Navigator.of(context)),
     );
   }
@@ -291,7 +291,7 @@ class FigureComposerButton extends StatelessWidget {
     return RailLinkButton(
       key: const ValueKey('figure-composer-button'),
       label: 'Composer',
-      icon: Icons.dashboard_customize_outlined,
+      icon: SeguiIcons.composerOutlined,
       onPressed: () => openFigureComposer(Navigator.of(context)),
     );
   }

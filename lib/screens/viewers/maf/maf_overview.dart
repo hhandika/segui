@@ -15,6 +15,7 @@ import 'package:segui/src/rust/api/maf_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 /// Width of one overview bar, gap included.
 const double _barWidth = 3;
@@ -373,7 +374,7 @@ class MafOverviewFigureButton extends ConsumerWidget {
           ? 'Add overview to composer'
           : 'Add overview to composer · pick a bar overview',
       visualDensity: controlDensity(context),
-      icon: const Icon(Icons.dashboard_customize_outlined),
+      icon: const Icon(SeguiIcons.composerAddOutlined),
       onPressed: canAdd ? () => _add(context, ref, measure) : null,
     );
   }

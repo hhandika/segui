@@ -14,6 +14,7 @@ import 'package:segui/services/viewers/alignment_overview_figure.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 // Overview image size. One pixel samples one site and one taxon at most.
 const int _maxImageWidth = 2048;
@@ -639,7 +640,7 @@ class AlignmentOverviewFigureButton extends ConsumerWidget {
       return ListTile(
         contentPadding: EdgeInsets.zero,
         enabled: canAdd,
-        leading: const Icon(Icons.dashboard_customize_outlined),
+        leading: const Icon(SeguiIcons.composerAddOutlined),
         title: const Text('Add overview to composer'),
         subtitle: canAdd ? null : const Text('Pick a graph overview'),
         onTap: () async {
@@ -655,7 +656,7 @@ class AlignmentOverviewFigureButton extends ConsumerWidget {
           ? 'Add overview to composer'
           : 'Add overview to composer · pick a graph overview',
       visualDensity: controlDensity(context),
-      icon: const Icon(Icons.dashboard_customize_outlined),
+      icon: const Icon(SeguiIcons.composerAddOutlined),
       onPressed: canAdd ? () => _add(context, ref, mode) : null,
     );
   }

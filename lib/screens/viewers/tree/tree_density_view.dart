@@ -22,6 +22,7 @@ import 'package:segui/src/rust/api/tree_density.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 /// Colors of the topology groups: the three most common, then the rest.
 List<Color> treeDensityColors(ColorScheme colors) => [
@@ -1218,7 +1219,7 @@ class TreeDensitySwitch extends StatelessWidget {
       return IconButton(
         tooltip: isDensity ? 'Show one tree' : 'Density tree',
         isSelected: isDensity,
-        icon: const Icon(Icons.blur_linear_rounded),
+        icon: const Icon(SeguiIcons.treeDensityOutlined),
         onPressed: () => onChanged(!isDensity),
       );
     }

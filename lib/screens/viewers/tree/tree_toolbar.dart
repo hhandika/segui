@@ -12,6 +12,7 @@ import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/screens/viewers/tree/tree_group_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_mark_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_overview.dart';
@@ -306,7 +307,7 @@ class TreeSizeMenu extends StatelessWidget {
       builder: (context, menu, _) => IconButton(
         tooltip: 'Size',
         visualDensity: controlDensity(context),
-        icon: const Icon(Icons.photo_size_select_small_rounded),
+        icon: const Icon(SeguiIcons.treeSizeOutlined),
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
     );
@@ -413,7 +414,7 @@ class TreeSelectionActions extends StatelessWidget {
                 ? 'Add clade to composer'
                 : 'Add clade to composer · select one clade',
             visualDensity: density,
-            icon: const Icon(Icons.dashboard_customize_outlined),
+            icon: const Icon(SeguiIcons.composerAddOutlined),
             onPressed: isClade ? onAddClade : null,
           ),
         IconButton(
@@ -491,8 +492,8 @@ class TreeFoldButton extends StatelessWidget {
       visualDensity: controlDensity(context),
       icon: Icon(
         controller.isSelectionFolded
-            ? Icons.unfold_more_rounded
-            : Icons.unfold_less_rounded,
+            ? SeguiIcons.treeUnfoldOutlined
+            : SeguiIcons.treeFoldOutlined,
       ),
       onPressed: reason == null ? controller.toggleSelectionFold : null,
     );
@@ -516,14 +517,14 @@ class TreeMarkMenu extends StatelessWidget {
       menuChildren: [
         for (final Widget item in [
           _TreeMenuItem(
-            icon: Icons.highlight_rounded,
+            icon: SeguiIcons.cladeHighlightOutlined,
             label: 'Highlight branches…',
             reason: reason,
             onPressed: () => showTreeMarkSheet(context, controller),
           ),
           _TreeMenuItem(
             key: const ValueKey('tree-box-item'),
-            icon: Icons.crop_square_rounded,
+            icon: SeguiIcons.cladeBoxOutlined,
             label: 'Add box…',
             reason: reason,
             onPressed: () => showTreeMarkSheet(
@@ -533,7 +534,7 @@ class TreeMarkMenu extends StatelessWidget {
             ),
           ),
           _TreeMenuItem(
-            icon: Icons.label_outline_rounded,
+            icon: SeguiIcons.cladeLabelOutlined,
             label: 'Add clade label…',
             reason: reason,
             onPressed: () => showTreeMarkSheet(
@@ -555,7 +556,7 @@ class TreeMarkMenu extends StatelessWidget {
           ),
           _TreeMenuItem(
             key: const ValueKey('tree-group-item'),
-            icon: Icons.segment_rounded,
+            icon: SeguiIcons.cladeGroupOutlined,
             label: 'Label shared names…',
             reason: null,
             onPressed: () => showTreeGroupSheet(context, controller),
@@ -626,13 +627,13 @@ class _RootMenu extends StatelessWidget {
       menuChildren: [
         for (final Widget item in [
           _TreeMenuItem(
-            icon: Icons.call_split_rounded,
+            icon: SeguiIcons.treeRootBranchOutlined,
             label: 'Root on selected branch',
             reason: rootReason,
             onPressed: () => onRoot(TreeRootAction.branch),
           ),
           _TreeMenuItem(
-            icon: Icons.vertical_align_center_rounded,
+            icon: SeguiIcons.treeRootMidpointOutlined,
             label: 'Midpoint root',
             reason: summary.hasLengths ? null : 'No branch lengths',
             onPressed: () => onRoot(TreeRootAction.midpoint),
@@ -644,7 +645,7 @@ class _RootMenu extends StatelessWidget {
             onPressed: () => onRoot(TreeRootAction.original),
           ),
           _TreeMenuItem(
-            icon: Icons.swap_vert_rounded,
+            icon: SeguiIcons.treeRotateOutlined,
             label: 'Rotate selected branch',
             reason: rotateReason,
             onPressed: onRotate,
@@ -655,7 +656,7 @@ class _RootMenu extends StatelessWidget {
       builder: (context, menu, _) => IconButton(
         tooltip: 'Root',
         visualDensity: controlDensity(context),
-        icon: const Icon(Icons.account_tree_outlined),
+        icon: const Icon(SeguiIcons.treeRootOutlined),
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
     );
@@ -912,7 +913,7 @@ class TreeShapeMenu extends ConsumerWidget {
     final TreeViewStyle style = ref.watch(treeViewStyleProvider);
     return PopupMenuButton<TreeViewShape>(
       tooltip: 'Shape: ${treeShapeNames[style.shape]}',
-      icon: const Icon(Icons.account_tree_rounded),
+      icon: TreeShapeIcon(shape: style.shape),
       initialValue: style.shape,
       onSelected: (shape) => ref
           .read(treeViewStyleProvider.notifier)
@@ -920,7 +921,16 @@ class TreeShapeMenu extends ConsumerWidget {
       itemBuilder: (context) => [
         for (final MapEntry<TreeViewShape, String> shape
             in treeShapeNames.entries)
-          PopupMenuItem(value: shape.key, child: Text(shape.value)),
+          PopupMenuItem(
+            value: shape.key,
+            child: Row(
+              spacing: SeguiSpacing.md,
+              children: [
+                TreeShapeIcon(shape: shape.key),
+                Text(shape.value),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -945,7 +955,7 @@ class TreeLadderMenu extends ConsumerWidget {
     final TreeViewStyle style = ref.watch(treeViewStyleProvider);
     return PopupMenuButton<TreeLadder>(
       tooltip: 'Ladderize: ${treeLadderNames[style.ladder]}',
-      icon: const Icon(Icons.sort_rounded),
+      icon: const Icon(SeguiIcons.treeLadderizeOutlined),
       initialValue: style.ladder,
       onSelected: (ladder) {
         ref
@@ -973,7 +983,7 @@ class TreeCompareMenu extends StatelessWidget {
     return IconButton(
       tooltip: 'Compare with another tree',
       visualDensity: controlDensity(context),
-      icon: const Icon(Icons.compare_arrows_rounded),
+      icon: const Icon(SeguiIcons.treeCompareOutlined),
       onPressed: onCompare,
     );
   }

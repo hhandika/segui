@@ -17,6 +17,7 @@ import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 /// A4 portrait in points, used until the layout is known.
 const double _defaultPageWidth = 595.28;
@@ -692,7 +693,7 @@ class FigureEmptyPageHint extends StatelessWidget {
           spacing: SeguiSpacing.md,
           children: [
             Icon(
-              Icons.dashboard_customize_outlined,
+              SeguiIcons.composerOutlined,
               size: SeguiControlSize.iconLarge,
               color: ink,
             ),

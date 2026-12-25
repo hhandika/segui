@@ -102,7 +102,7 @@ class ViewerShortcutRow extends ConsumerWidget {
         MoreShortcutTile(
           key: const ValueKey('more-figures-tile'),
           shortcut: MoreShortcut(
-            icon: Icons.dashboard_customize_outlined,
+            icon: SeguiIcons.composerOutlined,
             title: 'Composer',
             subtitle: trayCount == 0 ? 'Compose figures' : '$trayCount in tray',
             onTap: () => openFigureComposer(Navigator.of(context)),

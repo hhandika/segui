@@ -15,6 +15,7 @@ import 'package:segui/src/rust/api/reads.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 /// FastQC quality zones: poor below 20, reasonable below 28, good above.
 const double _poorQuality = 20;
@@ -682,7 +683,7 @@ class ChartExportButton extends ConsumerWidget {
               key: const ValueKey('chart-add-to-composer'),
               tooltip: 'Add to composer',
               visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.dashboard_customize_outlined),
+              icon: const Icon(SeguiIcons.composerAddOutlined),
               onPressed: () => _addToFigure(context, ref, scope, scope.title),
             ),
             IconButton(

@@ -24,12 +24,13 @@ import 'package:segui/services/viewers/send_to_tool.dart';
 import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 /// What a viewer action does.
 enum ViewerAction {
   // The outlined input glyph draws its box as two thin lines.
   sendToTool('Send to tool', Icons.input_rounded),
-  figures('Composer', Icons.dashboard_customize_outlined),
+  figures('Composer', SeguiIcons.composerOutlined),
   colors('Colors', Icons.palette_outlined),
   colorVision(colorVisionLabel, Icons.visibility_outlined),
   share('Share', Icons.ios_share_outlined),

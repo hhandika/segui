@@ -24,6 +24,7 @@ import 'package:segui/src/rust/api/tree_report.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
+import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/screens/viewers/viewer_actions.dart';
 import 'package:segui/services/utils.dart';
 
@@ -612,7 +613,7 @@ class _OpenTreeButton extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: FilledButton.tonalIcon(
         onPressed: path == null ? null : () => _open(context, path!),
-        icon: const Icon(Icons.account_tree_outlined),
+        icon: const Icon(SeguiIcons.treesOutlined),
         label: Text(label),
       ),
     );

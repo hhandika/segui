@@ -10,6 +10,7 @@ import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
+import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/screens/viewers/tree/tree_density_view.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 
@@ -41,7 +42,7 @@ String treeComposerLabel(bool isEditingPanel) =>
 
 /// Icon of the button of [treeComposerLabel].
 IconData treeComposerIcon(bool isEditingPanel) =>
-    isEditingPanel ? Icons.sync_rounded : Icons.dashboard_customize_outlined;
+    isEditingPanel ? Icons.sync_rounded : SeguiIcons.composerAddOutlined;
 
 /// App bar title of the tree viewer: the file name, with the open tree
 /// under it when [position] is given.
@@ -571,7 +572,7 @@ class TreePhoneHeader extends ConsumerWidget {
                   ),
                   IconButton(
                     tooltip: 'Tree size',
-                    icon: const Icon(Icons.straighten_rounded),
+                    icon: const Icon(SeguiIcons.treeSizeOutlined),
                     onPressed: onShowSize,
                   ),
                   TreeStyleMenu.of(controller),
