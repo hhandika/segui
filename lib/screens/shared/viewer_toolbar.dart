@@ -199,6 +199,118 @@ class _ViewerToolbarState extends State<ViewerToolbar> {
   }
 }
 
+/// A choice in a [ViewerChoiceMenu]; one with a reason is turned off and
+/// says why.
+typedef ViewerChoice<T> = ({T value, String label, String? reason});
+
+/// A button as wide as the picked choice, which opens a menu of [choices],
+/// for compact toolbars. It looks like the dropdowns of full toolbars, which
+/// take the width of their widest choice.
+class ViewerChoiceMenu<T> extends StatelessWidget {
+  const ViewerChoiceMenu({
+    super.key,
+    required this.value,
+    required this.choices,
+    required this.onSelected,
+    this.maxLabelWidth = double.infinity,
+    this.selectedLabel,
+    this.tapGroup,
+  });
+
+  final T value;
+  final List<ViewerChoice<T>> choices;
+  final ValueChanged<T> onSelected;
+
+  /// Widest label on the button; longer ones are cut.
+  final double maxLabelWidth;
+
+  /// Shorter label for the button, or null for the picked choice's own.
+  final String? selectedLabel;
+
+  /// Tap region the menu belongs to, or null for none.
+  final Object? tapGroup;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return MenuAnchor(
+      menuChildren: [
+        for (final ViewerChoice<T> choice in choices)
+          TapRegion(
+            groupId: tapGroup,
+            child: ViewerMenuItem(
+              icon: choice.value == value ? Icons.check_rounded : null,
+              label: choice.label,
+              reason: choice.reason,
+              onPressed: () => onSelected(choice.value),
+            ),
+          ),
+      ],
+      builder: (context, menu, _) => TextButton.icon(
+        style: TextButton.styleFrom(
+          visualDensity: controlDensity(context),
+          minimumSize: Size.zero,
+          padding: dropdownPadding,
+          foregroundColor: theme.colorScheme.onSurface,
+          iconColor: theme.colorScheme.onSurfaceVariant,
+          iconSize: SeguiControlSize.icon,
+          textStyle: theme.textTheme.titleMedium,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(SeguiRadius.sm),
+          ),
+        ),
+        iconAlignment: IconAlignment.end,
+        icon: const Icon(Icons.arrow_drop_down_rounded),
+        label: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxLabelWidth),
+          child: Text(
+            selectedLabel ??
+                choices.firstWhere((choice) => choice.value == value).label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
+    );
+  }
+}
+
+/// A menu item, turned off with its [reason] shown after the label.
+class ViewerMenuItem extends StatelessWidget {
+  const ViewerMenuItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.reason,
+    required this.onPressed,
+  });
+
+  /// Icon before the label, or null to leave its room empty.
+  final IconData? icon;
+  final String label;
+  final String? reason;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return MenuItemButton(
+      leadingIcon: Icon(icon),
+      onPressed: reason == null ? onPressed : null,
+      trailingIcon: reason == null
+          ? null
+          : Text(
+              reason!,
+              style: theme.textTheme.bodySmall!.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+      child: Text(label),
+    );
+  }
+}
+
 /// Muted heading of a settings section in a viewer panel, set off from the
 /// section above by a divider unless [isFirst].
 class ViewerSectionHeading extends StatelessWidget {

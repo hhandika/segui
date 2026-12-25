@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/alignment/alignment_axes.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
+import 'package:segui/screens/viewers/alignment/alignment_overview.dart';
 import 'package:segui/screens/viewers/alignment/alignment_toolbar.dart';
 import 'package:segui/screens/viewers/alignment/alignment_view.dart';
 import 'package:segui/services/providers/alignment_view.dart';
@@ -173,9 +174,10 @@ void main() {
   group('Translation', () {
     Future<ProviderContainer> pump(
       WidgetTester tester,
-      AlignmentViewData data,
-    ) async {
-      tester.view.physicalSize = const Size(1600, 1200);
+      AlignmentViewData data, {
+      Size size = const Size(2000, 1200),
+    }) async {
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
@@ -230,6 +232,65 @@ void main() {
       await tester.tap(find.text('3 · 2'));
       await tester.pump();
       expect(container.read(alignmentViewSettingsProvider).readingFrame, 2);
+    });
+
+    for (final Size size in const [Size(1280, 800), Size(2000, 1200)]) {
+      testWidgets(
+          'The stop codon overview picks a frame and genetic code at '
+          '${size.width.toInt()} px', (tester) async {
+        final ProviderContainer container =
+            await pump(tester, _codonData(), size: size);
+        final Finder code = find.byType(AlignmentGeneticCodeControl);
+        expect(code, findsNothing);
+        container
+            .read(alignmentViewSettingsProvider.notifier)
+            .setOverviewMode(AlignmentOverviewMode.stops);
+        await tester.pumpAndSettle();
+        expect(code, findsOneWidget);
+        await tester.ensureVisible(code);
+        await tester.tap(code);
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('2. Vertebrate').last);
+        await tester.pumpAndSettle();
+        expect(container.read(alignmentViewSettingsProvider).geneticCode, '2');
+        final AlignmentOverview overview =
+            tester.widget(find.byType(AlignmentOverview));
+        expect(overview.codonSettings?.table, '2');
+        await tester.tap(find.text('2 · 4'));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<AlignmentOverview>(find.byType(AlignmentOverview))
+              .codonSettings
+              ?.frame,
+          1,
+        );
+        // The stop tools act on codons in the grid, so they need Translate.
+        expect(find.byType(AlignmentStopControls), findsNothing);
+        // Translating keeps one of each and adds the stop tools.
+        container
+            .read(alignmentViewSettingsProvider.notifier)
+            .setTranslation(AlignmentTranslation.aminoAcids);
+        await tester.pumpAndSettle();
+        expect(code, findsOneWidget);
+        expect(find.byType(AlignmentReadingFrameControl), findsOneWidget);
+        expect(find.byType(AlignmentStopControls), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('The phone sheet picks a frame and code for stop codons',
+        (tester) async {
+      final ProviderContainer container =
+          await pump(tester, _codonData(), size: const Size(390, 800));
+      container
+          .read(alignmentViewSettingsProvider.notifier)
+          .setOverviewMode(AlignmentOverviewMode.stops);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('View settings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlignmentGeneticCodeControl), findsOneWidget);
+      expect(find.byType(AlignmentReadingFrameControl), findsOneWidget);
     });
 
     testWidgets('Next stop selects the stop codon', (tester) async {

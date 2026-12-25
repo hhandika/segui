@@ -413,7 +413,7 @@ void main() {
     );
 
     Future<void> pumpExplorer(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1600, 1200);
+      tester.view.physicalSize = const Size(2000, 1200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(ProviderScope(
@@ -553,7 +553,7 @@ void main() {
 
   group('Loading a partition file', () {
     testWidgets('Shows partitions read from the picked file', (tester) async {
-      tester.view.physicalSize = const Size(1600, 1200);
+      tester.view.physicalSize = const Size(2000, 1200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final AlignmentViewData data = AlignmentViewData(
@@ -625,8 +625,11 @@ void main() {
       for (int i = 0; i < 20; i++) ('ACGT-' * 600).substring(i),
     ]);
 
-    Future<void> pumpExplorer(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1600, 1200);
+    Future<void> pumpExplorer(
+      WidgetTester tester, {
+      Size size = const Size(2000, 1200),
+    }) async {
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(ProviderScope(
@@ -639,6 +642,48 @@ void main() {
       ));
       await tester.pump();
     }
+
+    for (final Size size in const [Size(1280, 800), Size(1440, 900)]) {
+      testWidgets('Laptop toolbars keep one line at ${size.width.toInt()} px',
+          (tester) async {
+        await pumpExplorer(tester, size: size);
+        final Finder toolbar = find.byType(AlignmentToolbar);
+        final Finder zoom = find.byType(AlignmentZoomControls);
+        expect(find.descendant(of: toolbar, matching: zoom), findsNothing);
+        expect(zoom, findsOneWidget);
+        expect(find.byKey(const ValueKey('viewer-toolbar-scroll')),
+            findsOneWidget);
+        expect(find.text('1 of 3'), findsOneWidget);
+        final Rect before = tester.getRect(find.byType(AlignmentGrid));
+        await tester.tapAt(
+          tester.getTopLeft(find.byType(AlignmentNames)) + const Offset(20, 7),
+        );
+        await tester.pump();
+        // Selecting a name does not move the grid.
+        expect(tester.getRect(find.byType(AlignmentGrid)), before);
+        final Finder actions = find.byType(AlignmentSelectionControls);
+        expect(actions, findsOneWidget);
+        expect(find.descendant(of: toolbar, matching: actions), findsNothing);
+        await tester.tap(find.byTooltip('Only selected'));
+        await tester.pump();
+        expect(
+          tester.widget<AlignmentGrid>(find.byType(AlignmentGrid)).rowOrder,
+          [0],
+        );
+        await tester.tap(find.byTooltip('Clear selection'));
+        await tester.pump();
+        expect(actions, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('Zoom sits under the grid while settings are hidden',
+        (tester) async {
+      await pumpExplorer(tester);
+      await tester.tap(find.byTooltip(RegExp('^Hide settings')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlignmentZoomControls), findsOneWidget);
+    });
 
     testWidgets('Shows the summary and first window', (tester) async {
       await pumpExplorer(tester);
@@ -866,7 +911,7 @@ void main() {
     });
 
     testWidgets('The last sequence clears the panel border', (tester) async {
-      tester.view.physicalSize = const Size(1600, 1200);
+      tester.view.physicalSize = const Size(2000, 1200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       // Taller than the grid, so it scrolls.

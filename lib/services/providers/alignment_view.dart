@@ -263,6 +263,11 @@ class AlignmentViewSettings {
         usePartitions: frameFromPartitions,
       );
 
+  /// Whether the reading frame and genetic code matter: while translating,
+  /// or when the overview counts stop codons.
+  bool get readsCodons =>
+      translation.isOn || overviewMode == AlignmentOverviewMode.stops;
+
   /// Sites per window in an alignment of [length] sites.
   int windowSizeFor(int length) => windowSize.resolve(length);
 

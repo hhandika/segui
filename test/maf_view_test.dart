@@ -489,6 +489,23 @@ void main() {
       expect(buttonOf(tester, 'Next block (↓)').onPressed, isNull);
     });
 
+    testWidgets('Laptop toolbars use menus, with zoom under the grid',
+        (tester) async {
+      await pumpExplorer(tester, const Size(1140, 760));
+      final Finder zoom = find.byType(AlignmentZoomControls);
+      expect(
+        find.descendant(of: find.byType(MafToolbar), matching: zoom),
+        findsNothing,
+      );
+      expect(zoom, findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('maf-reference-gaps')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Hide'));
+      await tester.pumpAndSettle();
+      expect(settingsOf(tester).hideReferenceGaps, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('Large screens keep the toolbar and block list',
         (tester) async {
       await pumpExplorer(tester, const Size(1280, 800));

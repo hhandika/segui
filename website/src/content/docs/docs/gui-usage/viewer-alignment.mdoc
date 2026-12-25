@@ -21,7 +21,7 @@ Partition navigation, live translation, and editing require **SEGUI v2.0.0 or la
 ## Move around
 
 - **Switch files** {% ref id="A" /%} with the arrows or `Alt` + `↑` or `↓` (`Option` on macOS). Select the filename to search or the list button to filter and sort files. Zoom, colors, and window size carry over. Selections reset.
-- **Overview** {% ref id="B" /%} shows the entire alignment. Tap or drag along the strip to jump to a region. Choose **Residues**, **Site occupancy**, **Variable sites**, **Missing data**, or **Stop codons**. For graphs, select **Add overview to composer** to create a [figure panel](/docs/gui-usage/viewer-figures/).
+- **Overview** {% ref id="B" /%} shows the entire alignment. Tap or drag along the strip to jump to a region. Choose **Residues**, **Site occupancy**, **Variable sites**, **Missing data**, or **Stop codons**. With **Stop codons**, pick the reading frame and genetic code on the second row (on phones, in the settings sheet). For graphs, select **Add overview to composer** to create a [figure panel](/docs/gui-usage/viewer-figures/).
 - **Windows** divides the alignment into sections. **Auto** uses 1,000 sites per window or about 100 windows for long alignments. Choose a preset from 250 to 2,000 sites or **Custom…**. The list shows gaps, variable sites, and informative sites for each window.
 - **Partitions** appear above the site numbers when SEGUI finds a NEXUS `sets` block or a matching `<name>_partition` file beside the alignment. Use **Load partitions** to choose another file. Filter or sort the side list and select a partition to jump to it.
 - **Go to site**: enter a site number.
@@ -36,6 +36,8 @@ Partition navigation, live translation, and editing require **SEGUI v2.0.0 or la
 | Zoom | Buttons, slider, or `Ctrl` (`Cmd`) + scroll. Zoomed out, sites become blocks |
 | `Letters` | Shows or hides residue letters |
 | Hide settings {% ref id="C" /%} | Arrow at the right, or `Ctrl` (`Cmd`) + `\`, gives the grid more room |
+
+On laptop-size windows, color is a menu, letters is an icon button, and zoom sits under the grid. Zoom also sits there while the settings are hidden.
 
 ## Translate DNA
 
@@ -59,7 +61,7 @@ Hover over or select a cell for its taxon, site, ungapped position, residue, and
 
 ## Select sequences
 
-Select a taxon name to show the **Selected** toolbar. Hold `Shift` to select a range or `Ctrl` (`Cmd` on macOS) to add or remove individual taxa. The toolbar remains available when display settings are hidden.
+Select a taxon name to show the **Selected** toolbar. Hold `Shift` to select a range or `Ctrl` (`Cmd` on macOS) to add or remove individual taxa. On laptop-size windows, its buttons sit under the grid instead. They remain available when display settings are hidden.
 
 - `Copy as FASTA`
 - `Only selected` hides the rest.

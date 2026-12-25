@@ -160,63 +160,64 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
           ? SeguiAlignmentLayout.overviewCompact
           : SeguiAlignmentLayout.overview,
     );
-    final Widget header = OutlinedPanel(
-      padding: isCompact
-          ? const EdgeInsets.fromLTRB(
-              SeguiSpacing.md,
-              SeguiSpacing.xxs,
-              SeguiSpacing.xxs,
-              SeguiSpacing.xxs,
-            )
-          : const EdgeInsets.all(SeguiSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (isCompact)
-            AlignmentPhoneHeader(
-              listTooltip: 'Blocks',
-              onShowList: _showBlockSheet,
-              onShowSettings: _showSettingsSheet,
-            )
-          else
-            MafHeaderBar(
-              file: _file,
-              goToController: _goTo,
-              onGoTo: _goToText,
-              onPrevious: onPrevious,
-              onNext: onNext,
-            ),
-          AnimatedSize(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : _settingsDuration,
-            curve: Curves.easeInOut,
-            alignment: Alignment.topCenter,
-            child: !settings.showSettings
-                ? const SizedBox(width: double.infinity)
-                : isCompact
-                    ? Padding(
-                        padding: const EdgeInsets.only(
-                          right: SeguiSpacing.sm,
-                          bottom: SeguiSpacing.sm,
-                        ),
-                        child: overview,
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SizedBox(height: SeguiSpacing.md),
-                          const Divider(height: SeguiStroke.thin),
-                          const SizedBox(height: SeguiSpacing.md),
-                          MafToolbar(file: _file),
-                          const SizedBox(height: SeguiSpacing.lg),
-                          overview,
-                        ],
-                      ),
+    Widget header({required bool isCompactToolbar}) => OutlinedPanel(
+          padding: isCompact
+              ? const EdgeInsets.fromLTRB(
+                  SeguiSpacing.md,
+                  SeguiSpacing.xxs,
+                  SeguiSpacing.xxs,
+                  SeguiSpacing.xxs,
+                )
+              : const EdgeInsets.all(SeguiSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (isCompact)
+                AlignmentPhoneHeader(
+                  listTooltip: 'Blocks',
+                  onShowList: _showBlockSheet,
+                  onShowSettings: _showSettingsSheet,
+                )
+              else
+                MafHeaderBar(
+                  file: _file,
+                  goToController: _goTo,
+                  onGoTo: _goToText,
+                  onPrevious: onPrevious,
+                  onNext: onNext,
+                ),
+              AnimatedSize(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : _settingsDuration,
+                curve: Curves.easeInOut,
+                alignment: Alignment.topCenter,
+                child: !settings.showSettings
+                    ? const SizedBox(width: double.infinity)
+                    : isCompact
+                        ? Padding(
+                            padding: const EdgeInsets.only(
+                              right: SeguiSpacing.sm,
+                              bottom: SeguiSpacing.sm,
+                            ),
+                            child: overview,
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: SeguiSpacing.md),
+                              const Divider(height: SeguiStroke.thin),
+                              const SizedBox(height: SeguiSpacing.md),
+                              MafToolbar(
+                                  file: _file, isCompact: isCompactToolbar),
+                              const SizedBox(height: SeguiSpacing.lg),
+                              overview,
+                            ],
+                          ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
+        );
     final Widget gridPanel = OutlinedPanel(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -278,43 +279,59 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
       },
       child: Focus(
         autofocus: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            header,
-            SizedBox(
-              height: isCompact ? SeguiPanelGap.compact : SeguiPanelGap.regular,
-            ),
-            Expanded(child: gridPanel),
-            if (isCompact)
-              // Block steps stay in reach of the thumb.
-              Padding(
-                padding: const EdgeInsets.only(left: SeguiSpacing.md),
-                child: SizedBox(
-                  height: SeguiControlSize.touchTarget,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final bool isCompactToolbar =
+              constraints.maxWidth - SeguiSpacing.lg * 2 <
+                  SeguiAlignmentLayout.mafToolbarFull;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header(isCompactToolbar: isCompactToolbar),
+              SizedBox(
+                height:
+                    isCompact ? SeguiPanelGap.compact : SeguiPanelGap.regular,
+              ),
+              Expanded(child: gridPanel),
+              if (isCompact)
+                // Block steps stay in reach of the thumb.
+                Padding(
+                  padding: const EdgeInsets.only(left: SeguiSpacing.md),
+                  child: SizedBox(
+                    height: SeguiControlSize.touchTarget,
+                    child: Row(
+                      children: [
+                        Expanded(child: status),
+                        MafBlockStepButtons(
+                          onPrevious: onPrevious,
+                          onNext: onNext,
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SeguiSpacing.lg,
+                    SeguiSpacing.xs,
+                    SeguiSpacing.lg,
+                    0,
+                  ),
                   child: Row(
                     children: [
                       Expanded(child: status),
-                      MafBlockStepButtons(
-                        onPrevious: onPrevious,
-                        onNext: onNext,
-                      ),
+                      // Zoom is in the full toolbar while it shows.
+                      if (isCompactToolbar || !settings.showSettings)
+                        const SizedBox(
+                          height: SeguiControlSize.control,
+                          child: AlignmentZoomControls(),
+                        ),
                     ],
                   ),
                 ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  SeguiSpacing.lg,
-                  SeguiSpacing.xs,
-                  SeguiSpacing.lg,
-                  0,
-                ),
-                child: status,
-              ),
-          ],
-        ),
+            ],
+          );
+        }),
       ),
     );
   }
@@ -905,11 +922,15 @@ String mafFileLabel(MafFileSummary summary) {
 }
 
 /// Color, zoom, reference gaps, and overview measure, with a button that
-/// adds the overview to the composer.
+/// adds the overview to the composer. Compact toolbars, as on laptops, keep
+/// to one line: choices are menus, and zoom sits under the grid.
 class MafToolbar extends ConsumerWidget {
-  const MafToolbar({super.key, required this.file});
+  const MafToolbar({super.key, required this.file, this.isCompact = false});
 
   final MafViewFile file;
+
+  /// Whether the groups keep to one line, without zoom.
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -918,16 +939,21 @@ class MafToolbar extends ConsumerWidget {
         ref.read(mafViewSettingsProvider.notifier);
     return ViewerToolbar(
       wrapWidth: mediumScreenSize,
+      isSingleLine: isCompact,
       children: [
-        const ViewerToolbarGroup(
+        ViewerToolbarGroup(
           isFirst: true,
           label: 'Color',
-          child: AlignmentColorControls(),
+          child: AlignmentColorControls(isCompact: isCompact),
         ),
-        const ViewerToolbarGroup(label: 'Zoom', child: AlignmentZoomControls()),
-        const ViewerToolbarGroup(
+        if (!isCompact)
+          const ViewerToolbarGroup(
+            label: 'Zoom',
+            child: AlignmentZoomControls(),
+          ),
+        ViewerToolbarGroup(
           label: 'Reference gaps',
-          child: MafReferenceGapsControl(),
+          child: MafReferenceGapsControl(isCompact: isCompact),
         ),
         ViewerToolbarGroup(
           label: 'Overview',
@@ -935,20 +961,32 @@ class MafToolbar extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: SeguiSpacing.xs,
             children: [
-              DropdownButton<MafOverviewMeasure>(
-                value: settings.overview,
-                isDense: true,
-                underline: const SizedBox.shrink(),
-                padding: dropdownPadding,
-                borderRadius: BorderRadius.circular(SeguiRadius.sm),
-                items: [
-                  for (final MafOverviewMeasure m in MafOverviewMeasure.values)
-                    DropdownMenuItem(value: m, child: Text(m.label)),
-                ],
-                onChanged: (m) {
-                  if (m != null) notifier.setOverview(m);
-                },
-              ),
+              if (isCompact)
+                ViewerChoiceMenu<MafOverviewMeasure>(
+                  value: settings.overview,
+                  choices: [
+                    for (final MafOverviewMeasure m
+                        in MafOverviewMeasure.values)
+                      (value: m, label: m.label, reason: null),
+                  ],
+                  onSelected: notifier.setOverview,
+                )
+              else
+                DropdownButton<MafOverviewMeasure>(
+                  value: settings.overview,
+                  isDense: true,
+                  underline: const SizedBox.shrink(),
+                  padding: dropdownPadding,
+                  borderRadius: BorderRadius.circular(SeguiRadius.sm),
+                  items: [
+                    for (final MafOverviewMeasure m
+                        in MafOverviewMeasure.values)
+                      DropdownMenuItem(value: m, child: Text(m.label)),
+                  ],
+                  onChanged: (m) {
+                    if (m != null) notifier.setOverview(m);
+                  },
+                ),
               MafOverviewFigureButton(file: file),
             ],
           ),
@@ -960,10 +998,28 @@ class MafToolbar extends ConsumerWidget {
 
 /// Shows or hides columns where the reference has a gap.
 class MafReferenceGapsControl extends ConsumerWidget {
-  const MafReferenceGapsControl({super.key});
+  const MafReferenceGapsControl({super.key, this.isCompact = false});
+
+  /// Whether the choice is a menu.
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final bool isHidden =
+        ref.watch(mafViewSettingsProvider.select((s) => s.hideReferenceGaps));
+    final ValueChanged<bool> onSelected =
+        ref.read(mafViewSettingsProvider.notifier).setHideReferenceGaps;
+    if (isCompact) {
+      return ViewerChoiceMenu<bool>(
+        key: const ValueKey('maf-reference-gaps'),
+        value: isHidden,
+        choices: const [
+          (value: false, label: 'Show', reason: null),
+          (value: true, label: 'Hide', reason: null),
+        ],
+        onSelected: onSelected,
+      );
+    }
     return SegmentedButton<bool>(
       showSelectedIcon: false,
       style: ButtonStyle(visualDensity: controlDensity(context)),
@@ -971,12 +1027,8 @@ class MafReferenceGapsControl extends ConsumerWidget {
         ButtonSegment(value: false, label: Text('Show')),
         ButtonSegment(value: true, label: Text('Hide')),
       ],
-      selected: {
-        ref.watch(mafViewSettingsProvider.select((s) => s.hideReferenceGaps)),
-      },
-      onSelectionChanged: (s) => ref
-          .read(mafViewSettingsProvider.notifier)
-          .setHideReferenceGaps(s.first),
+      selected: {isHidden},
+      onSelectionChanged: (s) => onSelected(s.first),
     );
   }
 }

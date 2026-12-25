@@ -16,6 +16,8 @@
 ### Improvements
 
 - Partition tracks, navigation, and search suggestions in the alignment viewer.
+- Reading frame and genetic code choice for the stop codon overview in the alignment viewer.
+- One-line toolbars on laptops in the alignment and MAF viewers, with simpler menus.
 - Tool search on the home screen stays in view while scrolling.
 - Geologic timescale settings for checking updates or choosing a custom chart.
 - Storage usage overview by data type with a searchable file tree and multi-select.

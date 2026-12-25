@@ -692,129 +692,155 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
         ],
       );
     }
-    return CustomScrollView(
-      // The grid and window list scroll on their own. This only scrolls the
-      // header away when the window is too short for it and the grid, so it
-      // draws no scrollbar over the grid's own.
-      primary: false,
-      scrollBehavior:
-          ScrollConfiguration.of(context).copyWith(scrollbars: false),
-      slivers: [
-        SliverToBoxAdapter(
-          child: OutlinedPanel(
-            padding: const EdgeInsets.all(SeguiSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AlignmentHeaderBar(
-                  fileName: widget.fileName,
-                  data: data,
-                  leading: widget.leading,
-                  canShowWindowList: true,
-                  siteController: _siteController,
-                  onGoToSite: _goToText,
-                  onGoToPartition: _goToPartition,
-                  onLoadPartitions:
-                      widget.path == null ? null : _loadPartitions,
-                  onSave: _save,
-                  partitionNavigator: data.hasPartitions
-                      ? AlignmentPartitionNavigator(
-                          data: data,
-                          current: _partition,
-                          onSelected: _goToPartition,
-                        )
-                      : null,
-                ),
-                // Hiding the settings leaves the grid more room.
-                AnimatedSize(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : _settingsDuration,
-                  curve: Curves.easeInOut,
-                  alignment: Alignment.topCenter,
-                  child: settings.showSettings
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: SeguiSpacing.md),
-                            const Divider(height: SeguiStroke.thin),
-                            const SizedBox(height: SeguiSpacing.md),
-                            AlignmentToolbar(
-                              data: data,
-                              path: widget.path,
-                              onPrevious: () =>
-                                  _goToWindow(settings.window - 1),
-                              onNext: () => _goToWindow(settings.window + 1),
-                              onStepStop: _stepStop,
-                              editActions: editActions,
-                              editNote: _editNote,
-                            ),
-                            const SizedBox(height: SeguiSpacing.lg),
-                            overview,
-                            const SizedBox(height: SeguiSpacing.sm),
-                            AlignmentLegend(
-                              isDna: data.isDna,
-                              isTranslated: isTranslated,
-                              overviewMode: overviewMode,
-                            ),
-                          ],
-                        )
-                      // Selected sequences keep their tools with the
-                      // settings hidden.
-                      : !isEditing && !rowSelection.isEmpty
-                          ? Padding(
-                              padding:
-                                  const EdgeInsets.only(top: SeguiSpacing.md),
-                              child: ViewerToolbar(
-                                wrapWidth: mediumScreenSize,
-                                children: [
-                                  ViewerToolbarGroup(
-                                    isFirst: true,
-                                    label: 'Selected',
-                                    child: AlignmentSelectionControls(
-                                      data: data,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : const SizedBox(width: double.infinity),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SliverLayoutBuilder(
-          builder: (context, constraints) => SliverToBoxAdapter(
-            child: SizedBox(
-              height: math.max(
-                SeguiAlignmentLayout.gridMin,
-                constraints.viewportMainAxisExtent -
-                    constraints.precedingScrollExtent,
-              ),
+    return LayoutBuilder(builder: (context, constraints) {
+      // Set by the width alone, so selecting names never changes it.
+      final bool isCompactToolbar = constraints.maxWidth - SeguiSpacing.lg * 2 <
+          SeguiAlignmentLayout.toolbarFull;
+      return CustomScrollView(
+        // The grid and window list scroll on their own. This only scrolls the
+        // header away when the window is too short for it and the grid, so it
+        // draws no scrollbar over the grid's own.
+        primary: false,
+        scrollBehavior:
+            ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        slivers: [
+          SliverToBoxAdapter(
+            child: OutlinedPanel(
+              padding: const EdgeInsets.all(SeguiSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: SeguiPanelGap.regular),
-                  Expanded(child: gridPanel),
-                  // The text sits at the bottom, level with the file list's
-                  // bottom edge, inset like the panels' content.
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      SeguiSpacing.lg,
-                      SeguiSpacing.xs,
-                      SeguiSpacing.lg,
-                      0,
-                    ),
-                    child: status,
+                  AlignmentHeaderBar(
+                    fileName: widget.fileName,
+                    data: data,
+                    leading: widget.leading,
+                    canShowWindowList: true,
+                    siteController: _siteController,
+                    onGoToSite: _goToText,
+                    onGoToPartition: _goToPartition,
+                    onLoadPartitions:
+                        widget.path == null ? null : _loadPartitions,
+                    onSave: _save,
+                    partitionNavigator: data.hasPartitions
+                        ? AlignmentPartitionNavigator(
+                            data: data,
+                            current: _partition,
+                            onSelected: _goToPartition,
+                          )
+                        : null,
+                  ),
+                  // Hiding the settings leaves the grid more room.
+                  AnimatedSize(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : _settingsDuration,
+                    curve: Curves.easeInOut,
+                    alignment: Alignment.topCenter,
+                    child: settings.showSettings
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: SeguiSpacing.md),
+                              const Divider(height: SeguiStroke.thin),
+                              const SizedBox(height: SeguiSpacing.md),
+                              AlignmentToolbar(
+                                data: data,
+                                path: widget.path,
+                                onPrevious: () =>
+                                    _goToWindow(settings.window - 1),
+                                onNext: () => _goToWindow(settings.window + 1),
+                                onStepStop: _stepStop,
+                                editActions: editActions,
+                                editNote: _editNote,
+                                isCompact: isCompactToolbar,
+                              ),
+                              const SizedBox(height: SeguiSpacing.lg),
+                              overview,
+                              const SizedBox(height: SeguiSpacing.sm),
+                              AlignmentLegend(
+                                isDna: data.isDna,
+                                isTranslated: isTranslated,
+                                overviewMode: overviewMode,
+                              ),
+                            ],
+                          )
+                        // Selected sequences keep their tools with the
+                        // settings hidden; compact toolbars have them under
+                        // the grid.
+                        : !isCompactToolbar &&
+                                !isEditing &&
+                                !rowSelection.isEmpty
+                            ? Padding(
+                                padding:
+                                    const EdgeInsets.only(top: SeguiSpacing.md),
+                                child: ViewerToolbar(
+                                  wrapWidth: mediumScreenSize,
+                                  children: [
+                                    ViewerToolbarGroup(
+                                      isFirst: true,
+                                      label: 'Selected',
+                                      child: AlignmentSelectionControls(
+                                        data: data,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : const SizedBox(width: double.infinity),
                   ),
                 ],
               ),
             ),
           ),
-        ),
-      ],
-    );
+          SliverLayoutBuilder(
+            builder: (context, constraints) => SliverToBoxAdapter(
+              child: SizedBox(
+                height: math.max(
+                  SeguiAlignmentLayout.gridMin,
+                  constraints.viewportMainAxisExtent -
+                      constraints.precedingScrollExtent,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: SeguiPanelGap.regular),
+                    Expanded(child: gridPanel),
+                    // The text sits at the bottom, level with the file list's
+                    // bottom edge, inset like the panels' content.
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        SeguiSpacing.lg,
+                        SeguiSpacing.xs,
+                        SeguiSpacing.lg,
+                        0,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(child: status),
+                          if (isCompactToolbar &&
+                              !isEditing &&
+                              !rowSelection.isEmpty)
+                            AlignmentSelectionControls(
+                              data: data,
+                              isCompact: true,
+                            ),
+                          // Zoom is in the full toolbar while it shows.
+                          if (isCompactToolbar || !settings.showSettings)
+                            const SizedBox(
+                              height: SeguiControlSize.control,
+                              child: AlignmentZoomControls(),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    });
   }
 
   /// Phones show the display settings in a sheet.

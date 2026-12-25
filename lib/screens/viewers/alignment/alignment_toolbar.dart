@@ -157,9 +157,12 @@ class _HeaderDivider extends StatelessWidget {
 }
 
 /// Display settings: color, translation, zoom, window, and overview, then,
-/// on a row of their own, the reading frame, genetic code, and stop codon
-/// tools while translating, the edit tools while editing, and what to do
-/// with selected sequences otherwise.
+/// on a row of their own, the reading frame and genetic code while
+/// translating or showing the stop codon overview, the stop codon tools
+/// while translating, the edit tools while editing, and what to do
+/// with selected sequences otherwise. Compact toolbars, as on laptops, keep
+/// each row to one line: choices are menus, and zoom and the actions on
+/// selected sequences sit under the grid.
 class AlignmentToolbar extends ConsumerWidget {
   const AlignmentToolbar({
     super.key,
@@ -170,6 +173,7 @@ class AlignmentToolbar extends ConsumerWidget {
     this.onStepStop,
     this.editActions,
     this.editNote,
+    this.isCompact = false,
   });
 
   final AlignmentViewData data;
@@ -189,6 +193,10 @@ class AlignmentToolbar extends ConsumerWidget {
   /// What the last edit did.
   final ValueListenable<String?>? editNote;
 
+  /// Whether the groups keep to one line, without zoom and the actions on
+  /// selected sequences.
+  final bool isCompact;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bool isTranslated = data.isDna &&
@@ -198,26 +206,32 @@ class AlignmentToolbar extends ConsumerWidget {
     final AlignmentEditActions? editActions = this.editActions;
     final bool isEditing = editActions != null &&
         ref.watch(alignmentViewSettingsProvider.select((s) => s.isEditing));
-    final bool hasSelection = !isEditing &&
+    final bool hasSelection = !isCompact &&
+        !isEditing &&
         ref.watch(alignmentRowSelectionProvider.select((s) => !s.isEmpty));
+    // The stop codon overview reads codons even when bases are shown.
+    final bool readsCodons = data.isDna &&
+        ref.watch(alignmentViewSettingsProvider.select((s) => s.readsCodons));
     final List<Widget> groups = [
-      const ViewerToolbarGroup(
+      ViewerToolbarGroup(
         isFirst: true,
         label: 'Color',
-        child: AlignmentColorControls(),
+        child: AlignmentColorControls(isCompact: isCompact),
       ),
       if (data.isDna)
-        const ViewerToolbarGroup(
+        ViewerToolbarGroup(
           label: 'Translate',
-          child: AlignmentTranslationModeControl(),
+          child: AlignmentTranslationModeControl(isCompact: isCompact),
         ),
-      const ViewerToolbarGroup(label: 'Zoom', child: AlignmentZoomControls()),
+      if (!isCompact)
+        const ViewerToolbarGroup(label: 'Zoom', child: AlignmentZoomControls()),
       ViewerToolbarGroup(
         label: 'Window',
         child: AlignmentWindowControls(
           data: data,
           onPrevious: onPrevious,
           onNext: onNext,
+          isCompact: isCompact,
         ),
       ),
       ViewerToolbarGroup(
@@ -226,31 +240,39 @@ class AlignmentToolbar extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: SeguiSpacing.xs,
           children: [
-            AlignmentOverviewModeControl(isDna: data.isDna),
+            AlignmentOverviewModeControl(
+              isDna: data.isDna,
+              isCompact: isCompact,
+            ),
             AlignmentOverviewFigureButton(data: data, path: path),
           ],
         ),
       ),
     ];
-    final List<Widget> secondRow = [
-      if (isTranslated) ...[
+    final List<Widget> codonGroups = [
+      if (readsCodons) ...[
         ViewerToolbarGroup(
           isFirst: true,
           label: 'Frame',
           child: AlignmentReadingFrameControl(data: data),
         ),
-        const ViewerToolbarGroup(
+        ViewerToolbarGroup(
           label: 'Code',
-          child: AlignmentGeneticCodeControl(),
+          child: AlignmentGeneticCodeControl(isCompact: isCompact),
         ),
+      ],
+      if (isTranslated)
         ViewerToolbarGroup(
           label: 'Stops',
           child: AlignmentStopControls(data: data, onStepStop: onStepStop),
         ),
-      ],
+    ];
+    // Compact rows have no room for both, so these start their own.
+    final bool isFirst = isCompact || !readsCodons;
+    final List<Widget> actionGroups = [
       if (isEditing) ...[
         ViewerToolbarGroup(
-          isFirst: !isTranslated,
+          isFirst: isFirst,
           label: 'Edit',
           child: AlignmentEditHistoryButtons(data: data, actions: editActions),
         ),
@@ -266,20 +288,30 @@ class AlignmentToolbar extends ConsumerWidget {
       ],
       if (hasSelection)
         ViewerToolbarGroup(
-          isFirst: !isTranslated,
+          isFirst: isFirst,
           label: 'Selected',
           child: AlignmentSelectionControls(data: data),
         ),
     ];
-    if (secondRow.isEmpty) {
-      return ViewerToolbar(wrapWidth: mediumScreenSize, children: groups);
-    }
+    final List<List<Widget>> rows = [
+      groups,
+      if (isCompact) ...[
+        codonGroups,
+        actionGroups,
+      ] else
+        [...codonGroups, ...actionGroups],
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiSpacing.md,
       children: [
-        ViewerToolbar(wrapWidth: mediumScreenSize, children: groups),
-        ViewerToolbar(wrapWidth: mediumScreenSize, children: secondRow),
+        for (final List<Widget> row in rows)
+          if (row.isNotEmpty)
+            ViewerToolbar(
+              wrapWidth: mediumScreenSize,
+              isSingleLine: isCompact,
+              children: row,
+            ),
       ],
     );
   }
@@ -288,10 +320,17 @@ class AlignmentToolbar extends ConsumerWidget {
 /// Bases, amino acids, or bases colored by amino acid: buttons filling the
 /// settings sheet, a menu in the toolbar.
 class AlignmentTranslationModeControl extends ConsumerWidget {
-  const AlignmentTranslationModeControl({super.key, this.isSheet = false});
+  const AlignmentTranslationModeControl({
+    super.key,
+    this.isSheet = false,
+    this.isCompact = false,
+  });
 
   /// Whether the modes show as buttons filling the width.
   final bool isSheet;
+
+  /// Whether the button is only as wide as the picked choice.
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -300,6 +339,16 @@ class AlignmentTranslationModeControl extends ConsumerWidget {
     );
     final ValueChanged<AlignmentTranslation> onSelected =
         ref.read(alignmentViewSettingsProvider.notifier).setTranslation;
+    if (isCompact) {
+      return ViewerChoiceMenu<AlignmentTranslation>(
+        value: translation,
+        choices: [
+          for (final AlignmentTranslation mode in AlignmentTranslation.values)
+            (value: mode, label: mode.label, reason: null),
+        ],
+        onSelected: onSelected,
+      );
+    }
     if (!isSheet) {
       return DropdownButton<AlignmentTranslation>(
         value: translation,
@@ -500,16 +549,41 @@ class _ReadingFrameControl extends StatelessWidget {
 
 /// NCBI genetic code picker.
 class AlignmentGeneticCodeControl extends ConsumerWidget {
-  const AlignmentGeneticCodeControl({super.key, this.expand = false});
+  const AlignmentGeneticCodeControl({
+    super.key,
+    this.expand = false,
+    this.isCompact = false,
+  });
 
   /// Whether the picker fills the width, as in the settings sheet.
   final bool expand;
+
+  /// Whether the button is only as wide as the picked choice.
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final String table = ref.watch(
       alignmentViewSettingsProvider.select((s) => s.geneticCode),
     );
+    final ValueChanged<String> onSelected =
+        ref.read(alignmentViewSettingsProvider.notifier).setGeneticCode;
+    if (isCompact) {
+      return ViewerChoiceMenu<String>(
+        key: const ValueKey('alignment-genetic-code'),
+        maxLabelWidth: SeguiAlignmentLayout.codeLabel,
+        value: table,
+        choices: [
+          for (int i = 0; i < translationTable.length; i++)
+            (
+              value: translationTableMap[i]!,
+              label: '${translationTableMap[i]}. ${translationTable[i]}',
+              reason: null,
+            ),
+        ],
+        onSelected: onSelected,
+      );
+    }
     return ConstrainedBox(
       constraints: BoxConstraints(
         maxWidth:
@@ -533,11 +607,7 @@ class AlignmentGeneticCodeControl extends ConsumerWidget {
             ),
         ],
         onChanged: (value) {
-          if (value != null) {
-            ref
-                .read(alignmentViewSettingsProvider.notifier)
-                .setGeneticCode(value);
-          }
+          if (value != null) onSelected(value);
         },
       ),
     );
@@ -551,6 +621,7 @@ class AlignmentOverviewModeControl extends ConsumerWidget {
     super.key,
     this.isSheet = false,
     this.isDna = true,
+    this.isCompact = false,
   });
 
   /// Whether the modes list as radio buttons, as in the settings sheet.
@@ -558,6 +629,9 @@ class AlignmentOverviewModeControl extends ConsumerWidget {
 
   /// Whether stop-codon overview is shown.
   final bool isDna;
+
+  /// Whether the button is only as wide as the picked choice.
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -579,6 +653,16 @@ class AlignmentOverviewModeControl extends ConsumerWidget {
         choices: [
           for (final AlignmentOverviewMode m in modes)
             (value: m, label: m.label),
+        ],
+        onSelected: notifier.setOverviewMode,
+      );
+    }
+    if (isCompact) {
+      return ViewerChoiceMenu<AlignmentOverviewMode>(
+        value: mode,
+        choices: [
+          for (final AlignmentOverviewMode m in modes)
+            (value: m, label: m.label, reason: null),
         ],
         onSelected: notifier.setOverviewMode,
       );
@@ -665,10 +749,17 @@ class AlignmentPhoneHeader extends ConsumerWidget {
 
 /// Color mode and the letters toggle.
 class AlignmentColorControls extends ConsumerWidget {
-  const AlignmentColorControls({super.key, this.expand = false});
+  const AlignmentColorControls({
+    super.key,
+    this.expand = false,
+    this.isCompact = false,
+  });
 
   /// Whether the color modes fill the width, as in the settings sheet.
   final bool expand;
+
+  /// Whether the color modes are a menu and letters an icon button.
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -691,17 +782,36 @@ class AlignmentColorControls extends ConsumerWidget {
       runSpacing: SeguiSpacing.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (expand)
+        if (isCompact)
+          ViewerChoiceMenu<AlignmentColorMode>(
+            key: const ValueKey('alignment-color-menu'),
+            value: settings.colorMode,
+            choices: [
+              for (final AlignmentColorMode mode in AlignmentColorMode.values)
+                (value: mode, label: mode.label, reason: null),
+            ],
+            onSelected: notifier.setColorMode,
+          )
+        else if (expand)
           SizedBox(width: double.infinity, child: modes)
         else
           // Shrinks rather than overflows when the toolbar is narrow.
           FittedBox(fit: BoxFit.scaleDown, child: modes),
-        FilterChip(
-          label: const Text('Letters'),
-          visualDensity: controlDensity(context),
-          selected: settings.showLetters,
-          onSelected: (_) => notifier.toggleLetters(),
-        ),
+        if (isCompact)
+          IconButton(
+            tooltip: 'Letters',
+            visualDensity: controlDensity(context),
+            isSelected: settings.showLetters,
+            icon: const Icon(Icons.text_fields_rounded),
+            onPressed: notifier.toggleLetters,
+          )
+        else
+          FilterChip(
+            label: const Text('Letters'),
+            visualDensity: controlDensity(context),
+            selected: settings.showLetters,
+            onSelected: (_) => notifier.toggleLetters(),
+          ),
       ],
     );
   }
@@ -761,6 +871,7 @@ class AlignmentWindowControls extends ConsumerWidget {
     required this.onPrevious,
     required this.onNext,
     this.isSheet = false,
+    this.isCompact = false,
   });
 
   final AlignmentViewData data;
@@ -769,6 +880,10 @@ class AlignmentWindowControls extends ConsumerWidget {
 
   /// Whether window sizes list as radio buttons, as in the settings sheet.
   final bool isSheet;
+
+  /// Whether the size is a short menu, with the sites of the window in a
+  /// tooltip.
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -784,6 +899,10 @@ class AlignmentWindowControls extends ConsumerWidget {
         _choicesOf(settings.windowSize);
     void onSelected(AlignmentWindowSize? size) =>
         _select(context, ref, size, settings.windowSize);
+    final String range = '${_siteFormat.format(windows.startOf(window) + 1)}–'
+        '${_siteFormat.format(windows.endOf(window))}';
+    final String position = '${_siteFormat.format(window + 1)} of '
+        '${_siteFormat.format(windows.count)}';
     // Kept together, so the arrows never wrap away from the range.
     final Widget navigator = Row(
       mainAxisSize: MainAxisSize.min,
@@ -795,13 +914,13 @@ class AlignmentWindowControls extends ConsumerWidget {
           onPressed: window > 0 ? onPrevious : null,
         ),
         Flexible(
-          child: Text(
-            '${_siteFormat.format(windows.startOf(window) + 1)}–'
-            '${_siteFormat.format(windows.endOf(window))} '
-            '(${_siteFormat.format(window + 1)} of '
-            '${_siteFormat.format(windows.count)})',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Tooltip(
+            message: isCompact ? 'Sites $range' : '',
+            child: Text(
+              isCompact ? position : '$range ($position)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
         IconButton(
@@ -831,7 +950,18 @@ class AlignmentWindowControls extends ConsumerWidget {
       runSpacing: SeguiSpacing.xs,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        if (isPhoneScreen(context))
+        if (isCompact)
+          ViewerChoiceMenu<AlignmentWindowSize?>(
+            key: const ValueKey('window-size'),
+            value: settings.windowSize,
+            choices: [
+              for (final SheetChoice<AlignmentWindowSize?> c in choices)
+                (value: c.value, label: c.label, reason: null),
+            ],
+            onSelected: onSelected,
+            selectedLabel: settings.windowSize.isAuto ? 'Auto' : null,
+          )
+        else if (isPhoneScreen(context))
           ChoiceSheetButton<AlignmentWindowSize?>(
             title: 'Window size',
             value: settings.windowSize,
@@ -1022,6 +1152,12 @@ class AlignmentSettingsSheet extends ConsumerWidget {
     final bool isTranslated = ref.watch(
       alignmentViewSettingsProvider.select((s) => s.translation.isOn),
     );
+    // While translating, these sit under Translate.
+    final bool showOverviewCodons = data.isDna &&
+        !isTranslated &&
+        ref.watch(
+          alignmentViewSettingsProvider.select((s) => s.readsCodons),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -1077,6 +1213,16 @@ class AlignmentSettingsSheet extends ConsumerWidget {
           label: 'Overview',
           child: AlignmentOverviewModeControl(isSheet: true, isDna: data.isDna),
         ),
+        if (showOverviewCodons) ...[
+          SheetSection(
+            label: 'Reading frame',
+            child: AlignmentReadingFrameControl(data: data),
+          ),
+          const SheetSection(
+            label: 'Genetic code',
+            child: AlignmentGeneticCodeControl(expand: true),
+          ),
+        ],
         AlignmentOverviewFigureButton(data: data, path: path, isSheet: true),
         AlignmentGoToField(
           controller: siteController,

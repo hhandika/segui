@@ -24,7 +24,7 @@ Select **Export figure** in the tree viewer or use the export button above a rep
 | `Format` | PDF, SVG, PNG, Typst source |
 | `Width` | Fit (default, as wide as the figure needs), 85 mm (single column), 120 mm, 180 mm (full width) |
 | `Colors` | Light, dark, or a custom background; the tree viewer's background by default |
-| `Resolution` | PNG scale |
+| `Resolution` | PNG at 72, 144, 300, or 600 dpi |
 | `Title`, `Axis title` | Optional |
 | `Archival PDF` | For long-term storage |
 
@@ -42,9 +42,9 @@ Check the size limits before exporting a large tree.
 
 ## Compose a figure
 
-1. In **Export figure**, select **Add to composer** to place the tree or chart in the tray. You can also use the shortcut beside **Export figure** or **Export chart**, or the save menu on phones.
+1. In **Export figure**, select **Add to composer** to place the tree or chart on the composer’s current page and in the tray. You can also use the shortcut beside **Export figure** or **Export chart**, or the save menu on phones.
 2. Open **Composer** from the navigation rail below **Run**, from **More** on phones, or from the viewer’s upper-right menu.
-3. Open **Tray**. Drag an item onto the page or tap it to add a panel.
+3. To add more panels, open **Tray**, then drag an item onto the page or tap it.
 4. Arrange the panels and adjust the page settings. Check the preview before exporting.
 5. Select `Export`.
 
@@ -52,9 +52,11 @@ To include just one clade, select it and choose **Add clade to composer**. A sid
 
 ### Manage the tray
 
+A tree or chart already on the current page is not added again. To repeat it, tap it in the tray. If you don’t want a panel that was added, use **Undo** or **Remove panel**; the item stays in the tray.
+
 The tray persists between sessions. **Save** keeps the figure layout too. Use the tray button to show or hide **Tray** and **Saved**. On phones, the button opens a sheet. **Home** returns to the home screen from anywhere in the composer.
 
-If an item shows **File not found**, open its menu (⋮) and choose **Locate file** to reconnect it. **Rename** changes the name in the tray and on new panels. **Remove** takes the item out of the tray.
+If an item shows **File not found**, open its menu (⋮) and choose **Locate file** to reconnect it. **Info** shows the item’s type, file, and folder. **Rename** changes the name in the tray and on new panels. **Remove** takes the item out of the tray.
 
 For several items, choose **Select**, mark individual items or use **All** or **Missing**, then choose **Remove**. In **Saved**, use **Delete** for selected figures. Lists with more than 20 items include a search field.
 
@@ -85,11 +87,12 @@ Drag a panel to reorder it. Double-click to edit its title on the page. In **Pan
 - **Apply to all panels** appears when you have at least two panels. Turn it on to copy the selected border across all pages and apply future changes to existing and new panels. Turn it off to edit only the selected panel.
 - **Plot** and **Tree** let you override titles for this panel. Charts have **Plot title**, **X axis title**, and **Y axis title**. Trees have **Tree title** and **Axis title**. Clear a field to hide a title or reset it to restore the original. Overrides persist after **Edit in viewer** and leave other panels unchanged.
 - **Legend** moves or hides the legend for charts with multiple series and trees with a legend.
+- **Source file** shows the name and folder of the panel’s file, or of both compared trees. **Copy path** copies its location. On desktop, **Open folder** opens it in your file manager.
 
 ### Page settings
 
 - **Apply to all pages** appears when you have at least two pages. Turning it on copies the current page settings and grid to every page. Use **Undo** to restore the previous layouts. Turn it off to edit a single page.
-- **Page size** defaults to **Fit**, which sizes the page to its panels up to 1,000 mm per side. Empty pages default to A4. Choose A4, US Letter, or **Custom** for a fixed size. Enter custom dimensions in millimeters.
+- **Page size** defaults to **Fit**, which sizes the page to its panels up to 1,000 mm per side. Empty pages default to A4. Choose A4, US Letter, or **Custom** for a fixed size. The size shows in millimeters and pixels. Enter custom dimensions in **mm** or **px**. **DPI** sets how many pixels make an inch, 96 by default. It does not change the export resolution.
 - **Orientation** switches fixed-size pages between **Portrait** and **Landscape**. On a custom page, it swaps the width and height.
 - **Grid** starts with one column and one row. Panels fill rows from left to right and then top to bottom. SEGUI adds rows as needed.
 - **Spacing** controls the outer **Margin (mm)** and the **Gap (mm)** between panels.
@@ -158,11 +161,13 @@ Review each silhouette’s license in the picker. Once the figure includes a sil
 | SVG, PNG | One file per page: `name-1.svg`, `name-2.svg`, … |
 | Typst | Editable source, with images in `name-images` beside it |
 
+For PNG, choose 72 dpi for screens, 144 dpi for sharper screens, 300 dpi for print, or 600 dpi for fine detail.
+
 A figure recipe, `name.segul-figure.json`, is saved beside every export.
 
 ## Saved figures
 
-- **Save**: stores the figure in the app. `Saved` in the tray panel lists them with pages, panels, and date, to open, rename, duplicate, or delete.
+- **Save**: stores the figure in the app. `Saved` in the tray panel lists them with pages, panels, and date, to open, rename, duplicate, or delete. **Info** in an item’s menu (⋮) shows where it is saved.
 - **Save as file…**: writes a recipe anywhere, such as beside your data.
 - **Open file…**: opens a recipe from disk.
 

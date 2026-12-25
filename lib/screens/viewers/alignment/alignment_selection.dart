@@ -13,11 +13,18 @@ import 'package:segui/styles/design_tokens.dart';
 final NumberFormat alignmentSiteFormat = NumberFormat('#,###');
 
 /// Count of selected sequences and what to do with them, as toolbar
-/// controls.
+/// controls, or, when compact, icon buttons for the bar under the grid.
 class AlignmentSelectionControls extends ConsumerWidget {
-  const AlignmentSelectionControls({super.key, required this.data});
+  const AlignmentSelectionControls({
+    super.key,
+    required this.data,
+    this.isCompact = false,
+  });
 
   final AlignmentViewData data;
+
+  /// Whether the filters are icon buttons, kept on one line.
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,23 +33,36 @@ class AlignmentSelectionControls extends ConsumerWidget {
         ref.read(alignmentRowSelectionProvider.notifier);
     final VisualDensity density = controlDensity(context);
     final int count = selection.rows.length;
-    return Wrap(
-      spacing: SeguiSpacing.sm,
-      runSpacing: SeguiSpacing.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          '${alignmentSiteFormat.format(count)} '
-          '${count == 1 ? 'sequence' : 'sequences'}',
-          style: Theme.of(context).textTheme.labelMedium,
+    final List<Widget> children = [
+      Text(
+        '${alignmentSiteFormat.format(count)} '
+        '${count == 1 ? 'sequence' : 'sequences'}',
+        style: Theme.of(context).textTheme.labelMedium,
+      ),
+      IconButton(
+        key: const ValueKey('alignment-selection-copy'),
+        tooltip: 'Copy as FASTA',
+        visualDensity: density,
+        icon: const Icon(Icons.copy_rounded),
+        onPressed: () => copyAlignmentSequences(context, data, selection),
+      ),
+      if (isCompact) ...[
+        IconButton(
+          tooltip: 'Only selected',
+          visualDensity: density,
+          isSelected: selection.showOnlySelected,
+          icon: const Icon(Icons.filter_list_rounded),
+          onPressed: () =>
+              notifier.setShowOnlySelected(!selection.showOnlySelected),
         ),
         IconButton(
-          key: const ValueKey('alignment-selection-copy'),
-          tooltip: 'Copy as FASTA',
+          tooltip: 'Pin to top',
           visualDensity: density,
-          icon: const Icon(Icons.copy_rounded),
-          onPressed: () => copyAlignmentSequences(context, data, selection),
+          isSelected: selection.pinSelected,
+          icon: const Icon(Icons.vertical_align_top_rounded),
+          onPressed: () => notifier.setPinSelected(!selection.pinSelected),
         ),
+      ] else ...[
         FilterChip(
           label: const Text('Only selected'),
           visualDensity: density,
@@ -55,14 +75,23 @@ class AlignmentSelectionControls extends ConsumerWidget {
           selected: selection.pinSelected,
           onSelected: notifier.setPinSelected,
         ),
-        IconButton(
-          key: const ValueKey('alignment-selection-clear'),
-          tooltip: 'Clear selection',
-          visualDensity: density,
-          icon: const Icon(Icons.clear_rounded),
-          onPressed: notifier.clear,
-        ),
       ],
+      IconButton(
+        key: const ValueKey('alignment-selection-clear'),
+        tooltip: 'Clear selection',
+        visualDensity: density,
+        icon: const Icon(Icons.clear_rounded),
+        onPressed: notifier.clear,
+      ),
+    ];
+    if (isCompact) {
+      return Row(mainAxisSize: MainAxisSize.min, children: children);
+    }
+    return Wrap(
+      spacing: SeguiSpacing.sm,
+      runSpacing: SeguiSpacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: children,
     );
   }
 }

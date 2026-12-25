@@ -180,8 +180,8 @@ class TreeScaleMenu extends StatelessWidget {
   }
 }
 
-/// A button as wide as the picked choice, which opens a menu of [choices],
-/// for compact toolbars. Dropdowns take the width of their widest choice.
+/// A [ViewerChoiceMenu] whose taps count as the tree's, so they keep the
+/// selection.
 class TreeChoiceMenu<T> extends StatelessWidget {
   const TreeChoiceMenu({
     super.key,
@@ -194,7 +194,7 @@ class TreeChoiceMenu<T> extends StatelessWidget {
   final T value;
 
   /// Choices in order; one with a reason is turned off and says why.
-  final List<({T value, String label, String? reason})> choices;
+  final List<ViewerChoice<T>> choices;
   final ValueChanged<T> onSelected;
 
   /// Widest label on the button; longer ones are cut.
@@ -202,37 +202,12 @@ class TreeChoiceMenu<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MenuAnchor(
-      // Taps in the menu count as the tree's, so they keep the selection.
-      menuChildren: [
-        for (final choice in choices)
-          TapRegion(
-            groupId: treeTapGroup,
-            child: _TreeMenuItem(
-              icon: choice.value == value ? Icons.check_rounded : null,
-              label: choice.label,
-              reason: choice.reason,
-              onPressed: () => onSelected(choice.value),
-            ),
-          ),
-      ],
-      builder: (context, menu, _) => OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          visualDensity: controlDensity(context),
-          padding: const EdgeInsets.symmetric(horizontal: SeguiSpacing.lg),
-        ),
-        iconAlignment: IconAlignment.end,
-        icon: const Icon(Icons.arrow_drop_down_rounded),
-        label: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: maxLabelWidth),
-          child: Text(
-            choices.firstWhere((choice) => choice.value == value).label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-      ),
+    return ViewerChoiceMenu<T>(
+      value: value,
+      choices: choices,
+      onSelected: onSelected,
+      maxLabelWidth: maxLabelWidth,
+      tapGroup: treeTapGroup,
     );
   }
 }
@@ -630,13 +605,13 @@ class TreeMarkMenu extends StatelessWidget {
       // Taps in the menu count as the tree's, so they keep the selection.
       menuChildren: [
         for (final Widget item in [
-          _TreeMenuItem(
+          ViewerMenuItem(
             icon: SeguiIcons.cladeHighlightOutlined,
             label: 'Highlight branches…',
             reason: reason,
             onPressed: () => showTreeMarkSheet(context, controller),
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             key: const ValueKey('tree-box-item'),
             icon: SeguiIcons.cladeBoxOutlined,
             label: 'Add box…',
@@ -647,7 +622,7 @@ class TreeMarkMenu extends StatelessWidget {
               style: TreeMarkStyle.box,
             ),
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             icon: SeguiIcons.cladeLabelOutlined,
             label: 'Add clade label…',
             reason: reason,
@@ -657,7 +632,7 @@ class TreeMarkMenu extends StatelessWidget {
               style: TreeMarkStyle.label,
             ),
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             key: const ValueKey('tree-silhouette-item'),
             icon: Icons.pets_outlined,
             label: 'Add silhouette…',
@@ -668,35 +643,35 @@ class TreeMarkMenu extends StatelessWidget {
               style: TreeMarkStyle.silhouette,
             ),
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             key: const ValueKey('tree-match-item'),
             icon: SeguiIcons.treeTipImagesOutlined,
             label: 'Match silhouettes to tips…',
             reason: treeMatchReason(controller),
             onPressed: () => showTreeMatchSheet(context, controller),
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             key: const ValueKey('tree-group-item'),
             icon: SeguiIcons.cladeGroupOutlined,
             label: 'Label shared names…',
             reason: null,
             onPressed: () => showTreeGroupSheet(context, controller),
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             icon: Icons.edit_outlined,
             label: 'Edit mark…',
             reason: reason ??
                 (controller.selectionHasMarks ? null : 'No marks selected'),
             onPressed: () => showTreeMarkEditSheet(context, controller),
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             icon: Icons.format_color_reset_outlined,
             label: 'Remove marks',
             reason: reason ??
                 (controller.selectionHasMarks ? null : 'No marks selected'),
             onPressed: controller.removeSelectionMarks,
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             icon: Icons.clear_all_rounded,
             label: 'Clear all marks',
             reason: controller.hasCladeMarks ? null : 'No marks',
@@ -747,25 +722,25 @@ class _RootMenu extends StatelessWidget {
       // Taps in the menu count as the tree's, so they keep the selection.
       menuChildren: [
         for (final Widget item in [
-          _TreeMenuItem(
+          ViewerMenuItem(
             icon: SeguiIcons.treeRootBranchOutlined,
             label: 'Root on selected branch',
             reason: rootReason,
             onPressed: () => onRoot(TreeRootAction.branch),
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             icon: SeguiIcons.treeRootMidpointOutlined,
             label: 'Midpoint root',
             reason: summary.hasLengths ? null : 'No branch lengths',
             onPressed: () => onRoot(TreeRootAction.midpoint),
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             icon: Icons.restore_rounded,
             label: 'Restore original root',
             reason: summary.isRerooted ? null : 'Not rerooted',
             onPressed: () => onRoot(TreeRootAction.original),
           ),
-          _TreeMenuItem(
+          ViewerMenuItem(
             icon: SeguiIcons.treeRotateOutlined,
             label: 'Rotate selected branch',
             reason: rotateReason,
@@ -780,41 +755,6 @@ class _RootMenu extends StatelessWidget {
         icon: const Icon(SeguiIcons.treeRootOutlined),
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),
-    );
-  }
-}
-
-/// A tree menu item, turned off with its [reason] shown after the label.
-class _TreeMenuItem extends StatelessWidget {
-  const _TreeMenuItem({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.reason,
-    required this.onPressed,
-  });
-
-  /// Icon before the label, or null to leave its room empty.
-  final IconData? icon;
-  final String label;
-  final String? reason;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return MenuItemButton(
-      leadingIcon: Icon(icon),
-      onPressed: reason == null ? onPressed : null,
-      trailingIcon: reason == null
-          ? null
-          : Text(
-              reason!,
-              style: theme.textTheme.bodySmall!.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-      child: Text(label),
     );
   }
 }

@@ -252,6 +252,16 @@ abstract final class SeguiAlignmentLayout {
   /// List of files to switch between, beside the viewer.
   static const double fileList = 240;
 
+  /// Narrowest toolbar with every group on one line. Narrower ones use the
+  /// compact groups.
+  static const double toolbarFull = 1900;
+
+  /// The same for the MAF viewer, which has fewer groups.
+  static const double mafToolbarFull = 1250;
+
+  /// Widest genetic code name in the compact groups.
+  static const double codeLabel = 96;
+
   /// Widest the go-to-site field grows to fit its label and hint.
   static const double siteFieldMax = 200;
 

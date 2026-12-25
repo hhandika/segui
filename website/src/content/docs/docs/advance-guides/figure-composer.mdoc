@@ -15,10 +15,10 @@ Select **Preview**, **Save**, or **Export** to follow the recipe through the app
 
 ## From a viewer to a page
 
-Suppose you want a species tree beside a chart of taxon coverage. Add the tree from the tree viewer and the chart from the alignment report. Set the page grid to two columns and place both entries on the page.
+Suppose you want a species tree beside a chart of taxon coverage. Add the tree from the tree viewer and the chart from the alignment report. Both go onto the current page. Set the page grid to two columns to place them side by side.
 
 1. **Viewers create sources.** The tree viewer records the tree path and view settings. The report viewer supplies the plotted values, labels, and chart settings.
-2. **The tray collects sources.** `FigureTray` keeps one entry for each distinct source across sessions. Adding a tray entry to the page gives the open recipe a source ID and creates a panel that refers to it.
+2. **The tray collects sources.** `FigureTray` keeps one entry for each distinct source across sessions. Adding a source from a viewer also places it on the current page, unless the page already draws it. Adding a tray entry to the page gives the open recipe a source ID and creates a panel that refers to it.
 3. **The editor arranges panels.** `FigureComposer` updates the recipe when you move a panel, change the grid, or edit a title. It also tracks the selection and undo history.
 4. **Page tools add free-positioned items.** Add a label or arrow over the panels. It uses page coordinates and does not take a grid cell or a panel letter.
 
@@ -48,7 +48,7 @@ The Riverpod providers in `lib/services/providers/figure_composer.dart` send the
 | Page dimensions and panel boxes | Flutter positions selection handles and drop targets over the right panel. |
 | PNG image of each page | The canvas displays the selected page beneath the editing controls. |
 
-For **Fit** pages, `figure_page_sizes` measures each panel at its natural size. For fixed pages, the selected paper size constrains the grid. `figure_recipe_boxes` returns the panel rectangles. Page dimensions and item positions use millimeters, while panel boxes and text sizes use points.
+For **Fit** pages, `figure_page_sizes` measures each panel at its natural size. For fixed pages, the selected paper size constrains the grid. `figure_recipe_boxes` returns the panel rectangles. Page dimensions and item positions use millimeters, while panel boxes and text sizes use points. Sizes entered in pixels are converted to millimeters.
 
 After an edit, the preview waits 300 ms before drawing. Only one render runs at a time. If several edits arrive while Rust is drawing, the queue keeps the newest request. The last preview stays visible during the update.
 
