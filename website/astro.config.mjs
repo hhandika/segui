@@ -163,6 +163,7 @@ export default defineConfig({
             "docs/cli-usage/tree-summary",
             "docs/cli-usage/tree-distance",
             "docs/cli-usage/tree-rename",
+            "docs/cli-usage/tree-collapse",
             {
               label: "File Viewer",
               collapsed: true,

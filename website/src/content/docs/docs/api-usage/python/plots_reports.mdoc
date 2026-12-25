@@ -2,22 +2,15 @@
 title: Charts and Reports
 sidebar:
   order: 21
-  badge:
-    text: Beta
-    variant: caution
 ---
 
-{% aside type="caution" title="Beta" %}
-This feature is in beta and may still change.
-{% /aside %}
-
-The summary classes can write charts, like the `--plot` option of the CLI, and return the paths of the files they write. PySEGUL can also load the JSON reports of these summaries as Python dictionaries.
+Use `PlotOptions` to create charts and a report loader to read the statistics as a Python dictionary. Summary methods return the paths to the files they write.
 
 ## Charts
 
 Pass `PlotOptions` as `plot` to any of these classes:
 
-- [`AlignmentSummary`](/docs/api-usage/python/align_summary/) (not with `per_locus=True`)
+- [`AlignmentSummary`](/docs/api-usage/python/align_summary/) (combining charts with `per_locus=True` requires v1.0.0 or later)
 - [`AlignmentDistance`](/docs/api-usage/python/align_distance/)
 - [`ReadSummary`](/docs/api-usage/python/read_summary/)
 - [`ContigSummary`](/docs/api-usage/python/contig_summary/)
@@ -28,15 +21,14 @@ Charts are written to the `plots` folder inside the output directory.
 ```python
 import pysegul
 
-def summarize_with_charts():
-    plot = pysegul.PlotOptions(
-        format='svg',
-        palette='okabe-ito',
-        colormap='cividis',
-        )
-    summary = pysegul.AlignmentSummary('nexus', 'dna', 'tests/output', plot=plot)
-    outputs = summary.from_dir('tests/align-data')
-    print(outputs['plots'])
+plot = pysegul.PlotOptions(
+    format='svg',
+    palette='okabe-ito',
+    colormap='cividis',
+)
+summary = pysegul.AlignmentSummary('nexus', 'dna', 'tests/output', plot=plot)
+outputs = summary.from_dir('tests/align-data')
+print(outputs['plots'])
 ```
 
 All chart options:
@@ -73,46 +65,52 @@ These charts use the default options. The alignment charts come from 4,040 UCE l
 
 ## Output paths
 
-The `from_dir` and `from_files` methods of the summary classes return a dictionary of output paths. Outputs that were not written are `None`. Every dictionary also has `plots`, a list of chart paths, which is empty without `plot`. Every one of the 21 task classes also exposes a `.report_path` property pointing to its written `report.json` (`<output_prefix>_report.json` when using a prefix).
+Use the dictionary returned by `from_dir` or `from_files` to locate the results. Optional paths can be `None`. The `plots` list is empty when charts are disabled.
+
+**PySEGUL v1.0.0 or later (unreleased)** adds `report_path` to all task classes. It is `None` until the task writes a report. On v0.5.0, `AlignmentSummary(per_locus=True)` returns an empty dictionary.
 
 | Class | Keys |
 | --- | --- |
-| `AlignmentSummary` | `locus`, `taxon`, `text`, `report` (only `report` written with `per_locus=True` as `None` / empty) |
+| `AlignmentSummary` | `locus`, `taxon`, `text`, `report`, and `per_locus_dir` (v1.0.0+) |
 | `AlignmentDistance` | `summary`, `per_locus_dir`, `group_mean`, `pairwise_long`, `report` |
 | `ReadSummary` | `summary`, `positions`, `distributions`, `report` (`positions` and `distributions` are written in `complete` mode only) |
 | `ContigSummary` | `summary`, `report` |
-| `MafSummary` | `per_file`, `per_species`, `report` |
+| `MafSummary` | `per_file`, `per_species`, `report` (v1.0.0+) |
 
-`MafConversion` returns block and locus counts instead, such as `blocks_read` and `loci_written`; access its report path via `converter.report_path`.
+`MafConversion` returns block and locus counts instead, such as `blocks_read` and `loci_written`; use `converter.report_path` for the run report in v1.0.0 and later.
 
 ## Reports
 
-Load the full Schema v3 `report.json` envelope (provenance, inputs, parameters, outputs, parent lineage, and statistics) with `load_report(path)`, or load just the parsed summary statistics dictionary with the typed helpers below (which read v2 and v3 `report.json` and legacy v1 summary files):
+Choose a task-specific loader for statistics. In **v1.0.0 or later (unreleased)**, use `load_report` for the complete run record, including settings, input and output files, and earlier steps. The task-specific loaders also accept older summary files.
 
 | Function | Returns |
 | --- | --- |
-| `load_report(path)` | Full unified `report.json` dictionary (v2 or v3) |
+| `load_report(path)` **v1.0.0+ (unreleased)** | Full unified `report.json` dictionary (v2 or v3) |
 | `load_align_report(path)` | Alignment summary statistics |
 | `load_contig_report(path)` | Contig summary statistics |
-| `load_distance_report(path)` | Genetic distances statistics |
-| `load_read_report(path, qc_profile=None)` | Read summary statistics and QC checks (`complete` mode) |
+| `load_distance_report(path)` | Genetic distance statistics |
+| `load_read_report(path, qc_profile=None)` | Complete-mode statistics and checks. Overriding `qc_profile` requires v1.0.0+ |
 
 ```python
 import pysegul
 
-def inspect_contig_report():
-    summary = pysegul.ContigSummary('auto', 'tests/output')
-    outputs = summary.from_dir('tests/contig-data')
-    report = pysegul.load_contig_report(outputs['report'])
-    envelope = pysegul.load_report(outputs['report'])
-    print(report.keys(), envelope['run']['frontend'])
+summary = pysegul.ContigSummary('auto', 'tests/output')
+outputs = summary.from_dir('tests/contig-data')
+report = pysegul.load_contig_report(outputs['report'])
+# PySEGUL v1.0.0 or later
+envelope = pysegul.load_report(outputs['report'])
+print(report.keys(), envelope['run']['frontend'])
 ```
 
 The read report also has the read quality checks for each sample. See [Genomic Read Summary](/docs/api-usage/python/read_summary/#quality-checks).
 
 ## Reproducibility
 
-Pass `checksum` (`'none'`, `'outputs'`, `'inputs'`, or `'all'`) to any task class constructor—or leave `checksum=None` to inherit the `SEGUL_CHECKSUM` environment variable—to record SHA-256 digests in `report.json`.
+{% aside type="note" title="Requires PySEGUL v1.0.0 or later" %}
+These helpers are unreleased. Use a fresh output directory for each replay. Python verifies inputs by default. In the CLI, request the same check with `--verify-inputs`.
+{% /aside %}
+
+Set `checksum` when creating a task to record SHA-256 checksums in `report.json`. Choose `'inputs'`, `'outputs'`, `'all'`, or `'none'`. Leave `checksum=None` to inherit `SEGUL_CHECKSUM`.
 
 | Function | Signature | Description |
 | --- | --- | --- |
@@ -134,7 +132,8 @@ summary = pysegul.AlignmentSummary(
 summary.from_dir('tests/align-data')
 
 verification = pysegul.verify_report(summary.report_path, scope='all')
-assert verification['passed']
+if not verification['passed']:
+    raise ValueError('The recorded files have changed or are missing.')
 
 rerun = pysegul.run_report(
     summary.report_path,
@@ -142,7 +141,7 @@ rerun = pysegul.run_report(
     verify_inputs=True,
 )
 methods = pysegul.export_methods(summary.report_path, format='markdown')
-print(rerun['outputs']['output_dir'])
+print(rerun['kind'])
 print(methods)
 ```
 

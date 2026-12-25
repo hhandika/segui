@@ -4,6 +4,8 @@ sidebar:
   order: 22
 ---
 
+**SEGUL v1.0.0 or later (unreleased)** adds contig and tree reports and uses `report.json`. In v0.25.0, open `alignment-report.json`, `distance-report.json`, or `read-report.json` instead.
+
 {% commandanatomy
    command="view"
    subcommand="summary"
@@ -25,7 +27,7 @@ segul view summary --input Align-Summary/report.json
    alt="SEGUL summary viewer showing a table of 300 loci sorted by number of sites"
    caption="The Loci table of an alignment report, sorted by sites." /%}
 
-It opens the `report.json` (`<PREFIX>_report.json` with `--prefix`) of these commands, and their legacy v1 reports:
+Use the report from the corresponding task. If you set `--prefix` when running the task, open `<PREFIX>_report.json`. The viewer also accepts older task-specific reports.
 
 | Command | Report |
 | --- | --- |
@@ -33,6 +35,9 @@ It opens the `report.json` (`<PREFIX>_report.json` with `--prefix`) of these com
 | [`segul read summary`](/docs/cli-usage/read-summary/) | `Read-Summary/report.json` |
 | [`segul align distance`](/docs/cli-usage/align-distance/) | `Align-Distance/report.json` |
 | [`segul contig summary`](/docs/cli-usage/contig-summary/) | `Contig-Summary/report.json` |
+| [`segul tree infer`](/docs/cli-usage/tree-infer/) | `Tree-Infer/report.json` |
+| [`segul tree summary`](/docs/cli-usage/tree-summary/) | `Tree-Summary/report.json` |
+| [`segul tree distance`](/docs/cli-usage/tree-distance/) | `Tree-Distance/report.json` |
 
 ## Layout
 

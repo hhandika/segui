@@ -6,22 +6,23 @@ sidebar:
 
 Convert partition files between RAxML, NEXUS, and charset formats. Charset is a NEXUS format that stores the partitions in the same file as a NEXUS alignment.
 
+**PySEGUL v1.0.0 or later (unreleased)** supports merged ranges and strided codon positions. Supply the partition format explicitly in Python.
+
 ## Example
 
 ```python
 import pysegul
 
-def convert_partitions():
-    convert = pysegul.PartitionConversion(
-        input_fmt='raxml',
-        datatype='dna',
-        output_dir='tests/output',
-        output_fmt='nexus',
-        )
-    convert.from_files([
-        'tests/partition-data/partition_codon.txt',
-        'tests/partition-data/partition.txt',
-        ])
+convert = pysegul.PartitionConversion(
+    input_fmt='raxml',
+    datatype='dna',
+    output_dir='tests/output',
+    output_fmt='nexus',
+)
+convert.from_files([
+    'tests/partition-data/partition_codon.txt',
+    'tests/partition-data/partition.txt',
+])
 ```
 
 ## Options
@@ -33,6 +34,7 @@ def convert_partitions():
 | `output_dir` | Required | Output directory |
 | `output_fmt` | Required | Output partition format: `'charset'`, `'nexus'`, `'raxml'`. Add `-codon` for codon partitions, e.g. `'nexus-codon'` |
 | `check_partition` | `True` | Check that the partitions are valid before converting |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 

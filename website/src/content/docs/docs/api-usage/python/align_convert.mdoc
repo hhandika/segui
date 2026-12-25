@@ -4,28 +4,27 @@ sidebar:
   order: 3
 ---
 
-Convert alignments from one format to another. Optimized for converting many alignments in parallel without the limitation for Python's GIL.
+Convert FASTA, NEXUS, or PHYLIP alignments in a single run. Use `sort_sequence=True` to order sequences by ID within each file.
 
 ## Example
 
 ```python
 import pysegul
 
-def convert_alignments():
-    convert = pysegul.AlignmentConversion(
-        input_fmt='nexus',
-        datatype='dna',
-        output_path='tests/output',
-        output_fmt='fasta',
-        sort_sequence=True,
-        )
-    convert.from_dir('tests/align-data')
+convert = pysegul.AlignmentConversion(
+    input_fmt='nexus',
+    datatype='dna',
+    output_path='tests/output',
+    output_fmt='fasta',
+    sort_sequence=True,
+)
+convert.from_dir('tests/align-data')
 ```
 
-To use a list of files, call `from_files` instead of `from_dir`:
+For specific files, replace the `from_dir` call with this line.
 
 ```python
-convert.from_files(['tests/align-data/alignment1.nex', 'tests/align-data/alignment2.nex'])
+convert.from_files(['tests/align-data/gene_1.nex', 'tests/align-data/gene_2.nex'])
 ```
 
 ## Options
@@ -37,6 +36,7 @@ convert.from_files(['tests/align-data/alignment1.nex', 'tests/align-data/alignme
 | `output_path` | Required | Output directory |
 | `output_fmt` | Required | `'fasta'`, `'nexus'`, `'phylip'`, or interleaved `'fasta-int'`, `'nexus-int'`, `'phylip-int'` |
 | `sort_sequence` | `False` | Sort sequences by ID |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 

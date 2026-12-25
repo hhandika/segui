@@ -4,7 +4,7 @@ sidebar:
   order: 2
 ---
 
-Every SEGUL task runs as a command and a subcommand, followed by options. Most tasks share the same input, output, and format options, so once you learn them for one task, they work for the rest. This page covers the shared options. Options specific to a task are listed on its own page.
+Find a command by input type, then check its options with `--help`. Most analysis commands accept a folder or a list of files.
 
 ## 1. Read a command
 
@@ -33,9 +33,19 @@ SEGUL groups its tasks by the kind of input they take. Each command has its own 
 | `maf`       | Multiple alignment format  | [`convert`](/docs/cli-usage/maf-convert/), [`summary`](/docs/cli-usage/maf-summary/) |
 | `read`      | FASTQ reads                | [`summary`](/docs/cli-usage/read-summary/) |
 | `contig`    | Contigs                    | [`summary`](/docs/cli-usage/contig-summary/) |
-| `run`       | `report.json` or `segul-workflow.json` | [Rerun a saved run or workflow](/docs/cli-usage/reproducibility/#rerun-a-run-or-workflow) |
-| `report`    | `report.json`              | [`verify`](/docs/cli-usage/reproducibility/#verify-a-report), [`workflow`](/docs/cli-usage/reproducibility/#export-a-workflow-recipe), [`methods`](/docs/cli-usage/reproducibility/#export-publication-methods) |
-| [`view`](/docs/cli-usage/view/) | Alignments, MAF files, trees, summary reports | [`align`](/docs/cli-usage/view-align/), [`maf`](/docs/cli-usage/view-maf/), [`summary`](/docs/cli-usage/view-summary/), [`tree`](/docs/cli-usage/view-tree/) |
+| [`view`](/docs/cli-usage/view/) | Alignments and reports | [`align`](/docs/cli-usage/view-align/), [`summary`](/docs/cli-usage/view-summary/) |
+
+### Requires SEGUL v1.0.0 or later
+
+These commands are in development. **v1.0.0 is unreleased.**
+
+| Command | Task |
+| --- | --- |
+| `tree` | [`convert`](/docs/cli-usage/tree-convert/), [`infer`](/docs/cli-usage/tree-infer/), [`summary`](/docs/cli-usage/tree-summary/), [`distance`](/docs/cli-usage/tree-distance/), [`rename`](/docs/cli-usage/tree-rename/), [`collapse`](/docs/cli-usage/tree-collapse/), [`timescale`](/docs/cli-usage/view-tree/#geologic-timescale) |
+| `view` | [`maf`](/docs/cli-usage/view-maf/), [`tree`](/docs/cli-usage/view-tree/) |
+| `run` | [Rerun a report or workflow, or process a batch](/docs/cli-usage/reproducibility/#rerun-an-analysis-or-workflow) |
+| `report` | [`verify`](/docs/cli-usage/reproducibility/#verify-a-report), [`workflow`](/docs/cli-usage/reproducibility/#export-a-workflow-recipe), [`methods`](/docs/cli-usage/reproducibility/#export-publication-methods) |
+| `mcp` | [Connect and manage an AI agent](/docs/agent-usage/intro/) |
 
 ## 3. Get help
 
@@ -48,23 +58,23 @@ segul align concat --help            # Options of a task
 segul --version                      # Installed version
 ```
 
-Use `-h` and `-V` as short forms of `--help` and `--version`. The options on these pages match SEGUL v0.25.0.
+Use `-h` and `-V` as short forms of `--help` and `--version`. Check [version differences](/docs/cli-usage/intro/#what-changes-in-v100) before using development features.
 
 ## 4. Shared options
 
 | Option                 | Description                                                    | Available in |
 | ---------------------- | -------------------------------------------------------------- | ------------ |
 | `-d`, `--dir`          | Directory with the input files. Searched recursively           | All, except `align split` and `partition convert` |
-| `-i`, `--input`        | Input files. Allows wildcards                                  | All          |
+| `-i`, `--input`        | Input files. Allows wildcards                                  | Most analysis tasks |
 | `-f`, `--input-format` | Input format. Default: `auto`                                  | All, except `maf` |
 | `--datatype`           | Data type: `dna` (default), `aa`, or `ignore`                  | `align`, `sequence`, `partition` |
-| `-o`, `--output`       | Output directory. Default: named after the task                | All          |
+| `-o`, `--output`       | Output directory. Default: named after the task                | Most analysis tasks |
 | `-F`, `--output-format`| Output sequence format                                         | Tasks that write sequences |
 | `--prefix`             | Prefix of the output files                                     | Tasks that write a single file or summary |
-| `--force`              | Overwrite an existing output directory without asking          | All          |
-| `--checksum`           | Record SHA-256 checksums in `report.json`: `none` (default), `outputs`, `inputs`, or `all` (`SEGUL_CHECKSUM`) | All |
-| `-h`, `--help`         | Print help                                                     | All          |
-| `--log`                | Log file path. Default: `segul.log`                            | All          |
+| `--force`              | Overwrite an existing output directory without asking          | Most analysis tasks |
+| `--checksum` (v1.0.0+)           | Record SHA-256 checksums in `report.json`: `none` (default), `outputs`, `inputs`, or `all` (`SEGUL_CHECKSUM`) | All |
+| `-h`, `--help`         | Print help                                                     | Most analysis tasks |
+| `--log`                | Log file path. Default: `segul.log`                            | Most analysis tasks |
 
 ### Input
 
@@ -137,15 +147,9 @@ Sequences are DNA by default. Use `--datatype aa` for amino acid sequences. SEGU
 | -------- | ------------------------------------------------------------- |
 | `dna`    | DNA sequences (default)                                       |
 | `aa`     | Amino acid sequences                                          |
-| `ignore` | Skip the character check. Up to 40% faster                    |
+| `ignore` | Skip character validation                    |
 
-`--datatype ignore` is safe when:
-
-1. The sequences are DNA.
-2. The sequences are amino acids, and either the input or the output is not NEXUS.
-3. You have already run the same dataset through SEGUL, or you are sure it holds only IUPAC characters and no spaces in sequence names.
-
-Tasks that compute statistics, such as `align summary` and `align distance`, need `dna` or `aa`.
+Use `ignore` only on validated sequences when you know the output format does not need a data type. Choose `dna` or `aa` for summaries, distance calculations, and NEXUS output.
 
 ### Output
 
@@ -155,7 +159,27 @@ Every task writes to its own default directory in the current working directory,
 segul align concat --dir alignments/ --output concat
 ```
 
-If the directory exists, SEGUL asks before removing it. Add `--force` to remove it without asking. Use `--force` on HPC clusters and in scripts, where no one can answer the prompt.
+{% aside type="caution" title="Protect existing results" %}
+Choose a new output directory for each analysis. For commands that check the output directory, `--force` removes the existing directory and its contents without prompting. Never point it at a folder containing inputs or results you want to keep.
+{% /aside %}
+
+### Chart options
+
+Use `--plot` with `align summary`, `align distance`, `read summary`, `contig summary`, or `maf summary`. **Tree distance requires v1.0.0 or later.** Charts go in the output directory’s `plots` folder.
+
+```bash
+segul align summary -d alignments --plot --plot-format svg --palette okabe-ito
+```
+
+| Option | Use |
+| --- | --- |
+| `--plot-format` | Choose `png` (default) or `svg`. |
+| `--font` | Supply a TrueType or OpenType font for PNG text if system fonts are unavailable. |
+| `--palette` | Set categorical colors. The default is `dark2`. |
+| `--colormap` | Set heatmap colors. The default is `viridis`. |
+| `--cvd` | Preview `protanopia`, `deuteranopia`, `tritanopia`, or `achromatopsia`. |
+
+Run `segul align summary --help` for all palette and colormap names.
 
 ### Output format
 
@@ -173,13 +197,13 @@ Tasks that write sequences take `--output-format` or `-F`. Most default to `nexu
 
 `--prefix` sets the name of the output files of tasks that write a single file or a summary, such as `align concat`, `align summary`, and `read summary`. `sequence id` also takes `-p` as a short form.
 
-Every task also writes `report.json` (`<prefix>_report.json` when `--prefix` is set) inside the output directory with inputs, parameters, outputs, optional SHA-256 checksums, and summary statistics. See [Reproducibility, Rerun & Reports](/docs/cli-usage/reproducibility/).
+**SEGUL v1.0.0 or later** writes `report.json` (`<prefix>_report.json` when `--prefix` is set) inside the output directory with inputs, parameters, outputs, optional SHA-256 checksums, and summary statistics. See [Reproducibility, Rerun & Reports](/docs/cli-usage/reproducibility/).
 
 SEGUL records every run in `segul.log` in the current working directory. Use `--log` to write it elsewhere. See [Log file](/docs/cli-usage/log/).
 
 ## 5. Find task options
 
-Each task page ends with an **All options** table that lists the shared and task-specific options together.
+Use the option tables on each page for task-specific settings. For a complete list in your installed version, append `--help` to the command.
 
 {% cardgrid %}
 {% linkcard title="Alignment concatenation" description="segul align concat" href="/docs/cli-usage/align-concat/" /%}

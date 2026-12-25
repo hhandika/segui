@@ -13,17 +13,7 @@ sidebar:
 
 Multiple Alignment Format (MAF) stores whole-genome alignments as blocks. Each block aligns a stretch of a reference genome to the matching sequence in other genomes, with details such as the source, position, strand, and score of each sequence. Most phylogenetic software does not read MAF. SEGUL converts MAF blocks to FASTA, NEXUS, or PHYLIP alignments, either one alignment per block or one alignment per locus defined in a BED file.
 
-{% aside type="note" %}
-This page describes SEGUL v0.24.0 and later. In earlier versions, the command was `segul maf maf` and it required `--reference` and `--from-bed`. See [Migrating from v0.23](#migrating-from-v023). To check your SEGUL version, run in your terminal:
-
-```bash
-segul --version
-# Compatible version example:
-# segul 0.24.0
-```
-
-Check the [Installation Guide](/docs/installation/update/#segul-cli) to update SEGUL to the latest version.
-{% /aside %}
+Use `segul maf convert` in SEGUL v0.24.0 or later. For older scripts, see [Migrating from v0.23](#migrating-from-v023).
 
 ## Quick example
 
@@ -237,7 +227,8 @@ segul maf convert --dir maf/ --bed loci.bed --output loci --output-format nexus
 | `-F`, `--output-format`    | Output format. Default: `fasta`                                      |
 | `-o`, `--output`           | Output directory. Default: `Maf-Convert`                             |
 | `--prefix`                 | Name of the locus report. Default: `maf_convert`                     |
-| `--force`                  | Overwrite an existing output directory                               |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`                  | Remove the existing output directory without prompting                               |
 | `--log`                    | Log file path. Default: `segul.log`                                  |
 
 ## Migrating from v0.23

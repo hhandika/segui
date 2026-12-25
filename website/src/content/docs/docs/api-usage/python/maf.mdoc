@@ -2,39 +2,33 @@
 title: MAF Conversion & Summary
 sidebar:
   order: 12
-  badge:
-    text: Beta
-    variant: caution
 ---
 
-{% aside type="caution" title="Beta" %}
-This feature is in beta and may still change.
-{% /aside %}
-
-Convert and summarize multiple alignment format (MAF) files, such as whole-genome alignments. See the CLI guidelines for [MAF conversion](/docs/cli-usage/maf-convert/) and [MAF summary](/docs/cli-usage/maf-summary/) for details on the output files.
+Convert and summarize multiple alignment format (MAF) files, such as whole-genome alignments. See the CLI guides for [MAF conversion](/docs/cli-usage/maf-convert/) and [MAF summary](/docs/cli-usage/maf-summary/) for details on the output files.
 
 ## MAF Conversion
 
 ```python
 import pysegul
 
-def convert_maf():
-    convert = pysegul.MafConversion(
-        output_path='tests/output',
-        output_fmt='nexus',
-        )
-    counts = convert.from_dir('tests/maf-data')
+convert = pysegul.MafConversion(
+    output_path='tests/output',
+    output_fmt='nexus',
+)
+counts = convert.from_dir('tests/maf-data')
 ```
 
 To extract loci, provide a BED file. Each block goes to every locus it overlaps.
 
 ```python
+import pysegul
+
 convert = pysegul.MafConversion(
     'tests/output',
-    bed='loci.bed',
+    bed='tests/maf-data/simple_regions.bed',
     output_prefix='loci',
-    )
-counts = convert.from_files(['alignment.maf'])
+)
+counts = convert.from_files(['tests/maf-data/simple.maf'])
 print(counts['loci_written'])
 ```
 
@@ -56,7 +50,7 @@ print(counts['loci_written'])
 | `min_score` | `None` | Skip blocks with a lower score. Blocks without a score pass |
 | `write_unmatched` | `False` | Write blocks that match no locus to the unmatched directory. Requires `bed` |
 | `output_prefix` | `None` | Name of the locus report CSV written with `bed` |
-| `checksum` | `None` | SHA-256 checksum mode in `report.json`: `'none'`, `'outputs'`, `'inputs'`, `'all'`, or `None` (`SEGUL_CHECKSUM`) |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 Errors, such as an unreadable BED file, raise a `ValueError`.
 
@@ -88,12 +82,11 @@ Summarize MAF files per species and per file.
 ```python
 import pysegul
 
-def summarize_maf():
-    summary = pysegul.MafSummary(
-        output_path='tests/output',
-        output_prefix='maf',
-        )
-    outputs = summary.from_dir('tests/maf-data')
+summary = pysegul.MafSummary(
+    output_path='tests/output',
+    output_prefix='maf',
+)
+outputs = summary.from_dir('tests/maf-data')
 ```
 
 ### Options
@@ -101,12 +94,12 @@ def summarize_maf():
 | Option | Default | Description |
 | --- | --- | --- |
 | `output_path` | Required | Output directory |
-| `output_prefix` | `None` | Name of the output files |
+| `output_prefix` | `None` | Prefix for output filenames |
 | `full_source_name` | `False` | Use full source names as sample names |
 | `ref_species` | `None` | Reference species. Defaults to the first species in the first block |
 | `species` | `None` | List of species to report |
 | `plot` | `None` | Chart options. See [Charts and Reports](/docs/api-usage/python/plots_reports/) |
-| `checksum` | `None` | SHA-256 checksum mode in `report.json`: `'none'`, `'outputs'`, `'inputs'`, `'all'`, or `None` (`SEGUL_CHECKSUM`) |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ### Methods
 
@@ -115,9 +108,11 @@ def summarize_maf():
 | `from_dir(input_dir)` | Summarize the MAF files in a directory |
 | `from_files(input_files)` | Summarize a list of MAF files |
 
-Both return a dictionary of output paths: `per_file`, `per_species`, `report`, and `plots`.
+Both return `per_file`, `per_species`, and `plots`. **PySEGUL v1.0.0 or later (unreleased)** also returns `report`.
 
 ```python
+import pysegul
+
 summary = pysegul.MafSummary('tests/output', plot=pysegul.PlotOptions(format='svg'))
 outputs = summary.from_dir('tests/maf-data')
 print(outputs['per_species'], outputs['plots'])

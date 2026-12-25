@@ -4,6 +4,8 @@ sidebar:
   order: 4.5
 ---
 
+The output examples use **SEGUL v1.0.0 or later (unreleased)**. In v0.25.0, the JSON file is `distance-report.json`.
+
 {% commandanatomy
    command="align"
    subcommand="distance"
@@ -13,17 +15,7 @@ sidebar:
 
 Compute pairwise genetic distances between samples for each alignment. SEGUL writes a distance matrix for every locus and a summary table across all loci, so you can compare thousands of loci in a single command. SEGUL can also average the distances within and between populations or species, and write all distances as long tables.
 
-{% aside type="note" %}
-This feature is available in SEGUL v0.24.0 and later versions. To check your SEGUL version, run in your terminal:
-
-```bash
-segul --version
-# Compatible version example:
-# segul 0.24.0
-```
-
-Check the [Installation Guide](/docs/installation/update/#segul-cli) to update SEGUL to the latest version.
-{% /aside %}
+Available since SEGUL v0.24.0.
 
 ## Quick example
 
@@ -360,7 +352,10 @@ segul align distance --input alignments/*.fasta
 | `--long`                | Also write pairwise distances, and group statistics with grouping, of all loci as long tables |
 | `-o`, `--output`        | Output directory. Default: `Align-Distance`                                                   |
 | `--prefix`              | Prefix of the output files. Default: `distance`                                               |
-| `--force`               | Overwrite an existing output directory                                                        |
+| `--plot` | Write charts in the output directory |
+| `--plot-format`, `--font`, `--palette`, `--colormap`, `--cvd` | [Choose chart format, colors, and fonts](/docs/cli-usage/command_options/#chart-options) |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`               | Remove the existing output directory without prompting                                                        |
 | `--log`                 | Log file path. Default: `segul.log`                                                           |
 
 The grouping options cannot be combined. Use only one of `--group-delimiter` with `--group-fields`, `--group-regex`, `--group-file`, or `--group-auto`.

@@ -4,6 +4,10 @@ sidebar:
   order: 20.75
 ---
 
+{% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
+This feature is unreleased. Use a [development build](/docs/cli-usage/intro/) to try it.
+{% /aside %}
+
 {% commandanatomy
    command="tree"
    subcommand="distance"
@@ -16,7 +20,7 @@ SEGUL computes distances between phylogenetic trees: the Robinson-Foulds (RF), n
 
 ## Quick example
 
-To compute RF distances among all trees in a file, run:
+For an all-pairs comparison, supply at least two trees. If you have only one, [compare it with a target](#comparing-with-a-target-tree). This example calculates RF distances.
 
 ```bash
 segul tree distance --input gene_trees.nwk
@@ -68,10 +72,16 @@ segul tree distance --input nj_trees.nwk --against mp_trees.nwk --metric nrf
 | `--triangle`               | Write the `full` matrix, or only its `lower` or `upper` triangle. Default: `full` |
 | `--diagonal`               | Write `zero`, `blank`, or `na` on the diagonal. Default: `zero`             |
 | `--long`                   | Also write every pairwise distance as a long table                          |
-| `--plot`                   | Also write charts of the distances                                          |
 | `--prefix`                 | Prefix for the output files. Default: `tree_distance`                       |
 | `--output` or `-o`         | Output directory. Default: `Tree-Distance`                                  |
-| `--force`                  | Overwrite an existing output directory                                      |
+| `-f`, `--input-format` | `auto` (default), `newick`, `enewick`, `nexus`, `phyloxml`, or `nexml` |
+| `--thin` | Keep every Nth tree after burn-in |
+| `--sample` | Sample N trees after burn-in |
+| `--plot` | Write charts in the output directory |
+| `--plot-format`, `--font`, `--palette`, `--colormap`, `--cvd` | [Choose chart format, colors, and fonts](/docs/cli-usage/command_options/#chart-options) |
+| `--log` | Log file path. Default is `segul.log` |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`                  | Remove the existing output directory without prompting                                      |
 
 ## Output
 

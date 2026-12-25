@@ -4,27 +4,30 @@ sidebar:
   order: 8
 ---
 
-Generate summary statistics for DNA and amino acid alignments.
+Compare locus lengths, taxon coverage, and missing data across DNA or amino acid alignments.
+
+{% aside type="note" title="PySEGUL v1.0.0 or later (unreleased)" %}
+`per_locus=True` now adds individual taxon tables to the combined summary and works with `plot`. In v0.5.0, it writes only individual tables, returns an empty dictionary, and cannot be combined with `plot`.
+{% /aside %}
 
 ## Example
 
 ```python
 import pysegul
 
-def summarize_alignments():
-    summary = pysegul.AlignmentSummary(
-        input_fmt='nexus',
-        datatype='dna',
-        output_path='tests/output',
-        output_prefix='summary',
-        )
-    outputs = summary.from_dir('tests/align-data')
+summary = pysegul.AlignmentSummary(
+    input_fmt='nexus',
+    datatype='dna',
+    output_path='tests/output',
+    output_prefix='summary',
+)
+outputs = summary.from_dir('tests/align-data')
 ```
 
-To use a list of files, call `from_files` instead of `from_dir`:
+For specific files, replace the `from_dir` call with this line.
 
 ```python
-summary.from_files(['tests/align-data/alignment1.nex', 'tests/align-data/alignment2.nex'])
+summary.from_files(['tests/align-data/gene_1.nex', 'tests/align-data/gene_2.nex'])
 ```
 
 ## Options
@@ -34,11 +37,11 @@ summary.from_files(['tests/align-data/alignment1.nex', 'tests/align-data/alignme
 | `input_fmt` | Required | `'auto'`, `'fasta'`, `'nexus'`, `'phylip'` |
 | `datatype` | Required | `'dna'`, `'aa'`, `'ignore'` |
 | `output_path` | Required | Output directory |
-| `summary_interval` | `5` | Step of the missing data summary, in percent: `1`, `2`, `5`, `10` |
-| `output_prefix` | `None` | Name of the output files |
-| `per_locus` *(beta)* | `False` | Write a summary for each alignment instead of one across all alignments |
-| `plot` *(beta)* | `None` | Chart options. Not available with `per_locus=True`. See [Charts](#charts) |
-| `checksum` | `None` | SHA-256 checksum mode in `report.json`: `'none'`, `'outputs'`, `'inputs'`, `'all'`, or `None` (`SEGUL_CHECKSUM`) |
+| `summary_interval` | `5` | Step between taxon coverage thresholds, in percent: `1`, `2`, `5`, `10` |
+| `output_prefix` | `None` | Prefix for output filenames |
+| `per_locus` | `False` | Also write a taxon table for each alignment in `per_locus` (v1.0.0+) |
+| `plot` | `None` | Chart options for the combined summary. See [Charts](#charts) |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 
@@ -47,23 +50,39 @@ summary.from_files(['tests/align-data/alignment1.nex', 'tests/align-data/alignme
 | `from_dir(input_dir)` | Summarize the alignments in a directory |
 | `from_files(input_files)` | Summarize a list of alignment files |
 
-Both return a dictionary of output paths: `locus`, `taxon`, `text`, `report`, and `plots`. With `per_locus=True`, the dictionary is empty.
+Both methods return paths under `locus`, `taxon`, `text`, and `report`, plus a list of chart paths under `plots`.
+
+### Per-locus tables
+
+**Requires PySEGUL v1.0.0 or later (unreleased).** The `per_locus_dir` key points to the individual tables when enabled and is `None` otherwise. The JSON statistics include the per-locus taxon data.
+
+```python
+import pysegul
+
+summary = pysegul.AlignmentSummary(
+    'nexus', 'dna', 'results-by-locus',
+    per_locus=True,
+    plot=pysegul.PlotOptions(format='svg'),
+)
+outputs = summary.from_dir('tests/align-data')
+print(outputs['per_locus_dir'], outputs['plots'])
+report = pysegul.load_align_report(outputs['report'])
+print(len(report['per_locus']))
+```
 
 ## Charts
-
-{% aside type="caution" title="Beta" %}
-Charts are in beta and may still change.
-{% /aside %}
 
 Set `plot` to write charts to the `plots` folder of the output directory. See [Charts and Reports](/docs/api-usage/python/plots_reports/) for the chart options.
 
 ```python
+import pysegul
+
 summary = pysegul.AlignmentSummary(
     'nexus',
     'dna',
     'tests/output',
     plot=pysegul.PlotOptions(format='svg'),
-    )
+)
 outputs = summary.from_dir('tests/align-data')
 report = pysegul.load_align_report(outputs['report'])
 ```

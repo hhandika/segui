@@ -13,17 +13,16 @@ Set the input with `input_dir` or `input_files`, then call an extraction method.
 ```python
 import pysegul
 
-def extract_sequences():
-    extract = pysegul.SequenceExtraction(
-        input_fmt='nexus',
-        datatype='dna',
-        output_path='tests/output',
-        output_format='fasta',
-        )
-    extract.input_dir = 'tests/align-data'
-    # Or use a list of files:
-    # extract.input_files = ['tests/align-data/alignment1.nex']
-    extract.extract_regex('(?i)^(abce)')
+extract = pysegul.SequenceExtraction(
+    input_fmt='nexus',
+    datatype='dna',
+    output_path='tests/output',
+    output_format='fasta',
+)
+extract.input_dir = 'tests/align-data'
+# Or use a list of files:
+# extract.input_files = ['tests/align-data/gene_1.nex']
+extract.extract_regex('(?i)^(abce)')
 ```
 
 ## Options
@@ -34,6 +33,7 @@ def extract_sequences():
 | `datatype` | Required | `'dna'`, `'aa'`, `'ignore'` |
 | `output_path` | Required | Output directory |
 | `output_format` | Required | `'fasta'`, `'nexus'`, `'phylip'`, or interleaved `'fasta-int'`, `'nexus-int'`, `'phylip-int'` |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Input
 
@@ -48,4 +48,4 @@ def extract_sequences():
 | --- | --- |
 | `extract_regex(regex)` | whose IDs match a regular expression ([Rust regex syntax](https://docs.rs/regex/latest/regex/)) |
 | `extract_id_list(list)` | with the IDs in a list, e.g. `['abce1', 'abce2']` |
-| `extract_id_file(path)` *(beta)* | with the IDs in a text file, one per line. A missing file raises a `FileNotFoundError` |
+| `extract_id_file(path)` | with the IDs in a text file, one per line. A missing file raises a `FileNotFoundError` |

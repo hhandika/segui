@@ -11,21 +11,20 @@ Extract unique sequence IDs from a collection of alignments and map them to the 
 ```python
 import pysegul
 
-def extract_sequence_id():
-    ids = pysegul.IDExtraction(
-        input_fmt='nexus',
-        datatype='dna',
-        output_path='tests/output',
-        map_id=True,
-        output_prefix='ids',
-        )
-    ids.from_dir('tests/align-data')
+ids = pysegul.IDExtraction(
+    input_fmt='nexus',
+    datatype='dna',
+    output_path='tests/output',
+    map_id=True,
+    output_prefix='ids',
+)
+ids.from_dir('tests/align-data')
 ```
 
-To use a list of files, call `from_files` instead of `from_dir`:
+For specific files, replace the `from_dir` call with this line.
 
 ```python
-ids.from_files(['tests/align-data/alignment1.nex', 'tests/align-data/alignment2.nex'])
+ids.from_files(['tests/align-data/gene_1.nex', 'tests/align-data/gene_2.nex'])
 ```
 
 ## Options
@@ -36,7 +35,8 @@ ids.from_files(['tests/align-data/alignment1.nex', 'tests/align-data/alignment2.
 | `datatype` | Required | `'dna'`, `'aa'`, `'ignore'` |
 | `output_path` | Required | Output directory |
 | `map_id` | `False` | Also write a file mapping each ID to the files that contain it |
-| `output_prefix` | `None` | Name of the output files |
+| `output_prefix` | `None` | Prefix for output filenames |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 

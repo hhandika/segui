@@ -11,22 +11,21 @@ Translate DNA sequences to amino acid sequences.
 ```python
 import pysegul
 
-def translate_sequences():
-    translate = pysegul.SequenceTranslation(
-        input_fmt='nexus',
-        datatype='dna',
-        output_path='tests/output',
-        output_format='fasta',
-        table='1',
-        reading_frame=1,
-        )
-    translate.from_dir('tests/align-data')
+translate = pysegul.SequenceTranslation(
+    input_fmt='nexus',
+    datatype='dna',
+    output_path='tests/output',
+    output_format='fasta',
+    table='1',
+    reading_frame=1,
+)
+translate.from_dir('tests/align-data')
 ```
 
-To use a list of files, call `from_files` instead of `from_dir`:
+For specific files, replace the `from_dir` call with this line.
 
 ```python
-translate.from_files(['tests/align-data/alignment1.nex', 'tests/align-data/alignment2.nex'])
+translate.from_files(['tests/align-data/gene_1.nex', 'tests/align-data/gene_2.nex'])
 ```
 
 ## Options
@@ -39,6 +38,7 @@ translate.from_files(['tests/align-data/alignment1.nex', 'tests/align-data/align
 | `output_format` | Required | `'fasta'`, `'nexus'`, `'phylip'`, or interleaved `'fasta-int'`, `'nexus-int'`, `'phylip-int'` |
 | `table` | `'1'` | NCBI genetic code number as a string. See [supported translation tables](/docs/cli-usage/sequence-translate/#supported-translation-tables) |
 | `reading_frame` | `None` | `1`, `2`, or `3`. Detected for each file when not set |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 

@@ -5,11 +5,13 @@ sidebar:
   order: 2
 ---
 
+The unified report requires **SEGUL CLI or PySEGUL v1.0.0 or later (unreleased)** for command-line or Python runs.
+
 Every SEGUL task across the command line, SEGUI, PySEGUL, and the [MCP server (`segul-mcp`)](/docs/agent-usage/intro/) writes a unified Schema v3 JSON report named `report.json` (`<prefix>_report.json` when using an output prefix) to its output directory. Each report captures what ran, which inputs and outputs were used, optional SHA-256 digests, task parameters, parent lineage, and any summary statistics, so an analysis created in one interface can be verified, inspected, cited, or rerun in another.
 
 ## The unified report
 
-All 21 SEGUL tasks emit `report.json` using the same structure:
+SEGUL analysis tasks emit `report.json` using the same structure:
 
 ```json
 {

@@ -4,54 +4,47 @@ sidebar:
   order: 1
 ---
 
-[![PyPI version](https://badge.fury.io/py/pysegul.svg)](https://badge.fury.io/py/pysegul)
+Use PySEGUL to process alignments, sequences, reads, contigs, and MAF files from Python. Start with a summary, inspect the results as a dictionary, then use them to choose your next step.
 
-SEGUL is available as a Python library called `PySEGUL`. It allows users to use SEGUL API in Python. You don't need Rust knowledge to use the library. The library is available on [PyPI](https://pypi.org/project/pysegul/) and can be installed using pip:
+## Install and check your version
 
 ```bash
-pip install pysegul
+python -m pip install --upgrade pysegul
+python -m pip show pysegul
 ```
 
-Then, you can use the library in your Python script:
+| Version | Python | What to expect |
+| --- | --- | --- |
+| PySEGUL v0.5.0 | 3.9 or later | Task classes, summary charts, and task-specific JSON loaders |
+| PySEGUL v1.0.0 (unreleased) | 3.10 or later | Combined and per-locus summaries, run reports, checksums, reruns, workflows, and read quality profiles |
+
+Installing from [PyPI](https://pypi.org/project/pysegul/) gives you a published release. Examples marked **v1.0.0 or later** require a development build until that release is published. A source build can still show the previous release number. Check the [changelog](https://github.com/hhandika/pysegul/blob/main/CHANGELOG.md) for changes.
+
+Other guides use sample files from the [PySEGUL tests directory](https://github.com/hhandika/pysegul/tree/main/tests). Run those examples from the repository root or substitute your own paths.
+
+## Summarize a folder
+
+Place NEXUS alignments in `alignments` and run this example from the parent folder. Use a fresh output directory for each run.
 
 ```python
 import pysegul
 
-# <Your code here...>
+summary = pysegul.AlignmentSummary('nexus', 'dna', 'results')
+outputs = summary.from_dir('alignments')
+report = pysegul.load_align_report(outputs['report'])
+print(report['summary']['taxa'], report['summary']['loci'])
 ```
 
-Here is an example of how to use the library to concatenate alignments:
+The task writes files and returns their paths. Use `outputs['report']` to load the statistics without hard-coding a report filename. For complete examples, see [Clean alignments with Python](/docs/tutorials/tutorial-5/) and [From reads to contigs](/docs/tutorials/tutorial-6/).
 
-- Create a file named `concat_alignments.py`.
+## Changes in v1.0.0
 
-- Copy and paste the following code. The shebang line `#!/usr/bin/env python` is optional. It is used to make the script executable on Linux and macOS.
+The following changes require **PySEGUL v1.0.0 or later**.
 
-```python
-#!/usr/bin/env python
-import pysegul
-
-def concat_alignments():
-    concat = pysegul.AlignmentConcatenation(
-        input_fmt='nexus',
-        datatype='dna',
-        output_dir='tests/output',
-        output_fmt='fasta',
-        partition_fmt='raxml',
-        output_prefix='concatenated',
-        )
-    concat.from_files(['tests/data/alignment1.nex', 'tests/data/alignment2.nex'])
-    # Or concatenate every alignment in a directory that matches input_fmt
-    concat.from_dir('tests/data')
-
-if __name__ == '__main__':
-    concat_alignments()
-```
-
-- Run the script:
-
-```bash
-python concat_alignments.py
-```
+- [AlignmentSummary](/docs/api-usage/python/align_summary/) returns combined outputs with `per_locus=True`. Tables move into `per_locus`, and you can request charts in the same run.
+- [AlignmentConcatenation](/docs/api-usage/python/align_concat/) adds `sort_sequence=True` to order taxa by ID.
+- [ReadSummary](/docs/api-usage/python/read_summary/) calls the previous `'default'` mode `'basic'`. The old name remains an alias. Complete reports add paired-end and cohort statistics.
+- [Run reports](/docs/api-usage/python/plots_reports/#reproducibility) let you verify files, rerun analyses, export workflows, and draft Methods text. Each task accepts `checksum` and exposes `report_path` after it writes a report.
 
 ## Common options
 
@@ -63,52 +56,50 @@ Most classes share these options. Each page lists the options of its class.
 | `datatype` | `'dna'`, `'aa'`, `'ignore'` |
 | `output_fmt` / `output_format` | `'fasta'`, `'nexus'`, `'phylip'`, or interleaved `'fasta-int'`, `'nexus-int'`, `'phylip-int'` |
 | `partition_fmt` | `'charset'`, `'nexus'`, `'raxml'`. Add `-codon` for codon partitions, e.g. `'raxml-codon'` |
-| `checksum` | `None` (inherits `SEGUL_CHECKSUM` or `'none'`), `'none'`, `'outputs'`, `'inputs'`, or `'all'` |
+| `checksum` (v1.0.0+) | `None` (inherits `SEGUL_CHECKSUM` or `'none'`), `'none'`, `'outputs'`, `'inputs'`, or `'all'` |
 
-Every task writes `report.json` (`<output_prefix>_report.json` when using a prefix) and exposes its path via the `.report_path` property after running.
+In v1.0.0 and later, each task writes `report.json` (`<output_prefix>_report.json` when using a prefix) and exposes its path via the `.report_path` property after running.
 
 ## Input files
 
-Classes take input in one of two ways:
+Choose the input method listed on the class page. `AlignmentSplitting` takes `input_path` at construction and runs with `split()`. Most other tasks use one of these patterns.
 
 - **Run methods**: call `from_dir(input_dir)` to use every file in a directory that matches `input_fmt`, or `from_files(input_files)` with a list of paths.
 - **Input attributes**: classes with several methods, such as `AlignmentFiltering`, take the input from the `input_dir` or `input_files` attribute. Set it before calling a method.
 
 ## Available features
 
+Use this table to find a class by its CLI equivalent. Tree analysis and interactive terminal viewers are available through the [SEGUL CLI](/docs/cli-usage/intro/).
+
 | SEGUL command | PySEGUL class |
 | --- | --- |
 | `segul align concat` | [`AlignmentConcatenation`](/docs/api-usage/python/align_concat/) |
 | `segul align convert` | [`AlignmentConversion`](/docs/api-usage/python/align_convert/) |
-| `segul align distance` | [`AlignmentDistance`](/docs/api-usage/python/align_distance/) *(beta)* |
+| `segul align distance` | [`AlignmentDistance`](/docs/api-usage/python/align_distance/) |
 | `segul align filter` | [`AlignmentFiltering`](/docs/api-usage/python/align_filter/) |
 | `segul align split` | [`AlignmentSplitting`](/docs/api-usage/python/align_split/) |
 | `segul align summary` | [`AlignmentSummary`](/docs/api-usage/python/align_summary/) |
-| `segul align trim` | [`AlignmentTrimming`](/docs/api-usage/python/align_trim/) *(beta)* |
-| `segul align unalign` | [`AlignmentUnalignment`](/docs/api-usage/python/align_unalign/) *(beta)* |
-| `segul partition` | [`PartitionConversion`](/docs/api-usage/python/align_partition/) |
+| `segul align trim` | [`AlignmentTrimming`](/docs/api-usage/python/align_trim/) |
+| `segul align unalign` | [`AlignmentUnalignment`](/docs/api-usage/python/align_unalign/) |
+| `segul partition convert` | [`PartitionConversion`](/docs/api-usage/python/align_partition/) |
 | `segul read summary` | [`ReadSummary`](/docs/api-usage/python/read_summary/) |
 | `segul contig summary` | [`ContigSummary`](/docs/api-usage/python/contig_summary/) |
-| `segul maf convert` | [`MafConversion`](/docs/api-usage/python/maf/) *(beta)* |
-| `segul maf summary` | [`MafSummary`](/docs/api-usage/python/maf/) *(beta)* |
-| `segul sequence add` | [`SequenceAddition`](/docs/api-usage/python/sequence_addition/) *(beta)* |
+| `segul maf convert` | [`MafConversion`](/docs/api-usage/python/maf/) |
+| `segul maf summary` | [`MafSummary`](/docs/api-usage/python/maf/) |
+| `segul sequence add` | [`SequenceAddition`](/docs/api-usage/python/sequence_addition/) |
 | `segul sequence extract` | [`SequenceExtraction`](/docs/api-usage/python/sequence_extract/) |
-| `segul sequence filter` | [`SequenceFiltering`](/docs/api-usage/python/sequence_filter/) *(beta)* |
+| `segul sequence filter` | [`SequenceFiltering`](/docs/api-usage/python/sequence_filter/) |
 | `segul sequence id` | [`IDExtraction`](/docs/api-usage/python/sequence_id/) |
 | `segul sequence remove` | [`SequenceRemoval`](/docs/api-usage/python/sequence_remove/) |
-| `segul sequence rename` | [`SequenceRenaming`](/docs/api-usage/python/sequence_rename/) *(beta)* |
+| `segul sequence rename` | [`SequenceRenaming`](/docs/api-usage/python/sequence_rename/) |
 | `segul sequence translate` | [`SequenceTranslation`](/docs/api-usage/python/sequence_translation/) |
-| `segul sequence transpose` | [`SequenceTranspose`](/docs/api-usage/python/sequence_transpose/) *(beta)* |
-| `--plot` and report viewers | [`PlotOptions` and report loaders](/docs/api-usage/python/plots_reports/) *(beta)* |
-| `segul run` and `segul report` | [`load_report`, `verify_report`, `run_report`, `run_workflow`, `export_workflow`, `export_methods`](/docs/api-usage/python/plots_reports/#reproducibility) |
-
-## Beta features
-
-Features marked *(beta)* are new and may still change. Their options, outputs, and results may differ between versions.
+| `segul sequence transpose` | [`SequenceTranspose`](/docs/api-usage/python/sequence_transpose/) |
+| `--plot` and report viewers | [`PlotOptions` and report loaders](/docs/api-usage/python/plots_reports/) |
+| `segul run` and `segul report` (v1.0.0+) | [`load_report`, `verify_report`, `run_report`, `run_workflow`, `export_workflow`, `export_methods`](/docs/api-usage/python/plots_reports/#reproducibility) |
 
 ## Citing PySEGUL
 
-If you use PySEGUL in a publication, [cite the SEGUL paper](/docs/intro/#citation) and always report the exact PySEGUL version you used, especially for beta features. Check the version in Python:
+[Cite the SEGUL paper](/docs/intro/#citation) and include the PySEGUL version. For a development build, record the source commit as well. From the PySEGUL checkout, run `git rev-parse --short HEAD`.
 
 ```python
 from importlib.metadata import version
@@ -116,14 +107,4 @@ from importlib.metadata import version
 print(version("pysegul"))
 ```
 
-If you built PySEGUL from source, also report the commit:
-
-```bash
-git -C pysegul rev-parse --short HEAD
-```
-
-PySEGUL v0.5.0 requires Python 3.9 or later. Later versions require Python 3.10 or later. Invalid options, such as an unknown format, raise a `ValueError`. Editors show the parameters and help of each class.
-
-{% aside type="note" %}
-The [pysegul](https://pypi.org/project/pysegul/) library is still in beta. If you encounter any issues, please report them in the [issue tracker](https://github.com/hhandika/pysegul/issues). It is now support all major features that CLI and GUI versions supports. Our goal is to expose more SEGUL public functions to Python, including the helper functions. It will allow Python developers to create a custom analyses using SEGUL API in Python.
-{% /aside %}
+Use the [issue tracker](https://github.com/hhandika/pysegul/issues) to report problems. Include the version and a minimal example.

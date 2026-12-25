@@ -4,6 +4,10 @@ sidebar:
   order: 20.6
 ---
 
+{% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
+This feature is unreleased. Use a [development build](/docs/cli-usage/intro/) to try it.
+{% /aside %}
+
 {% commandanatomy
    command="tree"
    subcommand="infer"
@@ -107,7 +111,10 @@ For amino acid alignments, use `--datatype aa` with the `p`, `jc69`, or `poisson
 | `--no-translate`             | Write NEXUS trees with taxon names instead of a TRANSLATE block             |
 | `--gzip`                     | Write gzipped tree files                                                    |
 | `--output` or `-o`           | Output directory. Default: `Tree-Infer`                                     |
-| `--force`                    | Overwrite an existing output directory                                      |
+| `-f`, `--input-format` | `auto` (default), `fasta`, `nexus`, or `phylip` |
+| `--log` | Log file path. Default is `segul.log` |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`                    | Remove the existing output directory without prompting                                      |
 
 ## Output
 

@@ -2,14 +2,7 @@
 title: Sequence Renaming
 sidebar:
   order: 18
-  badge:
-    text: Beta
-    variant: caution
 ---
-
-{% aside type="caution" title="Beta" %}
-This feature is in beta and may still change.
-{% /aside %}
 
 Rename sequence IDs across many sequence files at once.
 
@@ -20,15 +13,14 @@ Set the input with `input_dir` or `input_files`, then call a renaming method.
 ```python
 import pysegul
 
-def rename_sequences():
-    rename = pysegul.SequenceRenaming(
-        input_fmt='nexus',
-        datatype='dna',
-        output_path='tests/output',
-        output_format='fasta',
-        )
-    rename.input_dir = 'tests/align-data'
-    rename.replace_id([('seq1', 'Rattus_rattus'), ('seq2', 'Mus_musculus')])
+rename = pysegul.SequenceRenaming(
+    input_fmt='nexus',
+    datatype='dna',
+    output_path='tests/output',
+    output_format='fasta',
+)
+rename.input_dir = 'tests/align-data'
+rename.replace_id([('seq1', 'Rattus_rattus'), ('seq2', 'Mus_musculus')])
 ```
 
 ## Options
@@ -40,6 +32,7 @@ def rename_sequences():
 | `output_path` | Required | Output directory |
 | `output_format` | Required | `'fasta'`, `'nexus'`, `'phylip'`, or interleaved `'fasta-int'`, `'nexus-int'`, `'phylip-int'` |
 | `dry_run` | `False` | Log the new IDs without writing any files |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Input
 
@@ -61,7 +54,10 @@ Regular expressions follow the [Rust regex syntax](https://docs.rs/regex/latest/
 | `replace_string(from_, to)` | Replace a string in the IDs |
 | `replace_regex(regex, to, all=False)` | Replace the first regex match, or every match with `all=True` |
 
+Replace the `rename.replace_id(...)` line in the example with one of these alternatives.
+
 ```python
 rename.remove_regex(r'_\d+$')
-rename.replace_string('Rattus', 'R')
+# Or, for a literal replacement
+# rename.replace_string('Rattus', 'R')
 ```

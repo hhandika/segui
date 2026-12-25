@@ -1,0 +1,44 @@
+---
+title: Collapse Weak Branches
+sidebar:
+  order: 20.85
+---
+
+{% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
+This feature is unreleased. Use a [development build](/docs/cli-usage/intro/) to try it.
+{% /aside %}
+
+Replace weakly supported branches with polytomies. To preview a cutoff before writing new trees, use [the tree viewer](/docs/cli-usage/view-tree/).
+
+## Quick example
+
+```bash
+segul tree collapse --input species.nwk --cutoff 70 --output collapsed
+```
+
+This example collapses branches with support below 70. A value equal to the cutoff stays. Match the cutoff to the scale in your tree, such as `70` for percentages or `0.95` for posterior probabilities.
+
+## Choose a support value
+
+For a combined label such as `82.1/99`, SEGUL uses UFboot when available and otherwise the first value. To select SH-aLRT across a folder of trees, run the following command.
+
+```bash
+segul tree collapse -d trees --support-value SH-aLRT --cutoff 80 -o collapsed-alrt
+```
+
+## Options
+
+| Option | Purpose |
+| --- | --- |
+| `-i`, `--input` or `-d`, `--dir` | Supply tree files or a directory. |
+| `-c`, `--cutoff` | Required support threshold. |
+| `--support-value` | Choose the support field by name. |
+| `-f`, `--input-format` | Detect the format with `auto` or specify a [tree format](/docs/cli-usage/tree-convert/#formats). |
+| `-F`, `--output-format` | Choose `newick` (default), `enewick`, `nexus`, `phyloxml`, or `nexml`. |
+| `-o`, `--output` | Set the output directory. The default is `Tree-Collapse`. |
+| `--no-translate` | Write taxon names directly in NEXUS trees. |
+| `--strip-annotations` | Remove bracketed annotations and comments. |
+| `--gzip` | Compress output trees. |
+| `--log` | Log file path. Default is `segul.log` |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force` | Remove the existing output directory without prompting. |

@@ -12,15 +12,17 @@ sidebar:
    option="--output-partition raxml"
    optionSub="output format" /%}
 
-SEGUL CLI converts single or multiple partition files between RAxML, NEXUS, and embedded NEXUS `charset` formats, including merged PartitionFinder and IQ-TREE `charpartition` schemes and strided codon models.
+Convert partitions between RAxML and NEXUS or read charsets embedded in a NEXUS alignment.
 
 ```bash
-segul partition convert --input <a-path/wildcard-to-partition> --output-partition <output-partition-format>
+segul partition convert -i parts.nex -p nexus -P raxml -o converted
 ```
 
-When `-p` / `--input-partition` is omitted, SEGUL infers the input partition format from the file extension and contents.
+{% aside type="note" title="SEGUL v1.0.0 or later (unreleased)" %}
+Omit `-p` for automatic detection. The new parser preserves subset names, merged ranges, and codon strides. Converted files now go beside the input by default. Specify `-o` for a consistent destination across versions.
+{% /aside %}
 
-If you output to RAxML partition and no per-partition substitution model is present, SEGUL labels DNA partitions with `--datatype dna`:
+When a partition has no substitution model, `--datatype dna` gives it the RAxML label `DNA`.
 
 ```text
 DNA, locus_1 = 1-100
@@ -31,7 +33,7 @@ DNA, locus_3 = 151-200
 Merged partitions (comma- or space-separated ranges), strided ranges (`start-end\step`), and substitution models (such as `GTR+I+G` from PartitionFinder or IQ-TREE `charpartition` blocks) are preserved across RAxML and NEXUS conversions:
 
 ```text
-GTR+I+G, Subset1 = 1-100\3, 201-300\3
+GTR+I+G, Subset1 = 1-100, 201-300
 HKY+G, Subset2 = 101-200
 ```
 
@@ -67,5 +69,6 @@ By default, SEGUL saves each converted partition next to its input file. Pass `-
 | `-f`, `--input-format`     | Format of an alignment with an embedded partition: `auto` (default), `fasta`, `nexus`, or `phylip` |
 | `-F`, `--output-format`    | Output sequence format: `nexus` (default), `phylip`, `fasta`, `nexus-int`, `phylip-int`, or `fasta-int` |
 | `-o`, `--output`           | Output directory (defaults to each input file's directory)                                       |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
 | `--force`                  | Overwrite existing output files                                                                  |
 | `--log`                    | Log file path. Default: `segul.log`                                                              |

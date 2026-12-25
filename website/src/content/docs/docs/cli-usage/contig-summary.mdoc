@@ -4,6 +4,8 @@ sidebar:
   order: 11.1
 ---
 
+**SEGUL v1.0.0 or later (unreleased)** expands the length statistics and adds support for opening the unified `report.json` with [`segul view summary`](/docs/cli-usage/view-summary/).
+
 {% commandanatomy
    command="contig"
    subcommand="summary"
@@ -11,57 +13,29 @@ sidebar:
    option="--prefix my_contigs"
    optionSub="optional" /%}
 
-`segul contig summary` calculates summary statistics for assembled contigs in FASTA format. For raw reads, see [Genomic Read Summary](/docs/cli-usage/read-summary/).
+Compare assembled contigs across plain or gzip-compressed FASTA files. For FASTQ data, use [read summary](/docs/cli-usage/read-summary/).
 
-## Input formats
-
-- Gunzip Compressed FASTA (.fa.gz/.fasta.gz)
-- Standard FASTA (.fa/.fasta)
-
-## Usage
+## Quick example
 
 ```bash
-segul contig summary -i contigs.fa
+segul contig summary -d assemblies -o contig-results --prefix study
 ```
 
-or using directory input:
-
-```bash
-segul contig summary -d /contig_read_dir
-```
-
-Use `--output` (or `-o`) to set the output directory and `--prefix` to set the prefix of the output files:
-
-```bash
-segul contig summary -d /contig_read_dir -o contig_output --prefix my_contig_summary
-```
+For a single assembly, replace `-d assemblies` with `-i contigs.fa`.
 
 ## Statistics
 
-Available statistics for contiguous sequences:
-
-- Contig count
-- Base count
-- Nucleotide
-- GC content
-- AT content
-- Minimum contig length
-- Maximum contig length
-- Mean contig length
-- Median contig length
-- N50
-- N75
-- N90
-- Contigs longer than 750, 1000, and 1500 bp
-- Cumulative length
-- Length SD
-- A, C, G, T, N counts, and other characters
-- Contigs per length range, from under 200 bp to 100 kb and longer
+| Measure | What to compare |
+| --- | --- |
+| Assembly size | Contig count, total bases, and cumulative length |
+| Composition | Base counts, other characters, GC and AT content |
+| Length | Minimum, maximum, mean, median, and standard deviation |
+| Continuity | N50, N75, and N90 |
+| Distribution | Counts above 750, 1,000, and 1,500 bp and counts by length range |
 
 ## Output
 
-- `contig-summary.csv`: one row per contig file.
-- `report.json`: run provenance, parameters, file manifest, and all summary statistics with totals across samples (`<PREFIX>_report.json` with `--prefix`). SEGUI opens it as an interactive report, and [`segul view summary`](/docs/cli-usage/view-summary/) opens it in the terminal. See [Reproducibility, Rerun & Reports](/docs/cli-usage/reproducibility/).
+Open `contig-summary.csv` for one row per assembly. In **v1.0.0 or later (unreleased)**, open `report.json` in [the report viewer](/docs/cli-usage/view-summary/) to explore individual assemblies and totals. The example above adds `study_` to both filenames.
 
 ## All options
 
@@ -72,5 +46,8 @@ Available statistics for contiguous sequences:
 | `-f`, `--input-format` | Input format: `auto` (default), `fasta`, or `gzip`             |
 | `-o`, `--output`       | Output directory. Default: `Contig-Summary`                    |
 | `--prefix`             | Prefix of the output files                                     |
-| `--force`              | Overwrite an existing output directory                         |
+| `--plot` | Write charts in the output directory |
+| `--plot-format`, `--font`, `--palette`, `--colormap`, `--cvd` | [Choose chart format, colors, and fonts](/docs/cli-usage/command_options/#chart-options) |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`              | Remove the existing output directory without prompting                         |
 | `--log`                | Log file path. Default: `segul.log`                            |

@@ -4,6 +4,10 @@ sidebar:
   order: 23
 ---
 
+{% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
+This feature is unreleased. Use a [development build](/docs/cli-usage/intro/) to try it.
+{% /aside %}
+
 {% commandanatomy
    command="view"
    subcommand="tree"
@@ -173,6 +177,7 @@ segul tree timescale cite       # citation, ready to paste
 segul tree timescale update     # download the latest chart
 segul tree timescale validate -i chart.json
 segul tree timescale export -o ics-chart.json
+segul tree timescale convert -i chart.ttl --release v2026-06.9 -o converted.json
 ```
 
 ## Key bindings
@@ -241,3 +246,10 @@ Press `F1` or `?` in the viewer to see them.
 | `--associations`       | `.csv` or `.tsv` of tip links between the two trees. Default: same names       |
 | `--compare-view`       | Comparison view: `tangle` (default) or `conflict`                              |
 | `--keep-order`         | Keep the clade order of both files instead of untangling                       |
+| `--node-symbols` | Mark support with `bootstrap`, `ufboot`, `posterior`, `alrt-ufboot`, or custom thresholds such as `50,70`. Default is `off` |
+| `--node-shape` | Choose `circle`, `square`, `diamond`, or `triangle` |
+| `--support-labels` | Name support values, for example `SH-aLRT,UFboot` |
+| `--legend` | Show the legend |
+| `--collapse` | Hide branches below a support cutoff such as `70` or `0.95`. To save a collapsed tree, use [`tree collapse`](/docs/cli-usage/tree-collapse/). |
+| `--axis-unit`, `--scale-bar-unit` | Use `auto`, `none`, or a custom unit |
+| `--scale-bar-values` | Choose `match`, `height`, `height-median`, `length`, or `length-median` |

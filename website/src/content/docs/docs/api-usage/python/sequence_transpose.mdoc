@@ -2,14 +2,7 @@
 title: Sequence Transpose
 sidebar:
   order: 20
-  badge:
-    text: Beta
-    variant: caution
 ---
-
-{% aside type="caution" title="Beta" %}
-This feature is in beta and may still change.
-{% /aside %}
 
 Transpose locus alignments into one sequence file per sample. Each output file contains all loci for one sample, labeled by the locus (input file name) they come from. Gaps and missing data are removed. PySEGUL writes each sample to `<output_path>/<sample_id>/<sample_id>.<ext>`.
 
@@ -18,19 +11,18 @@ Transpose locus alignments into one sequence file per sample. Each output file c
 ```python
 import pysegul
 
-def transpose_sequences():
-    transpose = pysegul.SequenceTranspose(
-        input_fmt='nexus',
-        datatype='dna',
-        output_path='tests/output',
-        )
-    transpose.from_dir('tests/align-data')
+transpose = pysegul.SequenceTranspose(
+    input_fmt='nexus',
+    datatype='dna',
+    output_path='tests/output',
+)
+transpose.from_dir('tests/align-data')
 ```
 
-To use a list of files, call `from_files` instead of `from_dir`:
+For specific files, replace the `from_dir` call with this line.
 
 ```python
-transpose.from_files(['tests/align-data/locus1.nex', 'tests/align-data/locus2.nex'])
+transpose.from_files(['tests/align-data/gene_1.nex', 'tests/align-data/gene_2.nex'])
 ```
 
 ## Options
@@ -41,6 +33,7 @@ transpose.from_files(['tests/align-data/locus1.nex', 'tests/align-data/locus2.ne
 | `datatype` | Required | `'dna'`, `'aa'`, `'ignore'` |
 | `output_path` | Required | Output directory |
 | `output_fmt` | `'fasta'` | `'fasta'` or interleaved `'fasta-int'`. Transposed sequences are unaligned |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 

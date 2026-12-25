@@ -2,14 +2,7 @@
 title: Alignment Trimming
 sidebar:
   order: 9
-  badge:
-    text: Beta
-    variant: caution
 ---
-
-{% aside type="caution" title="Beta" %}
-This feature is in beta and may still change.
-{% /aside %}
 
 Trim alignment sites across many alignments at once. PySEGUL writes the trimmed alignments to the `trimmed_alignments` directory and a trimming summary to `trimming_summary.csv`.
 
@@ -20,15 +13,14 @@ Set the input with `input_dir` or `input_files`, then call a trimming method.
 ```python
 import pysegul
 
-def trim_alignments():
-    trim = pysegul.AlignmentTrimming(
-        input_fmt='nexus',
-        datatype='dna',
-        output_path='tests/output',
-        output_fmt='fasta',
-        )
-    trim.input_dir = 'tests/align-data'
-    trim.missing_data(0.5)
+trim = pysegul.AlignmentTrimming(
+    input_fmt='nexus',
+    datatype='dna',
+    output_path='tests/output',
+    output_fmt='fasta',
+)
+trim.input_dir = 'tests/align-data'
+trim.missing_data(0.5)
 ```
 
 ## Options
@@ -39,6 +31,7 @@ def trim_alignments():
 | `datatype` | Required | `'dna'`, `'aa'`, `'ignore'` |
 | `output_path` | Required | Output directory |
 | `output_fmt` | Required | `'fasta'`, `'nexus'`, `'phylip'`, or interleaved `'fasta-int'`, `'nexus-int'`, `'phylip-int'` |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Input
 

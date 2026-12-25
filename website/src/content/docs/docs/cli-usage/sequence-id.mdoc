@@ -11,41 +11,13 @@ sidebar:
    option="--prefix my_ids"
    optionSub="optional" /%}
 
-Often, we need to know what the taxa in our dataset are. The most straightforward command would be:
+List the unique sequence IDs across a folder of alignments.
 
 ```bash
-segul sequence id -i [input-path]
+segul sequence id -d alignments
 ```
 
-or using directory input:
-
-```bash
-segul sequence id -d alignment_dir
-```
-
-SEGUL will generate the unique ID across all input alignments. The output is a text file containing a list of the IDs in alphabetical order. By default, the output directory is `Sequence-ID`. The file will be saved as `id.txt` in the output directory. For example, if all your alignments contain three samples, the output file will look like this:
-
-```text
-sequence_1
-sequence_2
-sequence_3
-```
-
-To change the output directory, use the `-o` or `--output` option:
-
-```bash
-segul sequence id -d alignments/ -o my_alignment_id
-```
-
-To change the output file name, use the `--prefix` option:
-
-```bash
-segul sequence id -d alignments/ --prefix my_alignment_id
-```
-
-{% aside type="note" %}
-Before version 0.19.0, the SEGUL CLI outputs the sequence IDs in the current working directory. The output option will only change the file name.
-{% /aside %}
+Open `Sequence-ID/id.txt` for an alphabetical list, one ID per line. Use this file to [extract sequences](/docs/cli-usage/sequence-extract/) or prepare a [renaming table](/docs/cli-usage/sequence-rename/). Add [`--map`](/docs/cli-usage/sequence-map/) to see which alignments contain each ID.
 
 ## All options
 
@@ -58,5 +30,7 @@ Before version 0.19.0, the SEGUL CLI outputs the sequence IDs in the current wor
 | `--map`                 | Also write the presence of each ID in each alignment                                |
 | `-o`, `--output`        | Output directory. Default: `Sequence-ID`                                            |
 | `-p`, `--prefix`        | Prefix of the output files                                                          |
-| `--force`               | Overwrite an existing output directory                                              |
+| `-F`, `--output-format` | Accepted for compatibility. IDs are always text and the map is CSV. |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`               | Remove the existing output directory without prompting                                              |
 | `--log`                 | Log file path. Default: `segul.log`                                                 |

@@ -4,6 +4,10 @@ sidebar:
   order: 20.7
 ---
 
+{% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
+This feature is unreleased. Use a [development build](/docs/cli-usage/intro/) to try it.
+{% /aside %}
+
 {% commandanatomy
    command="tree"
    subcommand="summary"
@@ -92,7 +96,11 @@ segul tree summary --dir gene_trees/ --method target --target species.nwk --allo
 | `--strip-annotations`        | Write the tree without annotations                                          |
 | `--gzip`                     | Write a gzipped tree file                                                   |
 | `--output` or `-o`           | Output directory. Default: `Tree-Summary`                                   |
-| `--force`                    | Overwrite an existing output directory                                      |
+| `-f`, `--input-format` | `auto` (default), `newick`, `enewick`, `nexus`, `phyloxml`, or `nexml` |
+| `--threshold` | Alias for `--min-clade-prob` |
+| `--log` | Log file path. Default is `segul.log` |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`                    | Remove the existing output directory without prompting                                      |
 
 ## Output
 

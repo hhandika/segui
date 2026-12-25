@@ -2,36 +2,28 @@
 title: Alignment Distance
 sidebar:
   order: 4
-  badge:
-    text: Beta
-    variant: caution
 ---
 
-{% aside type="caution" title="Beta" %}
-This feature is in beta and may still change.
-{% /aside %}
-
-Compute pairwise genetic distances between samples for each alignment. PySEGUL writes a distance matrix for every locus and a summary table across all loci. It can also compute the mean distance within and between groups of samples. See the [CLI guideline](/docs/cli-usage/align-distance/) for a description of the output files.
+Compute pairwise genetic distances between samples for each alignment. PySEGUL writes a distance matrix for every locus and a summary table across all loci. It can also compute the mean distance within and between groups of samples. See the [CLI guide](/docs/cli-usage/align-distance/) for a description of the output files.
 
 ## Example
 
 ```python
 import pysegul
 
-def compute_distances():
-    distance = pysegul.AlignmentDistance(
-        input_fmt='nexus',
-        datatype='dna',
-        output_path='tests/output',
-        model='k2p',
-        )
-    outputs = distance.from_dir('tests/align-data')
+distance = pysegul.AlignmentDistance(
+    input_fmt='nexus',
+    datatype='dna',
+    output_path='tests/output',
+    model='k2p',
+)
+outputs = distance.from_dir('tests/align-data')
 ```
 
-To use a list of files, call `from_files` instead of `from_dir`:
+For specific files, replace the `from_dir` call with this line.
 
 ```python
-distance.from_files(['tests/align-data/locus1.nex', 'tests/align-data/locus2.nex'])
+distance.from_files(['tests/align-data/gene_1.nex', 'tests/align-data/gene_2.nex'])
 ```
 
 ## Options
@@ -45,9 +37,9 @@ distance.from_files(['tests/align-data/locus1.nex', 'tests/align-data/locus2.nex
 | `triangle` | `'full'` | Part of the matrix to write: `'full'`, `'lower'`, `'upper'` |
 | `diagonal` | `None` | Diagonal values: `'zero'`, `'blank'`, `'na'`. With groups, also `'mean'` or `'max'`. See [Group mean distances](#group-mean-distances) |
 | `long_format` | `False` | Also write long-format tables with one row per pair |
-| `output_prefix` | `None` | Name of the output files |
+| `output_prefix` | `None` | Prefix for output filenames |
 | `plot` | `None` | Chart options. See [Charts](#charts) |
-| `checksum` | `None` | SHA-256 checksum mode in `report.json`: `'none'`, `'outputs'`, `'inputs'`, `'all'`, or `None` (`SEGUL_CHECKSUM`) |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 A model that does not match the data type raises a `ValueError`.
 
@@ -71,16 +63,15 @@ To compute the mean distance within and between groups, such as species or popul
 ```python
 import pysegul
 
-def compute_group_distances():
-    distance = pysegul.AlignmentDistance(
-        'nexus',
-        'dna',
-        'tests/output',
-        diagonal='max',
-        )
-    # Rattus_rattus_FMNH123 belongs to Rattus_rattus
-    distance.group_by_delimiter('_', 2)
-    distance.from_dir('tests/align-data')
+distance = pysegul.AlignmentDistance(
+    'nexus',
+    'dna',
+    'tests/output',
+    diagonal='max',
+)
+# Rattus_rattus_FMNH123 belongs to Rattus_rattus
+distance.group_by_delimiter('_', 2)
+distance.from_dir('tests/align-data')
 ```
 
 With groups, `diagonal` sets the diagonal of the group matrices:
@@ -97,12 +88,14 @@ With groups, `diagonal` sets the diagonal of the group matrices:
 Set `plot` to write charts to the `plots` folder of the output directory. See [Charts and Reports](/docs/api-usage/python/plots_reports/) for the chart options.
 
 ```python
+import pysegul
+
 distance = pysegul.AlignmentDistance(
     'nexus',
     'dna',
     'tests/output',
     plot=pysegul.PlotOptions(format='svg'),
-    )
+)
 outputs = distance.from_dir('tests/align-data')
 report = pysegul.load_distance_report(outputs['report'])
 ```

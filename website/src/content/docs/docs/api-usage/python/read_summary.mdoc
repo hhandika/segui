@@ -11,20 +11,19 @@ Summary statistics for raw sequence reads in FASTQ format. For assembled contigs
 ```python
 import pysegul
 
-def summarize_reads():
-    summary = pysegul.ReadSummary(
-        input_fmt='auto',
-        mode='complete',
-        output_path='tests/output',
-        output_prefix='read_summary',
-        )
-    outputs = summary.from_dir('tests/raw-data')
+summary = pysegul.ReadSummary(
+    input_fmt='auto',
+    mode='complete',
+    output_path='tests/output',
+    output_prefix='read_summary',
+)
+outputs = summary.from_dir('tests/raw-data')
 ```
 
-To use a list of files, call `from_files` instead of `from_dir`:
+For specific files, replace the `from_dir` call with this line.
 
 ```python
-summary.from_files(['tests/raw-data/read1.fastq', 'tests/raw-data/read2.fastq'])
+summary.from_files(['tests/raw-data/read_1.fastq', 'tests/raw-data/read_2.fastq'])
 ```
 
 ## Options
@@ -34,12 +33,12 @@ summary.from_files(['tests/raw-data/read1.fastq', 'tests/raw-data/read2.fastq'])
 | `input_fmt` | Required | `'auto'`, `'fastq'`, `'gzip'` |
 | `mode` | Required | `'minimal'`, `'basic'`, or `'complete'` (`'default'` accepted as an alias for `'basic'`). See [Summary modes](#summary-modes) |
 | `output_path` | Required | Output directory |
-| `output_prefix` | `None` | Name of the output files |
-| `phred` *(beta)* | `'auto'` | Quality score offset: `'auto'`, `'33'`, `'64'` |
-| `dup_sketch_size` *(beta)* | `100000` | Distinct sequences kept to estimate duplication in `complete` mode |
-| `plot` *(beta)* | `None` | Chart options. See [Charts and Reports](/docs/api-usage/python/plots_reports/) |
-| `qc_profile` *(beta)* | `'auto'` | QC profile: `'auto'`, `'short-wgs'`, `'amplicon'`, `'long-ont'`, `'long-hifi'` |
-| `checksum` | `None` | SHA-256 checksum mode in `report.json`: `'none'`, `'outputs'`, `'inputs'`, `'all'`, or `None` (`SEGUL_CHECKSUM`) |
+| `output_prefix` | `None` | Prefix for output filenames |
+| `phred` | `'auto'` | Quality score offset: `'auto'`, `'33'`, `'64'` |
+| `dup_sketch_size` | `100000` | Distinct sequences kept to estimate duplication in `complete` mode |
+| `plot` | `None` | Chart options. See [Charts and Reports](/docs/api-usage/python/plots_reports/) |
+| `qc_profile` **v1.0.0+ (unreleased)** | `'auto'` | QC profile: `'auto'`, `'short-wgs'`, `'amplicon'`, `'long-ont'`, `'long-hifi'` |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 
@@ -48,44 +47,38 @@ summary.from_files(['tests/raw-data/read1.fastq', 'tests/raw-data/read2.fastq'])
 | `from_dir(input_dir)` | Summarize the read files in a directory |
 | `from_files(input_files)` | Summarize a list of read files |
 
-Both return a dictionary of output paths: `summary`, `positions`, `distributions`, `report`, and `plots`. `positions`, `distributions`, and full per-sample profiles/QC inside `report.json` are written in `complete` mode only.
+Both methods return a dictionary with `summary`, `positions`, `distributions`, `report`, and `plots`. Use `outputs['report']` to locate the report even when a prefix is set.
 
 ## Summary modes
 
+Pass `mode` explicitly. In v0.5.0, use `'default'` for basic statistics. **PySEGUL v1.0.0 or later (unreleased)** calls this mode `'basic'`, keeps `'default'` as an alias, and records a run report in every mode.
+
 | Mode | Output |
 | --- | --- |
-| `'minimal'` | Read count only and provenance `report.json` |
-| `'basic'` | Per-file and per-read statistics in `read-summary.csv` plus provenance `report.json`. See the [CLI guideline](/docs/cli-usage/read-summary/#statistics) |
-| `'complete'` | Basic statistics, plus per-position and relative-position profiles (`read-pos-summary.zip`), distributions (`read-dist-summary.zip`), paired-end and cohort summaries, and full statistics in `report.json` |
-
-Complete mode covers the read quality checks of [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/), [fastp](https://github.com/OpenGene/fastp), [NanoPlot](https://github.com/wdecoster/NanoPlot), and [SeqKit](https://bioinf.shenwei.me/seqkit/), and adds multi-sample and error-probability diagnostics unique to SEGUL. See [how SEGUL compares](/docs/cli-usage/read-summary/#comparison-with-other-tools).
-
-```python
-summary = pysegul.ReadSummary(
-    'auto',
-    'complete',
-    'tests/output',
-    'read_summary',
-    phred='33',
-    plot=pysegul.PlotOptions(format='svg'),
-    )
-outputs = summary.from_dir('tests/raw-data')
-```
+| `'minimal'` | Read counts |
+| `'basic'` | Per-file [read statistics](/docs/cli-usage/read-summary/#statistics) |
+| `'complete'` | Basic statistics, position profiles, distributions, and a report with quality checks |
 
 ## Quality checks
 
-{% aside type="caution" title="Beta" %}
-This function is in beta and may still change.
-{% /aside %}
-
-Load the JSON report with `load_read_report`. Each sample has its statistics, the read quality checks (`qc`), and the worst status among them (`qc_status`: `'Pass'`, `'Warn'`, or `'Fail'`). These are the same checks the GUI and the `segul view summary` viewer show.
+Continue the complete-mode example above. Each sample has a list of checks and an overall `qc_status` of `Pass`, `Warn`, or `Fail`.
 
 ```python
 report = pysegul.load_read_report(outputs['report'])
-
 for sample in report['samples']:
-    metrics = sample['metrics']
-    print(sample['sample'], metrics['read_count'], sample['qc_status'])
+    print(sample['sample'], sample['metrics']['read_count'], sample['qc_status'])
     for check in sample['qc']:
-        print('  ', check['name'], round(check['value'], 1), check['unit'], check['status'])
+        print(check['name'], check['value'], check['unit'], check['status'])
+```
+
+### Paired reads and quality profiles
+
+**PySEGUL v1.0.0 or later (unreleased)** adds paired-end and cohort summaries. Set `qc_profile` when creating `ReadSummary` or override it when loading a complete report. A loader override changes how the checks are interpreted without rewriting the report.
+
+```python
+report = pysegul.load_read_report(outputs['report'], qc_profile='amplicon')
+for pair in report['pairs']:
+    print(pair['in_sync'], pair['qc_status'])
+if report['cohort']:
+    print(report['cohort']['sample_count'])
 ```

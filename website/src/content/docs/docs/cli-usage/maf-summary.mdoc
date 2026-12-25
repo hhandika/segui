@@ -13,17 +13,7 @@ sidebar:
 
 Summarize Multiple Alignment Format (MAF) files: the number of blocks, the alignment length, how much of the reference genome each species covers, and the proportion of gaps. Use it to check whole-genome alignments before [converting them](/docs/cli-usage/maf-convert/).
 
-{% aside type="note" %}
-This feature is available in SEGUL v0.24.0 and later versions. To check your SEGUL version, run in your terminal:
-
-```bash
-segul --version
-# Compatible version example:
-# segul 0.24.0
-```
-
-Check the [Installation Guide](/docs/installation/update/#segul-cli) to update SEGUL to the latest version.
-{% /aside %}
+Available since SEGUL v0.24.0.
 
 ## Quick example
 
@@ -105,7 +95,10 @@ With more than one input file, SEGUL adds rows with `path` set to `all` that com
 | `--full-source-name`    | Use full MAF source names as sample names                        |
 | `-o`, `--output`        | Output directory. Default: `Maf-Summary`                         |
 | `--prefix`              | Prefix of the output files. Default: `maf_summary`               |
-| `--force`               | Overwrite an existing output directory                           |
+| `--plot` | Write charts in the output directory |
+| `--plot-format`, `--font`, `--palette`, `--colormap`, `--cvd` | [Choose chart format, colors, and fonts](/docs/cli-usage/command_options/#chart-options) |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`               | Remove the existing output directory without prompting                           |
 | `--log`                 | Log file path. Default: `segul.log`                              |
 
 For example, to summarize every MAF file in a directory and name the output files `primates_per_file.csv` and `primates_per_species.csv`:

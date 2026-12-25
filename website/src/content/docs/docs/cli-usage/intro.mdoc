@@ -4,17 +4,47 @@ sidebar:
   order: 1
 ---
 
-The goals of SEGUL CLI are to be easy to use for beginners and to provide powerful options for experienced users. Some common arguments have short options. Some of them also have default values when they are possible and safe to have. This way, we will save time typing the commands.
+Use SEGUL to process alignments, sequences, reads, contigs, and trees from a terminal. Start with a summary to check your data before choosing a filter.
 
-Several considerations before using `segul`:
-
-1. The SEGUL CLI has two input options (`--dir` and `--input`). The `--dir` option tells SEGUL to find matching files for the task in the input directory. It will search recursively across the input directory. The `--input` option relies on users or the operating system to provide the paths to the input files.  See [command options](/docs/cli-usage/command_options/) for details.
-2. The SEGUL CLI datatype is DNA by default. Use the `--datatype aa` option if your input file contains amino acid sequences.
-3. Except for computing alignment statistics, you can pass `--datatype ignore`. This will speed up the processing time by up to 40 percent. Use this option carefully. It is safe for DNA sequences. It is only safe for amino acid sequences when the output is not in nexus format. You can learn more in the [command options](/docs/cli-usage/command_options/#data-types).
-4. The command examples below are for Unix-like OS, such as Linux, Windows Subsystem for Linux, and MacOS. If you run `segul` natively on Windows, the program name will be `segul.exe`.
-5. SEGUL CLI has default output directories for each task. You can specify the output directory by using the `--output` or `-o` argument.
-6. For some tasks, such as alignment concatenation and summary statistics, you can use the `--prefix` argument to specify the prefix of the output files.
-
-{% aside type="note" %}
-If you use [PowerShell 7](https://learn.microsoft.com/en-us/powershell/scripting/install/installing-powershell-on-windows?view=powershell-7.4) on Windows, you can type `segul` just like Unix-like OS.
+{% aside type="note" title="Version guide" %}
+**SEGUL v1.0.0 is unreleased.** These guides cover v0.25.0 and the changes planned for v1.0.0. Run `segul --version` to check your installation. Use `--help` on a command to confirm which options your build includes. [Update SEGUL](/docs/installation/update/#segul-cli) for the latest release or [build from source](/docs/installation/install_cli/#source-code) to try unreleased features.
 {% /aside %}
+
+## Run your first command
+
+Put DNA alignments in a folder named `alignments`. From its parent folder, run the following command.
+
+```bash
+segul align summary --dir alignments --output first-summary
+```
+
+Open `first-summary/alignment_summary.txt` for the dataset totals. Use `locus_summary.csv` to compare alignments and `taxon_summary.csv` to find samples with missing data. For proteins, add `--datatype aa`.
+
+## Choose the next step
+
+| Goal | Command |
+| --- | --- |
+| Keep or discard whole loci | [`align filter`](/docs/cli-usage/align-filter/) |
+| Trim columns within loci | [`align trim`](/docs/cli-usage/align-trim/) |
+| Remove individual sequences by length or gaps | [`sequence filter`](/docs/cli-usage/sequence-filter/) |
+| Build a supermatrix | [`align concat`](/docs/cli-usage/align-concat/) |
+| Inspect raw reads or an assembly | [`read summary`](/docs/cli-usage/read-summary/) or [`contig summary`](/docs/cli-usage/contig-summary/) |
+| Explore results in a terminal | [`view`](/docs/cli-usage/view/) |
+
+See the [command index](/docs/cli-usage/command_options/#2-choose-a-command) for all groups and [shared options](/docs/cli-usage/command_options/#4-shared-options) for input, output, and format settings.
+
+## What changes in v1.0.0
+
+The following features require **SEGUL v1.0.0 or later**.
+
+| Area | What changes |
+| --- | --- |
+| [Run reports](/docs/cli-usage/reproducibility/) | Record files and settings, check files, rerun a workflow, process a batch, or draft Methods text. |
+| [Read summaries](/docs/cli-usage/read-summary/#summary-modes) | `complete` becomes the default. Use `--mode basic` for the earlier behavior. Update scripts that read `default-read-summary.csv` to use `read-summary.csv`. |
+| [Alignment summaries](/docs/cli-usage/align-summary/) | Check CSV column names. Per-locus tables move into `per_locus` and can accompany combined results and charts. |
+| [Partitions](/docs/cli-usage/align-partition/) | Detect formats and preserve merged ranges, codon strides, and subset names. |
+| [Trees](/docs/cli-usage/tree-infer/) | Infer, compare, summarize, convert, rename, or collapse trees. |
+| [Viewers](/docs/cli-usage/view/) | Inspect MAF files and trees, edit alignments, and compare samples in read reports. |
+| [AI agents](/docs/agent-usage/intro/) | Connect a local MCP client through `segul mcp`. |
+
+For complete workflows, try [Snakemake](/docs/tutorials/tutorial-3/) or [Bash](/docs/tutorials/tutorial-4/).

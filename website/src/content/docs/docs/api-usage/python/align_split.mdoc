@@ -6,22 +6,23 @@ sidebar:
 
 Split a concatenated alignment into one alignment per partition.
 
+**PySEGUL v1.0.0 or later (unreleased)** supports merged ranges and strided codon positions. Supply the partition format explicitly in Python.
+
 ## Example
 
 ```python
 import pysegul
 
-def split_alignment():
-    split = pysegul.AlignmentSplitting(
-        input_path='tests/split-data/split-data.nex',
-        input_fmt='nexus',
-        datatype='dna',
-        output_dir='tests/output',
-        output_fmt='fasta',
-        partition_fmt='nexus',
-        input_partition='tests/split-data/split-data_partition.nex',
-        )
-    split.split()
+split = pysegul.AlignmentSplitting(
+    input_path='tests/split-data/split-data.nex',
+    input_fmt='nexus',
+    datatype='dna',
+    output_dir='tests/output',
+    output_fmt='fasta',
+    partition_fmt='nexus',
+    input_partition='tests/split-data/split-data_partition.nex',
+)
+split.split()
 ```
 
 ## Options
@@ -37,6 +38,7 @@ def split_alignment():
 | `check_partition` | `True` | Check that the partitions are valid before splitting |
 | `input_partition` | `None` | Partition file. Defaults to the charset block in the input alignment |
 | `output_prefix` | `None` | Prefix of the output file names |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 

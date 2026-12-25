@@ -4,6 +4,10 @@ sidebar:
   order: 20.8
 ---
 
+{% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
+This feature is unreleased. Use a [development build](/docs/cli-usage/intro/) to try it.
+{% /aside %}
+
 {% commandanatomy
    command="tree"
    subcommand="rename"
@@ -91,6 +95,8 @@ If two tips in a tree end up with the same name, SEGUL warns and still writes th
 | `--no-translate`         | Write NEXUS trees with taxon names instead of a TRANSLATE block |
 | `--strip-annotations`    | Drop bracket annotations and comments from the trees            |
 | `--gzip`                 | Write gzipped output files                                      |
-| `--force`                | Overwrite an existing output directory                          |
+| `--log` | Log file path. Default is `segul.log` |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`                | Remove the existing output directory without prompting                          |
 
 To rename tips only on screen, use find and replace in the [tree viewer](/docs/cli-usage/view-tree/).

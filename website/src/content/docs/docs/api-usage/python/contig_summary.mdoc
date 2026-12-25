@@ -11,19 +11,18 @@ Summary statistics for assembled contigs in FASTA format. For raw reads, see [Ge
 ```python
 import pysegul
 
-def summarize_contigs():
-    summary = pysegul.ContigSummary(
-        input_fmt='auto',
-        output_dir='tests/output',
-        output_prefix='contig_summary',
-        )
-    outputs = summary.from_dir('tests/contig-data')
+summary = pysegul.ContigSummary(
+    input_fmt='auto',
+    output_dir='tests/output',
+    output_prefix='contig_summary',
+)
+outputs = summary.from_dir('tests/contig-data')
 ```
 
-To use a list of files, call `from_files` instead of `from_dir`:
+For specific files, replace the `from_dir` call with this line.
 
 ```python
-summary.from_files(['tests/contig-data/contig1.fasta', 'tests/contig-data/contig2.fasta'])
+summary.from_files(['tests/contig-data/contigs1.fa', 'tests/contig-data/contigs2.fa'])
 ```
 
 ## Options
@@ -32,9 +31,9 @@ summary.from_files(['tests/contig-data/contig1.fasta', 'tests/contig-data/contig
 | --- | --- | --- |
 | `input_fmt` | Required | `'auto'`, `'fasta'`, `'gzip'` |
 | `output_dir` | Required | Output directory |
-| `output_prefix` | `None` | Name of the output files |
-| `plot` *(beta)* | `None` | Chart options. See [Charts](#charts) |
-| `checksum` | `None` | SHA-256 checksum mode in `report.json`: `'none'`, `'outputs'`, `'inputs'`, `'all'`, or `None` (`SEGUL_CHECKSUM`) |
+| `output_prefix` | `None` | Prefix for output filenames |
+| `plot` | `None` | Chart options. See [Charts](#charts) |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 
@@ -47,18 +46,16 @@ Both return a dictionary of output paths: `summary`, `report`, and `plots`.
 
 ## Charts
 
-{% aside type="caution" title="Beta" %}
-Charts are in beta and may still change.
-{% /aside %}
-
 Set `plot` to write charts to the `plots` folder of the output directory. See [Charts and Reports](/docs/api-usage/python/plots_reports/) for the chart options.
 
 ```python
+import pysegul
+
 summary = pysegul.ContigSummary(
     'auto',
     'tests/output',
     plot=pysegul.PlotOptions(format='svg'),
-    )
+)
 outputs = summary.from_dir('tests/contig-data')
 report = pysegul.load_contig_report(outputs['report'])
 ```

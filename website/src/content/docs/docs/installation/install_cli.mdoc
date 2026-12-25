@@ -12,7 +12,7 @@ The SEGUL CLI is a single executable named `segul`. Pick the method that fits yo
 | [Pre-compiled binary](#pre-compiled-binary) | Linux, macOS, Windows, WSL | Manual installs, Windows, offline machines |
 | [Conda](#conda) | Linux, macOS | Conda users and shared environments |
 | [Cargo](#cargo) | Any platform Rust supports | Rust users; builds tuned for your hardware |
-| [Source code](#source-code) | Any platform Rust supports | The latest code, or beta features |
+| [Source code](#source-code) | Any platform Rust supports | The latest code or unreleased features |
 
 After installing, check that `segul` runs from any folder:
 
@@ -300,7 +300,7 @@ cargo build --release
 {% /tabitem %}
 {% tabitem label="Beta features" %}
 
-New features live in the `dev` branch until testing finishes, and the documentation marks them as beta. Use them for testing only; they may be unstable.
+Features marked **v1.0.0 or later** are unreleased. A development build may still show the previous version. Check for the command you need with `--help`, for example `segul tree --help`.
 
 ```bash
 cargo install --git https://github.com/hhandika/segul.git --branch dev

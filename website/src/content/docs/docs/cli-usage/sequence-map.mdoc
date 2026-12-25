@@ -11,31 +11,20 @@ sidebar:
    option="--map"
    optionSub="ID map" /%}
 
-To map the distribution of your samples across your dataset, you only need to pass `--map` flag in the finding unique IDs command:
+Check which samples occur in each alignment.
 
 ```bash
-segul sequence id -i [input-path] --map
+segul sequence id -d alignments --map
 ```
 
-It will generate two files, saved to `Sequence-ID` by default. The first file is the list of unique IDs in your dataset (named default to id.txt). This file is similar to generating unique IDs. The second file is a CSV file (named default to `map.csv`) containing the distribution of your samples presented in `true`/`false` values across your alignments. The content of the file will look like as below:
+Look in `Sequence-ID` for two files.
 
-| locus   | sequence_1 | sequence_2 | sequence_3 |
-| ------- | ---------- | ---------- | ---------- |
-| locus_1 | true       | false      | true       |
-| locus_2 | true       | true       | true       |
-| locus_3 | false      | false      | true       |
+| File | Contents |
+| --- | --- |
+| `id.txt` | All unique IDs in alphabetical order |
+| `map.csv` | Presence (`true`) or absence (`false`) of each ID in each alignment |
 
-To change the output directory, use the `-o` or `--output` option:
-
-```bash
-segul sequence id -d alignments/ --map -o my_alignment_id
-```
-
-To change the output file name, use the `--prefix` option:
-
-```bash
-segul sequence id -d alignments/ --map --prefix my_alignment_id
-```
+Use [`sequence id`](/docs/cli-usage/sequence-id/) without `--map` if you only need the list.
 
 ## All options
 
@@ -48,5 +37,7 @@ segul sequence id -d alignments/ --map --prefix my_alignment_id
 | `--map`                 | Also write the presence of each ID in each alignment                                |
 | `-o`, `--output`        | Output directory. Default: `Sequence-ID`                                            |
 | `-p`, `--prefix`        | Prefix of the output files                                                          |
-| `--force`               | Overwrite an existing output directory                                              |
+| `-F`, `--output-format` | Accepted for compatibility. IDs are always text and the map is CSV. |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`               | Remove the existing output directory without prompting                                              |
 | `--log`                 | Log file path. Default: `segul.log`                                                 |

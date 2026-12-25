@@ -11,35 +11,17 @@ sidebar:
    option="--table 2"
    optionSub="optional" /%}
 
-To translate DNA alignment to amino acid:
+Translate coding DNA into amino acids. The default genetic code is NCBI table 1. Choose the table that matches your sequences.
 
 ```bash
-segul sequence translate -d [path-to-alignment-files] -f [sequence-format-keyword]
-```
-
-The app will default to the standard code table (NCBI Table 1). Use the `--table` option to set the translation table. For example, to translate DNA sequences using NCBI Table 2 (vertebrate MtDNA):
-
-```bash
-segul sequence translate -d loci/ -f fasta --table 2
-```
-
-You can also set the reading frame using the `--reading-frame` option:
-
-```bash
-segul sequence translate -d loci/ -f fasta --table 2 --reading-frame 2
-```
-
-To let SEGUL detect the reading frame of each alignment, use the `--auto-read` flag instead:
-
-```bash
-segul sequence translate -d loci/ -f fasta --table 2 --auto-read
-```
-
-To show all the table options, use the `--show-tables` flag:
-
-```bash
+# List the available codes
 segul sequence translate --show-tables
+
+# Translate vertebrate mitochondrial DNA in frame 2
+segul sequence translate -d loci -f fasta --table 2 --reading-frame 2
 ```
+
+Replace `--reading-frame 2` with `--auto-read` to have SEGUL select a frame.
 
 ## Supported translation tables
 
@@ -84,5 +66,6 @@ Sources: [NCBI Genetic Code Tables](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/
 | `--show-tables`         | Print the supported translation tables                                              |
 | `-F`, `--output-format` | Output format: `nexus` (default), `phylip`, `fasta`, `nexus-int`, `phylip-int`, or `fasta-int` |
 | `-o`, `--output`        | Output directory. Default: `Sequence-Translate`                                     |
-| `--force`               | Overwrite an existing output directory                                              |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`               | Remove the existing output directory without prompting                                              |
 | `--log`                 | Log file path. Default: `segul.log`                                                 |

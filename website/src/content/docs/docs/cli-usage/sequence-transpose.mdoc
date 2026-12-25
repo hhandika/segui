@@ -11,19 +11,9 @@ sidebar:
    option="--datatype aa"
    optionSub="optional" /%}
 
-Transpose locus alignments into per-sample sequence files. Locus alignments store one locus per file with a sequence for each sample. Transposing creates one file for each sample with a sequence for each locus. This is useful for creating sample-level reference sequences, for example, to map reads from each sample back to its own loci.
+Turn one alignment per locus into one FASTA file per sample. Each record in the output represents a locus for that sample.
 
-{% aside type="note" %}
-This feature is available in SEGUL v0.24.0 and later versions. To check your SEGUL version, run in your terminal:
-
-```bash
-segul --version
-# Compatible version example:
-# segul 0.24.0
-```
-
-Check the [Installation Guide](/docs/installation/update/#segul-cli) to update SEGUL to the latest version.
-{% /aside %}
+Available since SEGUL v0.24.0.
 
 ## Quick example
 
@@ -115,5 +105,6 @@ segul sequence transpose --input alignments/*.fasta
 | `--datatype`            | Data type: `dna` (default), `aa`, or `ignore`                                       |
 | `-F`, `--output-format` | Output format: `fasta` (default) or `fasta-int`                                     |
 | `-o`, `--output`        | Output directory. Default: `Sequence-Transpose`                                     |
-| `--force`               | Overwrite an existing output directory                                              |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`               | Remove the existing output directory without prompting                                              |
 | `--log`                 | Log file path. Default: `segul.log`                                                 |

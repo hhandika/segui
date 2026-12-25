@@ -12,19 +12,17 @@ sidebar:
    option="--input-partition parts.nex"
    optionSub="partition file" /%}
 
-SEGUL alignment splitting splits a concatenated alignment into multiple alignments based on an input partition.
-
-To split an alignment, you need two input files: the concatenated alignment and the partition file. If you skip inputting the partition file, the app will assume it is embedded in the alignment file.
+Recover one alignment per partition from a supermatrix. Supply the alignment with `-i` and its partition file with uppercase `-I`.
 
 ```bash
-segul align split --input <path-to-alignment> --input-partition <path-to-partition-file>
+segul align split -i concat.nex -I concat_partition.nex --partition-format nexus
 ```
 
-For example:
+If the alignment contains its own NEXUS charsets, omit `-I`.
 
-```bash
-segul align split --input concat-alignment.nexus --input-partition concat-alignment-partition.nex
-```
+{% aside type="note" title="SEGUL v1.0.0 or later (unreleased)" %}
+Automatic partition format detection, merged ranges, and strided codon support require v1.0.0 or later. Earlier versions need an explicit format for separate partition files.
+{% /aside %}
 
 ## Check Partition for Errors
 
@@ -130,5 +128,6 @@ In the above case, SEGUL writes `locus_1_nex.nex` and `locus_2_nex.nex` (if save
 | `-F`, `--output-format`    | Output format: `nexus` (default), `phylip`, `fasta`, `nexus-int`, `phylip-int`, or `fasta-int` |
 | `-o`, `--output`           | Output directory. Default: `Align-Split`                                                      |
 | `--prefix`                 | Prefix of the output files                                                                    |
-| `--force`                  | Overwrite an existing output directory                                                        |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`                  | Remove the existing output directory without prompting                                                        |
 | `--log`                    | Log file path. Default: `segul.log`                                                           |

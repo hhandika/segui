@@ -11,89 +11,34 @@ sidebar:
    option="--replace-id names.csv"
    optionSub="new names" /%}
 
-SEGUL provides an easy way to rename sequence IDs across all your alignments. To use this function, SEGUL requires a list of the original IDs and the names it needs to change. The input IDs can be written in a tabulated format as a comma-delimited file (`.csv`) or a tab-delimited file (`.tsv`).
+Change sequence IDs across alignments with a two-column table or a text replacement.
 
-The table must contain two columns with a header for each column. Both the header names and the IDs should contain no space. The name of the header does not matter. You'll be able to name it whichever makes sense for you. It is only there for record keeping. The order of the columns, however, is essential. The first column should be the original IDs, and the second should be the new ones. For example:
+## Rename with a table
 
-| Original_names        | New_names                |
-| --------------------- | ------------------------ |
-| Genus_species1_random | Genus_species1_voucherID |
-| Genus_species2_random | Genus_species2_voucherID |
+Start with [the unique IDs](/docs/cli-usage/sequence-id/). Save the old and new IDs in that order in `names.csv` or a tab-separated `.tsv` file. Include a header and use names without spaces.
 
-{% aside type="tip" %}
-If you need to rename a lot of sequence IDs, you can simplify the process by [generating the unique IDs first](/docs/cli-usage/sequence-id/). Then, copy the IDs you want to rename in the `csv` or `tsv` input. Use the `--replace-id` option to input this file. SEGUL will infer the file format based on its extension. The full command is structured as below:
-
-```bash
-segul sequence rename -d [alignment-dir] -f [sequence-format-keyword] --replace-id [file-path-to-IDs]
+```csv
+original,new
+seq_1,Mus_001
+seq_2,Mus_002
 ```
 
-For example:
+Check the mapping with `--dry-run` before writing the renamed sequences.
 
 ```bash
-segul sequence rename -d alignments/ -f nexus --replace-id new_names.csv
+segul sequence rename -d alignments --replace-id names.csv --dry-run
+segul sequence rename -d alignments --replace-id names.csv
 ```
 
-{% /aside %}
+## Rename by pattern
 
-You can use `--dry-run` option to check if the input names are parsed correctly:
+Choose one operation per run. For example, to change a prefix, match the beginning of each ID with `^`.
 
 ```bash
-segul sequence rename -d alignments/ -f nexus --replace-id new_names.csv --dry-run
+segul sequence rename -d alignments --replace-from-re="^seq_" --replace-to="Mus_"
 ```
 
-By default, SEGUL will write the result in `Sequence-Rename` directory. To change the output directory, use the `--output` or `-o` option.
-
-```bash
-segul sequence rename -d alignments/ --input-format nexus --replace-id new_names.csv --output new_seq_names/
-```
-
-Like other functions, SEGUL will not overwrite your original files. The output files will default to NEXUS. To change the output format, use the `--output-format` or `-F` function:
-
-```bash
-segul sequence rename -d alignments/ --input-format nexus --replace-id new_names.csv --output new_seq_names/ --output-format fasta
-```
-
-## Other renaming options
-
-### Remove matching input text
-
-You can remove a matching text from the sequence ID. This is useful if you have a common text in all your sequence IDs that you want to remove. For example, if all your sequence IDs have a common suffix `_contigs`, you can remove this suffix using the `--remove` option:
-
-```bash
-segul sequence rename -d alignments/ --input-format nexus --remove _contigs
-```
-
-### Remove matching regular expression
-
-You can also remove a matching regular expression from the sequence ID. This is useful if you have a common pattern in all your sequence IDs that you want to remove. For example, if all your sequence IDs have a common prefix `locus` followed by a number, you can remove this pattern using the `--remove-re`:
-
-```bash
-segul sequence rename -d alignments/ --input-format nexus --remove-re="^locus[0-9]"
-```
-
-Suppose multiple patterns exist in a single sequence ID. The command above will only remove the first matching pattern. Then, it will continue to look for the same pattern in the following sequence ID.
-
-You can also remove all the matches found in a single sequence ID by using the `--remove-re-all` option instead:
-
-```bash
-segul sequence rename -d alignments/ --input-format nexus --remove-re-all="locus[0-9]"
-```
-
-### Find and replace a matching text
-
-You can also replace a matching text from the sequence ID. For example, you can replace `locus01` with `locus1` using the `--replace-from` and `--replace-to` options:
-
-```bash
-segul sequence rename -d alignments/ --input-format nexus --replace-from="locus01" --replace-to="locus1"
-```
-
-### Find and replace a matching regular expression
-
-You can also replace a regular expression matching the sequence ID. For example, if all your sequence IDs have a common prefix `locus` followed by a number, you can use the regular expression `^locus[0-9]` to match the pattern. Use the `--replace-from-re` and `--replace-to` options to replace the matching prefix. Use `--replace-from-re-all` to replace every match in each ID:
-
-```bash
-segul sequence rename -d alignments/ --input-format nexus --replace-from-re="^locus[0-9]" --replace-to="locus"
-```
+Use `--remove-re` or `--replace-from-re` for the first match. The `-all` variants change every match.
 
 ## All options
 
@@ -114,7 +59,8 @@ segul sequence rename -d alignments/ --input-format nexus --replace-from-re="^lo
 | `--replace-to=`         | Replacement text                                                                    |
 | `-F`, `--output-format` | Output format: `nexus` (default), `phylip`, `fasta`, `nexus-int`, `phylip-int`, or `fasta-int` |
 | `-o`, `--output`        | Output directory. Default: `Sequence-Rename`                                        |
-| `--force`               | Overwrite an existing output directory                                              |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`               | Remove the existing output directory without prompting                                              |
 | `--log`                 | Log file path. Default: `segul.log`                                                 |
 
 Use one renaming option per run. Options that end with `=` need the equal sign, with the value in quotes.

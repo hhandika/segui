@@ -14,57 +14,34 @@ sidebar:
    option="--output read_summary"
    optionSub="optional" /%}
 
-`segul read summary` calculates summary statistics for raw sequence reads in FASTQ format. For assembled contigs, see [Genomic Contig Summary](/docs/cli-usage/contig-summary/).
+Count reads and check quality in plain or compressed FASTQ files (`.fq`, `.fastq`, `.fq.gz`, `.fastq.gz`). SEGUL detects gzip and BGZF compression. For assembled sequences, use [contig summary](/docs/cli-usage/contig-summary/).
 
-{% aside type="note" %}
-The `--phred`, `--dup-size`, and `--plot` options, the extra statistics, and the Complete mode duplication, overrepresented sequence, and adapter results are available in SEGUL v0.25.0 and later. Check the [Installation Guide](/docs/installation/update/#segul-cli) to update SEGUL.
-{% /aside %}
-
-## Input formats
-
-- Gunzip Compressed FASTQ (.fq.gz/.fastq.gz), including BGZF
-- Standard FASTQ (.fq/.fastq)
-
-SEGUL detects the compression from the file content. Each file is read once and summarized on all CPU cores, and BGZF files are also decompressed in parallel.
-
-## Usage
+## Quick example
 
 ```bash
-segul read summary -i raw_reads.fq.gz
+segul read summary -d raw_reads --mode complete --plot
 ```
 
-or using directory input:
-
-```bash
-segul read summary -d /raw_read_dir
-```
-
-The output file will be saved as `read-summary.csv` (along with the Complete mode archives and `report.json`) in the `Read-Summary` directory.
-
-To specify the output directory, use the `--output` or `-o` argument:
-
-```bash
-segul read summary -d /raw_read_dir -o read_dir_output
-```
-
-You can also use the `--prefix` argument to specify the prefix name of the output files:
-
-```bash
-segul read summary -d /raw_read_dir -o read_dir_output --prefix my_read_summary
-```
+For one file, replace `-d raw_reads` with `-i sample.fq.gz`. Use `-o` to change the `Read-Summary` directory and `--prefix` to label the files.
 
 ## Summary modes
 
-SEGUL provides three modes to calculate summary statistics for raw reads:
+**SEGUL v1.0.0 or later (unreleased)** makes `complete` the default and adds quality profiles, paired-end checks, and cohort statistics. Each mode writes [`report.json`](/docs/cli-usage/reproducibility/).
 
-- **Minimal**: read count only (`minimal-read-summary.csv`)
-- **Basic**: per-file and per-read summary statistics in a single CSV (`read-summary.csv`)
-- **Complete** (default): all Basic statistics plus per-position and relative-position profiles, read length × quality, distributions, duplication, overrepresented sequences, adapter content, paired-end consistency, cohort balance, and full statistics in `report.json` (`report.json` is also written for Minimal and Basic runs; see [Reproducibility, Rerun & Reports](/docs/cli-usage/reproducibility/)).
+| Mode | Use it for | Files |
+| --- | --- | --- |
+| `minimal` | Count reads | `minimal-read-summary.csv` |
+| `basic` | Compare files by length, composition, and quality | `read-summary.csv` |
+| `complete` | Inspect quality by position, distributions, duplication, adapters, and sample balance | Basic CSV, `read-pos-summary.zip`, `read-dist-summary.zip`, and full statistics in the report |
 
-Use the `--mode` option to choose `minimal`, `basic`, or `complete` (`default` is kept as an alias for `basic`):
+In v0.25.0, the basic mode is called `default` and writes `default-read-summary.csv`. Use `--mode complete` for `read-report.json`. In v1.0.0, explicitly passing `--mode default` still selects `basic`.
+
+### Choose a quality profile
+
+**v1.0.0 or later (unreleased)** supports `--qc-profile`. Leave it on `auto` or select the profile that matches your reads.
 
 ```bash
-segul read summary -d /raw_read_dir --mode basic
+segul read summary -d raw_reads --mode complete --qc-profile amplicon -o amplicon-qc
 ```
 
 ## Statistics
@@ -166,9 +143,11 @@ segul read summary -d /raw_read_dir --mode complete --plot
 | `--mode`               | Summary mode: `complete` (default), `basic`, or `minimal`      |
 | `--phred`              | Quality score offset: `auto` (default), `33`, or `64`          |
 | `--dup-size`           | Distinct sequences kept to estimate duplication. Default: `100000`. `0` counts all |
-| `--qc-profile`         | QC check profile: `auto` (default), `short-wgs`, `amplicon`, `long-ont`, or `long-hifi` |
-| `--plot`               | Also write charts to `<OUTPUT>/plots`                          |
+| `--qc-profile` **v1.0.0+** | QC check profile: `auto` (default), `short-wgs`, `amplicon`, `long-ont`, or `long-hifi` |
 | `-o`, `--output`       | Output directory. Default: `Read-Summary`                      |
 | `--prefix`             | Prefix of the output files                                     |
-| `--force`              | Overwrite an existing output directory                         |
+| `--plot` | Write charts in the output directory |
+| `--plot-format`, `--font`, `--palette`, `--colormap`, `--cvd` | [Choose chart format, colors, and fonts](/docs/cli-usage/command_options/#chart-options) |
+| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--force`              | Remove the existing output directory without prompting                         |
 | `--log`                | Log file path. Default: `segul.log`                            |

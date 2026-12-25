@@ -2,35 +2,27 @@
 title: Sequence Addition
 sidebar:
   order: 13
-  badge:
-    text: Beta
-    variant: caution
 ---
-
-{% aside type="caution" title="Beta" %}
-This feature is in beta and may still change.
-{% /aside %}
 
 Add sequences to existing sequence files. Input sequences are matched to destination files by file name, excluding the extension. The input and destination files can be in different formats. The output is unaligned: gaps and missing data are removed.
 
 ## Example
 
-Set the input with `input_dir` or `input_files`, then call an addition method.
+Create `tests/new-sequences` and save a FASTA file named `gene_1.fas` there. It will match `gene_1.nex` in the sample alignments. Use `auto` for the source format when mixing formats across folders.
 
 ```python
 import pysegul
 
-def add_sequences():
-    add = pysegul.SequenceAddition(
-        input_fmt='fasta',
-        datatype='dna',
-        output_path='tests/output',
-        )
-    add.input_dir = 'tests/new-sequences'
-    add.add_to_dir('tests/align-data', dest_fmt='nexus')
+add = pysegul.SequenceAddition(
+    input_fmt='auto',
+    datatype='dna',
+    output_path='tests/output',
+)
+add.input_dir = 'tests/new-sequences'
+add.add_to_dir('tests/align-data', dest_fmt='nexus')
 ```
 
-To add all input sequences into a single file:
+To combine all inputs into a single file, replace the `add_to_dir` call with this line.
 
 ```python
 add.add_to_file('tests/output/all_sequences.fas', include_filename=True)
@@ -45,6 +37,7 @@ add.add_to_file('tests/output/all_sequences.fas', include_filename=True)
 | `output_path` | Required | Output directory |
 | `output_fmt` | `'fasta'` | `'fasta'` or interleaved `'fasta-int'` |
 | `added_only` | `False` | Write only the destination files that received new sequences |
+| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Input
 
