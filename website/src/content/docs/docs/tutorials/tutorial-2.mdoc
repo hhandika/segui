@@ -8,20 +8,19 @@ sidebar:
 
 This tutorial takes one sequencing run from a public archive to a full quality report, using only a phone. You will:
 
-1. Find the run in the Sequence Read Archive.
-2. Download its FASTQ files.
-3. Summarize the reads in Complete mode.
-4. Read the report: quality, composition, duplication, and adapters.
+1. Find the run and download its reads in SEGUI.
+2. Summarize the reads in Complete mode.
+3. Read the report: quality, composition, duplication, and adapters.
 
 ## Before you start
 
 - **A phone or tablet** with Android 8.0 or newer, or iOS or iPadOS 15.0 or newer.
-- **SEGUI v1.2.0 or newer.** See [GUI installation](/docs/installation/install_gui/).
-- **About 500 MB of free storage**: 238 MB for the download and the same again for SEGUI's working copy.
+- **SEGUI v2.0.0 or newer.** See [GUI installation](/docs/installation/install_gui/).
+- **About 250 MB of free storage** for the reads and the report.
 - **Wi-Fi.** The two files add up to 238 MB.
 
 {% aside type="note" title="Android and iOS" %}
-The steps inside SEGUI are the same on both systems. They differ in where the browser saves the download and how the file picker looks. Those steps have an Android tab and an iOS tab. The screenshots show SEGUI on Android.
+The steps are the same on both systems. The screenshots show SEGUI on Android.
 {% /aside %}
 
 ## The dataset
@@ -37,89 +36,41 @@ The data are the raw reads of one sample from [Esselstyn et al. 2017](https://do
 | Reads | 1,761,846 pairs, 125 bp each |
 | Files | `SRR6053059_1.fastq.gz`, 119 MB, and `SRR6053059_2.fastq.gz`, 119 MB |
 
-## 1. Find the run
+## 1. Download the reads
 
-Reads submitted to GenBank's Sequence Read Archive (SRA) get a run accession that starts with `SRR`. A paper lists either the runs or a BioProject that groups them.
-
-{% steps %}
-
-1. Open the [SRA record of SRR6053059](https://www.ncbi.nlm.nih.gov/sra/?term=SRR6053059) in your browser.
-2. Check the record: the organism is *Hylomys suillus*, the layout is **PAIRED**, and the run has 1.8M spots and 440.5M bases. A spot is one read pair.
-3. Note the run accession, `SRR6053059`. The same accession finds the run in every archive that mirrors the SRA.
-
-{% /steps %}
-
-{% aside type="caution" title="Download the FASTQ files from ENA" %}
-The **FASTA/FASTQ download** tab of the SRA Run Browser replaces the quality scores of this run with a fixed score for each read, so every quality chart would be flat. The [European Nucleotide Archive](https://www.ebi.ac.uk/ena/browser/view/SRR6053059) (ENA) mirrors the same run with the quality scores from the sequencer, as one compressed FASTQ file per read direction. Use those files to inspect read quality.
-{% /aside %}
-
-## 2. Download the reads
-
-{% tabs syncKey="mobile-os" %}
-{% tabitem label="Android" %}
-
-{% steps %}
-
-1. In Chrome, tap [SRR6053059_1.fastq.gz](https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR605/009/SRR6053059/SRR6053059_1.fastq.gz). The download starts.
-2. Tap [SRR6053059_2.fastq.gz](https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR605/009/SRR6053059/SRR6053059_2.fastq.gz).
-3. To follow the progress, open the Chrome menu and select **Downloads**.
-4. Chrome saves both files to the **Downloads** folder. Wait for both to finish. You do not need to open or extract them.
-
-{% /steps %}
-
-{% /tabitem %}
-{% tabitem label="iOS and iPadOS" %}
-
-{% steps %}
-
-1. In Safari, tap [SRR6053059_1.fastq.gz](https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR605/009/SRR6053059/SRR6053059_1.fastq.gz), then select **Download**.
-2. Tap [SRR6053059_2.fastq.gz](https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR605/009/SRR6053059/SRR6053059_2.fastq.gz), then select **Download**.
-3. Safari saves both files to the **Downloads** folder in the Files app, in iCloud Drive or **On My iPhone**. Do not tap the files there: Files would extract them, and SEGUI reads them compressed.
-
-{% /steps %}
-
-{% /tabitem %}
-{% /tabs %}
-
-{% phoneshots
-   shots=["tutorials/reads-phone-sra-record.webp", "tutorials/reads-phone-chrome-downloads.webp"]
-   alts=["SRA record of SRR6053059 in Chrome on Android with the Hylomys suillus library and 1,761,846 spots", "Chrome Downloads page on Android with SRR6053059_1.fastq.gz and SRR6053059_2.fastq.gz in progress"]
-   captions=["The SRA record of the run. Zoom in to read it.", "Both files downloading in Chrome."] /%}
-
-{% aside type="tip" title="Finding the files of another run" %}
-The ENA page of a run lists its FASTQ files, but its links use FTP, which phone browsers no longer open. Copy a link and replace `ftp://` with `https://`.
-{% /aside %}
-
-## 3. Summarize the reads
-
-### Open the tool and add the reads
+Reads submitted to the Sequence Read Archive (SRA) get a run accession that starts with `SRR`. A paper lists either the runs or a BioProject that groups them. SEGUI finds the run by its accession and downloads its FASTQ files from the [European Nucleotide Archive](https://www.ebi.ac.uk/ena/browser/view/SRR6053059) (ENA), which mirrors the SRA.
 
 {% steps %}
 
 1. Open SEGUI. On the home screen, select **Summarize genomic reads**.
-2. In the **Input** card, select **Browse**, then **Browse files**.
-3. Pick both FASTQ files:
-
-   {% tabs syncKey="mobile-os" %}
-   {% tabitem label="Android" %}
-   In the system file picker, open the menu and select **Downloads**. Touch and hold `SRR6053059_1.fastq.gz`, tap `SRR6053059_2.fastq.gz`, then tap **Select**.
-   {% /tabitem %}
-   {% tabitem label="iOS and iPadOS" %}
-   In the Files picker, select **Browse** and open **Downloads**. Tap both files, then tap **Open**.
-   {% /tabitem %}
-   {% /tabs %}
-
-4. Wait while SEGUI copies the files. The input card then shows **2 files selected**.
-5. Leave **Format** on **Auto**.
+2. In the **Input** card, select **Browse**, then **Search databases**.
+3. Select **Paste accessions**, enter `SRR6053059`, and select **Find**.
+4. Check the record: the organism is *Hylomys suillus*, the layout is **PAIRED**, and the run has 2 files. SEGUI selects it for you.
+5. Select **Download and add**. Keep SEGUI open until the download finishes.
 
 {% /steps %}
 
 {% phoneshots
-   shots=["tutorials/reads-phone-home.webp", "tutorials/reads-phone-select-files.webp", "tutorials/reads-phone-android-picker.webp"]
-   alts=["SEGUI home screen on Android with Summarize genomic reads at the top of the Genomics tools", "SEGUI Select files sheet with Browse files, Browse folder, and Search databases", "Android file picker with SRR6053059_1.fastq.gz and SRR6053059_2.fastq.gz selected in the Download folder"]
-   captions=["The tool on the home screen.", "Choose Browse files.", "Select both FASTQ files."] /%}
+   shots=["tutorials/reads-phone-home.webp", "tutorials/reads-phone-select-files.webp", "tutorials/reads-phone-search-databases.webp"]
+   alts=["SEGUI home screen on Android with Summarize genomic reads at the top of the Genomics tools", "SEGUI Select files sheet with Browse files, Browse folder, and Search databases", "SEGUI Search databases screen with accession SRR6053059 and the paired Hylomys suillus run selected"]
+   captions=["The tool on the home screen.", "Choose Search databases.", "The run found by its accession."] /%}
 
-### Set the output and run
+SEGUI then returns to the tool, and the input card shows **2 files selected**. Leave **Format** on **Auto**.
+
+{% phoneshots
+   shots=["tutorials/reads-phone-downloading.webp", "tutorials/reads-phone-files-added.webp"]
+   alts=["SEGUI downloading SRR6053059 with a progress bar at 21% and the time left", "SEGUI Summarize genomic reads input card with 2 files selected and the Auto format"]
+   captions=["The download in progress.", "Both files added as input."] /%}
+
+{% aside type="tip" title="Using another run" %}
+Enter several accessions to download more runs, or a BioProject accession to list all its runs. See [GenBank and ENA downloads](/docs/gui-usage/databases/).
+{% /aside %}
+
+{% aside type="caution" title="If you download reads yourself" %}
+The **FASTA/FASTQ download** tab of the SRA Run Browser replaces the quality scores of this run with a fixed score for each read, so every quality chart would be flat. The ENA files keep the scores from the sequencer.
+{% /aside %}
+
+## 2. Summarize the reads
 
 {% steps %}
 
@@ -144,7 +95,7 @@ The output files are:
 - `hylomys_read-pos-summary.zip` and `hylomys_read-dist-summary.zip`: tables per read position and distributions for each file.
 - `hylomys_report.json`: the read report and run provenance.
 
-## 4. Read the report
+## 3. Read the report
 
 Select **View report** on the **Report** card. The report shows one file at a time. The two files are the two directions of the same read pairs, so inspect both.
 
