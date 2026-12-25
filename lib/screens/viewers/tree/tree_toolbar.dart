@@ -927,7 +927,7 @@ class TreeShapeMenu extends ConsumerWidget {
               spacing: SeguiSpacing.md,
               children: [
                 TreeShapeIcon(shape: shape.key),
-                Text(shape.value),
+                Flexible(child: Text(shape.value)),
               ],
             ),
           ),

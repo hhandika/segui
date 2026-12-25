@@ -22,9 +22,6 @@ import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/screens/viewers/viewer_actions.dart';
-import 'package:segui/screens/viewers/tree/tree_header.dart';
-import 'package:segui/screens/viewers/tree/tree_toolbar.dart';
-import 'package:segui/screens/viewers/tree/tree_sheets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'tree_test_utils.dart';
 
