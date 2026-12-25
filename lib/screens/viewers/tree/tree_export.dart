@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/providers/phylopic.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
@@ -14,6 +15,7 @@ import 'package:segui/services/viewers/timescale.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/src/rust/api/figure.dart';
+import 'package:segui/src/rust/api/silhouette.dart';
 import 'package:segui/src/rust/api/timescale.dart';
 
 /// Asks how to export the tree of [controller], then writes the figure or
@@ -49,6 +51,10 @@ Future<void> askAndExportTreeFigure(
       ? await controller.figureSize(sizeSettings)
       : await tangle.figureSize(sizeSettings, colors: colors);
   if (!context.mounted) return;
+  final List<FigureSilhouette> silhouettes = [
+    ...controller.source.silhouettes,
+    if (tangle != null) ...tangle.secondary.source.silhouettes,
+  ];
   final FigureRequest? request = await showFigureSheet(
     context,
     name: figureStem(path),
@@ -65,6 +71,9 @@ Future<void> askAndExportTreeFigure(
             ? null
             : 'Figures draw the tree rectangular.',
     size: size,
+    credits: silhouettes.isEmpty
+        ? null
+        : ref.read(silhouetteToolsProvider).credits(silhouettes),
     onAddToFigure: (title, axisLabel) =>
         onAddToFigure(title, axisLabel, tangle: tangle, colors: colors),
   );

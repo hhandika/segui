@@ -84,7 +84,7 @@ class FigureComposerToolbar extends StatelessWidget {
   }
 }
 
-/// Adds text, a line, a shape, or an image to the page: icons in the
+/// Adds text, a line, a shape, an image, or a silhouette to the page: icons in the
 /// toolbar, or labeled buttons in a sheet.
 class FigureAddControls extends ConsumerWidget {
   const FigureAddControls({super.key, this.isLabeled = false, this.onAdded});
@@ -102,6 +102,8 @@ class FigureAddControls extends ConsumerWidget {
       onAdded?.call();
     }
 
+    final bool hasSilhouettes = ref
+        .watch(figureComposerProvider.select((s) => s.recipe.hasSilhouettes));
     final List<Widget> buttons = [
       FigureAddButton(
         name: 'Text',
@@ -127,6 +129,16 @@ class FigureAddControls extends ConsumerWidget {
           if (await pickImageForFigure(context, ref)) onAdded?.call();
         },
       ),
+      FigureAddButton(
+        name: 'Silhouette',
+        icon: Icons.pets_outlined,
+        isLabeled: isLabeled,
+        onPressed: () async {
+          if (await pickSilhouetteForFigure(context, ref)) onAdded?.call();
+        },
+      ),
+      if (hasSilhouettes)
+        FigureCreditsMenu(isLabeled: isLabeled, onAdded: onAdded),
     ];
     if (isLabeled) {
       return Wrap(
@@ -152,9 +164,13 @@ class FigureAddButton extends StatelessWidget {
     required this.icon,
     required this.isLabeled,
     required this.onPressed,
+    this.tooltip,
   });
 
   final String name;
+
+  /// Names the icon when it does not add [name].
+  final String? tooltip;
   final IconData icon;
   final bool isLabeled;
   final VoidCallback onPressed;
@@ -172,7 +188,7 @@ class FigureAddButton extends StatelessWidget {
     }
     return IconButton(
       key: key,
-      tooltip: 'Add ${name.toLowerCase()}',
+      tooltip: tooltip ?? 'Add ${name.toLowerCase()}',
       visualDensity: controlDensity(context),
       icon: Icon(icon),
       onPressed: onPressed,
@@ -206,6 +222,43 @@ class FigureShapeMenu extends StatelessWidget {
       builder: (context, menu, child) => FigureAddButton(
         name: 'Shape',
         icon: Icons.category_outlined,
+        isLabeled: isLabeled,
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
+    );
+  }
+}
+
+/// Adds or copies the credits of the silhouettes in the figure.
+class FigureCreditsMenu extends ConsumerWidget {
+  const FigureCreditsMenu({super.key, required this.isLabeled, this.onAdded});
+
+  final bool isLabeled;
+  final VoidCallback? onAdded;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MenuAnchor(
+      menuChildren: [
+        MenuItemButton(
+          key: const ValueKey('figure-credits-add'),
+          leadingIcon: const Icon(Icons.notes_rounded),
+          onPressed: () {
+            if (addFigureCredits(context, ref)) onAdded?.call();
+          },
+          child: const Text('Add credits'),
+        ),
+        MenuItemButton(
+          key: const ValueKey('figure-credits-copy'),
+          leadingIcon: const Icon(Icons.copy_rounded),
+          onPressed: () => copyFigureCredits(context, ref),
+          child: const Text('Copy credits'),
+        ),
+      ],
+      builder: (context, menu, child) => FigureAddButton(
+        name: 'Credits',
+        tooltip: 'Silhouette credits',
+        icon: Icons.copyright_rounded,
         isLabeled: isLabeled,
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
       ),

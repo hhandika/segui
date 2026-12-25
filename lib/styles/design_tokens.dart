@@ -76,6 +76,9 @@ abstract final class SeguiControlSize {
   static const double toolbarDivider = 24;
   static const double touchTarget = 48;
 
+  /// Height of silhouettes in search results and mark settings.
+  static const double silhouettePreview = 72;
+
   /// Width and height of a navigation rail item's indicator.
   static const double railIndicatorWidth = 56;
   static const double railIndicatorHeight = 32;
@@ -141,6 +144,9 @@ abstract final class SeguiContentWidth {
 
   /// Thumbnails in the figure tray and saved figures.
   static const double figureThumbnail = 120;
+
+  /// Silhouettes in the PhyloPic results; three share a row on phones.
+  static const double silhouetteTile = 104;
   static const double card = 380;
 
   /// Confirmations and other short dialogs.
@@ -287,6 +293,9 @@ abstract final class SeguiTreeLayout {
 
   /// Largest share of the view the tip names take; longer names are cut.
   static const double nameShareMax = 0.5;
+
+  /// Least share of the view the branches keep beside large silhouettes.
+  static const double treeShareMin = 0.2;
   static const double ruler = 24;
 
   /// Height of one geologic timescale band row.

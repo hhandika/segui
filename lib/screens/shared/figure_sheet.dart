@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_background.dart';
+import 'package:segui/screens/shared/forms.dart';
+import 'package:segui/screens/shared/phylopic/silhouette_image.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
@@ -39,6 +41,7 @@ Future<FigureRequest?> showFigureSheet(
   bool showAxisLabel = false,
   String? note,
   FigureSize? size,
+  String? credits,
   FigureAddCallback? onAddToFigure,
 }) {
   return showResponsiveSheet<FigureRequest>(
@@ -52,6 +55,7 @@ Future<FigureRequest?> showFigureSheet(
       showAxisLabel: showAxisLabel,
       note: note,
       size: size,
+      credits: credits,
       onAddToFigure: onAddToFigure,
     ),
   );
@@ -125,6 +129,7 @@ class FigureSheet extends StatefulWidget {
     this.showAxisLabel = false,
     this.note,
     this.size,
+    this.credits,
     this.pickLocation = pickFigureSaveLocation,
     this.onAddToFigure,
   });
@@ -153,6 +158,9 @@ class FigureSheet extends StatefulWidget {
   /// Size of the figure fitted to its content, to keep PNGs within the size
   /// limits; null allows every resolution.
   final FigureSize? size;
+
+  /// Credits of the silhouettes in the figure, to copy; null without any.
+  final String? credits;
 
   /// Asks where to save; returns the path, or null.
   final Future<String?> Function({
@@ -342,6 +350,19 @@ class _FigureSheetState extends State<FigureSheet> {
               decoration: const InputDecoration(
                 labelText: 'Axis title',
                 helperText: 'Optional. Shown under the axis.',
+              ),
+            ),
+          if (widget.credits case final String credits)
+            FieldWithHelper(
+              helper: credits,
+              child: OutlinedButton.icon(
+                key: const ValueKey('figure-copy-credits'),
+                icon: const Icon(Icons.copy_rounded),
+                label: const Text('Copy silhouette credits'),
+                onPressed: () => copySilhouetteCredits(
+                  ScaffoldMessenger.maybeOf(context),
+                  credits,
+                ),
               ),
             ),
         ],

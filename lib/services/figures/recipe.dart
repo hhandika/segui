@@ -629,6 +629,16 @@ class FigureSource {
       ? _settingsOf(_settingsOf(json['settings'])?['right'])
       : null;
 
+  /// Whether silhouettes mark its trees.
+  bool get hasSilhouettes => [treeSettings, rightTreeSettings].any(
+        (settings) => switch (settings?['marks']) {
+          final List<dynamic> marks => marks.any(
+              (mark) => mark is Map && mark['kind'] == 'silhouette',
+            ),
+          _ => false,
+        },
+      );
+
   /// Zero-based position of the tree in its file.
   int get treeIndex => switch (treeSettings?['tree_index']) {
         final num index => index.toInt(),
@@ -870,6 +880,11 @@ class FigureRecipe {
         if (used.contains(e.key)) e.key: e.value,
     });
   }
+
+  /// Whether a page or a tree has a silhouette, which may need credit.
+  bool get hasSilhouettes =>
+      pages.any((page) => page.items.any((i) => i is FigureSilhouetteItem)) ||
+      sources.values.any((source) => source.hasSilhouettes);
 
   Map<String, dynamic> toJson() => {
         'schema': 'segul-figure',

@@ -13,10 +13,24 @@ import 'package:segui/styles/design_tokens.dart';
 export 'package:segui/screens/viewers/tree/tree_painter.dart';
 export 'package:segui/screens/viewers/tree/tree_ruler.dart';
 
+/// Room clade marks take beside the tip names.
+class TreeMarkRoom {
+  const TreeMarkRoom({this.columns = const [], this.before = 0});
+
+  /// Width of each column of clade bars and silhouettes after the names,
+  /// with its gap and widest label.
+  final List<double> columns;
+
+  /// Width of the silhouettes between the tips and their names.
+  final double before;
+
+  double get after => columns.fold(0, (sum, w) => sum + w);
+}
+
 /// Pixel layout of the tree for a viewport [viewportWidth] wide.
 ///
 /// The name column fits the longest tip name ([nameWidth]), up to a share
-/// of the view; clade bars ([markColumns]) come after it, and branches
+/// of the view; clade marks ([markColumns]) sit beside it, and branches
 /// fill the rest, spread by the zoom.
 class TreeGeometry {
   TreeGeometry({
@@ -26,7 +40,7 @@ class TreeGeometry {
     double rowHeight = SeguiTreeLayout.row,
     double bottomSpace = 0,
     double topSpace = 0,
-    List<double> markColumns = const [],
+    TreeMarkRoom markColumns = const TreeMarkRoom(),
   }) : this._(
           controller,
           viewportWidth,
@@ -45,12 +59,16 @@ class TreeGeometry {
     this.bottomSpace,
     this.topSpace,
     this.markColumns,
-  )   : marksWidth = markColumns.fold(0.0, (sum, w) => sum + w),
+  )   : marksWidth = markColumns.after,
         treeWidth = math.max(
-              0.0,
+              // Large silhouettes scroll into view rather than hide the tree.
+              markColumns.before + markColumns.after == 0
+                  ? 0.0
+                  : viewportWidth * SeguiTreeLayout.treeShareMin,
               viewportWidth -
                   namesWidth -
-                  markColumns.fold(0.0, (sum, w) => sum + w) -
+                  markColumns.before -
+                  markColumns.after -
                   SeguiTreeLayout.inset * 2,
             ) *
             controller.stretch,
@@ -69,9 +87,9 @@ class TreeGeometry {
   /// Width of the name column.
   final double namesWidth;
 
-  /// Width of each clade bar column after the names, with its gap and
-  /// widest label, and of all of them.
-  final List<double> markColumns;
+  /// Room of the clade marks beside the names, and the width of those
+  /// after them.
+  final TreeMarkRoom markColumns;
   final double marksWidth;
   final int rowCount;
 
@@ -85,7 +103,11 @@ class TreeGeometry {
   late final TreeScaleMap scale;
 
   double get width =>
-      treeWidth + SeguiTreeLayout.inset * 2 + namesWidth + marksWidth;
+      treeWidth +
+      SeguiTreeLayout.inset * 2 +
+      markColumns.before +
+      namesWidth +
+      marksWidth;
   double get height => topSpace + rowCount * rowHeight + bottomSpace;
 
   /// Row at content y [dy], which may be outside the rows.
@@ -155,21 +177,46 @@ TextStyle treeCladeLabelStyle(TextStyle base, TreeCladeMark mark) {
   );
 }
 
-/// Width of each clade bar column of [marks], counted outward from the tip
-/// names: the gap before it, the bar, and its widest label.
-List<double> treeMarkColumns(
+/// Width of the silhouette of [mark] on rows [rowHeight] high.
+double treeSilhouetteWidth(TreeCladeMark mark, double rowHeight) =>
+    (mark.drawBottom - mark.drawTop) * rowHeight * mark.ratio;
+
+/// Room of [marks] beside the tip names: the columns after them, each with
+/// the gap before it and its widest bar and label or silhouette, and the
+/// silhouettes before them.
+TreeMarkRoom treeMarkColumns(
   BuildContext context,
   List<TreeCladeMark> marks, [
   TreeViewStyle viewStyle = const TreeViewStyle(),
 ]) {
   final List<double> columns = [];
+  final List<double> before = [];
   final TextStyle labelStyle =
       TreeCanvasStyle.of(Theme.of(context)).withTips(viewStyle).labelStyle;
   final TextScaler scaler = MediaQuery.textScalerOf(context);
   for (final TreeCladeMark mark in marks) {
-    if (mark.style != TreeMarkStyle.label) continue;
+    final bool isSilhouette = mark.style == TreeMarkStyle.silhouette;
+    if (mark.style != TreeMarkStyle.label && !isSilhouette) continue;
+    if (isSilhouette && mark.side == TreeSilhouetteSide.before) {
+      while (before.length <= mark.column) {
+        before.add(0);
+      }
+      before[mark.column] = math.max(
+        before[mark.column],
+        treeSilhouetteWidth(mark, viewStyle.rowHeight) + SeguiSpacing.xs,
+      );
+      continue;
+    }
     while (columns.length <= mark.column) {
       columns.add(SeguiTreeLayout.cladeBarGap + SeguiTreeLayout.cladeBar);
+    }
+    if (isSilhouette) {
+      columns[mark.column] = math.max(
+        columns[mark.column],
+        SeguiTreeLayout.cladeBarGap +
+            treeSilhouetteWidth(mark, viewStyle.rowHeight),
+      );
+      continue;
     }
     double label = 0;
     if (mark.label.isNotEmpty) {
@@ -190,7 +237,10 @@ List<double> treeMarkColumns(
       SeguiTreeLayout.cladeBarGap + treeCladeBarWidth(mark) + label,
     );
   }
-  return columns;
+  return TreeMarkRoom(
+    columns: columns,
+    before: before.fold(0, (sum, w) => sum + w),
+  );
 }
 
 /// Branches, layer values, and tip names of the rows in view. Scrolls both
@@ -203,7 +253,7 @@ class TreeCanvas extends StatefulWidget {
     required this.vertical,
     required this.horizontal,
     required this.nameWidth,
-    this.markColumns = const [],
+    this.markColumns = const TreeMarkRoom(),
     this.matches = const {},
     this.viewStyle = const TreeViewStyle(),
     this.onRowHeight,
@@ -233,8 +283,8 @@ class TreeCanvas extends StatefulWidget {
   /// Room for the longest tip name, from [treeNameWidth].
   final double nameWidth;
 
-  /// Clade bar columns after the names, as [treeMarkColumns] gives them.
-  final List<double> markColumns;
+  /// Room of clade marks beside the names, from [treeMarkColumns].
+  final TreeMarkRoom markColumns;
 
   /// Row height, branch width, node bars, and axis style.
   final TreeViewStyle viewStyle;

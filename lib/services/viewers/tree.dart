@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
+import 'package:segui/services/phylopic/phylopic.dart';
 import 'package:segui/services/viewers/tree_source.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -517,6 +518,37 @@ class TreeViewController extends ChangeNotifier {
   /// Whether a selected clade has a mark.
   bool get selectionHasMarks =>
       isSelected && source.cladeMarkCountOn(selectedNodes) > 0;
+
+  /// Names to look for a silhouette of the selection with, most specific
+  /// first: the selected name, or the genus its first and last tips share.
+  List<String> get silhouetteNames {
+    final TreeNodeInfo? info = cursorInfo;
+    if (info == null || !isSelected) return const [];
+    // Clade labels may be support values, which name nothing.
+    final List<String> names = phyloPicNames(info.label ?? '');
+    if (names.isNotEmpty) return names;
+    final (int? first, int? last) = (info.firstRow, info.lastRow);
+    if (first == null || last == null) return const [];
+    final List<String?> genera = [
+      for (final int row in [first, last])
+        switch (source.rowNode(row)) {
+          final int node =>
+            phyloPicNames(source.nodeInfo(node)?.label ?? '').lastOrNull,
+          null => null,
+        },
+    ];
+    final String? genus = genera.first;
+    return genus != null && genus == genera.last ? [genus] : const [];
+  }
+
+  /// Usual height of a new silhouette in percent of a row: as tall as the
+  /// selected clade, within reason.
+  int get silhouetteSize {
+    final TreeNodeInfo? info = cursorInfo;
+    final (int? first, int? last) = (info?.firstRow, info?.lastRow);
+    if (first == null || last == null) return 200;
+    return ((last - first + 1) * 100).clamp(100, 600);
+  }
 
   /// Marks the selected clades as [spec] says: their branches, a box
   /// behind each, or one bar over all of them. Returns an error message,

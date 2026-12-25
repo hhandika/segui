@@ -408,6 +408,21 @@ class TreeSelectionList extends StatelessWidget {
                       : null,
                 ),
                 ActionChip(
+                  key: const ValueKey('tree-silhouette-chip'),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  // An icon, so the chips stay on two rows.
+                  label: const Icon(
+                    Icons.pets_outlined,
+                    size: SeguiControlSize.iconSmall,
+                    semanticLabel: 'Silhouette',
+                  ),
+                  tooltip: markReason ?? 'Add silhouette',
+                  onPressed: markReason == null
+                      ? () => onMark(TreeMarkStyle.silhouette)
+                      : null,
+                ),
+                ActionChip(
                   key: const ValueKey('tree-group-chip'),
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

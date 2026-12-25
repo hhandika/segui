@@ -26,6 +26,7 @@ use segul_core::parser::tree::{NodeId, Rootedness, Tree, TreeFmt, TreeOutputFmt}
 use serde::{Deserialize, Serialize};
 
 use crate::api::figure::TreeFigureSettings;
+use crate::api::silhouette::FigureSilhouette;
 use crate::api::tree_load::{source_format, TreeLoadProgress};
 
 mod figure;
@@ -446,6 +447,16 @@ pub enum TreeMarkStyle {
     Box,
     /// A bar beside the tip names, with a label.
     Label,
+    /// A silhouette beside the tip names.
+    Silhouette,
+}
+
+/// Which side of the tip names a silhouette sits on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeSilhouetteSide {
+    /// Between the tips and their names, which move over.
+    Before,
+    After,
 }
 
 /// How far right a clade box reaches.
@@ -475,6 +486,7 @@ pub enum TreeMarkAlign {
 }
 
 /// A mark to add to selected clades.
+#[frb]
 #[derive(Debug, Clone)]
 pub struct TreeMarkSpec {
     pub style: TreeMarkStyle,
@@ -495,6 +507,16 @@ pub struct TreeMarkSpec {
     pub bar_width: u16,
     /// Shades the labeled rows from the tip names out to the label.
     pub shade: bool,
+    /// The drawing of a silhouette; none for other marks.
+    pub silhouette: Option<FigureSilhouette>,
+    #[frb(default = "TreeSilhouetteSide.after")]
+    pub side: TreeSilhouetteSide,
+    /// Silhouette height in percent of a row.
+    #[frb(default = 200)]
+    pub size: u16,
+    /// Whether the silhouette faces the other side.
+    #[frb(default = false)]
+    pub flip: bool,
 }
 
 /// Labels for runs of neighboring tips that share the start of their
@@ -541,6 +563,8 @@ pub struct TreeMarkEntry {
 pub struct TreeNameTip {
     /// Position of the tip across.
     pub x: f64,
+    /// Height of the tip in rows.
+    pub y: f64,
     /// The tip's name; for a folded clade, its label without the count.
     pub label: String,
     pub is_folded: bool,
@@ -551,6 +575,7 @@ pub struct TreeNameTip {
 }
 
 /// A highlighted or labeled clade, placed on the rows as shown.
+#[frb]
 pub struct TreeCladeMark {
     /// The marked node; for a label, the common ancestor of its tips.
     pub node: u32,
@@ -570,7 +595,8 @@ pub struct TreeCladeMark {
     /// Heights in rows of the clade's first and last row.
     pub top_y: f64,
     pub bottom_y: f64,
-    /// Bar column of a label, counted outward from the tip names.
+    /// Column of a label or silhouette, counted outward from the tip
+    /// names. Silhouettes before the names count their own, from the tips.
     pub column: u32,
     /// Label text size in percent of the tip names.
     pub text_size: u16,
@@ -585,9 +611,24 @@ pub struct TreeCladeMark {
     pub names_x: f64,
     /// Nodes whose branches a branch highlight colors; empty for others.
     pub nodes: Vec<u32>,
-    /// Names on the mark's rows that may end farthest right, for labels
-    /// and boxes; empty for branch highlights.
+    /// Names on the mark's rows that may end farthest right, for labels,
+    /// boxes, and silhouettes; empty for branch highlights.
     pub name_tips: Vec<TreeNameTip>,
+    /// The drawing of a silhouette; none for other marks.
+    pub silhouette: Option<FigureSilhouette>,
+    #[frb(default = "TreeSilhouetteSide.after")]
+    pub side: TreeSilhouetteSide,
+    #[frb(default = false)]
+    pub flip: bool,
+    /// Width of the silhouette divided by its height.
+    #[frb(default = 1.0)]
+    pub ratio: f64,
+    /// Edges of the silhouette in rows, where a row reaches half above and
+    /// half below its height.
+    #[frb(default = 0.0)]
+    pub draw_top: f64,
+    #[frb(default = 0.0)]
+    pub draw_bottom: f64,
 }
 
 /// Settings of a tree figure source: how the tree is opened, shown, and
@@ -1163,6 +1204,10 @@ mod test {
             italic: false,
             bar_width: 100,
             shade: false,
+            silhouette: None,
+            side: TreeSilhouetteSide::After,
+            size: 200,
+            flip: false,
         }
     }
 

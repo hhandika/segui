@@ -1,6 +1,9 @@
 //! Rows, overviews, and other parts of a tree that viewers draw.
 
+use std::collections::HashMap;
+
 use flutter_rust_bridge::frb;
+use segul_core::core::tree::figure::place_clade_marks;
 use segul_core::core::tree::overview::{overview_plot, OverviewKind};
 use segul_core::core::tree::shape::{shape_layout, TreeShape};
 use segul_core::core::tree::view::{tip_values_vary, LayerValue, Segment};
@@ -126,17 +129,22 @@ impl TreeHandle {
     /// where the tree's names end.
     #[frb(sync)]
     pub fn tip_name_frontier(&self, scale: TreeLayoutScale) -> Vec<TreeNameTip> {
-        self.name_frontier(scale, f64::NEG_INFINITY, f64::INFINITY)
+        let places = place_clade_marks(&self.view, to_scale(scale), &self.marks);
+        let before = self.before_names(&places);
+        self.name_frontier(scale, f64::NEG_INFINITY, f64::INFINITY, &before)
     }
 
     // Names on rows `top_y` to `bottom_y` that may end farthest right:
     // a name is left out when another reaches as far across and is as
-    // long. Folded clades, drawn after a wedge, are always kept.
+    // long. Folded clades, drawn after a wedge, are always kept. Names in
+    // the row spans of `before` start past a silhouette, so they are only
+    // compared with names past the same ones.
     pub(super) fn name_frontier(
         &self,
         scale: TreeLayoutScale,
         top_y: f64,
         bottom_y: f64,
+        before: &[(f64, f64)],
     ) -> Vec<TreeNameTip> {
         let view = &self.view;
         let scale = to_scale(scale);
@@ -159,8 +167,10 @@ impl TreeHandle {
                     self.tip_format.display(raw).to_string()
                 };
                 let len = label.chars().count();
+                let y = view.y(node).unwrap_or_default();
                 let tip = TreeNameTip {
                     x: view.x(node, scale),
+                    y,
                     label,
                     is_folded,
                     tips: if is_folded {
@@ -176,16 +186,19 @@ impl TreeHandle {
             })
             .collect();
         names.sort_by(|a, b| b.0.x.total_cmp(&a.0.x).then(b.1.cmp(&a.1)));
-        let mut longest = None;
+        let mut longest: HashMap<Vec<usize>, usize> = HashMap::new();
         names
             .into_iter()
             .filter(|(tip, len)| {
                 if tip.is_folded {
                     return true;
                 }
-                let keep = longest.is_none_or(|l| *len > l);
+                let past: Vec<usize> = (0..before.len())
+                    .filter(|&i| before[i].0 <= tip.y && tip.y <= before[i].1)
+                    .collect();
+                let keep = longest.get(&past).is_none_or(|l| *len > *l);
                 if keep {
-                    longest = Some(*len);
+                    longest.insert(past, *len);
                 }
                 keep
             })

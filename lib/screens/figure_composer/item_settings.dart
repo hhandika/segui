@@ -1,4 +1,4 @@
-/// Settings of the selected text, line, shape, or image, and of panel
+/// Settings of the selected text, line, shape, image, or silhouette, and of panel
 /// borders, which share their strokes and colors.
 library;
 
@@ -8,9 +8,11 @@ import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/shape_icon.dart';
 import 'package:segui/screens/shared/color_picker.dart';
+import 'package:segui/screens/shared/phylopic/silhouette_image.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/services/figures/items.dart';
 import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/phylopic/phylopic.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
 import 'package:segui/styles/decoration.dart';
@@ -42,6 +44,8 @@ class FigureItemSettings extends ConsumerWidget {
             FigureShapeSettings(item: item, onChanged: update),
           FigureImageItem() =>
             FigureImageSettings(item: item, onChanged: update),
+          FigureSilhouetteItem() =>
+            FigureSilhouetteSettings(item: item, onChanged: update),
         },
         FigureItemPosition(item: item, onChanged: update),
         Wrap(
@@ -425,6 +429,73 @@ class FigureImageSettings extends ConsumerWidget {
   }
 }
 
+/// Drawing, color, opacity, direction, and description of a silhouette.
+class FigureSilhouetteSettings extends ConsumerWidget {
+  const FigureSilhouetteSettings({
+    super.key,
+    required this.item,
+    required this.onChanged,
+  });
+
+  final FigureSilhouetteItem item;
+  final ValueChanged<FigureItem> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int? color = item.color;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiSpacing.md,
+      children: [
+        const ViewerSectionHeading('Silhouette', isFirst: true),
+        SilhouettePreview(
+          silhouette: item.silhouette,
+          color: color == null
+              ? Theme.of(context).colorScheme.onSurface
+              : Color(color),
+          flip: item.flip,
+          changeLabel: 'Replace',
+          onChange: () => pickSilhouetteForFigure(
+            context,
+            ref,
+            isReplacing: true,
+            names: phyloPicNames(item.silhouette.name),
+          ),
+        ),
+        SwitchListTile(
+          key: const ValueKey('figure-item-flip'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Flip'),
+          value: item.flip,
+          onChanged: (on) => onChanged(item.copyWith(flip: on)),
+        ),
+        FigureColorSetting(
+          keyPrefix: 'figure-item-silhouette-color',
+          label: 'Custom color',
+          color: color,
+          onChanged: (color) => onChanged(item.copyWith(color: () => color)),
+        ),
+        FigureNumberField(
+          key: const ValueKey('figure-item-opacity'),
+          label: 'Opacity (%)',
+          value: (item.opacity * 100).roundToDouble(),
+          max: 100,
+          onChanged: (percent) =>
+              onChanged(item.copyWith(opacity: percent / 100)),
+        ),
+        FigureTextField(
+          key: const ValueKey('figure-item-alt'),
+          label: 'Alt text',
+          hint: item.silhouette.name,
+          value: item.alt ?? '',
+          onChanged: (text) => onChanged(item.copyWith(alt: text)),
+        ),
+      ],
+    );
+  }
+}
+
 /// Where an item sits on the page and how large it is, in millimeters.
 class FigureItemPosition extends ConsumerWidget {
   const FigureItemPosition({
@@ -498,9 +569,14 @@ class FigureItemPosition extends ConsumerWidget {
     if (start != end) onChanged(line.copyWith(start: start, end: end));
   }
 
-  // Proportional images change both sides with either.
+  // Silhouettes and proportional images change both sides with either.
   Size _sized(FigureBoxItem item, Size size) {
-    if (item is! FigureImageItem || !item.keepRatio) return size;
+    final bool keepsRatio = switch (item) {
+      FigureSilhouetteItem() => true,
+      FigureImageItem(:final bool keepRatio) => keepRatio,
+      _ => false,
+    };
+    if (!keepsRatio) return size;
     final double ratio = item.box.width / item.box.height;
     return size.width != item.box.width
         ? Size(size.width, size.width / ratio)

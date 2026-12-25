@@ -1,4 +1,4 @@
-/// Text, lines, shapes, and images placed freely on a figure page, and the
+/// Text, lines, shapes, images, and silhouettes placed freely on a figure page, and the
 /// borders of its panels, as the SEGUL recipe stores them.
 ///
 /// Positions and sizes are millimeters from the page's top-left corner.
@@ -8,8 +8,19 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' show Offset, Rect, Size;
 
+import 'package:segui/src/rust/api/silhouette.dart' show FigureSilhouette;
+
 /// Smallest side of a text, shape, or image, in millimeters.
 const double figureMinItemMm = 2;
+
+/// Longer side of a new silhouette, in millimeters.
+const double figureSilhouetteMm = 30;
+
+/// Credits added to a page: their margin and height in millimeters, and
+/// text size in points.
+const double figureCreditMarginMm = 10;
+const double figureCreditHeightMm = 6;
+const double figureCreditSizePt = 6;
 
 /// Thinnest line, in points.
 const double figureMinStrokePt = 0.25;
@@ -151,6 +162,7 @@ sealed class FigureItem {
         // Figures made before other shapes call it `rect`.
         'shape' || 'rect' => FigureShapeItem.fromJson(json),
         'image' => FigureImageItem.fromJson(json),
+        'silhouette' => FigureSilhouetteItem.fromJson(json),
         _ => null,
       };
 
@@ -548,6 +560,101 @@ class FigureImageItem extends FigureBoxItem {
         if (border case final FigureStroke border) 'border': border.toJson(),
         if (alt?.trim() case final String alt when alt.isNotEmpty) 'alt': alt,
       };
+}
+
+/// A silhouette in one color, always in its proportions. The recipe keeps
+/// the drawing with its license and credit.
+class FigureSilhouetteItem extends FigureBoxItem {
+  const FigureSilhouetteItem({
+    required super.box,
+    required this.silhouette,
+    this.color,
+    this.opacity = 1,
+    this.flip = false,
+    this.alt,
+  });
+
+  factory FigureSilhouetteItem.fromJson(Map<String, dynamic> json) =>
+      FigureSilhouetteItem(
+        box: _box(json, width: 30, height: 30),
+        silhouette: _silhouette(json['silhouette']),
+        color: figureColorFromJson(json['color']),
+        opacity: _number(json['opacity'], 1),
+        flip: json['flip'] == true,
+        alt: json['alt'] as String?,
+      );
+
+  final FigureSilhouette silhouette;
+
+  /// `0xAARRGGBB`, or null for the text color of the page.
+  final int? color;
+
+  /// From 0 to 1.
+  final double opacity;
+
+  /// Faces the other side.
+  final bool flip;
+
+  /// Description for screen readers; its name when not set.
+  final String? alt;
+
+  @override
+  String get label => 'Silhouette';
+
+  @override
+  FigureSilhouetteItem withBox(Rect box) => copyWith(box: box);
+
+  FigureSilhouetteItem copyWith({
+    Rect? box,
+    FigureSilhouette? silhouette,
+    int? Function()? color,
+    double? opacity,
+    bool? flip,
+    String? alt,
+  }) =>
+      FigureSilhouetteItem(
+        box: box ?? this.box,
+        silhouette: silhouette ?? this.silhouette,
+        color: color == null ? this.color : color(),
+        opacity: opacity ?? this.opacity,
+        flip: flip ?? this.flip,
+        alt: alt ?? this.alt,
+      );
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'kind': 'silhouette',
+        'silhouette': {
+          'name': silhouette.name,
+          'svg': silhouette.svg,
+          if (silhouette.sourceId case final String id) 'source_id': id,
+          if (silhouette.sourceUrl case final String url) 'source_url': url,
+          if (silhouette.licenseUrl case final String url) 'license_url': url,
+          if (silhouette.attribution case final String text)
+            'attribution': text,
+          if (silhouette.contributor case final String text)
+            'contributor': text,
+        },
+        ..._boxJson,
+        if (figureColorToJson(color) case final Object color) 'color': color,
+        'opacity': opacity,
+        'flip': flip,
+        if (alt?.trim() case final String alt when alt.isNotEmpty) 'alt': alt,
+      };
+
+  static FigureSilhouette _silhouette(Object? json) {
+    final Map<Object?, Object?> map = json is Map ? json : const {};
+    String? text(String key) => map[key] is String ? map[key]! as String : null;
+    return FigureSilhouette(
+      name: text('name') ?? '',
+      svg: text('svg') ?? '',
+      sourceId: text('source_id'),
+      sourceUrl: text('source_url'),
+      licenseUrl: text('license_url'),
+      attribution: text('attribution'),
+      contributor: text('contributor'),
+    );
+  }
 }
 
 /// `0xAARRGGBB` as a SEGUL color, `{"r": 0, "g": 0, "b": 0}`, or null.

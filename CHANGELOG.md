@@ -9,6 +9,7 @@
 - Interactive tree viewer with multiple layouts, rerooting, clade rotation, weak-branch collapsing, node support symbols, HPD node bars, geologic timescales, and tip styling.
 - Export trees and summary report charts as publication-ready figures.
 - Figure composer for trees and charts over one or more pages, with text, lines, shapes, images, and panel borders.
+- PhyloPic silhouettes on tree clades and figure pages, with licenses and credits.
 - Interactive workflow runner to replay saved workflows on new samples or batch-run across folders, pause between steps, retry failures, and compare results.
 - Contig summary reports with charts and tables, and multi-sample comparison in read summary reports.
 

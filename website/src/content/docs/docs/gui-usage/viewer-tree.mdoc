@@ -23,12 +23,17 @@ Select one or more clades, then use the `Selection` group (`Selection` sheet on 
 - **Highlight branches**, in `Highlight, box, and label`: colors the clade's branches.
 - **Add clade label**, in `Highlight, box, and label`: one continuous bar beside the tip names, from the first to the last selected tip, with your text at the `Top`, `Center`, or `Bottom` of the bar. Select several clades to span them with one bar. Nested labels get bars side by side. `Text size`, `Bold`, `Italic`, and `Bar width` set how the label and its bar look. `Shade group` adds a band behind the names that fades from the bar toward the tips.
 - **Label shared names**, in `Highlight, box, and label` (`Group` on phones): labels each run of neighboring tips that share their first words once, such as a species beside its vouchers. It works on the selected clades, or the whole tree when nothing is selected. `Shared words` sets how many words are shared (2 for genus and species); an optional `Pattern` regex shares its first group instead. `Abbreviate genus` writes `C. nigripes`. `Hide shared text` shows only the rest of each tip name; turn it back off under `Labels`. A species split by other tips gets one label per run. Running it again replaces its earlier labels, and removing a label shows its tips' full names.
-- **Align to**: label bars, and boxes past the `Tip names`, sit just after the longest name of the `Selection` (the default) or of the `Whole tree`, so several marks line up.
+- **Add silhouette**, in `Highlight, box, and label` (the paw button on phones): searches [PhyloPic](https://www.phylopic.org) for a silhouette of the selected clade or tip. Pick one, then set its `Position` (`Before names` or `After names`), `Size`, and `Flip`. Searching needs an internet connection; drawing does not.
+- **Align to**: label bars, silhouettes after the names, and boxes past the `Tip names`, sit just after the longest name of the `Selection` (the default) or of the `Whole tree`, so several marks line up.
 - **Color**: pick from the chart palette, black and grays, or nine hues in light, mid, and deep shades. A warning shows when the color is hard to see on the background, or when tip names over a box are hard to read.
 - **Edit mark**, in `Highlight, box, and label` (`Edit` on phones): changes a mark of the selected clades, such as its text, color, or alignment. With several marks, pick one at the top.
 - **Remove marks** clears highlights and boxes of the selected clades, and labels whose tips all lie in the selection. `Clear all marks` clears every one.
 
-Marks stay on their clades when you reroot, rotate, or ladderize, and show in exported and composed figures.
+Marks stay on their clades when you reroot, rotate, or ladderize, and show in exported and composed figures. Circular and unrooted trees do not show them.
+
+### Credit silhouettes
+
+Each silhouette has its own license, shown while you pick it. Many ask for credit, and some do not allow commercial use. `License` in the search keeps only those for `Commercial use` or with `No credit needed`. `Copy silhouette credits` in `Export figure` copies the names, authors, and licenses of the silhouettes on the tree.
 
 | Key | Action |
 | --- | --- |

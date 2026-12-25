@@ -2,16 +2,20 @@
 
 use flutter_rust_bridge::frb;
 use segul_core::color::Rgb;
-use segul_core::core::tree::figure::place_clade_marks;
+use segul_core::core::tree::figure::{place_clade_marks, CladePlacement};
 use segul_core::core::tree::recipe::{
     CladeBoxReach, CladeLabelAlign, CladeLabelStyle, CladeMark, CladeMarkAlign, CladeMarkKind,
+    SilhouetteSide, SILHOUETTE_SIZE, SILHOUETTE_SIZE_RANGE,
 };
 use segul_core::core::tree::view::{LayerValue, TreeScale};
 use segul_core::parser::tree::NodeId;
 
+use crate::api::silhouette::FigureSilhouette;
+
 use super::{
     to_scale, to_u32, TreeBoxReach, TreeCladeMark, TreeColorBy, TreeHandle, TreeLabelAlign,
     TreeLayoutScale, TreeMarkAlign, TreeMarkEntry, TreeMarkSpec, TreeMarkStyle, TreeNodeMark,
+    TreeSilhouetteSide,
 };
 
 pub(super) fn to_mark_align(align: TreeMarkAlign) -> CladeMarkAlign {
@@ -39,7 +43,33 @@ pub(super) fn mark_kind(spec: &TreeMarkSpec) -> CladeMarkKind {
             align_to: to_mark_align(spec.align_to),
             style: label_style(spec),
         },
+        TreeMarkStyle::Silhouette => {
+            let (lo, hi) = SILHOUETTE_SIZE_RANGE;
+            CladeMarkKind::Silhouette {
+                silhouette: spec
+                    .silhouette
+                    .as_ref()
+                    .map(FigureSilhouette::to_core)
+                    .unwrap_or_default(),
+                side: match spec.side {
+                    TreeSilhouetteSide::Before => SilhouetteSide::Before,
+                    TreeSilhouetteSide::After => SilhouetteSide::After,
+                },
+                size: spec.size.clamp(lo, hi),
+                flip: spec.flip,
+                align_to: to_mark_align(spec.align_to),
+            }
+        }
     }
+}
+
+// Whether `spec` can be drawn: a silhouette needs a drawing SEGUL accepts.
+fn is_drawable(spec: &TreeMarkSpec) -> bool {
+    spec.style != TreeMarkStyle::Silhouette
+        || spec
+            .silhouette
+            .as_ref()
+            .is_some_and(|s| s.to_core().validate().is_ok())
 }
 
 // Text size and style, and bar width, of a label of `spec`.
@@ -69,6 +99,10 @@ pub(super) fn mark_spec(mark: &CladeMark) -> TreeMarkSpec {
         italic: false,
         bar_width: 100,
         shade: false,
+        silhouette: None,
+        side: TreeSilhouetteSide::After,
+        size: SILHOUETTE_SIZE,
+        flip: false,
     };
     let to_align_to = |align: &CladeMarkAlign| match align {
         CladeMarkAlign::Tree => TreeMarkAlign::Tree,
@@ -109,8 +143,44 @@ pub(super) fn mark_spec(mark: &CladeMark) -> TreeMarkSpec {
             };
             spec.align_to = to_align_to(align_to);
         }
+        CladeMarkKind::Silhouette {
+            silhouette,
+            side,
+            size,
+            flip,
+            align_to,
+        } => {
+            spec.style = TreeMarkStyle::Silhouette;
+            spec.silhouette = Some(FigureSilhouette::from_core(silhouette));
+            spec.side = match side {
+                SilhouetteSide::Before => TreeSilhouetteSide::Before,
+                SilhouetteSide::After => TreeSilhouetteSide::After,
+            };
+            spec.size = *size;
+            spec.flip = *flip;
+            spec.align_to = to_align_to(align_to);
+        }
     }
     spec
+}
+
+// Marks replace earlier ones of the same group on the same tips, so a label
+// or silhouette can sit beside a highlight.
+#[derive(PartialEq, Eq)]
+enum MarkGroup {
+    Highlight,
+    Label,
+    Silhouette,
+}
+
+impl MarkGroup {
+    fn of(mark: &CladeMark) -> Self {
+        match mark.kind {
+            CladeMarkKind::Branches | CladeMarkKind::Box { .. } => Self::Highlight,
+            CladeMarkKind::Label { .. } => Self::Label,
+            CladeMarkKind::Silhouette { .. } => Self::Silhouette,
+        }
+    }
 }
 
 pub(super) fn to_label_align(align: TreeLabelAlign) -> CladeLabelAlign {
@@ -125,11 +195,12 @@ impl TreeHandle {
     /// Marks the clades of `nodes` as `spec` says. A branch or box
     /// highlight replaces an earlier highlight of a clade. A label draws
     /// one bar over the tips of all `nodes`, replacing an earlier label of
-    /// the same tips. Returns how many marks were added.
+    /// the same tips, and so does a silhouette. Returns how many marks were
+    /// added; none when a silhouette cannot be drawn.
     #[frb(sync)]
     pub fn add_clade_marks(&mut self, nodes: Vec<u32>, spec: TreeMarkSpec) -> u32 {
         let ids: Vec<NodeId> = nodes.into_iter().filter_map(|n| self.node(n)).collect();
-        if ids.is_empty() {
+        if ids.is_empty() || !is_drawable(&spec) {
             return 0;
         }
         let color = Rgb::from_argb(spec.color);
@@ -143,6 +214,12 @@ impl TreeHandle {
                 color,
             )
             .with_label_style(label_style(&spec))],
+            TreeMarkStyle::Silhouette => vec![CladeMark::capture_all(
+                &self.view,
+                &ids,
+                mark_kind(&spec),
+                color,
+            )],
             _ => {
                 let kind = mark_kind(&spec);
                 ids.iter()
@@ -152,9 +229,9 @@ impl TreeHandle {
         };
         let added = marks.len();
         for mark in marks {
-            let is_label = mark.is_label();
+            let group = MarkGroup::of(&mark);
             self.marks
-                .retain(|m| m.tips != mark.tips || m.is_label() != is_label);
+                .retain(|m| m.tips != mark.tips || MarkGroup::of(m) != group);
             self.marks.push(mark);
         }
         self.refresh_groups();
@@ -162,7 +239,8 @@ impl TreeHandle {
     }
 
     /// Removes the marks on the clades of `nodes`: highlights of those
-    /// clades, and labels whose tips all lie in them. Returns how many.
+    /// clades, and labels and silhouettes whose tips all lie in them.
+    /// Returns how many.
     #[frb(sync)]
     pub fn remove_clade_marks(&mut self, nodes: Vec<u32>) -> u32 {
         let on = self.marks_on(&nodes);
@@ -204,7 +282,9 @@ impl TreeHandle {
             .leaves()
             .filter_map(|id| tree.label(id).map(|l| (l, id)))
             .collect();
-        place_clade_marks(&self.view, to_scale(scale), &self.marks)
+        let places = place_clade_marks(&self.view, to_scale(scale), &self.marks);
+        let before = self.before_names(&places);
+        places
             .into_iter()
             .map(|place| {
                 let mark = &self.marks[place.index];
@@ -226,11 +306,22 @@ impl TreeHandle {
                     let nodes = place.nodes.iter().map(|id| to_u32(id.index())).collect();
                     (nodes, Vec::new())
                 } else {
+                    // Drawings after the names may reach past their rows.
+                    let (top_y, bottom_y) = match spec.style {
+                        TreeMarkStyle::Silhouette if spec.side == TreeSilhouetteSide::After => {
+                            place.name_rows()
+                        }
+                        _ => (place.top_y, place.bottom_y),
+                    };
                     (
                         Vec::new(),
-                        self.name_frontier(scale, place.top_y, place.bottom_y),
+                        self.name_frontier(scale, top_y, bottom_y, &before),
                     )
                 };
+                let ratio = mark
+                    .silhouette()
+                    .and_then(|s| s.aspect_ratio().ok())
+                    .unwrap_or(1.0);
                 TreeCladeMark {
                     node: to_u32(place.node.index()),
                     style: spec.style,
@@ -253,6 +344,12 @@ impl TreeHandle {
                     names_x,
                     nodes,
                     name_tips,
+                    silhouette: spec.silhouette,
+                    side: spec.side,
+                    flip: spec.flip,
+                    ratio,
+                    draw_top: place.draw_top,
+                    draw_bottom: place.draw_bottom,
                 }
             })
             .collect()
@@ -283,7 +380,7 @@ impl TreeHandle {
         let Some(mark) = self.marks.get_mut(index as usize) else {
             return false;
         };
-        if mark_spec(mark).style != spec.style {
+        if mark_spec(mark).style != spec.style || !is_drawable(&spec) {
             return false;
         }
         mark.kind = mark_kind(&spec);
@@ -291,8 +388,36 @@ impl TreeHandle {
         true
     }
 
+    /// Silhouettes marking the tree, for their credits.
+    #[frb(sync)]
+    pub fn silhouettes(&self) -> Vec<FigureSilhouette> {
+        self.marks
+            .iter()
+            .filter_map(CladeMark::silhouette)
+            .map(FigureSilhouette::from_core)
+            .collect()
+    }
+
+    // First and last row of each silhouette before the names, whose names
+    // move over.
+    pub(super) fn before_names(&self, places: &[CladePlacement]) -> Vec<(f64, f64)> {
+        places
+            .iter()
+            .filter(|place| {
+                matches!(
+                    self.marks[place.index].kind,
+                    CladeMarkKind::Silhouette {
+                        side: SilhouetteSide::Before,
+                        ..
+                    }
+                )
+            })
+            .map(|place| (place.top_y, place.bottom_y))
+            .collect()
+    }
+
     // Indexes of the marks on the clades of `nodes`: highlights of those
-    // clades, and labels whose tips all lie in them.
+    // clades, and labels and silhouettes whose tips all lie in them.
     pub(super) fn marks_on(&self, nodes: &[u32]) -> Vec<usize> {
         let ids: Vec<NodeId> = nodes.iter().filter_map(|&n| self.node(n)).collect();
         let tips: std::collections::HashSet<String> = ids
@@ -305,7 +430,7 @@ impl TreeHandle {
             .iter()
             .enumerate()
             .filter(|(_, m)| {
-                if m.is_label() {
+                if m.is_label() || m.is_silhouette() {
                     !m.tips.is_empty() && m.tips.iter().all(|t| tips.contains(t))
                 } else {
                     m.node(&self.view).is_some_and(|id| ids.contains(&id))
@@ -367,6 +492,8 @@ impl TreeHandle {
 #[cfg(test)]
 mod test {
     use segul_core::plot::typst::recipe::RecipeSource;
+
+    use crate::api::silhouette::test::silhouette;
 
     use super::super::figure::test::figure_settings;
     use super::super::test::{fixture, spec, tip_node};
@@ -441,6 +568,107 @@ mod test {
             (entry.spec.reach, entry.spec.radius),
             (TreeBoxReach::Tips, 60)
         );
+    }
+
+    #[test]
+    fn test_silhouettes() {
+        let mut handle = TreeHandle::open(fixture("simple.nwk"), 0).expect("Failed opening tree");
+        let parent = |handle: &TreeHandle| {
+            handle
+                .node_info(tip_node(handle, "Taxon_A"), None)
+                .and_then(|info| info.parent)
+                .expect("Failed finding a clade")
+        };
+        let ab = parent(&handle);
+        let before = TreeMarkSpec {
+            silhouette: Some(silhouette("Rattus")),
+            side: TreeSilhouetteSide::Before,
+            flip: true,
+            ..spec(TreeMarkStyle::Silhouette, "")
+        };
+        // Marks without a drawing are refused.
+        let empty = spec(TreeMarkStyle::Silhouette, "");
+        assert_eq!(handle.add_clade_marks(vec![ab], empty.clone()), 0);
+        handle.add_clade_marks(vec![ab], spec(TreeMarkStyle::Box, ""));
+        handle.add_clade_marks(vec![ab], spec(TreeMarkStyle::Label, "AB"));
+        assert_eq!(handle.add_clade_marks(vec![ab], before.clone()), 1);
+        // It replaces only an earlier silhouette.
+        assert_eq!(handle.add_clade_marks(vec![ab], before.clone()), 1);
+        assert_eq!(handle.clade_mark_count(), 3);
+        assert_eq!(handle.silhouettes(), vec![silhouette("Rattus")]);
+
+        let on = handle.clade_marks_on(vec![ab]);
+        let entry = on
+            .iter()
+            .find(|e| e.spec.style == TreeMarkStyle::Silhouette)
+            .expect("Failed finding the silhouette");
+        assert_eq!(entry.spec.side, TreeSilhouetteSide::Before);
+        assert!(entry.spec.flip);
+        assert!(!handle.update_clade_mark(entry.index, empty));
+        let after = TreeMarkSpec {
+            side: TreeSilhouetteSide::After,
+            size: 9000,
+            ..before.clone()
+        };
+
+        let shown = |handle: &TreeHandle| {
+            handle
+                .clade_marks(TreeLayoutScale::Lengths)
+                .into_iter()
+                .find(|m| m.style == TreeMarkStyle::Silhouette)
+                .expect("Failed placing the silhouette")
+        };
+        let mark = shown(&handle);
+        assert_eq!((mark.ratio, mark.column), (2.0, 0));
+        assert_eq!((mark.draw_top, mark.draw_bottom), (-0.5, 1.5));
+        // Names it moves are compared among themselves.
+        let names = handle.tip_name_frontier(TreeLayoutScale::Lengths);
+        assert!(names.iter().any(|n| n.y <= 1.0));
+        assert!(names.iter().any(|n| n.y > 1.0));
+
+        assert!(handle.update_clade_mark(entry.index, after));
+        let mark = shown(&handle);
+        assert_eq!(mark.side, TreeSilhouetteSide::After);
+        assert_eq!(mark.column, 1);
+        assert_eq!(mark.draw_bottom - mark.draw_top, 5.0);
+
+        // It follows its clade and draws again from the figure source.
+        let tip_e = tip_node(&handle, "Taxon_E");
+        handle.root_on(tip_e).expect("Failed rerooting");
+        assert_eq!(shown(&handle).node, parent(&handle));
+        let rows = TreeFigureRows {
+            scale: TreeLayoutScale::Lengths,
+            layers: Vec::new(),
+            color: None,
+            bar_layer: None,
+            decimals: None,
+        };
+        let scene = handle.figure_scene(rows.clone());
+        assert_eq!(scene.silhouettes.len(), 1);
+        let ab = parent(&handle);
+        let tips = vec!["Taxon_A".to_string(), "Taxon_B".to_string()];
+        for clade in [None, Some(tips)] {
+            let json = handle
+                .figure_source(rows.clone(), figure_settings(), clade.clone())
+                .expect("Failed writing the source");
+            let source: RecipeSource = serde_json::from_str(&json).expect("Failed reading source");
+            let settings: TreeSourceSettings =
+                serde_json::from_value(source.settings).expect("Failed reading settings");
+            let again =
+                TreeHandle::from_figure_settings(Path::new(&fixture("simple.nwk")), &settings)
+                    .and_then(|h| h.source_scene(&settings))
+                    .expect("Failed opening again");
+            let item = &again.silhouettes[0];
+            if clade.is_none() {
+                assert_eq!(again.silhouettes, scene.silhouettes);
+            } else {
+                // Kept on the two rows of the clade.
+                assert_eq!((item.top_y, item.bottom_y), (0.0, 1.0));
+                assert_eq!((item.draw_top, item.draw_bottom), (-0.5, 1.5));
+            }
+        }
+        assert!(handle.remove_clade_marks(vec![ab]) > 0);
+        assert!(handle.silhouettes().is_empty());
     }
 
     #[test]

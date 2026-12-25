@@ -17,7 +17,7 @@ class TreeRuler extends StatelessWidget {
     required this.controller,
     required this.horizontal,
     required this.nameWidth,
-    this.markColumns = const [],
+    this.markColumns = const TreeMarkRoom(),
     this.edge = TreeRulerEdge.top,
     this.decimals,
     this.unit = '',
@@ -28,7 +28,7 @@ class TreeRuler extends StatelessWidget {
   final double nameWidth;
 
   /// Clade bar columns after the names, as [treeMarkColumns] gives them.
-  final List<double> markColumns;
+  final TreeMarkRoom markColumns;
   final TreeRulerEdge edge;
 
   /// Decimals of tick labels; null picks them from the step.

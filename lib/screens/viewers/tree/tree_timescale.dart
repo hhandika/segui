@@ -19,7 +19,7 @@ class TreeTimescaleBand extends ConsumerWidget {
     required this.controller,
     required this.horizontal,
     required this.nameWidth,
-    this.markColumns = const [],
+    this.markColumns = const TreeMarkRoom(),
   });
 
   final TreeViewController controller;
@@ -27,7 +27,7 @@ class TreeTimescaleBand extends ConsumerWidget {
   final double nameWidth;
 
   /// Clade bar columns after the names, as [treeMarkColumns] gives them.
-  final List<double> markColumns;
+  final TreeMarkRoom markColumns;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

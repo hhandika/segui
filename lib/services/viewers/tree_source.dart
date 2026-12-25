@@ -4,6 +4,7 @@ import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_load.dart';
 import 'package:segui/src/rust/api/tree_view.dart' as rust
     show tipFormatError, tipGroupError;
+import 'package:segui/src/rust/api/silhouette.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 
 /// Opens tree [index] (zero-based) of the file at [path]. The tree stays in
@@ -249,6 +250,9 @@ abstract class TreeSource {
 
   void clearCladeMarks();
 
+  /// Silhouettes marking the tree, for their credits.
+  List<FigureSilhouette> get silhouettes;
+
   /// Number of marked clades, shown or not.
   int get cladeMarkCount;
 
@@ -478,6 +482,9 @@ class RustTreeSource implements TreeSource {
 
   @override
   int get cladeMarkCount => _handle.cladeMarkCount();
+
+  @override
+  List<FigureSilhouette> get silhouettes => _handle.silhouettes();
 
   @override
   List<TreeCladeMark> cladeMarks(TreeLayoutScale scale) =>

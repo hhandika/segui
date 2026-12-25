@@ -254,7 +254,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         ref.watch(treeViewStyleProvider).forDated(controller.isDated);
     final double nameWidth =
         treeNameWidth(context, controller.summary, viewStyle);
-    final List<double> markColumns =
+    final TreeMarkRoom markColumns =
         treeMarkColumns(context, controller.cladeMarks, viewStyle);
     ref.listen<TreeViewStyle>(treeViewStyleProvider, (previous, next) {
       final String? error = applyTreeStyle(_controller, previous, next);

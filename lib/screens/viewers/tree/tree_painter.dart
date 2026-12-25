@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/services/phylopic/silhouette_pictures.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -192,7 +194,12 @@ class TreePainter extends CustomPainter {
     this.branchColors = const {},
     this.arcs = const [],
   }) : super(
-          repaint: Listenable.merge([vertical, horizontal, controller.rows]),
+          repaint: Listenable.merge([
+            vertical,
+            horizontal,
+            controller.rows,
+            SilhouettePictures.instance,
+          ]),
         );
 
   final TreeViewController controller;
@@ -217,6 +224,14 @@ class TreePainter extends CustomPainter {
 
   /// Lines from moved clades to where the other tree puts them.
   final List<TreeArc> arcs;
+
+  /// Where names start, past the silhouettes before them.
+  late final TreeNamePlaces _places = TreeNamePlaces.of(
+    geometry.markColumns.before > 0 ? controller.cladeMarks : const [],
+    geometry: geometry,
+    controller: controller,
+    viewStyle: viewStyle,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -488,9 +503,7 @@ class TreePainter extends CustomPainter {
       }
     }
     // Aligned names start after the farthest tip, with dotted leaders.
-    final double? alignedX = viewStyle.alignTips
-        ? scale.toPixel(controller.tipX) + SeguiSpacing.xs
-        : null;
+    final double? alignedX = _places.column;
     final Paint leader = Paint()
       ..color = style.branch.withValues(alpha: 0.5)
       ..strokeWidth = SeguiStroke.thin;
@@ -527,7 +540,7 @@ class TreePainter extends CustomPainter {
               ..close(),
             Paint()..color = style.folded.withValues(alpha: 0.35),
           );
-          x += width;
+          x = _places.start((foldTop + foldBottom) / 2) ?? x + width;
           if (!viewStyle.showTipNames) continue;
           final String tips = '${item.tips} tips';
           labelStyle = labelStyle.copyWith(color: style.folded);
@@ -554,15 +567,20 @@ class TreePainter extends CustomPainter {
           }
           continue;
         }
-        if (alignedX != null && x < alignedX) {
+        final double nameX =
+            _places.start(item.row.toDouble()) ?? alignedX ?? x;
+        // Leaders stop at a silhouette before the name.
+        final double leaderEnd =
+            _places.silhouetteAt(item.row.toDouble()) ?? alignedX ?? x;
+        if (alignedX != null && x < leaderEnd) {
           paintDottedLine(
             canvas,
             Offset(x, y),
-            Offset(alignedX - SeguiSpacing.xs, y),
+            Offset(leaderEnd - SeguiSpacing.xs, y),
             leader,
           );
-          x = alignedX;
         }
+        x = math.max(x, nameX);
         final double end = _label(
           canvas,
           tipTextSpan(controller.source.tipSpans(item.label), labelStyle),
@@ -582,6 +600,14 @@ class TreePainter extends CustomPainter {
       }
     }
     _paintCladeBars(canvas, cladeBars, first, last);
+    for (final (TreeCladeMark mark, double x) in [
+      ..._places.silhouettes,
+      ...cladeBars,
+    ]) {
+      if (mark.style != TreeMarkStyle.silhouette) continue;
+      if (mark.drawBottom < first - 1 || mark.drawTop > last + 1) continue;
+      _paintSilhouette(canvas, mark, x);
+    }
     if (hasAxis && viewStyle.showScaleBar) {
       _paintScaleBar(canvas, top);
     }
@@ -597,10 +623,13 @@ class TreePainter extends CustomPainter {
     double Function(TreeCladeMark) namesEnd,
     double maxLeft,
   ) {
-    final List<double> columns = geometry.markColumns;
+    final List<double> columns = geometry.markColumns.columns;
     final List<TreeCladeMark> bars = [
       for (final TreeCladeMark mark in cladeMarks)
-        if (mark.style == TreeMarkStyle.label && mark.column < columns.length)
+        if (mark.column < columns.length &&
+            (mark.style == TreeMarkStyle.label ||
+                (mark.style == TreeMarkStyle.silhouette &&
+                    mark.side == TreeSilhouetteSide.after)))
           mark,
     ]..sort((a, b) => a.column.compareTo(b.column));
     final List<double> anchors = [];
@@ -610,7 +639,7 @@ class TreePainter extends CustomPainter {
       for (int j = 0; j < i; j++) {
         final TreeCladeMark lower = bars[j];
         final bool overlaps = lower.column < bar.column &&
-            !(lower.bottomY < bar.topY || lower.topY > bar.bottomY);
+            treeSpansOverlap(treeMarkEdges(lower), treeMarkEdges(bar));
         if (overlaps) anchor = math.max(anchor, anchors[j]);
       }
       anchors.add(anchor);
@@ -638,7 +667,7 @@ class TreePainter extends CustomPainter {
     // As tall as the bar, so bands of neighboring groups stay apart.
     final double inset = rowHeight * SeguiTreeLayout.cladeBarInset;
     for (final (TreeCladeMark mark, double x) in bars) {
-      if (!mark.shade) continue;
+      if (mark.style != TreeMarkStyle.label || !mark.shade) continue;
       if (mark.bottomY < first - 1 || mark.topY > last + 1) continue;
       final double names = geometry.scale.toPixel(mark.namesX);
       if (x <= names) continue;
@@ -674,6 +703,7 @@ class TreePainter extends CustomPainter {
     final double rowHeight = geometry.rowHeight;
     final double inset = rowHeight * SeguiTreeLayout.cladeBarInset;
     for (final (TreeCladeMark mark, double x) in bars) {
+      if (mark.style != TreeMarkStyle.label) continue;
       if (mark.bottomY < first - 1 || mark.topY > last + 1) continue;
       final double y1 = geometry.yCenter(mark.topY) - rowHeight / 2 + inset;
       final double y2 = geometry.yCenter(mark.bottomY) + rowHeight / 2 - inset;
@@ -700,6 +730,43 @@ class TreePainter extends CustomPainter {
         ),
       );
     }
+  }
+
+  // The silhouette of [mark] from left edge [x], in its color.
+  void _paintSilhouette(Canvas canvas, TreeCladeMark mark, double x) {
+    final String? svg = mark.silhouette?.svg;
+    final PictureInfo? picture =
+        svg == null ? null : SilhouettePictures.instance.of(svg);
+    if (picture == null || picture.size.isEmpty) return;
+    final double rowHeight = geometry.rowHeight;
+    final Rect box = Rect.fromLTWH(
+      x,
+      geometry.yCenter(mark.drawTop),
+      treeSilhouetteWidth(mark, rowHeight),
+      (mark.drawBottom - mark.drawTop) * rowHeight,
+    );
+    canvas
+      ..save()
+      ..translate(box.left, box.top)
+      ..scale(
+        box.width / picture.size.width,
+        box.height / picture.size.height,
+      );
+    // A mirrored canvas flips it once already.
+    if (mark.flip != mirrored) {
+      canvas
+        ..translate(picture.size.width, 0)
+        ..scale(-1, 1);
+    }
+    canvas
+      ..saveLayer(
+        Offset.zero & picture.size,
+        Paint()
+          ..colorFilter = ColorFilter.mode(Color(mark.color), BlendMode.srcIn),
+      )
+      ..drawPicture(picture.picture)
+      ..restore()
+      ..restore();
   }
 
   // Lines from each moved clade to where the other tree puts it, in lanes
@@ -858,6 +925,8 @@ class TreePainter extends CustomPainter {
           isFolded: name.isFolded,
           foldHeight: name.foldHeight,
           tips: name.tips,
+          y: name.y,
+          places: _places,
         ),
       );
     }
@@ -897,6 +966,98 @@ class TreePainter extends CustomPainter {
   bool shouldRepaint(TreePainter oldDelegate) => true;
 }
 
+/// Top and bottom in rows of what [mark] draws beside the names.
+(double, double) treeMarkEdges(TreeCladeMark mark) =>
+    mark.style == TreeMarkStyle.silhouette
+        ? (mark.drawTop, mark.drawBottom)
+        : (mark.topY - 0.5, mark.bottomY + 0.5);
+
+/// Whether two spans of rows overlap.
+bool treeSpansOverlap((double, double) a, (double, double) b) =>
+    a.$1 < b.$2 - 1e-9 && b.$1 < a.$2 - 1e-9;
+
+/// Where tip names start with silhouettes between them and the tips, as
+/// figures place them: past the silhouettes on their rows. Aligned names
+/// keep one column, so all of them move.
+class TreeNamePlaces {
+  const TreeNamePlaces._(this.silhouettes, this._ends, this.column);
+
+  factory TreeNamePlaces.of(
+    List<TreeCladeMark> marks, {
+    required TreeGeometry geometry,
+    required TreeViewController controller,
+    required TreeViewStyle viewStyle,
+  }) {
+    final TreeScaleMap scale = geometry.scale;
+    double? column = viewStyle.alignTips && viewStyle.showTipNames
+        ? scale.toPixel(controller.tipX) + SeguiSpacing.xs
+        : null;
+    final List<TreeCladeMark> before = [
+      for (final TreeCladeMark mark in marks)
+        if (mark.style == TreeMarkStyle.silhouette &&
+            mark.side == TreeSilhouetteSide.before)
+          mark,
+    ]..sort((a, b) => a.column.compareTo(b.column));
+    final List<(TreeCladeMark, double)> placed = [];
+    final List<double> ends = [];
+    for (final TreeCladeMark mark in before) {
+      double x = column ?? 0;
+      for (final TreeNameTip tip in mark.nameTips) {
+        final double wedge = tip.isFolded
+            ? treeFoldWidth(tip.foldHeight, geometry.rowHeight)
+            : 0;
+        x = math.max(x, scale.toPixel(tip.x) + wedge + SeguiSpacing.xs);
+      }
+      for (int i = 0; i < placed.length; i++) {
+        final TreeCladeMark lower = placed[i].$1;
+        if (treeSpansOverlap(
+          (lower.topY - 0.5, lower.bottomY + 0.5),
+          (mark.topY - 0.5, mark.bottomY + 0.5),
+        )) {
+          x = math.max(x, ends[i]);
+        }
+      }
+      placed.add((mark, x));
+      ends.add(
+        x + treeSilhouetteWidth(mark, geometry.rowHeight) + SeguiSpacing.xs,
+      );
+    }
+    if (column != null) column = ends.fold(column, math.max);
+    return TreeNamePlaces._(placed, ends, column);
+  }
+
+  /// Silhouettes before the names, with their left edges.
+  final List<(TreeCladeMark, double)> silhouettes;
+  final List<double> _ends;
+
+  /// Where aligned names start, or null when names follow their tips.
+  final double? column;
+
+  bool _covers(TreeCladeMark mark, double y) =>
+      mark.topY <= y && y <= mark.bottomY;
+
+  /// Where the name at height [y] in rows starts past silhouettes, or null
+  /// without one there.
+  double? start(double y) {
+    double? end;
+    for (int i = 0; i < silhouettes.length; i++) {
+      if (_covers(silhouettes[i].$1, y)) {
+        end = math.max(end ?? 0, column ?? _ends[i]);
+      }
+    }
+    return end;
+  }
+
+  /// Left edge of the first silhouette at height [y] in rows, if any.
+  double? silhouetteAt(double y) {
+    double? left;
+    for (final (TreeCladeMark mark, double x) in silhouettes) {
+      if (_covers(mark, y)) left = math.min(left ?? x, x);
+    }
+    return left;
+  }
+}
+
 /// Width of the triangle of a folded clade [height] rows high, in a tree with
 /// rows [rowHeight] high. Figures use the same shape.
 double treeFoldWidth(double height, double rowHeight) =>
@@ -906,6 +1067,7 @@ double treeFoldWidth(double height, double rowHeight) =>
 /// across as [TreePainter] draws it, or of the tip itself without names.
 /// [measure] gives the width of a name. Selected names draw [isBold];
 /// [values] follow the name; and the name and values are cut at [right].
+/// [places] move the name at height [y] in rows past silhouettes.
 double treeTipNameEnd({
   required TreeViewController controller,
   required TreeGeometry geometry,
@@ -921,10 +1083,13 @@ double treeTipNameEnd({
   String? values,
   TextStyle? valueStyle,
   double right = double.infinity,
+  double y = 0,
+  TreeNamePlaces? places,
 }) {
   final TreeScaleMap scale = geometry.scale;
+  final double? pushed = places?.start(y);
   double start = scale.toPixel(x);
-  if (!viewStyle.showTipNames) return start;
+  if (!viewStyle.showTipNames) return pushed ?? start;
   start += SeguiSpacing.xs;
   final TextStyle style =
       isBold ? labelStyle.copyWith(fontWeight: FontWeight.bold) : labelStyle;
@@ -939,10 +1104,14 @@ double treeTipNameEnd({
   } else {
     // Aligned names start after the farthest tip.
     if (viewStyle.alignTips) {
-      start = math.max(start, scale.toPixel(controller.tipX) + SeguiSpacing.xs);
+      start = math.max(
+        start,
+        places?.column ?? scale.toPixel(controller.tipX) + SeguiSpacing.xs,
+      );
     }
     span = tipTextSpan(controller.source.tipSpans(label), style);
   }
+  if (pushed != null) start = pushed;
   if (start >= right) return start;
   final double nameEnd = math.min(start + measure(span), right);
   // Folded clades draw no values.

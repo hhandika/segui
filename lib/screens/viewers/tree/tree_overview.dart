@@ -73,7 +73,7 @@ class TreeOverview extends ConsumerStatefulWidget {
     this.horizontal,
     this.canvasKey,
     this.nameWidth = 0,
-    this.markColumns = const [],
+    this.markColumns = const TreeMarkRoom(),
   });
 
   final TreeViewController controller;
@@ -92,7 +92,7 @@ class TreeOverview extends ConsumerStatefulWidget {
   final double nameWidth;
 
   /// Clade bar columns after the names, as [treeMarkColumns] gives them.
-  final List<double> markColumns;
+  final TreeMarkRoom markColumns;
 
   /// Height of one tip row on the canvas.
   final double rowHeight;

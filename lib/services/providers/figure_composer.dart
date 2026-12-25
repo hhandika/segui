@@ -12,6 +12,7 @@ import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/src/rust/api/figure_compose.dart' as bridge;
+import 'package:segui/src/rust/api/silhouette.dart' show FigureSilhouette;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Most edits [FigureComposer.undo] goes back through.
@@ -422,6 +423,64 @@ class FigureComposer extends Notifier<FigureComposerState> {
         ),
       recipe: recipe.copyWith(sources: {...recipe.sources, id: source}),
     );
+  }
+
+  /// Adds [silhouette], [ratio] times as wide as tall, in the middle of the
+  /// current page and selects it.
+  void addSilhouette(FigureSilhouette silhouette, double ratio) => _addItem(
+        FigureSilhouetteItem(
+          box: _centered(_silhouetteSize(ratio, figureSilhouetteMm)),
+          silhouette: silhouette,
+        ),
+      );
+
+  /// Draws [silhouette] in the selected silhouette item, as large as the
+  /// one before it.
+  void replaceSilhouette(FigureSilhouette silhouette, double ratio) {
+    final FigureItem? item = state.currentItem;
+    if (item is! FigureSilhouetteItem) return;
+    final Size size = _silhouetteSize(ratio, item.box.longestSide);
+    updateItem(
+      state.selectedItem!,
+      item
+          .copyWith(
+            silhouette: silhouette,
+            box: Rect.fromCenter(
+              center: item.box.center,
+              width: size.width,
+              height: size.height,
+            ),
+          )
+          .keptOn(_pageSize),
+    );
+  }
+
+  /// Adds [credits] in small text at the bottom of the current page and
+  /// selects it.
+  void addCredits(String credits) {
+    final Size page = _pageSize;
+    final double margin = math.min(figureCreditMarginMm, page.width / 10);
+    _addItem(FigureTextItem(
+      box: Rect.fromLTWH(
+        margin,
+        math.max(0, page.height - margin - figureCreditHeightMm),
+        page.width - 2 * margin,
+        figureCreditHeightMm,
+      ),
+      text: credits,
+      sizePt: figureCreditSizePt,
+    ));
+  }
+
+  // Size of a silhouette whose longer side is [longest], or less where the
+  // page is smaller, in its proportions.
+  Size _silhouetteSize(double ratio, double longest) {
+    final Size page = _pageSize;
+    final double width = math.min(
+      math.min(ratio >= 1 ? longest : longest * ratio, page.width),
+      page.height * ratio,
+    );
+    return Size(width, width / ratio);
   }
 
   /// Puts [item] in place of item [index] of the current page.

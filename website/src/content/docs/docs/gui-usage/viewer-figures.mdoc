@@ -49,7 +49,7 @@ A tray item whose file was moved or deleted shows a warning and `File not found`
 The top panel holds the figure's name with its edit button, which renames the figure before or after saving, and the figure's summary. Then come `Save`, the ⋮ menu (`Rename…`, `New figure`, `Open file…`, `Save as file…`), the tray button, and `Export`. The `Colorblind view` button above previews the page as seen with a color vision deficiency; exports keep their colors. The tray and settings stay shown or hidden between launches. Below a divider, the toolbar has tools on top and pages below:
 
 - **Settings**: shows the settings beside the page, or hides them.
-- **Add**: adds text, a line, a shape, or an image to the page.
+- **Add**: adds text, a line, a shape, an image, or a silhouette to the page.
 - **Zoom**: zoom out, the zoom level, and zoom in. The zoom level's menu fits the page to the window or to its width, shows the actual size, or picks a zoom from 25% to 400%. Scroll to move around the page, with `Shift` to move sideways. Hold `Ctrl` (`Cmd` on macOS) while scrolling, or pinch, to zoom.
 - **Refresh**: reads the files of trees and images again, for files changed outside the composer. Charts keep the data they were added with; add them again from their report. On phones, `Refresh` is in the ⋮ menu.
 - **Undo** and **Redo**: step back and forward through your edits.
@@ -57,7 +57,7 @@ The top panel holds the figure's name with its edit button, which renames the fi
 
 On narrow windows, each row scrolls sideways.
 
-The settings beside the page have two tabs: the current page, such as `Page 1`, and `Panel`. Selecting a panel opens its tab; selecting the empty page goes back to the page settings. A third tab shows while text, a line, a shape, or an image is selected.
+The settings beside the page have two tabs: the current page, such as `Page 1`, and `Panel`. Selecting a panel opens its tab; selecting the empty page goes back to the page settings. A third tab shows while text, a line, a shape, an image, or a silhouette is selected.
 
 - **Panel**: `Title`, `Caption`, `Show label`, its own `Label` such as `A1` in place of the automatic one, `Columns spanned`, `Rows spanned`, the panel's page, `Border`, the `Plot` or `Tree` settings, `Edit in viewer`, and `Remove panel`. Double-click a panel to type its title on the page. Drag a panel to reorder it.
   - **Border**: frames the panel with its title and caption. Set its width, style (solid, dashed, or dotted), color, corner radius, and padding.
@@ -72,7 +72,7 @@ The settings beside the page have two tabs: the current page, such as `Page 1`, 
   - **Labels**: the `Figure title`, set and drawn on the first page, `Panel labels` ((a), a, A, i, I, or none), `Label suffix` added after every automatic label, such as `.` for `a.`, `Panel titles` (above, centered; above, left; or after the label, as in `(a) Species tree`), and the label and caption sizes.
   - **Theme**: light, dark, or a custom background.
 
-On phones, the top panel is one row of buttons, each opening a sheet: the page button (`Page 1 of 2`) lists, adds, and removes pages; `Page settings` holds the page settings and zoom; the tray also holds the buttons that add text, lines, shapes, and images; `Settings` has the same tabs as above. The figure's name, its edit button, and the summary sit under the page.
+On phones, the top panel is one row of buttons, each opening a sheet: the page button (`Page 1 of 2`) lists, adds, and removes pages; `Page settings` holds the page settings and zoom; the tray also holds the buttons that add text, lines, shapes, images, and silhouettes; `Settings` has the same tabs as above. The figure's name, its edit button, and the summary sit under the page.
 
 Panel labels count across pages. Panels without a label do not take a letter; panels with their own label do, and show it as typed, without the suffix.
 
@@ -87,7 +87,7 @@ Display settings, such as tip names and branch width, are shared by all trees in
 
 When a file changed since it was added, its panel settings say so. Select `Update` there, or `Refresh` in the toolbar, to draw it again.
 
-## Text, lines, shapes, and images
+## Text, lines, shapes, images, and silhouettes
 
 These sit freely over the panels and take no panel label. Select one under `Add`, and it appears in the middle of the page. `Shape` opens a menu: square, circle, triangle, diamond, arrow, or callout.
 
@@ -103,8 +103,15 @@ Shapes without a fill are selected by their border, so the panel inside stays in
 | Line | Thickness, style, color, arrow at start or end |
 | Shape | `Shape` to change it, direction of arrows and callouts, border width, style, and color, corner radius, fill and its opacity |
 | Image | `Replace image`, `Keep proportions`, border, alt text |
+| Silhouette | `Replace`, `Flip`, color, opacity, alt text |
 
 Every item also has its position and size in millimeters, `Bring to front`, `Send to back`, `Duplicate`, and a button that removes it. Images can be PNG, JPEG, GIF, WebP, or SVG files.
+
+### Silhouettes
+
+`Silhouette` under `Add` searches [PhyloPic](https://www.phylopic.org) by scientific name. Pick a drawing, and it appears in the middle of the page in the text color. It always keeps its proportions. To put a silhouette on a clade instead, add it in the [tree viewer](/docs/gui-usage/viewer-tree/).
+
+Each silhouette has its own license, shown while you pick it. Once the figure has one, on a page or on a tree, `Credits` under `Add` offers `Add credits`, which adds a text item with the names, authors, and licenses, and `Copy credits` for a figure legend. Added credits do not change when you change silhouettes; add them again.
 
 ### Keyboard
 
@@ -141,6 +148,7 @@ A recipe (`*.segul-figure.json`) records everything needed to redraw a figure:
 - tree view settings: root, order, folds, collapse, support, tip names, and style;
 - chart data and settings;
 - text, lines, shapes, panel borders, and the files of images;
+- silhouettes, with their drawings, sources, licenses, and authors, so they need no internet connection;
 - page layout and export options.
 
 Paths next to the recipe are stored relative to it, so a folder with data and recipe can move together.

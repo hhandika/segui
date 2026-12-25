@@ -30,7 +30,7 @@ class TreeScrollView extends StatelessWidget {
   final ScrollController vertical;
   final ScrollController horizontal;
   final double nameWidth;
-  final List<double> markColumns;
+  final TreeMarkRoom markColumns;
   final Set<int> matches;
   final TreeViewStyle viewStyle;
   final TreeShadeBuilder? shades;

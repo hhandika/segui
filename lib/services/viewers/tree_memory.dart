@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_source.dart';
 import 'package:segui/src/rust/api/figure.dart';
+import 'package:segui/src/rust/api/silhouette.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 
 /// A node of a [MemoryTreeSource].
@@ -867,10 +868,13 @@ class MemoryTreeSource implements TreeSource {
   @override
   int addCladeMarks(List<int> nodes, TreeMarkSpec spec) {
     if (nodes.isEmpty) return 0;
-    if (spec.style == TreeMarkStyle.label) {
+    if (spec.style == TreeMarkStyle.silhouette && spec.silhouette == null) {
+      return 0;
+    }
+    if (_isBeside(spec)) {
       final Set<int> tips = _tipsUnder(nodes);
       _marks.removeWhere((m) {
-        if (m.spec.style != TreeMarkStyle.label) return false;
+        if (m.spec.style != spec.style) return false;
         final Set<int> other = _tipsUnder(m.nodes);
         return other.length == tips.length && other.containsAll(tips);
       });
@@ -889,18 +893,27 @@ class MemoryTreeSource implements TreeSource {
           italic: spec.italic,
           barWidth: spec.barWidth,
           shade: spec.shade,
+          silhouette: spec.silhouette,
+          side: spec.side,
+          size: spec.size,
+          flip: spec.flip,
         ),
       ));
       return 1;
     }
     for (final int node in nodes) {
       _marks.removeWhere(
-        (m) => m.spec.style != TreeMarkStyle.label && m.nodes.first == node,
+        (m) => !_isBeside(m.spec) && m.nodes.first == node,
       );
       _marks.add((nodes: [node], spec: spec));
     }
     return nodes.length;
   }
+
+  // Whether a mark of [spec] sits beside the names of all its clades.
+  bool _isBeside(TreeMarkSpec spec) =>
+      spec.style == TreeMarkStyle.label ||
+      spec.style == TreeMarkStyle.silhouette;
 
   // Position across of the leftmost tip below [nodes].
   double _namesX(List<int> nodes, TreeLayoutScale scale) => _tipsUnder(nodes)
@@ -916,7 +929,7 @@ class MemoryTreeSource implements TreeSource {
     final Set<int> tips = _tipsUnder(nodes);
     return [
       for (final mark in _marks)
-        if (mark.spec.style == TreeMarkStyle.label
+        if (_isBeside(mark.spec)
             ? tips.containsAll(_tipsUnder(mark.nodes))
             : nodes.contains(mark.nodes.first))
           mark,
@@ -969,6 +982,10 @@ class MemoryTreeSource implements TreeSource {
         italic: spec.italic,
         barWidth: spec.barWidth,
         shade: spec.shade,
+        silhouette: spec.silhouette,
+        side: spec.side,
+        size: spec.size,
+        flip: spec.flip,
       ),
     );
     return true;
@@ -984,6 +1001,7 @@ class MemoryTreeSource implements TreeSource {
       })
         TreeNameTip(
           x: _x(node, scale),
+          y: _nodeYs[node] ?? 0,
           label: nodes[node].label,
           isFolded: _folded.contains(node),
           tips: _folded.contains(node) ? _tipsOf(node).length : 0,
@@ -1001,15 +1019,24 @@ class MemoryTreeSource implements TreeSource {
   void clearCladeMarks() => _marks.clear();
 
   @override
+  List<FigureSilhouette> get silhouettes =>
+      [for (final mark in _marks) mark.spec.silhouette].nonNulls.toList();
+
+  @override
   int get cladeMarkCount => _marks.length;
 
   @override
   List<TreeCladeMark> cladeMarks(TreeLayoutScale scale) {
     final List<TreeCladeMark> placed = [];
     // Bars stack outward where clades overlap; smaller clades sit nearest.
-    final List<List<(double, double)>> columns = [];
+    final List<List<(double, double)>> after = [];
+    final List<List<(double, double)>> before = [];
     for (final mark in _marks) {
-      final bool isLabel = mark.spec.style == TreeMarkStyle.label;
+      final bool isLabel = _isBeside(mark.spec);
+      final bool isSilhouette = mark.spec.style == TreeMarkStyle.silhouette;
+      final bool isBefore =
+          isSilhouette && mark.spec.side == TreeSilhouetteSide.before;
+      final List<List<(double, double)>> columns = isBefore ? before : after;
       final int node = mark.nodes.first;
       if (!isLabel && !_nodeYs.containsKey(node)) continue;
       final List<int> clade = [];
@@ -1038,15 +1065,24 @@ class MemoryTreeSource implements TreeSource {
       }
       if (!top.isFinite) continue;
       int column = 0;
+      double drawTop = top - 0.5;
+      double drawBottom = bottom + 0.5;
+      if (isSilhouette) {
+        final double most = isBefore ? bottom - top + 1 : rowCount.toDouble();
+        final double height = math.min(mark.spec.size / 100, most);
+        drawTop = ((top + bottom - height) / 2)
+            .clamp(-0.5, math.max(-0.5, rowCount - 0.5 - height));
+        drawBottom = drawTop + height;
+      }
       if (isLabel) {
         column = columns.indexWhere(
-          (spans) => spans.every((s) => bottom < s.$1 || top > s.$2),
+          (spans) => spans.every((s) => drawBottom <= s.$1 || drawTop >= s.$2),
         );
         if (column < 0) {
           columns.add([]);
           column = columns.length - 1;
         }
-        columns[column].add((top, bottom));
+        columns[column].add((drawTop, drawBottom));
       }
       placed.add(TreeCladeMark(
         node: node,
@@ -1067,13 +1103,24 @@ class MemoryTreeSource implements TreeSource {
         italic: mark.spec.italic,
         barWidth: mark.spec.barWidth,
         shade: mark.spec.shade,
+        silhouette: mark.spec.silhouette,
+        side: mark.spec.side,
+        flip: mark.spec.flip,
+        drawTop: drawTop,
+        drawBottom: drawBottom,
         namesX: isLabel ? _namesX(mark.nodes, scale) : _x(node, scale),
         nodes: Uint32List.fromList(
           mark.spec.style == TreeMarkStyle.branches ? clade : const [],
         ),
         nameTips: mark.spec.style == TreeMarkStyle.branches
             ? const []
-            : _names(scale, top, bottom),
+            : _names(
+                scale,
+                isSilhouette && !isBefore ? math.min(top, drawTop) : top,
+                isSilhouette && !isBefore
+                    ? math.max(bottom, drawBottom)
+                    : bottom,
+              ),
       ));
     }
     return placed;

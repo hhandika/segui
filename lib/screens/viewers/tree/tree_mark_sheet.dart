@@ -1,4 +1,5 @@
-/// Highlights, boxes, or labels the selected clades, or edits their marks,
+/// Highlights, boxes, or labels the selected clades, puts silhouettes beside
+/// them, or edits their marks,
 /// in a dialog on larger screens and a bottom sheet on phones.
 library;
 
@@ -7,26 +8,38 @@ import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/color_picker.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/forms.dart';
+import 'package:segui/screens/shared/phylopic/phylopic_sheet.dart';
+import 'package:segui/screens/shared/phylopic/silhouette_image.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/src/rust/api/silhouette.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 
 /// Opens [TreeMarkSheet] for the selection of [controller] and marks the
-/// selected clades with a mark of [style]. Does nothing without a
-/// selection.
+/// selected clades with a mark of [style]. A silhouette is picked from
+/// PhyloPic first. Does nothing without a selection.
 Future<void> showTreeMarkSheet(
   BuildContext context,
   TreeViewController controller, {
   TreeMarkStyle style = TreeMarkStyle.branches,
 }) async {
   if (!controller.isSelected) return;
+  final List<String> names = controller.silhouetteNames;
+  FigureSilhouette? silhouette;
+  if (style == TreeMarkStyle.silhouette) {
+    silhouette = await showPhyloPicSheet(context, names: names);
+    if (silhouette == null || !context.mounted) return;
+  }
   final TreeMarkResult? result = await showResponsiveSheet<TreeMarkResult>(
     context: context,
     builder: (context) => TreeMarkSheet(
       style: style,
       count: controller.selectedNodes.length,
+      silhouette: silhouette,
+      silhouetteSize: controller.silhouetteSize,
+      silhouetteNames: names,
     ),
   );
   if (result == null || !controller.isSelected) return;
@@ -47,6 +60,7 @@ Future<void> showTreeMarkEditSheet(
       style: entries.first.spec.style,
       count: controller.selectedNodes.length,
       entries: entries,
+      silhouetteNames: controller.silhouetteNames,
     ),
   );
   final int? index = result?.index;
@@ -63,6 +77,13 @@ const Map<TreeMarkStyle, String> treeMarkStyleNames = {
   TreeMarkStyle.branches: 'Highlight',
   TreeMarkStyle.box: 'Box',
   TreeMarkStyle.label: 'Label',
+  TreeMarkStyle.silhouette: 'Silhouette',
+};
+
+/// Names of the silhouette positions.
+const Map<TreeSilhouetteSide, String> treeSilhouetteSideNames = {
+  TreeSilhouetteSide.before: 'Before names',
+  TreeSilhouetteSide.after: 'After names',
 };
 
 /// Names of the mark alignments past the tip names.
@@ -85,7 +106,7 @@ const Map<TreeLabelAlign, String> treeLabelAlignNames = {
 };
 
 /// Settings of a mark of [style] for [count] selected clades: colored
-/// branches, a box, or a labeled bar. Given [entries], edits one of those
+/// branches, a box, a labeled bar, or a silhouette. Given [entries], edits one of those
 /// marks instead, picked at the top. Pops a [TreeMarkResult].
 class TreeMarkSheet extends ConsumerStatefulWidget {
   const TreeMarkSheet({
@@ -93,6 +114,9 @@ class TreeMarkSheet extends ConsumerStatefulWidget {
     required this.style,
     required this.count,
     this.entries = const [],
+    this.silhouette,
+    this.silhouetteSize = 200,
+    this.silhouetteNames = const [],
   });
 
   final TreeMarkStyle style;
@@ -102,6 +126,13 @@ class TreeMarkSheet extends ConsumerStatefulWidget {
 
   /// Marks to edit; empty adds a new mark.
   final List<TreeMarkEntry> entries;
+
+  /// The drawing of a new silhouette, and its height in percent of a row.
+  final FigureSilhouette? silhouette;
+  final int silhouetteSize;
+
+  /// Names to search first when changing the silhouette.
+  final List<String> silhouetteNames;
 
   @override
   ConsumerState<TreeMarkSheet> createState() => _TreeMarkSheetState();
@@ -114,6 +145,10 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
   int _radius = 20;
   TreeLabelLook _look = treeLabelLookDefault;
   TreeMarkAlign _alignTo = TreeMarkAlign.clade;
+  late FigureSilhouette? _silhouette = widget.silhouette;
+  late int _size = widget.silhouetteSize;
+  TreeSilhouetteSide _side = TreeSilhouetteSide.after;
+  bool _flip = false;
 
   /// Mark edited, as a position in the entries; null adds a mark.
   int? _editing;
@@ -122,6 +157,8 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
   Color? _picked;
 
   bool get _isLabel => _style == TreeMarkStyle.label;
+
+  bool get _isSilhouette => _style == TreeMarkStyle.silhouette;
 
   @override
   void initState() {
@@ -147,14 +184,17 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
             TreeMarkStyle.branches => ('Edit highlight', 'Save'),
             TreeMarkStyle.box => ('Edit box', 'Save'),
             TreeMarkStyle.label => ('Edit label', 'Save'),
+            TreeMarkStyle.silhouette => ('Edit silhouette', 'Save'),
           }
         : switch (_style) {
             TreeMarkStyle.branches => ('Highlight $clades', 'Highlight'),
             TreeMarkStyle.box => ('Box $clades', 'Add box'),
             TreeMarkStyle.label => ('Label $clades', 'Add label'),
+            TreeMarkStyle.silhouette => ('Add silhouette', 'Add silhouette'),
           };
     // Marks past the names line up after names, so alignment applies.
     final bool hasAlignTo = _isLabel ||
+        (_isSilhouette && _side == TreeSilhouetteSide.after) ||
         (_style == TreeMarkStyle.box && _reach == TreeBoxReach.names);
     return SheetContent(
       title: title,
@@ -167,7 +207,8 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
           valueListenable: _label,
           builder: (context, value, _) => FilledButton(
             key: const ValueKey('tree-mark-apply'),
-            onPressed: _isLabel && value.text.trim().isEmpty
+            onPressed: (_isLabel && value.text.trim().isEmpty) ||
+                    (_isSilhouette && _silhouette == null)
                 ? null
                 : () => _apply(color),
             child: Text(action),
@@ -253,6 +294,19 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
               ),
             ),
           ],
+          if (_silhouette case final FigureSilhouette silhouette
+              when _isSilhouette)
+            TreeSilhouetteFields(
+              silhouette: silhouette,
+              color: color,
+              side: _side,
+              size: _size,
+              flip: _flip,
+              onChange: () => _changeSilhouette(context),
+              onSide: (side) => setState(() => _side = side),
+              onSize: (size) => setState(() => _size = size),
+              onFlip: (flip) => setState(() => _flip = flip),
+            ),
           if (hasAlignTo)
             SheetSection(
               label: 'Align to',
@@ -292,6 +346,10 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
     _reach = spec.reach;
     _radius = spec.radius;
     _alignTo = spec.alignTo;
+    _silhouette = spec.silhouette;
+    _side = spec.side;
+    _size = spec.size;
+    _flip = spec.flip;
     _look = (
       align: spec.align,
       textSize: spec.textSize,
@@ -306,7 +364,16 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
   String _entryName(TreeMarkEntry entry) {
     final String style = treeMarkStyleNames[entry.spec.style]!;
     if (entry.spec.label.isNotEmpty) return '$style · ${entry.spec.label}';
+    if (entry.spec.silhouette case final FigureSilhouette silhouette) {
+      return '$style · ${silhouette.name}';
+    }
     return '$style · ${entry.tips} tips';
+  }
+
+  Future<void> _changeSilhouette(BuildContext context) async {
+    final FigureSilhouette? picked =
+        await showPhyloPicSheet(context, names: widget.silhouetteNames);
+    if (picked != null && mounted) setState(() => _silhouette = picked);
   }
 
   void _apply(Color color) {
@@ -326,6 +393,10 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
         italic: _look.italic,
         barWidth: _look.barWidth,
         shade: _isLabel && _look.shade,
+        silhouette: _isSilhouette ? _silhouette : null,
+        side: _side,
+        size: _size,
+        flip: _isSilhouette && _flip,
       ),
     ));
   }
@@ -342,6 +413,89 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
           surface: scheme.surface,
           text: isBox ? scheme.onSurface : null,
         );
+  }
+}
+
+/// Fields of a silhouette mark: the drawing with its credit, where it sits,
+/// its size, and the way it faces.
+class TreeSilhouetteFields extends StatelessWidget {
+  const TreeSilhouetteFields({
+    super.key,
+    required this.silhouette,
+    required this.color,
+    required this.side,
+    required this.size,
+    required this.flip,
+    required this.onChange,
+    required this.onSide,
+    required this.onSize,
+    required this.onFlip,
+  });
+
+  final FigureSilhouette silhouette;
+  final Color color;
+  final TreeSilhouetteSide side;
+
+  /// Height in percent of a row.
+  final int size;
+  final bool flip;
+
+  /// Picks another drawing.
+  final VoidCallback onChange;
+  final ValueChanged<TreeSilhouetteSide> onSide;
+  final ValueChanged<int> onSize;
+  final ValueChanged<bool> onFlip;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: SeguiFormLayout.fieldGap,
+      children: [
+        SilhouettePreview(
+          silhouette: silhouette,
+          color: color,
+          flip: flip,
+          onChange: onChange,
+        ),
+        SheetSection(
+          label: 'Position',
+          child: SegmentedButton<TreeSilhouetteSide>(
+            key: const ValueKey('tree-silhouette-side'),
+            showSelectedIcon: false,
+            segments: [
+              for (final MapEntry<TreeSilhouetteSide, String> entry
+                  in treeSilhouetteSideNames.entries)
+                ButtonSegment(value: entry.key, label: Text(entry.value)),
+            ],
+            selected: {side},
+            onSelectionChanged: (value) => onSide(value.first),
+          ),
+        ),
+        SheetSection(
+          label: 'Size',
+          child: FieldWithHelper(
+            helper: side == TreeSilhouetteSide.before
+                ? 'At most as tall as the marked rows.'
+                : null,
+            child: TreePercentSlider(
+              key: const ValueKey('tree-silhouette-size'),
+              value: size,
+              min: 50,
+              max: 1000,
+              step: 50,
+              onChanged: onSize,
+            ),
+          ),
+        ),
+        SwitchForm(
+          key: const ValueKey('tree-silhouette-flip'),
+          label: 'Flip',
+          value: flip,
+          onPressed: onFlip,
+        ),
+      ],
+    );
   }
 }
 

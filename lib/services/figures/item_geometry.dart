@@ -34,10 +34,11 @@ enum FigureItemHandle {
 
   bool get isCorner => x != 0 && y != 0;
 
-  /// Handles [item] shows. Proportional images resize from corners only.
+  /// Handles [item] shows. Silhouettes and proportional images resize from
+  /// corners only.
   static List<FigureItemHandle> of(FigureItem item) => switch (item) {
         FigureLineItem() => const [lineStart, lineEnd],
-        FigureImageItem(keepRatio: true) => [
+        FigureImageItem(keepRatio: true) || FigureSilhouetteItem() => [
             for (final FigureItemHandle handle in values)
               if (handle.isCorner) handle,
           ],
@@ -196,6 +197,7 @@ FigureItem resizeFigureItem(
       final double? ratio = switch (item) {
         FigureImageItem() when item.keepRatio || isSnapped =>
           item.box.width / item.box.height,
+        FigureSilhouetteItem() => item.box.width / item.box.height,
         FigureShapeItem() when isSnapped =>
           item.shape.hasDirection ? item.box.width / item.box.height : 1,
         _ => null,

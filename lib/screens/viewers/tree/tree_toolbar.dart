@@ -499,8 +499,8 @@ class TreeFoldButton extends StatelessWidget {
   }
 }
 
-/// Menu that highlights, boxes, or labels the selected clades, or removes
-/// marks.
+/// Menu that highlights, boxes, or labels the selected clades, adds
+/// silhouettes, or removes marks.
 /// Items that cannot run say why.
 class TreeMarkMenu extends StatelessWidget {
   const TreeMarkMenu({super.key, required this.controller});
@@ -540,6 +540,17 @@ class TreeMarkMenu extends StatelessWidget {
               context,
               controller,
               style: TreeMarkStyle.label,
+            ),
+          ),
+          _TreeMenuItem(
+            key: const ValueKey('tree-silhouette-item'),
+            icon: Icons.pets_outlined,
+            label: 'Add silhouette…',
+            reason: reason,
+            onPressed: () => showTreeMarkSheet(
+              context,
+              controller,
+              style: TreeMarkStyle.silhouette,
             ),
           ),
           _TreeMenuItem(

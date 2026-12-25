@@ -24,6 +24,7 @@ import 'api/report.dart';
 import 'api/sequence.dart';
 import 'api/sequence/alignment.dart';
 import 'api/sequence/distance.dart';
+import 'api/silhouette.dart';
 import 'api/timescale.dart';
 import 'api/tree.dart';
 import 'api/tree_compare.dart';
@@ -372,6 +373,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FigureOptions dco_decode_box_autoadd_figure_options(dynamic raw);
 
   @protected
+  FigureSilhouette dco_decode_box_autoadd_figure_silhouette(dynamic raw);
+
+  @protected
   FileListServices dco_decode_box_autoadd_file_list_services(dynamic raw);
 
   @protected
@@ -641,6 +645,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FigureSeries dco_decode_figure_series(dynamic raw);
 
   @protected
+  FigureSilhouette dco_decode_figure_silhouette(dynamic raw);
+
+  @protected
   FigureSize dco_decode_figure_size(dynamic raw);
 
   @protected
@@ -762,6 +769,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FigureSeries> dco_decode_list_figure_series(dynamic raw);
+
+  @protected
+  List<FigureSilhouette> dco_decode_list_figure_silhouette(dynamic raw);
 
   @protected
   List<FigureSourceCheck> dco_decode_list_figure_source_check(dynamic raw);
@@ -1014,6 +1024,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  FigureSilhouette? dco_decode_opt_box_autoadd_figure_silhouette(dynamic raw);
 
   @protected
   HistogramData? dco_decode_opt_box_autoadd_histogram_data(dynamic raw);
@@ -1432,6 +1445,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeShapePoint dco_decode_tree_shape_point(dynamic raw);
 
   @protected
+  TreeSilhouetteSide dco_decode_tree_silhouette_side(dynamic raw);
+
+  @protected
   TreeSpan dco_decode_tree_span(dynamic raw);
 
   @protected
@@ -1835,6 +1851,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  FigureSilhouette sse_decode_box_autoadd_figure_silhouette(
+      SseDeserializer deserializer);
+
+  @protected
   FileListServices sse_decode_box_autoadd_file_list_services(
       SseDeserializer deserializer);
 
@@ -2153,6 +2173,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FigureSeries sse_decode_figure_series(SseDeserializer deserializer);
 
   @protected
+  FigureSilhouette sse_decode_figure_silhouette(SseDeserializer deserializer);
+
+  @protected
   FigureSize sse_decode_figure_size(SseDeserializer deserializer);
 
   @protected
@@ -2298,6 +2321,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FigureSeries> sse_decode_list_figure_series(
+      SseDeserializer deserializer);
+
+  @protected
+  List<FigureSilhouette> sse_decode_list_figure_silhouette(
       SseDeserializer deserializer);
 
   @protected
@@ -2596,6 +2623,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  FigureSilhouette? sse_decode_opt_box_autoadd_figure_silhouette(
+      SseDeserializer deserializer);
 
   @protected
   HistogramData? sse_decode_opt_box_autoadd_histogram_data(
@@ -3060,6 +3091,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeShapePoint sse_decode_tree_shape_point(SseDeserializer deserializer);
 
   @protected
+  TreeSilhouetteSide sse_decode_tree_silhouette_side(
+      SseDeserializer deserializer);
+
+  @protected
   TreeSpan sse_decode_tree_span(SseDeserializer deserializer);
 
   @protected
@@ -3474,6 +3509,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       FigureOptions self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_figure_silhouette(
+      FigureSilhouette self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_file_list_services(
       FileListServices self, SseSerializer serializer);
 
@@ -3802,6 +3841,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_figure_series(FigureSeries self, SseSerializer serializer);
 
   @protected
+  void sse_encode_figure_silhouette(
+      FigureSilhouette self, SseSerializer serializer);
+
+  @protected
   void sse_encode_figure_size(FigureSize self, SseSerializer serializer);
 
   @protected
@@ -3954,6 +3997,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_figure_series(
       List<FigureSeries> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_figure_silhouette(
+      List<FigureSilhouette> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_figure_source_check(
@@ -4270,6 +4317,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_figure_silhouette(
+      FigureSilhouette? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_histogram_data(
@@ -4776,6 +4827,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_shape_point(
       TreeShapePoint self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_silhouette_side(
+      TreeSilhouetteSide self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_span(TreeSpan self, SseSerializer serializer);

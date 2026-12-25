@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/composer_page.dart';
+import 'package:segui/screens/shared/phylopic/phylopic_sheet.dart';
+import 'package:segui/screens/shared/phylopic/silhouette_image.dart';
 import 'package:segui/screens/viewers/common.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
@@ -15,6 +17,8 @@ import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/figures/source_files.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
+import 'package:segui/services/providers/phylopic.dart';
+import 'package:segui/src/rust/api/silhouette.dart';
 
 /// Route name of the figure composer.
 const String figureComposerRoute = 'figure-composer';
@@ -53,6 +57,66 @@ Future<bool> pickImageForFigure(
     );
     return false;
   }
+}
+
+/// Asks for a silhouette and adds it to the current page, or draws it in
+/// the selected silhouette when [isReplacing]. Returns whether one was
+/// added.
+Future<bool> pickSilhouetteForFigure(
+  BuildContext context,
+  WidgetRef ref, {
+  bool isReplacing = false,
+  List<String> names = const [],
+}) async {
+  // The button may go away while the silhouette is picked.
+  final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+  final SilhouetteTools tools = ref.read(silhouetteToolsProvider);
+  final FigureSilhouette? silhouette =
+      await showPhyloPicSheet(context, names: names);
+  if (silhouette == null) return false;
+  final double ratio = tools.ratio(silhouette);
+  isReplacing
+      ? composer.replaceSilhouette(silhouette, ratio)
+      : composer.addSilhouette(silhouette, ratio);
+  return true;
+}
+
+/// Credits of the silhouettes in the figure, or null after saying why there
+/// are none.
+String? _creditsOf(WidgetRef ref, ScaffoldMessengerState messenger) {
+  String? credits;
+  try {
+    credits = ref
+        .read(silhouetteToolsProvider)
+        .figureCredits(ref.read(figureComposerProvider).recipe.encode());
+  } on AnyhowException catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text('Failed reading the credits: ${e.message}')),
+    );
+    return null;
+  }
+  if (credits == null) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text('No silhouettes to credit')),
+    );
+  }
+  return credits;
+}
+
+/// Adds the credits of the silhouettes to the current page. Returns whether
+/// there were any.
+bool addFigureCredits(BuildContext context, WidgetRef ref) {
+  final String? credits = _creditsOf(ref, ScaffoldMessenger.of(context));
+  if (credits == null) return false;
+  ref.read(figureComposerProvider.notifier).addCredits(credits);
+  return true;
+}
+
+/// Copies the credits of the silhouettes in the figure.
+Future<void> copyFigureCredits(BuildContext context, WidgetRef ref) async {
+  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  final String? credits = _creditsOf(ref, messenger);
+  if (credits != null) await copySilhouetteCredits(messenger, credits);
 }
 
 /// Opens the file of panel [index] on [page] in its viewer, with both

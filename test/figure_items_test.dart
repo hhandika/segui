@@ -13,10 +13,13 @@ import 'package:segui/services/figures/item_geometry.dart';
 import 'package:segui/services/figures/items.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/figure_composer.dart';
+import 'package:segui/services/providers/phylopic.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'phylopic_fake.dart';
 
 FigureSource _source(String kind, String name) => FigureSource({
       'kind': kind,
@@ -55,6 +58,13 @@ void main() {
           border: FigureStroke(),
           alt: 'A frog',
         ),
+        FigureSilhouetteItem(
+          box: Rect.fromLTWH(5, 5, 20, 10),
+          silhouette: ratSilhouette,
+          color: 0xFF102030,
+          opacity: 0.5,
+          flip: true,
+        ),
       ];
       const FigureRecipe recipe = FigureRecipe(pages: [
         FigurePage(items: items),
@@ -63,13 +73,58 @@ void main() {
           ((jsonDecode(recipe.encode()) as Map)['pages'] as List).first as Map;
       final List json = page['items'] as List;
       expect(json.map((i) => (i as Map)['kind']),
-          ['text', 'line', 'shape', 'image']);
+          ['text', 'line', 'shape', 'image', 'silhouette']);
+      expect(((json[4] as Map)['silhouette'] as Map)['source_id'], 'rat-1');
       expect((json[0] as Map)['color'], {'r': 16, 'g': 32, 'b': 48});
       expect((json[0] as Map)['align'], 'center');
       expect((json[1] as Map)['stroke'], {'width_pt': 2.0, 'dash': 'dotted'});
       expect((json[1] as Map)['end_arrow'], isTrue);
       expect((json[3] as Map)['source'], 'image-1');
       expect(FigureRecipe.parse(recipe.encode()).encode(), recipe.encode());
+    });
+
+    test('silhouettes are found on pages and in both trees', () {
+      FigureRecipe recipe(Map<String, dynamic> settings, String kind) =>
+          FigureRecipe(sources: {
+            'a': FigureSource({'kind': kind, 'settings': settings}),
+          });
+      const Map<String, dynamic> marked = {
+        'marks': [
+          {'kind': 'box'},
+          {'kind': 'silhouette'},
+        ],
+      };
+      expect(recipe(const {}, 'tree').hasSilhouettes, isFalse);
+      expect(recipe(marked, 'tree').hasSilhouettes, isTrue);
+      expect(
+        recipe(const {'left': {}, 'right': marked}, 'tanglegram')
+            .hasSilhouettes,
+        isTrue,
+      );
+      const FigureRecipe page = FigureRecipe(pages: [
+        FigurePage(items: [
+          FigureSilhouetteItem(box: Rect.zero, silhouette: ratSilhouette),
+        ]),
+      ]);
+      expect(page.hasSilhouettes, isTrue);
+    });
+
+    test('silhouettes always resize in proportion', () {
+      const FigureSilhouetteItem item = FigureSilhouetteItem(
+        box: Rect.fromLTWH(10, 10, 20, 10),
+        silhouette: ratSilhouette,
+      );
+      expect(
+        FigureItemHandle.of(item).every((handle) => handle.isCorner),
+        isTrue,
+      );
+      final FigureItem resized = resizeFigureItem(
+        item,
+        FigureItemHandle.bottomRight,
+        const Offset(50, 15),
+        page: _page,
+      );
+      expect(resized.bounds, const Rect.fromLTWH(10, 10, 40, 20));
     });
 
     test('pages and panels without them write nothing new', () {
@@ -413,6 +468,8 @@ void main() {
           await SharedPreferences.getInstance();
       container = ProviderContainer(overrides: [
         settingProvider.overrideWithValue(preferences),
+        phyloPicClientProvider.overrideWithValue(fakePhyloPic()),
+        silhouetteToolsProvider.overrideWithValue(const FakeSilhouetteTools()),
         savedFiguresProvider.overrideWith((ref) async => const []),
         figureSourceStatusProvider
             .overrideWith((ref) async => <String, FigureSourceStatus>{}),
@@ -528,6 +585,51 @@ void main() {
       await tester.pumpAndSettle(const Duration(milliseconds: 400));
       expect(state().selected, 0);
       expect(state().selectedItem, isNull);
+    });
+
+    testWidgets('a silhouette is picked, edited, replaced, and credited',
+        (tester) async {
+      await pump(tester);
+      final Finder credits = find.byKey(const ValueKey('figure-add-credits'));
+      expect(credits, findsNothing);
+      Future<void> pick(String id) async {
+        await tester.enterText(
+          find.byKey(const ValueKey('phylopic-query')),
+          'rattus',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('phylopic-$id')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('phylopic-use')));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.tap(find.byKey(const ValueKey('figure-add-silhouette')));
+      await tester.pumpAndSettle();
+      await pick('rat-1');
+      FigureSilhouetteItem silhouette() => item() as FigureSilhouetteItem;
+      expect(silhouette().silhouette.sourceId, 'rat-1');
+      expect(silhouette().box.size, const Size(30, 15));
+      await tester.tap(find.byKey(const ValueKey('figure-item-flip')));
+      await tester.pumpAndSettle();
+      expect(silhouette().flip, isTrue);
+
+      final Rect box = silhouette().box;
+      await tester.tap(find.byKey(const ValueKey('silhouette-change')));
+      await tester.pumpAndSettle();
+      await pick('rat-2');
+      expect(silhouette().silhouette.sourceId, 'rat-2');
+      // Settings and place stay.
+      expect((silhouette().flip, silhouette().box), (true, box));
+
+      await tester.tap(credits);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('figure-credits-add')));
+      await tester.pumpAndSettle();
+      final FigureItem text = state().currentPage.items.last;
+      expect((text as FigureTextItem).text, contains('A. Name'));
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('keys move, deselect, and remove an item', (tester) async {
