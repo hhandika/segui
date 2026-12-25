@@ -621,8 +621,26 @@ class FigureSource {
       rightIndex: index('right'),
       tipLinks: settings['association_path'] as String?,
       untangle: settings['untangle'] != false,
+      lines: [
+        if (settings['links'] case final List<dynamic> links)
+          for (final Object? link in links)
+            if (link
+                case {'left': final String left, 'right': final String right})
+              (
+                left: left,
+                right: right,
+                color: _colorOf(link['color']),
+                width: (link['width'] as num?)?.toDouble(),
+              ),
+      ],
     );
   }
+
+  static int? _colorOf(Object? color) => switch (color) {
+        {'r': final int r, 'g': final int g, 'b': final int b} =>
+          0xFF000000 | r << 16 | g << 8 | b,
+        _ => null,
+      };
 
   /// How the tree is shown: its root, folds, marks, and more. Of two trees,
   /// the left one. Null for other sources.
@@ -773,6 +791,7 @@ class FigureTreeComparison {
     this.rightIndex = 0,
     this.tipLinks,
     this.untangle = true,
+    this.lines = const [],
   });
 
   final String rightPath;
@@ -785,7 +804,20 @@ class FigureTreeComparison {
   /// Table that linked the tips, or null for tips with the same name.
   final String? tipLinks;
   final bool untangle;
+
+  /// How each line between tips was drawn.
+  final List<FigureTipLine> lines;
 }
+
+/// A line between tips of a tanglegram, named as in their files, with its
+/// color as `0xAARRGGBB` and its width times that of other lines. Null uses
+/// the figure's own.
+typedef FigureTipLine = ({
+  String left,
+  String right,
+  int? color,
+  double? width
+});
 
 /// A figure recipe being edited.
 class FigureRecipe {

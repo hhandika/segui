@@ -35,8 +35,17 @@ enum TreeCompareView {
 /// theme: fully transparent, so never a color a line is drawn in.
 const int figureLineColor = 0x00000000;
 
-/// How lines between linked tips are colored. Colors painted on a clade
-/// stay over any of these.
+/// Color as `0xAARRGGBB` and width of one line, where they differ from the
+/// settings for all lines; null follows them.
+typedef TreeLinkStyle = ({int? color, double? width});
+
+/// Narrowest and widest a line between linked tips gets, in pixels. Figures
+/// draw a line of 1 at their own line width, and others in proportion.
+const double treeLinkWidthMin = 1;
+const double treeLinkWidthMax = 8;
+
+/// How lines between linked tips are colored. Colors of single lines stay
+/// over any of these.
 enum TreeLinkColorMode {
   /// One color for every line.
   plain,
@@ -401,6 +410,9 @@ class TreeCompareController extends ChangeNotifier {
   /// Color of plain lines as `0xAARRGGBB`, or null for the theme's.
   int? linkColor;
 
+  /// Width of lines without their own.
+  double linkWidth = treeLinkWidthMin;
+
   TreeCompareData? data;
 
   /// Why the trees could not be compared.
@@ -423,10 +435,11 @@ class TreeCompareController extends ChangeNotifier {
   int _generation = 0;
   // Changes while rooting both trees are handled once, at the end.
   bool _isBatch = false;
-  // Colors painted on clades, by the left tip's file name of each link.
-  final Map<String, int> _painted = {};
+  // Styles of single lines and the lines selected, by [_linkKey].
+  final Map<String, TreeLinkStyle> _styles = {};
+  final Set<String> _selectedLinks = {};
   // Links below each selected node, with what they were found for.
-  final Map<TreeViewController, ((int, int, int), Set<int>)> _below = {};
+  final Map<TreeViewController, ((int, int), Map<int, Set<int>>)> _below = {};
   int _dataVersion = 0;
   List<String> _keys = const [];
   int _keysVersion = -1;
@@ -564,31 +577,159 @@ class TreeCompareController extends ChangeNotifier {
     return failure;
   }
 
-  /// Paints the lines of the tips below the selected node in [color].
-  /// Returns an error message, or null when it worked.
-  String? paintSelectedClade(int color) {
-    final TreeViewController tree = active;
+  /// Selects only the lines [links], and nothing in the trees.
+  void selectLinks(Iterable<int> links) {
+    _selectedLinks.clear();
+    toggleLinks(links);
+  }
+
+  /// Adds the lines [links] to the selection, or takes them out when all
+  /// are selected.
+  void toggleLinks(Iterable<int> links) {
     final TreeCompareData? result = data;
-    if (result == null) return error ?? 'The trees could not be compared';
-    if (!tree.isSelected) return 'Select a clade first';
-    for (final int i in _linksBelow(tree, tree.cursor, result)) {
-      _painted[_linkKey(result, i)] = color;
+    if (result == null) return;
+    final Set<String> keys = {for (final int i in links) _linkKey(result, i)};
+    if (_selectedLinks.containsAll(keys)) {
+      _selectedLinks.removeAll(keys);
+    } else {
+      _selectedLinks.addAll(keys);
+      _clearTrees();
     }
     notifyListeners();
-    return null;
   }
 
-  /// Whether any lines have painted colors.
-  bool get hasPaintedLinks => _painted.isNotEmpty;
-
-  /// Removes colors painted on clades.
-  void clearLinkPaint() {
-    if (_painted.isEmpty) return;
-    _painted.clear();
+  /// Deselects every line.
+  void clearLinks() {
+    if (_selectedLinks.isEmpty) return;
+    _selectedLinks.clear();
     notifyListeners();
   }
 
-  /// Color of each line as `0xAARRGGBB`, in link order: a painted color,
+  /// Deselects every line, and the nodes of both trees.
+  void clearSelection() {
+    if (!hasLinkTarget) return;
+    _selectedLinks.clear();
+    _clearTrees();
+    notifyListeners();
+  }
+
+  /// Lines selected one by one, in link order.
+  List<int> get selectedLinks {
+    final TreeCompareData? result = data;
+    if (result == null || _selectedLinks.isEmpty) return const [];
+    return [
+      for (int i = 0; i < result.links.length; i++)
+        if (_selectedLinks.contains(_linkKey(result, i))) i,
+    ];
+  }
+
+  /// Whether lines or nodes are selected, so styles apply to some lines
+  /// instead of all.
+  bool get hasLinkTarget =>
+      _selectedLinks.isNotEmpty || primary.isSelected || secondary.isSelected;
+
+  /// Lines that styles apply to: the selected lines, or those of the
+  /// selected clades, or all.
+  List<int> get styledLinks => hasLinkTarget
+      ? (highlightedLinks.toList()..sort())
+      : [for (int i = 0; i < (data?.links.length ?? 0); i++) i];
+
+  /// Sets the color or width of [styledLinks]; null keeps the current one.
+  /// Without a selection, sets that of lines without their own.
+  void styleLinks({int? color, double? width}) {
+    final double? drawn = width?.clamp(treeLinkWidthMin, treeLinkWidthMax);
+    final TreeCompareData? result = data;
+    if (!hasLinkTarget) {
+      linkColor = color ?? linkColor;
+      linkWidth = drawn ?? linkWidth;
+    } else if (result != null) {
+      for (final int i in styledLinks) {
+        final String key = _linkKey(result, i);
+        final TreeLinkStyle? old = _styles[key];
+        _styles[key] = (color: color ?? old?.color, width: drawn ?? old?.width);
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Whether [resetLinks] changes anything.
+  bool get canResetLinks {
+    final TreeCompareData? result = data;
+    if (result == null) return false;
+    if (hasLinkTarget) {
+      return _styles.isNotEmpty &&
+          styledLinks.any((i) => _styles.containsKey(_linkKey(result, i)));
+    }
+    return _styles.isNotEmpty ||
+        linkColor != null ||
+        linkWidth != treeLinkWidthMin ||
+        linkColorMode != TreeLinkColorMode.plain;
+  }
+
+  /// Gives [styledLinks] the settings for all lines again. Without a
+  /// selection, resets those settings and every line.
+  void resetLinks() {
+    final TreeCompareData? result = data;
+    if (!hasLinkTarget) {
+      _styles.clear();
+      linkColor = null;
+      linkWidth = treeLinkWidthMin;
+      linkColorMode = TreeLinkColorMode.plain;
+    } else if (result != null) {
+      for (final int i in styledLinks) {
+        _styles.remove(_linkKey(result, i));
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Colors and widths lines as a figure recorded them, by the file names
+  /// of their left and right tips. A color or width that every line shares
+  /// becomes the setting for all lines.
+  void restoreLinks(Map<(String, String), TreeLinkStyle> links) {
+    if (links.isEmpty) return;
+    final Set<int?> colors = {for (final s in links.values) s.color};
+    final Set<double?> widths = {for (final s in links.values) s.width};
+    final bool isOneColor = colors.length == 1;
+    final bool isOneWidth = widths.length == 1;
+    if (isOneColor) linkColor = colors.single;
+    if (isOneWidth) linkWidth = widths.single ?? treeLinkWidthMin;
+    for (final MapEntry<(String, String), TreeLinkStyle> e in links.entries) {
+      final TreeLinkStyle style = (
+        color: isOneColor ? null : e.value.color,
+        width: isOneWidth ? null : e.value.width,
+      );
+      if (style.color == null && style.width == null) continue;
+      final (String left, String right) = e.key;
+      _styles[isSwapped
+          ? _tipsKey(primary: right, secondary: left)
+          : _tipsKey(primary: left, secondary: right)] = style;
+    }
+    notifyListeners();
+  }
+
+  /// What a line joins: the shown name of its tips, or both names when they
+  /// differ.
+  String linkName(int link) {
+    final TreeTipLink? tips = data?.links[link];
+    if (tips == null) return '';
+    final String a = left.source.nodeInfo(tips.left)?.label ?? 'Unnamed tip';
+    final String b = right.source.nodeInfo(tips.right)?.label ?? 'Unnamed tip';
+    return a == b ? a : '$a – $b';
+  }
+
+  /// Width of each line, in link order.
+  List<double> get linkWidths {
+    final TreeCompareData? result = data;
+    if (result == null) return const [];
+    return [
+      for (int i = 0; i < result.links.length; i++)
+        (_styles.isEmpty ? null : _styles[_linkKey(result, i)]?.width) ??
+            linkWidth,
+    ];
+  }
+
+  /// Color of each line as `0xAARRGGBB`, in link order: its own color,
   /// then the color [linkColorMode] gives, then [linkColor] or [plain].
   /// [moved] colors lines of moved tips.
   List<int> linkColors({required int plain, required int moved}) {
@@ -603,10 +744,9 @@ class TreeCompareController extends ChangeNotifier {
         leftYs.isEmpty || !left.hasCladeMarks ? const [] : left.cladeMarks;
     final List<TreeCladeMark> rightMarks =
         rightYs.isEmpty || !right.hasCladeMarks ? const [] : right.cladeMarks;
-    final bool isPainted = _painted.isNotEmpty;
     return [
       for (int i = 0; i < result.links.length; i++)
-        (isPainted ? _painted[_linkKey(result, i)] : null) ??
+        (_styles.isEmpty ? null : _styles[_linkKey(result, i)]?.color) ??
             switch (linkColorMode) {
               TreeLinkColorMode.plain => null,
               TreeLinkColorMode.cladeMarks =>
@@ -621,14 +761,17 @@ class TreeCompareController extends ChangeNotifier {
     ];
   }
 
-  /// Links of the tips below the selected node of either tree, drawn over
-  /// the rest.
+  /// Selected lines, or those of the tips below the selected nodes of either
+  /// tree, drawn over the rest.
   Set<int> get highlightedLinks {
     final TreeCompareData? result = data;
     if (result == null) return const {};
+    if (_selectedLinks.isNotEmpty) return selectedLinks.toSet();
     return {
       for (final TreeViewController tree in [left, right])
-        if (tree.isSelected) ..._linksBelow(tree, tree.cursor, result),
+        if (tree.isSelected)
+          for (final int node in tree.selectedNodes)
+            ..._linksBelow(tree, node, result),
     };
   }
 
@@ -707,6 +850,7 @@ class TreeCompareController extends ChangeNotifier {
 
   List<TreeLinkPaint> _paints(List<int> colors) {
     final List<TreeTipLink> links = data?.links ?? const [];
+    final List<double> widths = linkWidths;
     return [
       for (int i = 0; i < links.length; i++)
         TreeLinkPaint(
@@ -715,6 +859,7 @@ class TreeCompareController extends ChangeNotifier {
           color: i < colors.length && colors[i] != figureLineColor
               ? colors[i]
               : null,
+          width: widths[i] == treeLinkWidthMin ? null : widths[i],
         ),
     ];
   }
@@ -788,9 +933,11 @@ class TreeCompareController extends ChangeNotifier {
     int node,
     TreeCompareData result,
   ) {
-    final (int, int, int) key = (node, tree.layoutVersion, _dataVersion);
-    final ((int, int, int), Set<int>)? cached = _below[tree];
-    if (cached != null && cached.$1 == key) return cached.$2;
+    final (int, int) key = (tree.layoutVersion, _dataVersion);
+    if (_below[tree]?.$1 != key) _below[tree] = (key, {});
+    final Map<int, Set<int>> byNode = _below[tree]!.$2;
+    final Set<int>? cached = byNode[node];
+    if (cached != null) return cached;
     final Set<int> found = _source
         .linksBelow(
           tree.source,
@@ -799,22 +946,47 @@ class TreeCompareController extends ChangeNotifier {
           node: node,
         )
         .toSet();
-    _below[tree] = (key, found);
-    return found;
+    return byNode[node] = found;
   }
 
-  // Name painted colors are kept by, so they last through rerooting:
-  // the file names of both tips. Read once per comparison.
+  // Name the style and selection of a line are kept by, so they last
+  // through rerooting and swapping sides: the file names of both tips, the
+  // primary tree's first. Read once per comparison.
   String _linkKey(TreeCompareData result, int i) {
     if (_keysVersion != _dataVersion) {
       _keysVersion = _dataVersion;
       _keys = [
         for (final TreeTipLink link in result.links)
-          '${left.source.fileTipName(link.left) ?? '#${link.left}'}'
-              '\u0000${right.source.fileTipName(link.right) ?? '#${link.right}'}',
+          isSwapped
+              ? _tipsKey(
+                  primary: _fileName(right, link.right),
+                  secondary: _fileName(left, link.left),
+                )
+              : _tipsKey(
+                  primary: _fileName(left, link.left),
+                  secondary: _fileName(right, link.right),
+                ),
       ];
     }
     return _keys[i];
+  }
+
+  String _tipsKey({required String primary, required String secondary}) =>
+      '$primary\u0000$secondary';
+
+  String _fileName(TreeViewController tree, int tip) =>
+      tree.source.fileTipName(tip) ?? '#$tip';
+
+  // Deselects the nodes of both trees, without the lines following.
+  void _clearTrees() {
+    _isBatch = true;
+    primary.clearSelection();
+    secondary.clearSelection();
+    _isBatch = false;
+    _selections = {
+      primary: _selectionOf(primary),
+      secondary: _selectionOf(secondary),
+    };
   }
 
   // Color of the smallest marked clade whose rows hold [y].
@@ -854,7 +1026,10 @@ class TreeCompareController extends ChangeNotifier {
     if (_isBatch) return;
     for (final TreeViewController tree in [primary, secondary]) {
       final (bool, int) now = _selectionOf(tree);
-      if (now != _selections[tree] && tree.isSelected) _active = tree;
+      if (now != _selections[tree] && tree.isSelected) {
+        _active = tree;
+        _selectedLinks.clear();
+      }
     }
     if (!_active.isSelected && otherOf(_active).isSelected) {
       _active = otherOf(_active);

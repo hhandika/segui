@@ -1,8 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
-import 'package:segui/screens/viewers/tree/tree_compare_colors.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
@@ -17,14 +18,12 @@ class TreeComparePanel extends StatefulWidget {
     super.key,
     required this.compare,
     required this.viewStyle,
-    required this.onClose,
   });
 
   final TreeCompareController compare;
 
   /// Row height, branch width, and names, shared by both trees.
   final TreeViewStyle viewStyle;
-  final VoidCallback onClose;
 
   @override
   State<TreeComparePanel> createState() => _TreeComparePanelState();
@@ -90,31 +89,22 @@ class _TreeComparePanelState extends State<TreeComparePanel> {
           showScaleBar: false,
           shape: TreeViewShape.rectangular,
         );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TreeCompareBar(compare: compare, onClose: widget.onClose),
-            const SizedBox(height: SeguiSpacing.sm),
-            Expanded(
-              child: switch (compare.view) {
-                TreeCompareView.sideBySide => TreeTangle(
-                    compare: compare,
-                    viewStyle: viewStyle,
-                    leftVertical: _leftVertical,
-                    leftHorizontal: _leftHorizontal,
-                    rightVertical: _rightVertical,
-                    rightHorizontal: _rightHorizontal,
-                  ),
-                TreeCompareView.conflicts => TreeConflicts(
-                    compare: compare,
-                    viewStyle: viewStyle,
-                    vertical: _conflictVertical,
-                    horizontal: _conflictHorizontal,
-                  ),
-              },
+        return switch (compare.view) {
+          TreeCompareView.sideBySide => TreeTangle(
+              compare: compare,
+              viewStyle: viewStyle,
+              leftVertical: _leftVertical,
+              leftHorizontal: _leftHorizontal,
+              rightVertical: _rightVertical,
+              rightHorizontal: _rightHorizontal,
             ),
-          ],
-        );
+          TreeCompareView.conflicts => TreeConflicts(
+              compare: compare,
+              viewStyle: viewStyle,
+              vertical: _conflictVertical,
+              horizontal: _conflictHorizontal,
+            ),
+        };
       },
     );
   }
@@ -201,97 +191,6 @@ class TreeScrollLink {
   }
 }
 
-/// The view, untangling, scrolling, rooting, line colors, swapping, and
-/// closing the comparison, with a short summary.
-class TreeCompareBar extends StatelessWidget {
-  const TreeCompareBar({
-    super.key,
-    required this.compare,
-    required this.onClose,
-  });
-
-  final TreeCompareController compare;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final bool isTangle = compare.view == TreeCompareView.sideBySide;
-    return Wrap(
-      spacing: SeguiSpacing.sm,
-      runSpacing: SeguiSpacing.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        SegmentedButton<TreeCompareView>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(
-              value: TreeCompareView.sideBySide,
-              label: Text('Side by side'),
-            ),
-            ButtonSegment(
-              value: TreeCompareView.conflicts,
-              label: Text('Conflicts'),
-            ),
-          ],
-          selected: {compare.view},
-          onSelectionChanged: (value) => compare.setView(value.first),
-        ),
-        if (isTangle)
-          FilterChip(
-            label: const Text('Untangle'),
-            tooltip: 'Rotate clades to cross fewer lines',
-            selected: compare.untangle,
-            onSelected: compare.isBusy ? null : compare.setUntangle,
-          ),
-        if (isTangle)
-          FilterChip(
-            key: const ValueKey('tree-compare-scroll-together'),
-            label: const Text('Scroll together'),
-            tooltip: 'Scroll both trees as one',
-            selected: compare.scrollTogether,
-            onSelected: compare.setScrollTogether,
-          ),
-        FilterChip(
-          key: const ValueKey('tree-compare-root-both'),
-          label: const Text('Root both'),
-          tooltip: 'Root both trees on the same branch',
-          selected: compare.rootBoth,
-          onSelected: compare.setRootBoth,
-        ),
-        if (isTangle)
-          IconButton(
-            key: const ValueKey('tree-compare-line-colors'),
-            tooltip: 'Line colors',
-            icon: const Icon(Icons.palette_outlined),
-            onPressed: compare.data == null
-                ? null
-                : () => showTreeLinkColorSheet(context, compare),
-          ),
-        if (isTangle)
-          IconButton(
-            tooltip: 'Swap sides',
-            icon: const Icon(Icons.swap_horiz_rounded),
-            onPressed: compare.isBusy ? null : compare.swapSides,
-          ),
-        IconButton(
-          tooltip: 'Close comparison',
-          icon: const Icon(Icons.close_rounded),
-          onPressed: onClose,
-        ),
-        Text(
-          '${compare.secondaryName} · ${compare.summary}',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: compare.error == null
-                ? theme.colorScheme.onSurfaceVariant
-                : theme.colorScheme.error,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Both trees side by side, the right one mirrored, with lines from each
 /// linked tip to its match.
 class TreeTangle extends StatelessWidget {
@@ -323,32 +222,29 @@ class TreeTangle extends StatelessWidget {
         treeNameWidth(context, left.source.summary, viewStyle);
     final double rightNames =
         treeNameWidth(context, right.source.summary, viewStyle);
+    final TangleLinkPainter lines = TangleLinkPainter(
+      compare: compare,
+      leftVertical: leftVertical,
+      rightVertical: rightVertical,
+      leftHorizontal: leftHorizontal,
+      rightHorizontal: rightHorizontal,
+      viewStyle: viewStyle,
+      labelStyle: style.labelStyle,
+      valueStyle: style.valueStyle,
+      textScaler: MediaQuery.textScalerOf(context),
+      leftNames: leftNames,
+      rightNames: rightNames,
+      plain: scheme.outline,
+      moved: style.conflict,
+      highlight: scheme.primary,
+    );
     return Stack(
       fit: StackFit.expand,
       children: [
         // Behind the trees, so lines run up to the names without covering
         // them.
         IgnorePointer(
-          child: ClipRect(
-            child: CustomPaint(
-              painter: TangleLinkPainter(
-                compare: compare,
-                leftVertical: leftVertical,
-                rightVertical: rightVertical,
-                leftHorizontal: leftHorizontal,
-                rightHorizontal: rightHorizontal,
-                viewStyle: viewStyle,
-                labelStyle: style.labelStyle,
-                valueStyle: style.valueStyle,
-                textScaler: MediaQuery.textScalerOf(context),
-                leftNames: leftNames,
-                rightNames: rightNames,
-                plain: scheme.outline,
-                moved: style.conflict,
-                highlight: scheme.primary,
-              ),
-            ),
-          ),
+          child: ClipRect(child: CustomPaint(painter: lines)),
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -361,9 +257,17 @@ class TreeTangle extends StatelessWidget {
                 horizontal: leftHorizontal,
                 nameWidth: leftNames,
                 viewStyle: viewStyle,
+                onEmptyTap: compare.clearLinks,
               ),
             ),
-            const SizedBox(width: SeguiTreeLayout.tangleGutter),
+            GestureDetector(
+              key: const ValueKey('tree-tangle-gutter'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                if (!_isAdding) compare.clearSelection();
+              },
+              child: const SizedBox(width: SeguiTreeLayout.tangleGutter),
+            ),
             Expanded(
               child: TreeCanvas(
                 key: ValueKey(right),
@@ -373,12 +277,203 @@ class TreeTangle extends StatelessWidget {
                 nameWidth: rightNames,
                 viewStyle: viewStyle,
                 mirrored: true,
+                onEmptyTap: compare.clearLinks,
               ),
             ),
           ],
         ),
+        // Over the trees, but only where a line runs.
+        TangleLinkTarget(
+          lines: lines,
+          reach: switch (theme.platform) {
+            TargetPlatform.android ||
+            TargetPlatform.iOS =>
+              SeguiTreeLayout.lineReachTouch,
+            _ => SeguiTreeLayout.lineReach,
+          },
+          onTap: _tapLines,
+        ),
       ],
     );
+  }
+
+  // Whether taps add to the selection instead of replacing it.
+  bool get _isAdding {
+    final HardwareKeyboard keys = HardwareKeyboard.instance;
+    return compare.primary.isMultiSelect ||
+        compare.secondary.isMultiSelect ||
+        keys.isControlPressed ||
+        keys.isMetaPressed;
+  }
+
+  void _tapLines(List<int> links) =>
+      _isAdding ? compare.toggleLinks(links) : compare.selectLinks(links);
+}
+
+/// Takes taps on the lines of [lines], and lets the trees below have every
+/// other event, such as scrolling over a line.
+class TangleLinkTarget extends StatefulWidget {
+  const TangleLinkTarget({
+    super.key,
+    required this.lines,
+    required this.reach,
+    required this.onTap,
+  });
+
+  final TangleLinkPainter lines;
+
+  /// How far a tap may land from a line.
+  final double reach;
+
+  /// Runs with the line tapped, and any drawn exactly over it.
+  final ValueChanged<List<int>> onTap;
+
+  @override
+  State<TangleLinkTarget> createState() => _TangleLinkTargetState();
+}
+
+class _TangleLinkTargetState extends State<TangleLinkTarget> {
+  // Lines under the pointer when it went down, before anything moves.
+  List<int> _pressed = const [];
+
+  @override
+  Widget build(BuildContext context) {
+    return _TangleHitArea(
+      isHit: (position) => _linesAt(position).isNotEmpty,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (details) => _pressed = _linesAt(details.localPosition),
+          onTap: () {
+            if (_pressed.isNotEmpty) widget.onTap(_pressed);
+          },
+        ),
+      ),
+    );
+  }
+
+  List<int> _linesAt(Offset position) =>
+      widget.lines.linesAt(position, widget.reach);
+}
+
+// Hits its child only where [isHit] says so, and never keeps what is below
+// from being hit too.
+class _TangleHitArea extends SingleChildRenderObjectWidget {
+  const _TangleHitArea({required this.isHit, required Widget super.child});
+
+  final bool Function(Offset position) isHit;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTangleHitArea(isHit);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderTangleHitArea renderObject,
+  ) =>
+      renderObject.isHit = isHit;
+}
+
+class _RenderTangleHitArea extends RenderProxyBox {
+  _RenderTangleHitArea(this.isHit);
+
+  bool Function(Offset position) isHit;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (size.contains(position) && isHit(position)) {
+      hitTestChildren(result, position: position);
+    }
+    return false;
+  }
+}
+
+/// A line between two linked tips as drawn: level from the left name to the
+/// gutter, a curve across it, and level to the right name.
+class TangleLine {
+  const TangleLine({
+    required this.link,
+    required this.from,
+    required this.to,
+    required this.leftEdge,
+    required this.rightEdge,
+  });
+
+  /// Index of the link.
+  final int link;
+
+  /// Ends at the left and right names.
+  final Offset from;
+  final Offset to;
+
+  /// Sides of the gutter.
+  final double leftEdge;
+  final double rightEdge;
+
+  // Straight pieces the curve is measured as.
+  static const int _pieces = 24;
+
+  double get _mid => (leftEdge + rightEdge) / 2;
+
+  Path get path => Path()
+    ..moveTo(from.dx, from.dy)
+    ..lineTo(leftEdge, from.dy)
+    ..cubicTo(_mid, from.dy, _mid, to.dy, rightEdge, to.dy)
+    ..lineTo(to.dx, to.dy);
+
+  /// Whether both run between the same heights, so one hides the other.
+  bool isOver(TangleLine other) =>
+      (from.dy - other.from.dy).abs() < 0.5 &&
+      (to.dy - other.to.dy).abs() < 0.5;
+
+  /// Distance of [position] from the line, or infinity beyond [reach].
+  /// Beside names, only [levelReach] counts, so the next name keeps its
+  /// taps.
+  double distanceTo(Offset position, double reach, double levelReach) {
+    if (position.dx < from.dx - reach ||
+        position.dx > to.dx + reach ||
+        position.dy < math.min(from.dy, to.dy) - reach ||
+        position.dy > math.max(from.dy, to.dy) + reach) {
+      return double.infinity;
+    }
+    double best = double.infinity;
+    if (position.dx <= leftEdge || position.dx >= rightEdge) {
+      final bool isLeft = position.dx <= leftEdge;
+      best = isLeft
+          ? _toSegment(position, from, Offset(leftEdge, from.dy))
+          : _toSegment(position, Offset(rightEdge, to.dy), to);
+      return best <= math.min(reach, levelReach) ? best : double.infinity;
+    }
+    Offset last = Offset(leftEdge, from.dy);
+    for (int i = 1; i <= _pieces; i++) {
+      final Offset next = _curveAt(i / _pieces);
+      best = math.min(best, _toSegment(position, last, next));
+      last = next;
+    }
+    return best <= reach ? best : double.infinity;
+  }
+
+  Offset _curveAt(double t) {
+    final double u = 1 - t;
+    final double a = u * u * u;
+    final double b = 3 * u * u * t;
+    final double c = 3 * u * t * t;
+    final double d = t * t * t;
+    return Offset(
+      a * leftEdge + (b + c) * _mid + d * rightEdge,
+      (a + b) * from.dy + (c + d) * to.dy,
+    );
+  }
+
+  static double _toSegment(Offset p, Offset a, Offset b) {
+    final Offset ab = b - a;
+    final double length = ab.distanceSquared;
+    if (length == 0) return (p - a).distance;
+    final Offset ap = p - a;
+    final double t = ((ap.dx * ab.dx + ap.dy * ab.dy) / length).clamp(0.0, 1.0);
+    return (p - (a + ab * t)).distance;
   }
 }
 
@@ -433,7 +528,8 @@ class TreeConflicts extends StatelessWidget {
 
 /// Lines between linked tips of two trees side by side, from the end of
 /// each left name to the start of the matching right name, following both
-/// trees as they scroll and zoom. Links of the selected clades stand out.
+/// trees as they scroll and zoom. Selected lines, and those of selected
+/// clades, get a halo.
 class TangleLinkPainter extends CustomPainter {
   TangleLinkPainter({
     required this.compare,
@@ -480,15 +576,41 @@ class TangleLinkPainter extends CustomPainter {
   final double leftNames;
   final double rightNames;
 
-  /// Plain lines, lines of moved tips, and lines of selected clades.
+  /// Plain lines, lines of moved tips, and the halo of selected lines.
   final Color plain;
   final Color moved;
   final Color highlight;
 
   final Map<InlineSpan, double> _widths = {};
 
+  // Lines in view as last painted, to find the one under a tap.
+  List<TangleLine> _lines = const [];
+  double _rowHeight = 0;
+
+  /// Links of the line nearest [position] within [reach], with those drawn
+  /// exactly over it.
+  List<int> linesAt(Offset position, double reach) {
+    TangleLine? nearest;
+    double best = double.infinity;
+    for (final TangleLine line in _lines) {
+      final double distance = line.distanceTo(position, reach, _rowHeight / 2);
+      // Later lines are drawn over earlier ones.
+      if (distance.isFinite && distance <= best) {
+        best = distance;
+        nearest = line;
+      }
+    }
+    final TangleLine? found = nearest;
+    if (found == null) return const [];
+    return [
+      for (final TangleLine line in _lines)
+        if (line.isOver(found)) line.link,
+    ];
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
+    _lines = const [];
     final TreeCompareData? data = compare.data;
     if (data == null) return;
     const double gutter = SeguiTreeLayout.tangleGutter;
@@ -515,6 +637,7 @@ class TangleLinkPainter extends CustomPainter {
       plain: plain.toARGB32(),
       moved: moved.toARGB32(),
     );
+    final List<double> widths = compare.linkWidths;
     final Set<int> selected = compare.highlightedLinks;
     final Map<int, TreeRowItem> leftItems = l.visibleItems();
     final Map<int, TreeRowItem> rightItems = r.visibleItems();
@@ -524,7 +647,8 @@ class TangleLinkPainter extends CustomPainter {
         viewStyle.showBranchLabels ? r.visibleValues() : const {};
     final double leftEdge = side;
     final double rightEdge = side + gutter;
-    final List<(Path, Color, bool)> paths = [];
+    final List<TangleLine> lines = [];
+    _rowHeight = l.geometry.yCenter(1) - l.geometry.yCenter(0);
     for (int i = 0; i < data.links.length; i++) {
       if (i >= leftYs.length || i >= rightYs.length) break;
       final double a = leftYs[i];
@@ -550,28 +674,40 @@ class TangleLinkPainter extends CustomPainter {
             .clamp(rightEdge, size.width),
         null => rightEdge,
       };
-      final double mid = side + gutter / 2;
-      final Path path = Path()
-        ..moveTo(x1, y1)
-        ..lineTo(leftEdge, y1)
-        ..cubicTo(mid, y1, mid, y2, rightEdge, y2)
-        ..lineTo(x2, y2);
-      final bool isSelected = selected.contains(i);
-      final Color color = i < colors.length ? Color(colors[i]) : plain;
-      paths.add((path, isSelected ? highlight : color, isSelected));
+      lines.add(
+        TangleLine(
+          link: i,
+          from: Offset(x1.toDouble(), y1),
+          to: Offset(x2.toDouble(), y2),
+          leftEdge: leftEdge,
+          rightEdge: rightEdge,
+        ),
+      );
     }
-    // Selected clades last, over the rest.
-    for (final bool top in [false, true]) {
-      for (final (Path path, Color color, bool isSelected) in paths) {
-        if (isSelected != top) continue;
+    // Selected lines last, over the rest.
+    _lines = [
+      ...lines.where((line) => !selected.contains(line.link)),
+      ...lines.where((line) => selected.contains(line.link)),
+    ];
+    for (final TangleLine line in _lines) {
+      final int i = line.link;
+      final double width = i < widths.length ? widths[i] : SeguiStroke.thin;
+      final Path path = line.path;
+      final Paint paint = Paint()..style = PaintingStyle.stroke;
+      if (selected.contains(i)) {
         canvas.drawPath(
           path,
-          Paint()
-            ..color = color
-            ..strokeWidth = isSelected ? SeguiStroke.regular : SeguiStroke.thin
-            ..style = PaintingStyle.stroke,
+          paint
+            ..color = highlight.withValues(alpha: SeguiTreeLayout.lineHalo)
+            ..strokeWidth = width + SeguiTreeLayout.lineHaloWidth,
         );
       }
+      canvas.drawPath(
+        path,
+        paint
+          ..color = i < colors.length ? Color(colors[i]) : plain
+          ..strokeWidth = width,
+      );
     }
   }
 

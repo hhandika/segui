@@ -1111,6 +1111,7 @@ mod tests {
                 left: l.left,
                 right: l.right,
                 color: Some(0xFFD95F02),
+                width: None,
             })
             .collect();
         let rows = || TreeFigureRows {

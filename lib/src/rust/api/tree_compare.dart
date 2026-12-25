@@ -11,7 +11,7 @@ import 'tree_view.dart';
 
 // These functions are ignored because they are not marked as `pub`: `arcs`, `default_untangle`, `right_path`, `scene`, `statuses`, `tanglegram_scene`, `tip_ids`, `to_links`, `to_u32`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `TanglegramSourceLink`, `TanglegramSourceSettings`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Compares `left` and `right`, untangling both when asked. Untangling
 /// moves rows but keeps node numbers.
@@ -260,20 +260,23 @@ class TreeConflictArc {
 }
 
 /// A line between linked tips, drawn in `color` (`0xAARRGGBB`) or the
-/// figure's line color.
+/// figure's line color, and `width` times as wide as other lines.
 class TreeLinkPaint {
   final int left;
   final int right;
   final int? color;
+  final double? width;
 
   const TreeLinkPaint({
     required this.left,
     required this.right,
     this.color,
+    this.width,
   });
 
   @override
-  int get hashCode => left.hashCode ^ right.hashCode ^ color.hashCode;
+  int get hashCode =>
+      left.hashCode ^ right.hashCode ^ color.hashCode ^ width.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -282,7 +285,8 @@ class TreeLinkPaint {
           runtimeType == other.runtimeType &&
           left == other.left &&
           right == other.right &&
-          color == other.color;
+          color == other.color &&
+          width == other.width;
 }
 
 /// Whether a tip link joins tips the two trees place alike.

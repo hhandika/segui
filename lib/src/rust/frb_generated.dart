@@ -14065,12 +14065,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeLinkPaint dco_decode_tree_link_paint(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return TreeLinkPaint(
       left: dco_decode_u_32(arr[0]),
       right: dco_decode_u_32(arr[1]),
       color: dco_decode_opt_box_autoadd_u_32(arr[2]),
+      width: dco_decode_opt_box_autoadd_f_64(arr[3]),
     );
   }
 
@@ -20285,7 +20286,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_left = sse_decode_u_32(deserializer);
     var var_right = sse_decode_u_32(deserializer);
     var var_color = sse_decode_opt_box_autoadd_u_32(deserializer);
-    return TreeLinkPaint(left: var_left, right: var_right, color: var_color);
+    var var_width = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return TreeLinkPaint(
+        left: var_left, right: var_right, color: var_color, width: var_width);
   }
 
   @protected
@@ -25343,6 +25346,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.left, serializer);
     sse_encode_u_32(self.right, serializer);
     sse_encode_opt_box_autoadd_u_32(self.color, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.width, serializer);
   }
 
   @protected

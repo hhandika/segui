@@ -18779,10 +18779,12 @@ impl SseDecode for crate::api::tree_compare::TreeLinkPaint {
         let mut var_left = <u32>::sse_decode(deserializer);
         let mut var_right = <u32>::sse_decode(deserializer);
         let mut var_color = <Option<u32>>::sse_decode(deserializer);
+        let mut var_width = <Option<f64>>::sse_decode(deserializer);
         return crate::api::tree_compare::TreeLinkPaint {
             left: var_left,
             right: var_right,
             color: var_color,
+            width: var_width,
         };
     }
 }
@@ -25150,6 +25152,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree_compare::TreeLinkPaint {
             self.left.into_into_dart().into_dart(),
             self.right.into_into_dart().into_dart(),
             self.color.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -30381,6 +30384,7 @@ impl SseEncode for crate::api::tree_compare::TreeLinkPaint {
         <u32>::sse_encode(self.left, serializer);
         <u32>::sse_encode(self.right, serializer);
         <Option<u32>>::sse_encode(self.color, serializer);
+        <Option<f64>>::sse_encode(self.width, serializer);
     }
 }
 

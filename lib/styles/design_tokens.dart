@@ -340,6 +340,17 @@ abstract final class SeguiTreeLayout {
   /// Width of the gutter of lines between two trees side by side.
   static const double tangleGutter = 96;
 
+  /// How far a click or a touch may land from a line between two trees.
+  static const double lineReach = 6;
+  static const double lineReachTouch = 12;
+
+  /// Opacity of the halo of a selected line, and the width it adds.
+  static const double lineHalo = 0.3;
+  static const double lineHaloWidth = 8;
+
+  /// Narrowest compare panel with its tools and line settings in one row.
+  static const double compareFull = 2050;
+
   /// Branch line widths, plain and at the cursor.
   static const double branch = 1.2;
   static const double branchSelected = 2.5;

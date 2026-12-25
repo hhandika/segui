@@ -12,6 +12,7 @@ import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_compare_panel.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
 import 'package:segui/screens/viewers/tree/tree_density_view.dart';
@@ -142,6 +143,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             index: comparison.rightIndex,
             tipLinks: comparison.tipLinks,
             untangle: comparison.untangle,
+            lines: comparison.lines,
             isEditStart: true,
           );
         }
@@ -334,7 +336,6 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
                                           ? TreeComparePanel(
                                               compare: _compare!,
                                               viewStyle: viewStyle,
-                                              onClose: _closeCompare,
                                             )
                                           : viewStyle.shape.isWhole
                                               ? TreeShapeView(
@@ -482,6 +483,9 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     // Switching needs the file, and more than one tree in it.
     final ValueChanged<bool>? onDensity =
         widget.path == null ? null : _setDensity;
+    final Widget? comparePanel = _compare == null || _isDensity
+        ? null
+        : TreeCompareToolbar(compare: _compare!, onClose: _closeCompare);
     if (isCompact) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -544,6 +548,10 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
             ),
           ),
           const SizedBox(height: SeguiPanelGap.compact),
+          if (comparePanel != null) ...[
+            comparePanel,
+            const SizedBox(height: SeguiPanelGap.compact),
+          ],
           Expanded(child: editScope),
           Padding(
             padding: const EdgeInsets.only(left: SeguiSpacing.md),
@@ -651,6 +659,11 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
               ),
             ),
           ),
+          if (comparePanel != null)
+            SliverPadding(
+              padding: const EdgeInsets.only(top: SeguiPanelGap.regular),
+              sliver: SliverToBoxAdapter(child: comparePanel),
+            ),
           SliverLayoutBuilder(
             builder: (context, constraints) => SliverToBoxAdapter(
               child: SizedBox(
@@ -817,6 +830,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     if (ModalRoute.of(context)?.isCurrent == false) return;
     _controller.clearSelection();
     _compare?.secondary.clearSelection();
+    _compare?.clearLinks();
   }
 
   /// Phones show the trees and named clades in a sheet that closes on a
@@ -898,7 +912,10 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     return {
       viewerSettingsShortcut:
           ref.read(treeViewStyleProvider.notifier).toggleSettings,
-      const SingleActivator(LogicalKeyboardKey.escape): c.clearSelection,
+      const SingleActivator(LogicalKeyboardKey.escape): () {
+        c.clearSelection();
+        _compare?.clearLinks();
+      },
       const SingleActivator(LogicalKeyboardKey.arrowUp): () => c.moveRow(-1),
       const SingleActivator(LogicalKeyboardKey.arrowDown): () => c.moveRow(1),
       const SingleActivator(LogicalKeyboardKey.arrowLeft): c.goParent,
@@ -1428,6 +1445,7 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
     int index = 0,
     String? tipLinks,
     bool untangle = true,
+    List<FigureTipLine> lines = const [],
     bool isEditStart = false,
   }) async {
     final TreeViewController primary = _controller;
@@ -1460,6 +1478,10 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         return;
       }
       _compare?.dispose();
+      compare.restoreLinks({
+        for (final FigureTipLine line in lines)
+          (line.left, line.right): (color: line.color, width: line.width),
+      });
       setState(() => _compare = compare);
       await compare.refresh();
       final String? error = compare.error;

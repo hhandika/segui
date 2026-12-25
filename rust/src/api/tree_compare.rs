@@ -69,12 +69,13 @@ pub enum TreeLinkStatus {
 }
 
 /// A line between linked tips, drawn in `color` (`0xAARRGGBB`) or the
-/// figure's line color.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// figure's line color, and `width` times as wide as other lines.
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TreeLinkPaint {
     pub left: u32,
     pub right: u32,
     pub color: Option<u32>,
+    pub width: Option<f64>,
 }
 
 /// A clade and the node it sits next to in the other tree, both in the
@@ -308,6 +309,7 @@ pub fn tanglegram_figure_source(
                     left: tip(left, l.left)?,
                     right: tip(right, l.right)?,
                     color: l.color.map(Rgb::from_argb),
+                    width: l.width,
                 })
             })
             .collect(),
@@ -357,6 +359,9 @@ pub(crate) struct TanglegramSourceLink {
     pub right: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<Rgb>,
+    /// Times the width of other lines; none is 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<f64>,
 }
 
 impl TanglegramSourceSettings {
@@ -388,6 +393,7 @@ impl TanglegramSourceSettings {
                     left_y: visible_y(left.view(), *left_tips.get(l.left.as_str())?),
                     right_y: visible_y(right.view(), *right_tips.get(l.right.as_str())?),
                     color: l.color,
+                    width: l.width,
                 })
             })
             .collect();
@@ -433,6 +439,7 @@ fn tanglegram_scene(
                     left_y: y(left, l.left)?,
                     right_y: y(right, l.right)?,
                     color: l.color.map(Rgb::from_argb),
+                    width: l.width,
                 })
             })
             .collect(),
@@ -611,6 +618,7 @@ mod test {
                 left: l.left,
                 right: l.right,
                 color: Some(0xFFD95F02),
+                width: Some(3.0),
             })
             .collect();
         let dir = std::env::temp_dir().join(format!("segui-tangle-{}", std::process::id()));
@@ -638,6 +646,44 @@ mod test {
         let source = std::fs::read_to_string(&path).unwrap();
         std::fs::remove_dir_all(&dir).ok();
         assert_eq!(source.matches("curve(").count(), 6);
+    }
+
+    #[test]
+    fn test_source_keeps_line_widths() {
+        let mut left = TreeHandle::open(fixture("compare_left.nwk"), 0).unwrap();
+        let mut right = TreeHandle::open(fixture("compare_right.nwk"), 0).unwrap();
+        let data = compare_trees(&mut left, &mut right, options(None, true)).unwrap();
+        let links: Vec<TreeLinkPaint> = data
+            .links
+            .iter()
+            .enumerate()
+            .map(|(i, l)| TreeLinkPaint {
+                left: l.left,
+                right: l.right,
+                color: None,
+                width: (i == 0).then_some(4.0),
+            })
+            .collect();
+        let json = tanglegram_figure_source(
+            &left,
+            &right,
+            rows(),
+            rows(),
+            links,
+            figure_settings(),
+            options(None, true),
+        )
+        .unwrap();
+        // Lines of the usual width leave it out, as older recipes do.
+        assert_eq!(json.matches("\"width\":4.0").count(), 1);
+        let source: RecipeSource = serde_json::from_str(&json).unwrap();
+        let state: TanglegramSourceSettings = serde_json::from_value(source.settings).unwrap();
+        let scene = state
+            .scene(Path::new(&fixture("compare_left.nwk")))
+            .unwrap();
+        assert_eq!(scene.links.len(), 6);
+        assert_eq!(scene.links[0].width, Some(4.0));
+        assert!(scene.links[1..].iter().all(|l| l.width.is_none()));
     }
 
     fn rows() -> TreeFigureRows {

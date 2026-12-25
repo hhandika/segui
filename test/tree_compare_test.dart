@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_compare_panel.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_view.dart';
@@ -336,7 +339,7 @@ void main() {
     expect(compare.error, contains('No tips link'));
   });
 
-  test('colors lines by mode, painted clades first', () async {
+  test('colors lines by mode, their own color first', () async {
     await compare.refresh();
     const int plain = 0xFF111111;
     const int moved = 0xFFAA0000;
@@ -355,7 +358,7 @@ void main() {
       moved,
     ]);
     primary.select(1);
-    expect(compare.paintSelectedClade(0xFF0000FF), isNull);
+    compare.styleLinks(color: 0xFF0000FF);
     expect(compare.linkColors(plain: plain, moved: moved), [
       0xFF0000FF,
       0xFF0000FF,
@@ -365,13 +368,102 @@ void main() {
     // Painted colors follow tip names through a new comparison.
     await compare.refresh();
     expect(compare.linkColors(plain: plain, moved: moved).first, 0xFF0000FF);
-    compare.clearLinkPaint();
-    expect(compare.hasPaintedLinks, isFalse);
+    // Resets the selected clade, then every setting.
+    compare.resetLinks();
+    expect(compare.linkColors(plain: plain, moved: moved).first, plain);
+    expect(compare.canResetLinks, isFalse);
+    primary.clearSelection();
+    expect(compare.canResetLinks, isTrue);
+    compare.resetLinks();
+    expect(compare.linkColorMode, TreeLinkColorMode.plain);
+    expect(compare.canResetLinks, isFalse);
   });
 
-  test('painting needs a selected clade', () async {
+  test('selects lines one by one', () async {
     await compare.refresh();
-    expect(compare.paintSelectedClade(0xFF0000FF), 'Select a clade first');
+    primary.select(1);
+    compare.selectLinks([2]);
+    // Lines and nodes are never selected together.
+    expect(primary.isSelected, isFalse);
+    expect(compare.highlightedLinks, {2});
+    compare.toggleLinks([0]);
+    expect(compare.selectedLinks, [0, 2]);
+    compare.toggleLinks([2]);
+    expect(compare.selectedLinks, [0]);
+    secondary.select(3);
+    expect(compare.selectedLinks, isEmpty);
+    expect(compare.highlightedLinks, {2});
+    compare.clearSelection();
+    expect(secondary.isSelected, isFalse);
+    expect(compare.hasLinkTarget, isFalse);
+  });
+
+  test('every selected clade counts', () async {
+    await compare.refresh();
+    primary.select(2);
+    primary.toggleSelected(4);
+    expect(compare.highlightedLinks, {0, 2});
+  });
+
+  test('line styles and selection last through swapping sides', () async {
+    await compare.refresh();
+    compare.selectLinks([1]);
+    compare.styleLinks(color: 0xFF0000FF);
+    compare.styleLinks(width: 4);
+    expect(compare.linkWidths, [1, 4, 1]);
+    // The setting for all lines leaves those with their own alone.
+    compare.clearLinks();
+    compare.styleLinks(width: 2);
+    expect(compare.linkWidths, [2, 4, 2]);
+    compare.styleLinks(width: 99);
+    expect(compare.linkWidth, treeLinkWidthMax);
+    compare.styleLinks(width: 2);
+    compare.selectLinks([1]);
+
+    // The fake links tips 3 and 4 both ways, so swapped links trade places.
+    await compare.swapSides();
+    expect(compare.selectedLinks, [2]);
+    expect(compare.linkWidths, [2, 2, 4]);
+    expect(compare.linkColors(plain: 1, moved: 1), [1, 1, 0xFF0000FF]);
+    await compare.swapSides();
+    expect(compare.linkWidths, [2, 4, 2]);
+    compare.resetLinks();
+    expect(compare.linkWidths, [2, 2, 2]);
+  });
+
+  test('figures get line widths, and give them back', () async {
+    await compare.refresh();
+    compare.selectLinks([1]);
+    compare.styleLinks(color: 0xFF0000FF, width: 4);
+    await compare.figureSource(
+      settings: _settings(),
+      colors: compare.linkColors(plain: figureLineColor, moved: 1),
+    );
+    expect(fake.lastPaints.map((p) => p.width), [null, 4, null]);
+    final FigureTreeComparison recorded = FigureSource.parse(
+      '{"kind":"tanglegram","path":"left.nwk","settings":{'
+      '"right_path":"right.nwk","links":['
+      '{"left":"A","right":"A"},'
+      '{"left":"B","right":"C","color":{"r":0,"g":0,"b":255},"width":4.0},'
+      '{"left":"C","right":"B"}]}}',
+    ).comparison!;
+    compare.selectLinks([1]);
+    compare.resetLinks();
+    compare.restoreLinks({
+      for (final FigureTipLine line in recorded.lines)
+        (line.left, line.right): (color: line.color, width: line.width),
+    });
+    expect(compare.linkWidths, [1, 4, 1]);
+    expect(compare.linkColors(plain: 1, moved: 1), [1, 0xFF0000FF, 1]);
+    // What every line shares becomes the setting for all lines.
+    compare.clearSelection();
+    compare.resetLinks();
+    compare.restoreLinks({
+      for (final String tip in ['A', 'B', 'C'])
+        (tip, tip): (color: 0xFF00AA00, width: 3),
+    });
+    expect(compare.linkColor, 0xFF00AA00);
+    expect(compare.linkWidth, 3);
   });
 
   test('exports both trees with their line colors', () async {
@@ -481,7 +573,6 @@ void main() {
           body: TreeComparePanel(
             compare: compare,
             viewStyle: const TreeViewStyle(),
-            onClose: () {},
           ),
         ),
       ),
@@ -535,7 +626,6 @@ void main() {
           body: TreeComparePanel(
             compare: compare,
             viewStyle: const TreeViewStyle(),
-            onClose: () {},
           ),
         ),
       ),
@@ -630,6 +720,10 @@ void main() {
                 rightPath: 'data/right.nwk',
                 rightIndex: 2,
                 untangle: false,
+                lines: [
+                  (left: 'A', right: 'A', color: null, width: null),
+                  (left: 'B', right: 'C', color: 0xFF0000FF, width: 4),
+                ],
               ),
               compareLoader: (path, index) async {
                 opened.add((path, index));
@@ -645,10 +739,15 @@ void main() {
     expect(opened, [('data/right.nwk', 2)]);
     expect(fake.lastUntangle, isFalse);
     expect(find.byType(TreeComparePanel), findsOneWidget);
+    // Lines are drawn as the figure recorded them.
+    final TreeCompareController shown =
+        tester.widget<TreeComparePanel>(find.byType(TreeComparePanel)).compare;
+    expect(shown.linkWidths, [1, 4, 1]);
     // Closing it keeps it closed.
     await tester.tap(find.byTooltip('Close comparison'));
     await tester.pumpAndSettle();
     expect(find.byType(TreeComparePanel), findsNothing);
+    expect(find.byType(TreeCompareToolbar), findsNothing);
     expect(opened, hasLength(1));
   });
 
@@ -703,33 +802,212 @@ void main() {
   });
 
   testWidgets('switches between side by side and conflicts', (tester) async {
-    await compare.refresh();
-    bool isClosed = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: SeguiTheme.lightTheme(),
-        home: Scaffold(
-          body: TreeComparePanel(
-            compare: compare,
-            viewStyle: const TreeViewStyle(),
-            onClose: () => isClosed = true,
-          ),
-        ),
-      ),
-    );
+    await _pumpPanels(tester, compare);
     expect(find.byType(TreeTangle), findsOneWidget);
     expect(find.text('Untangle'), findsOneWidget);
+    expect(find.byType(TreeLineTarget), findsOneWidget);
     expect(find.textContaining('other.nwk · RF 2/2'), findsOneWidget);
 
     await tester.tap(find.text('Conflicts'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(compare.view, TreeCompareView.conflicts);
     expect(find.byType(TreeConflicts), findsOneWidget);
     expect(find.text('Untangle'), findsNothing);
-
-    await tester.tap(find.byTooltip('Close comparison'));
-    expect(isClosed, isTrue);
+    // It draws no lines between tips.
+    expect(find.byType(TreeLineTarget), findsNothing);
   });
+
+  testWidgets('lines are clicked, added, and cleared', (tester) async {
+    await _pumpPanels(tester, compare);
+    final double height =
+        tester.getSize(find.byType(TreeCompareToolbar)).height;
+    String target() => tester
+        .widget<Text>(find.byKey(const ValueKey('tree-line-target')))
+        .data!;
+    expect(target(), 'All lines');
+
+    await tester.tapAt(_lineAt(tester, 0));
+    await tester.pumpAndSettle();
+    expect(compare.selectedLinks, [0]);
+    expect(target(), 'A');
+    // Selecting never moves the trees.
+    expect(tester.getSize(find.byType(TreeCompareToolbar)).height, height);
+
+    await tester.tapAt(_lineAt(tester, 1));
+    await tester.pumpAndSettle();
+    expect(compare.selectedLinks, [1]);
+    expect(target(), 'B – C');
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.tapAt(_lineAt(tester, 0));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(compare.selectedLinks, [0, 1]);
+    expect(target(), '2 lines');
+
+    // Empty space in the gutter.
+    await tester.tapAt(
+      tester.getBottomLeft(find.byKey(const ValueKey('tree-tangle-gutter'))) +
+          const Offset(20, -20),
+    );
+    await tester.pumpAndSettle();
+    expect(compare.selectedLinks, isEmpty);
+
+    compare.selectLinks([0]);
+    // And beside the left tree.
+    await tester.tapAt(
+      tester.getBottomLeft(find.byType(TreeTangle)) + const Offset(80, -20),
+    );
+    // Past the time of a double tap.
+    await tester.pump(const Duration(seconds: 1));
+    expect(compare.selectedLinks, isEmpty);
+
+    primary.select(1);
+    await tester.pumpAndSettle();
+    expect(target(), 'Clade · 2 lines');
+  });
+
+  testWidgets('color, width, and reset act on the selected line',
+      (tester) async {
+    await _pumpPanels(tester, compare);
+    await tester.tapAt(_lineAt(tester, 1));
+    await tester.pumpAndSettle();
+    await _tapShown(tester, find.byKey(const ValueKey('tree-line-color-1')));
+    await _tapShown(tester, find.byTooltip('Thicker lines'));
+    await tester.pumpAndSettle();
+    await _tapShown(tester, find.byTooltip('Thicker lines'));
+    await tester.pumpAndSettle();
+    expect(compare.selectedLinks, [1]);
+    expect(compare.linkWidths, [1, 3, 1]);
+    expect(find.text('3 px'), findsOneWidget);
+    final List<int> colors = compare.linkColors(plain: 1, moved: 1);
+    expect(colors[0], 1);
+    expect(colors[1], isNot(1));
+
+    await _tapShown(tester, find.byTooltip('More colors'));
+    await tester.pumpAndSettle();
+    await _tapShown(tester, find.byKey(const ValueKey('tree-line-picker-0')));
+    await tester.pumpAndSettle();
+    expect(compare.linkColors(plain: 1, moved: 1)[1], isNot(colors[1]));
+    expect(compare.selectedLinks, [1]);
+    await _tapShown(tester, find.byTooltip('More colors'));
+    await tester.pumpAndSettle();
+
+    await _tapShown(tester, find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(compare.linkWidths, [1, 1, 1]);
+    expect(compare.linkColors(plain: 1, moved: 1), [1, 1, 1]);
+    // Without a selection, the settings are for all lines.
+    await _tapShown(tester, find.byTooltip('Deselect lines'));
+    await tester.pumpAndSettle();
+    await _tapShown(tester, find.byTooltip('Thicker lines'));
+    await tester.pumpAndSettle();
+    expect(compare.linkWidths, [2, 2, 2]);
+  });
+
+  testWidgets('scrolling over a line scrolls the tree', (tester) async {
+    final TreeViewController tall = TreeViewController(_wideTree(80));
+    final TreeCompareController scrolled = TreeCompareController(
+      primary: tall,
+      secondary: TreeViewController(_wideTree(80)),
+      secondaryName: 'other.nwk',
+      source: fake,
+    );
+    addTearDown(() {
+      scrolled.dispose();
+      tall.dispose();
+    });
+    await _pumpPanels(tester, scrolled);
+    final ScrollController left = tester
+        .widgetList<SingleChildScrollView>(find.descendant(
+          of: find.byType(TreeTangle),
+          matching: find.byType(SingleChildScrollView),
+        ))
+        .firstWhere((view) => view.scrollDirection == Axis.vertical)
+        .controller!;
+    // Beside the name, where the line lies over the tree.
+    final Offset over = _lineAt(tester, 0, dx: -20);
+    await tester.sendEventToBinding(
+      PointerScrollEvent(position: over, scrollDelta: const Offset(0, 100)),
+    );
+    await tester.pump();
+    expect(left.offset, greaterThan(0));
+  });
+
+  testWidgets('phones open the line settings in a sheet', (tester) async {
+    await _pumpPanels(tester, compare, size: const Size(400, 850));
+    expect(find.byType(TreeLineTarget), findsNothing);
+    compare.selectLinks([1]);
+    await tester.pumpAndSettle();
+    await _tapShown(tester, find.text('Lines'));
+    await tester.pumpAndSettle();
+    expect(find.text('B – C'), findsOneWidget);
+    await _tapShown(tester, find.byTooltip('Thicker lines'));
+    await tester.pumpAndSettle();
+    expect(compare.linkWidths, [1, 2, 1]);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+// Taps [finder] after scrolling it into view, as test fonts are wider than
+// the app's.
+Future<void> _tapShown(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+}
+
+// The compare panel over the two trees, as the viewer stacks them.
+Future<void> _pumpPanels(
+  WidgetTester tester,
+  TreeCompareController compare, {
+  Size size = const Size(2200, 900),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({});
+  final SharedPreferences preferences = await SharedPreferences.getInstance();
+  await compare.refresh();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [settingProvider.overrideWithValue(preferences)],
+      child: MaterialApp(
+        theme: SeguiTheme.lightTheme(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              TreeCompareToolbar(compare: compare, onClose: () {}),
+              Expanded(
+                child: TreeComparePanel(
+                  compare: compare,
+                  viewStyle: const TreeViewStyle(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+// Where line [link] runs, [dx] from the left side of the gutter.
+Offset _lineAt(WidgetTester tester, int link, {double dx = 1}) {
+  final TangleLinkPainter lines =
+      tester.widget<TangleLinkTarget>(find.byType(TangleLinkTarget)).lines;
+  final Offset origin = tester.getTopLeft(find.byType(TreeTangle));
+  final double x =
+      tester.getTopLeft(find.byKey(const ValueKey('tree-tangle-gutter'))).dx +
+          dx -
+          origin.dx;
+  for (double y = 0; y < 800; y++) {
+    if (lines.linesAt(Offset(x, y), 1).contains(link)) {
+      return origin + Offset(x, y);
+    }
+  }
+  throw StateError('Line $link is not in view');
 }
 
 TreeFigureSettings _settings() => const TreeFigureSettings(

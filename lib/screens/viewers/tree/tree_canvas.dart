@@ -280,6 +280,7 @@ class TreeCanvas extends StatefulWidget {
     this.shades,
     this.onNodeLongPress,
     this.onTipEdit,
+    this.onEmptyTap,
     this.mirrored = false,
     this.branchColors = const {},
     this.arcs = const [],
@@ -324,6 +325,9 @@ class TreeCanvas extends StatefulWidget {
 
   /// Runs when the selected tip is clicked again, such as to edit its name.
   final VoidCallback? onTipEdit;
+
+  /// Runs when a tap away from every node clears the selection.
+  final VoidCallback? onEmptyTap;
 
   @override
   State<TreeCanvas> createState() => _TreeCanvasState();
@@ -560,7 +564,10 @@ class _TreeCanvasState extends State<TreeCanvas> {
     final bool isAdding =
         controller.isMultiSelect || keys.isControlPressed || keys.isMetaPressed;
     if (node == null) {
-      if (!isAdding) controller.clearSelection();
+      if (!isAdding) {
+        controller.clearSelection();
+        widget.onEmptyTap?.call();
+      }
       // Double-tapping empty space fits the tree; taps on nodes keep
       // selecting and folding.
       if (_doubleTap.tap(position)) controller.fit();
