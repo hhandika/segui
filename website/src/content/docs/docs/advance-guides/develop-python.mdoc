@@ -1,0 +1,107 @@
+---
+title: Build a Python extension in Rust
+description: Build a Python extension in Rust with segul-core, PyO3, and Maturin.
+sidebar:
+  label: Python
+---
+
+Build a Python module in Rust that checks DNA sequences and reads alignment dimensions. [PyO3](https://pyo3.rs/) exposes Rust functions to Python, and [Maturin](https://www.maturin.rs/) builds and installs the module.
+
+For the existing Python package, see [Python Usages](/docs/api-usage/python/intro/).
+
+## Create the extension
+
+Install [Rust](https://www.rust-lang.org/tools/install) and activate a Python virtual environment. Create a new project and add the library dependencies.
+
+```bash
+python -m pip install maturin
+maturin new --bindings pyo3 segul_checks
+cd segul_checks
+cargo add pyo3@0.30 --features extension-module
+cargo add segul-core --no-default-features
+```
+
+## Expose two Rust functions
+
+Replace `src/lib.rs` with the following code. The module name must match the extension name in the generated project.
+
+```rust
+use pyo3::prelude::*;
+use segul_core::helper::alphabet::{DNA_STR_UPPERCASE, is_valid_dna};
+
+#[pyfunction]
+fn alphabet() -> &'static str {
+    DNA_STR_UPPERCASE
+}
+
+#[pyfunction]
+fn valid_dna(sequence: &str) -> bool {
+    is_valid_dna(sequence)
+}
+
+#[pymodule]
+fn segul_checks(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(alphabet, m)?)?;
+    m.add_function(wrap_pyfunction!(valid_dna, m)?)?;
+    Ok(())
+}
+```
+
+## Build and test
+
+From the project root, install the extension into the active environment.
+
+```bash
+maturin develop
+```
+
+Check the alphabet and test both an accepted sequence and an invalid character.
+
+```python
+import segul_checks
+
+print(segul_checks.alphabet())
+assert segul_checks.valid_dna("ACGT-N")
+assert not segul_checks.valid_dna("ACGT!")
+```
+
+## Read a FASTA alignment from Python
+
+Add this function and its imports to `src/lib.rs`. The wrapper accepts a Python path, checks that the file is readable, and returns a pair of integers. The parser expects a valid FASTA alignment.
+
+```rust
+use std::path::PathBuf;
+
+use segul_core::helper::sequence::SeqParser;
+use segul_core::helper::types::{DataType, InputFmt};
+
+#[pyfunction]
+fn fasta_dimensions(path: PathBuf) -> PyResult<(usize, usize)> {
+    std::fs::File::open(&path)?;
+    let (_, header) = SeqParser::new(&path, &DataType::Dna).parse(&InputFmt::Fasta);
+    Ok((header.ntax, header.nchar))
+}
+```
+
+Register it inside `segul_checks` before `Ok(())`.
+
+```rust
+m.add_function(wrap_pyfunction!(fasta_dimensions, m)?)?;
+```
+
+Save the [example alignment](/docs/advance-guides/develop/#example-alignment) in the project root under `alignments`. Run `maturin develop` again and open a fresh Python session.
+
+```python
+from pathlib import Path
+import segul_checks
+
+for path in sorted(Path("alignments").glob("*.fas")):
+    taxa, sites = segul_checks.fasta_dimensions(path)
+    print(path.name, taxa, sites)
+```
+
+The example prints `example.fas 3 8`. If the file is missing, the Rust file-open error becomes a Python exception.
+
+## Build a wheel
+
+Run `maturin build --release` to create an optimized wheel in `target/wheels`. Test the wheel in a clean environment with a compatible Python interpreter before distributing it.

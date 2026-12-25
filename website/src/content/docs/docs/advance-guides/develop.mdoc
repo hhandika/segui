@@ -1,0 +1,35 @@
+---
+title: Develop with the SEGUL API
+description: Choose a language and try the SEGUL library on a small alignment.
+sidebar:
+  label: Overview
+---
+
+Use `segul-core` directly in Rust or expose selected functions to Python and R. The examples below use the same small alignment so you can compare results across languages.
+
+| Language | Start here | What you will build |
+| --- | --- | --- |
+| [Python](/docs/advance-guides/develop-python/) | PyO3 and Maturin | A Python extension written in Rust that checks DNA and reads FASTA dimensions |
+| [Rust](/docs/advance-guides/develop-rust/) | The `segul-core` crate | A FASTA reader and converter, a read summary, and a MAF converter |
+| [R](/docs/advance-guides/develop-r/) | `rextendr` and `segul-core` | R functions that check sequences and inspect alignment dimensions |
+
+For a list of Python classes by task, see the [PySEGUL reference](/docs/api-usage/python/intro/). For a command-line workflow, see the [CLI guide](/docs/cli-usage/intro/).
+
+## Example alignment
+
+Create a folder named `alignments` and save this file as `example.fas` inside it. Run the examples from the directory containing `alignments`.
+
+```fasta
+>sample_a
+ACGTACGT
+>sample_b
+ACGT-CGT
+>sample_c
+ACGTACGN
+```
+
+Expect **three taxa and eight sites**. The gap in `sample_b` occupies one column. The `N` in `sample_c` represents an unknown base.
+
+## Record the library version
+
+Run `cargo tree -p segul-core --depth 0` in a Cargo project to see which library version it uses. Keep the project’s `Cargo.lock` with the application source so other developers can reproduce the build.

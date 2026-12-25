@@ -15,7 +15,10 @@ export default defineConfig({
     "/docs/category/installation": "/docs/installation/intro/",
     "/docs/category/gui-usages": "/docs/gui-usage/intro/",
     "/docs/category/cli-usages": "/docs/cli-usage/intro/",
-    "/docs/category/api-usages": "/docs/api-usage/",
+    "/docs/category/api-usages": "/docs/advance-guides/develop/",
+    "/docs/api-usage": "/docs/advance-guides/develop/",
+    "/docs/api-usage/rust-api": "/docs/advance-guides/develop-rust/",
+    "/docs/api-usage/r-api": "/docs/advance-guides/develop-r/",
     "/docs/category/agent-usage": "/docs/agent-usage/intro/",
     "/docs/category/python": "/docs/api-usage/python/intro/",
     "/docs/category/advanced-guides": "/docs/advance-guides/architecture/",
@@ -190,18 +193,25 @@ export default defineConfig({
           items: [{ autogenerate: { directory: "docs/api-usage/python" } }],
         },
         {
-          label: "API Usages",
-          collapsed: true,
-          items: [
-            "docs/api-usage",
-            "docs/api-usage/rust-api",
-            "docs/api-usage/r-api",
-          ],
-        },
-        {
           label: "Advanced Guides",
           collapsed: true,
-          items: [{ autogenerate: { directory: "docs/advance-guides" } }],
+          items: [
+            "docs/advance-guides/architecture",
+            "docs/advance-guides/reproducibility",
+            {
+              label: "Develop with the SEGUL API",
+              collapsed: true,
+              items: [
+                "docs/advance-guides/develop",
+                "docs/advance-guides/develop-python",
+                "docs/advance-guides/develop-rust",
+                "docs/advance-guides/develop-r",
+              ],
+            },
+            "docs/advance-guides/build-gui",
+            "docs/advance-guides/build-docs",
+            "docs/advance-guides/cross-compilation",
+          ],
         },
         {
           label: "Tutorials",

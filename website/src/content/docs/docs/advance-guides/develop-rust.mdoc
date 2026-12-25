@@ -1,0 +1,183 @@
+---
+title: Develop with SEGUL in Rust
+description: Read and convert alignments, summarize reads, and verify run reports with segul-core.
+sidebar:
+  label: Rust
+---
+
+Use [`segul-core`](https://docs.rs/segul-core/) for library code. The `segul` crate provides the command-line application. In Rust source files, import the library as `segul_core`.
+
+## Create a project
+
+Install [Rust](https://www.rust-lang.org/tools/install), then create a binary project.
+
+```bash
+cargo new segul_examples
+cd segul_examples
+cargo add segul-core
+```
+
+Each Rust example is a separate program. Replace `src/main.rs` with the example you want to try and run `cargo run` from the project directory.
+
+## Check DNA and reverse complement it
+
+The alphabet helpers work on strings and byte slices without reading files.
+
+```rust
+use segul_core::helper::alphabet::{is_valid_dna, reverse_complement_dna};
+
+fn main() {
+    let sequence = "ACGTT";
+    assert!(is_valid_dna(sequence));
+    let reverse = reverse_complement_dna(sequence.as_bytes());
+    assert_eq!(reverse, b"AACGT");
+    println!("{}", String::from_utf8_lossy(&reverse));
+}
+```
+
+## Inspect and convert an alignment
+
+Save the [example alignment](/docs/advance-guides/develop/#example-alignment) under `alignments` in the project. Use `SeqParser` to read the matrix and check its dimensions before writing PHYLIP.
+
+```rust
+use std::path::Path;
+
+use segul_core::helper::sequence::SeqParser;
+use segul_core::helper::types::{DataType, InputFmt, OutputFmt};
+use segul_core::writer::sequences::SeqWriter;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let input = Path::new("alignments").join("example.fas");
+    let (matrix, header) = SeqParser::new(&input, &DataType::Dna).parse(&InputFmt::Fasta);
+    println!("{} taxa, {} sites", header.ntax, header.nchar);
+    let mut writer = SeqWriter::new(Path::new("example.phy"), &matrix, &header);
+    writer.write_sequence(&OutputFmt::Phylip)?;
+    Ok(())
+}
+```
+
+The first line of `example.phy` should be `3 8`. To inspect a file without converting it, stop after printing the dimensions.
+
+## Summarize a FASTQ file in memory
+
+Place `reads.fastq` in the project directory. `FastqAnalyzer` detects plain, gzip, and BGZF input. The last two constructor arguments enable complete statistics and set the number of BGZF decoding threads.
+
+```rust
+use std::path::Path;
+
+use segul_core::helper::types::PhredOffset;
+use segul_core::stats::fastq::FastqAnalyzer;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let report = FastqAnalyzer::new(Path::new("reads.fastq"), PhredOffset::Auto, true, 4)
+        .with_dup_sketch_size(100_000)
+        .analyze()?;
+    let metrics = &report.metrics;
+    println!("{} reads, {:.1}% Q30", metrics.read_count, metrics.q30_pct);
+    if let Some(dup) = &report.duplication {
+        println!("{:.1}% duplicate reads", dup.duplicate_pct);
+    }
+    Ok(())
+}
+```
+
+Use `GenomicReadSummary` with `SummaryMode::Complete` to write results for many files.
+
+## Extract loci from MAF blocks
+
+Supply a MAF file and a BED file of reference intervals. This example skips blocks with fewer than 30 reference bases and writes a FASTA alignment for each retained locus.
+
+```rust
+use std::path::{Path, PathBuf};
+
+use segul_core::core::maf::{BlockFilter, convert::MafConverter};
+use segul_core::helper::types::OutputFmt;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let files = [PathBuf::from("genome.maf.gz")];
+    let filter = BlockFilter {
+        min_ref_len: Some(30),
+        ..Default::default()
+    };
+    let report = MafConverter::new(&files, Path::new("loci"), &OutputFmt::Fasta)
+        .with_bed(Path::new("loci.bed"))
+        .with_filter(filter)
+        .convert()?;
+    println!("Wrote {} loci", report.loci_written);
+    Ok(())
+}
+```
+
+## Run reports and reproducibility
+
+Use the [SEGUL CLI](/docs/installation/install_cli/) to create a [run report](/docs/cli-usage/reproducibility/) in the project directory.
+
+```bash
+segul align summary -d alignments --checksum all
+```
+
+Verify the recorded files before rendering Methods text or saving a workflow recipe.
+
+```rust
+use std::path::Path;
+
+use segul_core::report::{
+    methods::{MethodsFormat, render_methods_from_path},
+    verify::{VerifyScope, verify_report},
+    workflow::WorkflowRecipe,
+};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let path = Path::new("Align-Summary").join("report.json");
+    let check = verify_report(&path, None, None, VerifyScope::All)?;
+    if !check.passed {
+        return Err("The recorded files failed verification".into());
+    }
+    println!("{}", render_methods_from_path(&path, true, MethodsFormat::Markdown)?);
+    let recipe = WorkflowRecipe::from_report_chain(&path, Some("alignment-summary"))?;
+    recipe.write(Path::new("segul-workflow.json"))?;
+    Ok(())
+}
+```
+
+To run the recipe again, keep the original inputs available and choose a fresh output directory.
+
+```rust
+use std::path::{Path, PathBuf};
+
+use segul_core::report::rerun::{RerunOptions, rerun_workflow};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let options = RerunOptions {
+        output_dir: Some(PathBuf::from("rerun")),
+        verify_inputs: true,
+        ..Default::default()
+    };
+    let reports = rerun_workflow(Path::new("segul-workflow.json"), &options)?;
+    println!("Completed {} steps", reports.len());
+    Ok(())
+}
+```
+
+Use `rerun_report` with a single `report.json` and the same options to repeat one task.
+
+## Choose Cargo features
+
+The default build includes alignment, sequence, read, contig, MAF, chart, and PDF support. To keep only the modules you need, replace the dependency entry in `Cargo.toml`. For example, the following configuration includes alignment and sequence tasks.
+
+```toml
+[dependencies]
+segul-core = { version = "1", default-features = false, features = ["align", "sequence"] }
+```
+
+| Feature | Use |
+| --- | --- |
+| `align` | Process alignments and compute distances |
+| `sequence` | Extract, rename, translate, or transpose sequences |
+| `read` | Summarize FASTQ files |
+| `contig` | Summarize assembled contigs |
+| `maf` | Convert and summarize MAF files |
+| `plot`, `pdf` | Render charts and PDF output |
+| `tree` | Enable tree analyses explicitly |
+
+Alphabet helpers, sequence parsers, and writers are available without default features.

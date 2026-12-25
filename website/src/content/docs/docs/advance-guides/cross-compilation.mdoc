@@ -1,0 +1,83 @@
+---
+title: Cross-compile the SEGUL CLI
+description: Choose a Rust target, build the SEGUL command-line executable for Linux, and check it on the destination system.
+sidebar:
+  order: 5
+---
+
+Cross-compilation builds the SEGUL command-line executable for a different platform or CPU architecture. For the Flutter app, follow [Build SEGUI from source](/docs/advance-guides/build-gui/).
+
+## Choose a target
+
+The **host** runs the compiler. The **target** runs the finished executable. Check the destination’s operating system, CPU architecture, and, on Linux, C library before choosing a Rust target.
+
+| Destination | Rust target | Build approach |
+| --- | --- | --- |
+| Linux x64 with glibc | `x86_64-unknown-linux-gnu` | Native Linux runner or Zig |
+| Linux ARM64 with glibc | `aarch64-unknown-linux-gnu` | Native ARM64 Linux runner or Zig |
+| Linux x64 with musl | `x86_64-unknown-linux-musl` | Linux x64 with musl tools |
+| macOS, Apple silicon or Intel | `aarch64-apple-darwin` or `x86_64-apple-darwin` | macOS with the Apple SDK |
+| Windows ARM64 or x64 | `aarch64-pc-windows-msvc` or `x86_64-pc-windows-msvc` | Windows with the matching MSVC tools |
+
+The [release workflow](https://github.com/hhandika/segul/blob/main/.github/workflows/release.yml) uses native runners for GNU/Linux, macOS, and Windows. It builds the Linux musl executable separately.
+
+## Get the CLI source
+
+Install Git and [Rust with rustup](https://rustup.rs/). Clone the SEGUL repository and run the remaining commands from its root.
+
+```bash
+git clone https://github.com/hhandika/segul.git
+cd segul
+rustc -vV
+rustup target list --installed
+```
+
+The `host` line in `rustc -vV` identifies the compiler’s default target. If it matches your destination, use `cargo build --locked --release --bin segul`. The executable is `target/release/segul` or `target/release/segul.exe` on Windows.
+
+## Build for Linux ARM64 with Zig
+
+Use [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) to link for Linux ARM64 from another architecture, such as an x64 development machine. In an active Python virtual environment, install the tool and its Zig dependency.
+
+```bash
+python -m pip install cargo-zigbuild
+cargo zigbuild --version
+rustup target add aarch64-unknown-linux-gnu
+cargo zigbuild --locked --release --bin segul --target aarch64-unknown-linux-gnu
+```
+
+Copy `target/aarch64-unknown-linux-gnu/release/segul` to the destination. For Linux x64, substitute `x86_64-unknown-linux-gnu` in both commands and the output path.
+
+## Build for Linux x64 with musl
+
+On an x64 Ubuntu host, install the musl tools and Rust target.
+
+```bash
+sudo apt-get update
+sudo apt-get install musl-tools
+rustup target add x86_64-unknown-linux-musl
+cargo build --locked --release --bin segul --target x86_64-unknown-linux-musl
+```
+
+The executable is `target/x86_64-unknown-linux-musl/release/segul`.
+
+## Verify the executable
+
+On a Unix host, inspect the binary before copying it. For the ARM64 example, look for `aarch64` in the output.
+
+```bash
+file target/aarch64-unknown-linux-gnu/release/segul
+```
+
+On the destination Linux machine, open a terminal in the folder containing the executable.
+
+```bash
+./segul --version
+./segul align summary --help
+```
+
+| Problem | What to check |
+| --- | --- |
+| Cargo cannot find `zigbuild` | Activate the Python environment where you installed it and check that its executable directory is on `PATH`. |
+| Rust cannot find `std` | Run `rustup target list --installed` with the active toolchain and install the exact target you requested. |
+| Linking fails | Check the linker and native libraries for the destination. `rustup target add` installs the Rust standard library only. |
+| The executable fails with an architecture error | Compare the binary’s architecture with the destination CPU. Run the executable on the target machine or a suitable emulator. |

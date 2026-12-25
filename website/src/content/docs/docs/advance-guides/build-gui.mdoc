@@ -1,0 +1,91 @@
+---
+title: Build SEGUI from source
+description: Set up Flutter and Rust, run SEGUI on a device, and build a release for desktop or mobile.
+sidebar:
+  order: 3
+---
+
+Build SEGUI locally to test changes or contribute to the app. For a ready-to-use copy, follow the [installation guide](/docs/installation/install_gui/).
+
+## Prerequisites
+
+Install Git, the [Flutter SDK](https://docs.flutter.dev/install), and [Rust with rustup](https://rustup.rs/). Check `pubspec.yaml` for the minimum Flutter version. The repository currently requires Flutter 3.47.2 or later.
+
+Install the tools for your target platform.
+
+| Target | Build environment |
+| --- | --- |
+| [Linux](https://docs.flutter.dev/platform-integration/linux/setup) | Linux with Clang, CMake, Ninja, pkg-config, GTK 3, and C++ development libraries |
+| [Windows](https://docs.flutter.dev/platform-integration/windows/setup) | Windows with Visual Studio and the **Desktop development with C++** workload |
+| macOS | macOS with Xcode and its command-line tools |
+| iOS and iPadOS | macOS with Xcode and iOS platform support. Configure signing to run on a physical device. |
+| Android | Android SDK, platform tools, and the NDK selected by Flutter. Android Studio provides the SDK Manager and an emulator. |
+
+On Ubuntu, the project’s CI uses these packages.
+
+```bash
+sudo apt-get update
+sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+```
+
+Run `flutter doctor -v` and resolve any issues for the platform you plan to build.
+
+## Get the source
+
+```bash
+git clone https://github.com/hhandika/segui.git
+cd segui
+```
+
+Run the remaining commands from the repository root.
+
+## Run the app
+
+```bash
+flutter pub get
+flutter devices
+flutter run
+```
+
+With multiple devices, select one by ID, for example `flutter run -d linux`. For mobile development, start an emulator or simulator, or connect a device first.
+
+The first build can take several minutes. The native assets hook in `hook/build.dart` uses the toolchain and targets pinned in `rust/rust-toolchain.toml` to compile and bundle the Rust library. Flutter runs the hook during `flutter run`, `flutter test`, and `flutter build`.
+
+## Build a release
+
+Choose the command for your target.
+
+| Target | Command |
+| --- | --- |
+| Linux | `flutter build linux --release` |
+| Windows | `flutter build windows --release` |
+| macOS | `flutter build macos --release` |
+| iOS and iPadOS | `flutter build ios --release` |
+| Android APK | `flutter build apk --release` |
+| Android App Bundle | `flutter build appbundle --release` |
+
+For desktop deployment, keep the app bundle together with its native libraries and assets. On x64 Linux, the bundle is in `build/linux/x64/release/bundle/`. On x64 Windows, use `build/windows/x64/runner/Release/`. Configure release signing before distributing a mobile build.
+
+## Change the Rust bridge
+
+The repository includes generated bindings. If you change the Rust API exposed to Dart, use the Python 3 developer script to install the matching generator and regenerate both sides of the bridge.
+
+```bash
+python3 scripts/dev.py setup
+python3 scripts/dev.py frb generate
+python3 scripts/dev.py check
+```
+
+On Windows, use `py -3` in place of `python3` if needed. Setup installs the pinned Rust toolchain, matches the generator to `flutter_rust_bridge` in `pubspec.yaml`, and fetches Flutter dependencies. Generation also runs the Dart code generator and formats the bindings.
+
+Edit wrappers in `rust/src/api/`. Leave `lib/src/rust/` and `rust/src/frb_generated*.rs` to the generator.
+
+## Test the build
+
+The `check` command runs Flutter analysis and tests, then Cargo checks, Clippy, and Rust tests. Use `--dart-only` or `--rust-only` to limit the checks.
+
+For startup, navigation, and native file access, run the integration tests on a configured target. Replace `linux` with a device ID from `flutter devices`.
+
+```bash
+flutter test integration_test -d linux
+```

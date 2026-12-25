@@ -1,32 +1,59 @@
 ---
-title: App Design and Architecture
-description: Learn how we design SEGUL app.
+title: SEGUL architecture
+description: Trace a task from SEGUI, the CLI, or Python to the shared Rust library and its outputs.
 sidebar:
   order: 1
 ---
 
-SEGUL is available as a GUI, CLI, and a library. All three versions share the same core functionalities. The SEGUL core library is written in Rust, a systems programming language that is known for its speed, memory safety, and parallelism. The GUI layer uses [Flutter](https://flutter.dev/) and is written in Dart. The CLI is wrapped around the Rust library and is written in Rust.
+SEGUL uses one Rust library, `segul-core`, for sequence processing, statistics, and tree analyses. Each interface decides which tasks to expose, how to collect inputs, and how to display results.
 
 ## SEGUL ecosystem
 
 {% ecosystem /%}
 
-Every app and package calls the same `segul-core` library. Each one adds only a thin Rust layer that turns its own inputs into library calls:
+| Interface | How a task reaches the library |
+| --- | --- |
+| [SEGUI](/docs/gui-usage/intro/) | Flutter screens collect settings. Dart services call Rust wrappers through Flutter Rust Bridge. |
+| [SEGUL CLI](/docs/cli-usage/intro/) | `clap` parses commands and options. Rust handlers prepare inputs, run tasks, and print results. |
+| [PySEGUL](/docs/api-usage/python/intro/) | PyO3 exposes Rust functions and classes to Python. Maturin builds the extension and wheels. |
+| [AI agents](/docs/agent-usage/intro/) | The `segul mcp` command starts a local MCP server that exposes SEGUL tools to clients. |
 
-- **SEGUI** wraps the library in Rust functions that [Flutter Rust Bridge (FRB)](https://cjycode.com/flutter_rust_bridge/) exposes to Dart.
-- **SEGUL CLI** parses command-line arguments with [clap](https://docs.rs/clap) and passes them to the library.
-- **pysegul** exposes the library to Python with [PyO3](https://pyo3.rs/) and is built with [maturin](https://www.maturin.rs/). See [Python](/docs/api-usage/python/intro/).
+## Follow an alignment summary
 
-Because the analyses live in one place, a task gives the same output whichever interface runs it. Rust developers can also use `segul-core` directly. See [Rust](/docs/api-usage/rust-api/).
+1. The interface collects the input files, data type, summary settings, and output directory.
+2. The Rust library reads the alignments, calculates statistics per locus and taxon, and writes the summary tables.
+3. The [run report](/docs/advance-guides/reproducibility/) records the inputs, parameters, outputs, and statistics. Interfaces can use the report to display results or repeat the task.
+
+When comparing runs, check the core version, input files, and parameters in both reports. Defaults and available options can differ between interfaces.
 
 ## Repository structure
 
-We use a multi-repository structure to separate the GUI from the SEGUL core library. The CLI and the core library share one repository as a Cargo workspace:
+### [SEGUL](https://github.com/hhandika/segul)
 
-- [SEGUL GUI](https://github.com/hhandika/segui)
-- [SEGUL CLI and core library](https://github.com/hhandika/segul)
-- [pysegul](https://github.com/hhandika/pysegul)
+The Cargo workspace contains the CLI and the libraries it uses.
 
-{% aside type="note" %}
-If we were to redesign the repository structure, we would adopt a monorepo approach where the library, CLI, and GUI are all contained within a single repository. The library and CLI already share a Rust workspace. The Rust bridge for the GUI could be managed as a separate package. This approach has been implemented in our [NAHPU](https://github.com/hhandika/nahpu) app, which serves as a digital field catalog for natural history collections.
-{% /aside %}
+| Path | Responsibility |
+| --- | --- |
+| `src/cli/` | Commands, arguments, terminal viewers, and task dispatch |
+| `crates/segul-core/src/core/` | Analysis tasks grouped by data type |
+| `crates/segul-core/src/parser/` and `writer/` | File formats and sequence input and output |
+| `crates/segul-core/src/stats/` and `report/` | Statistics, run records, verification, and reruns |
+| `crates/segul-plot/` | Plotting and figure rendering |
+| `crates/segul-mcp/` | Tools for the MCP server |
+| `crates/segul-gpu/` | GPU compute backends, separate from the default CLI build |
+
+### [SEGUI](https://github.com/hhandika/segui)
+
+Flutter screens live in `lib/screens/`. The services in `lib/services/tasks/` coordinate analysis, and `lib/services/providers/` manages shared state with Riverpod. Rust wrappers in `rust/src/api/` connect the app to `segul-core`.
+
+Flutter Rust Bridge generates the Dart and Rust bindings. During a build, `hook/build.dart` compiles and bundles the native library for the target platform. See [Build SEGUI](/docs/advance-guides/build-gui/) for setup and regeneration.
+
+The [documentation website](/docs/advance-guides/build-docs/) lives in `website/` and builds independently of the app.
+
+### [PySEGUL](https://github.com/hhandika/pysegul)
+
+Rust code in `src/` defines the Python API. The `pysegul.pyi` file describes its types, and `tests/` contains Python tests and sample datasets.
+
+## Where to make a change
+
+Put shared analysis logic in `segul-core` and test it there. Update the relevant interface for a new option, form, or Python method. To build your own integration, see [Develop with the SEGUL API](/docs/advance-guides/develop/).

@@ -1,0 +1,87 @@
+---
+title: Develop with SEGUL in R
+description: Use rextendr to expose segul-core functions to R and inspect FASTA alignments.
+sidebar:
+  label: R
+---
+
+SEGUL has no official R package. Use [rextendr](https://extendr.rs/rextendr/reference/rust_source.html) to compile Rust functions and call them from an R session. For a package example, see [rsegul](https://github.com/hhandika/rsegul).
+
+## Check the toolchain
+
+Install [Rust](https://www.rust-lang.org/tools/install) and the build tools for R on your platform. The examples use raw strings from R 4.0 or later.
+
+```r
+install.packages("rextendr")
+rextendr::rust_sitrep()
+```
+
+Confirm that R can find `cargo` and `rustc` before continuing.
+
+## Expose SEGUL functions to R
+
+Run this block once per session. Each `#[extendr]` attribute makes a Rust function available in R. The dependency is named `segul-core` in Cargo and `segul_core` in Rust.
+
+```r
+code <- r"(
+use segul_core::helper::alphabet::{DNA_STR_UPPERCASE, is_valid_dna};
+use segul_core::helper::sequence::SeqParser;
+use segul_core::helper::types::{DataType, InputFmt};
+use std::path::Path;
+
+#[extendr]
+fn dna_alphabet() -> String {
+    DNA_STR_UPPERCASE.to_string()
+}
+
+#[extendr]
+fn valid_dna(sequence: &str) -> bool {
+    is_valid_dna(sequence)
+}
+
+#[extendr]
+fn fasta_dimensions(path: &str) -> Vec<f64> {
+    let (_, header) = SeqParser::new(Path::new(path), &DataType::Dna)
+        .parse(&InputFmt::Fasta);
+    vec![header.ntax as f64, header.nchar as f64]
+}
+)"
+
+rextendr::rust_source(
+  code = code,
+  dependencies = list("segul-core" = "1")
+)
+```
+
+The first build can take a few minutes while Cargo downloads and compiles dependencies.
+
+## Find invalid sequences
+
+Inspect the accepted alphabet, then apply the single-sequence check to a named vector.
+
+```r
+dna_alphabet()
+sequences <- c(sample_a = "ACGT", sample_b = "ACGT-N", sample_c = "ACGT!")
+valid <- vapply(sequences, valid_dna, logical(1))
+names(sequences)[!valid]
+```
+
+Only `sample_c` contains an invalid character. The check accepts gaps and ambiguous bases such as `N`.
+
+## Compare alignment sizes
+
+Save the [example FASTA alignment](/docs/advance-guides/develop/#example-alignment) under `alignments` in your R working directory. Use valid, aligned FASTA files for this parser.
+
+```r
+files <- list.files("alignments", pattern = "[.]fas$", full.names = TRUE)
+stopifnot(length(files) > 0, all(file.access(files, 4) == 0))
+sizes <- vapply(files, fasta_dimensions, numeric(2))
+data.frame(
+  file = basename(files),
+  taxa = sizes[1, ],
+  sites = sizes[2, ],
+  row.names = NULL
+)
+```
+
+The row for `example.fas` should show three taxa and eight sites. Add more files to compare them without recompiling the Rust functions.

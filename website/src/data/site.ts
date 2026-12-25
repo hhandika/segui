@@ -367,14 +367,14 @@ export const interfaces: {
   },
   {
     name: "API",
-    title: "Python and Rust",
-    description: "Call SEGUL from your own code with pysegul or the segul-core crate.",
+    title: "Python, Rust, and R",
+    description: "Use PySEGUL, call segul-core directly, or expose Rust functions to R.",
     commands: [
       { label: "Python", command: "pip install pysegul" },
       { label: "Rust", command: "cargo add segul-core" },
     ],
-    href: "/docs/api-usage/",
-    linkLabel: "Installation guide",
+    href: "/docs/advance-guides/develop/",
+    linkLabel: "Develop with the SEGUL API",
     image: pythonPisChart,
     imageAlt: "PySEGUL scatter plot of parsimony informative sites against alignment length",
     imageLabel: "PySEGUL · AlignmentSummary chart",

@@ -6,7 +6,7 @@ import type { Layout, LegendItem, NodeDef } from "./diagram";
 const nodes: NodeDef[] = [
   { id: "gui", tone: "app", title: "SEGUI", sub: "GUI · desktop and mobile" },
   { id: "cli", tone: "app", title: "SEGUL CLI", sub: "Terminal app" },
-  { id: "python", tone: "app", title: "pysegul", sub: "Python package" },
+  { id: "python", tone: "app", title: "PySEGUL", sub: "Python package" },
   {
     id: "frb",
     tone: "rust",
@@ -38,15 +38,15 @@ const nodes: NodeDef[] = [
     title: "segul-core",
     path: "crates/segul-core · crates.io · docs.rs",
     sub: "All analyses, readers, and writers. Parallel with rayon",
-    chips: ["align", "sequence", "partition", "read", "contig", "maf", "plot", "parser", "writer", "stats"],
+    chips: ["align", "sequence", "partition", "read", "contig", "maf", "tree", "plot", "stats", "report"],
   },
   {
     id: "files",
     tone: "data",
     badge: "Disk",
     title: "Your files",
-    path: "FASTA · NEXUS · PHYLIP · FASTQ · MAF · BED",
-    sub: "Read and written locally, never uploaded",
+    path: "FASTA · NEXUS · PHYLIP · FASTQ · MAF · BED · Newick",
+    sub: "Local inputs and outputs",
   },
 ];
 
@@ -133,6 +133,6 @@ const narrow: Layout = {
   wide={wide}
   narrow={narrow}
   legend={legend}
-  label="SEGUL ecosystem: the SEGUI GUI, the SEGUL CLI, and pysegul each reach the segul-core Rust library through a thin binding layer, and segul-core reads and writes local files"
-  caption="The SEGUL ecosystem. Every app and package calls the same segul-core library through a thin Rust layer, so a task gives the same result in the GUI, the CLI, or Python."
+  label="SEGUL ecosystem: SEGUI, the SEGUL CLI, and PySEGUL each reach the segul-core Rust library through a thin binding layer, and segul-core reads and writes local files"
+  caption="SEGUI, the SEGUL CLI, and PySEGUL use the same Rust library to read files, run analyses, and write results."
 />
