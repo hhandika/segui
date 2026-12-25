@@ -683,11 +683,31 @@ class TreePainter extends CustomPainter {
         mark.label,
         treeCladeLabelStyle(style.labelStyle, mark),
       );
+      final double left = x + bar + SeguiSpacing.xs;
+      if (treeCladeLabelIsVertical(
+        mark,
+        textWidth: label.width,
+        rowHeight: rowHeight,
+      )) {
+        _paintTextUp(
+          canvas,
+          label,
+          Offset(
+            left,
+            switch (mark.align) {
+              TreeLabelAlign.top => y1 + label.width,
+              TreeLabelAlign.center => (y1 + y2 + label.width) / 2,
+              TreeLabelAlign.bottom => y2,
+            },
+          ),
+        );
+        continue;
+      }
       _paintText(
         canvas,
         label,
         Offset(
-          x + bar + SeguiSpacing.xs,
+          left,
           switch (mark.align) {
             TreeLabelAlign.top => y1,
             TreeLabelAlign.center => (y1 + y2) / 2 - label.height / 2,
@@ -769,6 +789,23 @@ class TreePainter extends CustomPainter {
       ..scale(-1, 1)
       ..translate(-center, 0);
     painter.paint(canvas, at);
+    canvas.restore();
+  }
+
+  // Text read from bottom to top, from its bottom left corner [at].
+  void _paintTextUp(Canvas canvas, TextPainter painter, Offset at) {
+    canvas.save();
+    if (mirrored) {
+      final double center = at.dx + painter.height / 2;
+      canvas
+        ..translate(center, 0)
+        ..scale(-1, 1)
+        ..translate(-center, 0);
+    }
+    canvas
+      ..translate(at.dx, at.dy)
+      ..rotate(-math.pi / 2);
+    painter.paint(canvas, Offset.zero);
     canvas.restore();
   }
 

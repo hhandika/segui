@@ -482,6 +482,14 @@ pub enum TreeLabelAlign {
     Bottom,
 }
 
+/// Which way the text of a clade label reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TreeLabelDirection {
+    Horizontal,
+    /// From bottom to top along the bar, when the text fits it.
+    Vertical,
+}
+
 /// Which tip names a clade bar, or a box past the names, lines up after.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TreeMarkAlign {
@@ -513,6 +521,8 @@ pub struct TreeMarkSpec {
     pub bar_width: u16,
     /// Shades the labeled rows from the tip names out to the label.
     pub shade: bool,
+    #[frb(default = "TreeLabelDirection.horizontal")]
+    pub direction: TreeLabelDirection,
     /// The drawing of a silhouette; none for other marks.
     pub silhouette: Option<FigureSilhouette>,
     #[frb(default = "TreeSilhouetteSide.after")]
@@ -636,6 +646,8 @@ pub struct TreeCladeMark {
     pub bar_width: u16,
     /// Shades the labeled rows from the tip names out to the label.
     pub shade: bool,
+    #[frb(default = "TreeLabelDirection.horizontal")]
+    pub direction: TreeLabelDirection,
     /// Position across of the leftmost marked tip, where a shade starts;
     /// the marked node's for other marks.
     pub names_x: f64,
@@ -1250,6 +1262,7 @@ mod test {
             italic: false,
             bar_width: 100,
             shade: false,
+            direction: TreeLabelDirection::Horizontal,
             silhouette: None,
             side: TreeSilhouetteSide::After,
             size: 200,

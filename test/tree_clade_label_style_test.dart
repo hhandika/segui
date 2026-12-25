@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 
@@ -13,6 +14,7 @@ void main() {
     bool italic = false,
     int barWidth = 100,
     bool shade = false,
+    TreeLabelDirection direction = TreeLabelDirection.horizontal,
   }) {
     return TreeCladeMark(
       node: 0,
@@ -33,6 +35,7 @@ void main() {
       italic: italic,
       barWidth: barWidth,
       shade: shade,
+      direction: direction,
       namesX: 0,
       nodes: Uint32List(0),
       nameTips: const [],
@@ -55,6 +58,39 @@ void main() {
     expect(styled.fontSize, 15);
     expect(styled.fontWeight, FontWeight.bold);
     expect(styled.fontStyle, FontStyle.italic);
+  });
+
+  test('Labels read along bars at least as long as their text', () {
+    // Two rows of 20 pixels, less the inset at both ends.
+    const double bar = 20 * (2 - SeguiTreeLayout.cladeBarInset * 2);
+    bool isVertical(TreeCladeMark mark, double textWidth) =>
+        treeCladeLabelIsVertical(mark, textWidth: textWidth, rowHeight: 20);
+    final TreeCladeMark vertical =
+        label(direction: TreeLabelDirection.vertical);
+    expect(isVertical(vertical, bar - 1), isTrue);
+    expect(isVertical(vertical, bar + 1), isFalse);
+    expect(isVertical(label(), bar - 1), isFalse);
+  });
+
+  testWidgets('Vertical labels take one line of room, long ones their length',
+      (tester) async {
+    late BuildContext context;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(builder: (c) {
+        context = c;
+        return const SizedBox();
+      }),
+    ));
+    double room(TreeLabelDirection direction, double rowHeight) =>
+        treeMarkColumns(
+          context,
+          [label(direction: direction)],
+          TreeViewStyle(rowHeight: rowHeight),
+        ).columns.single;
+    const TreeLabelDirection up = TreeLabelDirection.vertical;
+    const TreeLabelDirection across = TreeLabelDirection.horizontal;
+    expect(room(up, 100), lessThan(room(across, 100)));
+    expect(room(up, 5), room(across, 5));
   });
 
   test('Bars widen from the usual bar, within range', () {

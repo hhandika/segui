@@ -116,7 +116,7 @@ The ENA page of a run lists its FASTQ files, but its links use FTP, which phone 
 
 {% phoneshots
    shots=["tutorials/reads-phone-home.webp", "tutorials/reads-phone-select-files.webp", "tutorials/reads-phone-android-picker.webp"]
-   alts=["SEGUI home screen on Android with Summarize genomic reads at the top of the Genomics tools", "SEGUI Select files sheet with Browse files and Browse folder", "Android file picker with SRR6053059_1.fastq.gz and SRR6053059_2.fastq.gz selected in the Download folder"]
+   alts=["SEGUI home screen on Android with Summarize genomic reads at the top of the Genomics tools", "SEGUI Select files sheet with Browse files, Browse folder, and Search databases", "Android file picker with SRR6053059_1.fastq.gz and SRR6053059_2.fastq.gz selected in the Download folder"]
    captions=["The tool on the home screen.", "Choose Browse files.", "Select both FASTQ files."] /%}
 
 ### Set the output and run
@@ -126,7 +126,7 @@ The ENA page of a run lists its FASTQ files, but its links use FTP, which phone 
 1. In the **Output** card, enter a **Directory name**, such as `read-summary`.
 2. Enter a **Prefix**, such as `hylomys`. It starts the name of each output file.
 3. Leave **Summary Mode** on **Complete**. Only this mode writes the read report.
-4. Leave **Duplication sketch size** on **100k** and **Quality score offset** on **Auto**.
+4. Leave **Quality check profile** on **Auto**, **Duplication sketch size** on **100k**, and **Quality score offset** on **Auto**.
 5. Select **Summarize**.
 
 {% /steps %}
@@ -135,12 +135,12 @@ The run takes a few seconds. SEGUI then opens the **Workbench** tab, with 2 inpu
 
 {% phoneshots
    shots=["tutorials/reads-phone-form.webp", "tutorials/reads-phone-running.webp", "tutorials/reads-phone-workbench.webp"]
-   alts=["SEGUI Summarize genomic reads output card with directory name read-summary, prefix hylomys, and Complete summary mode", "SEGUI running the read summary with a progress bar at 0 of 2 files and a Cancel button", "SEGUI workbench after the read summary with 2 input files, 4 output files, and the Report card"]
+   alts=["SEGUI Summarize genomic reads output card with directory name read-summary, prefix hylomys, Complete summary mode, and Auto quality check profile", "SEGUI running the read summary with a progress bar at 0 of 2 files and a Cancel button", "SEGUI workbench after the read summary with 2 input files, 4 output files, and the Report card"]
    captions=["The output settings before the run.", "Progress while SEGUI reads the files.", "The workbench after the run, with the Report card."] /%}
 
 The output files are:
 
-- `hylomys_default-read-summary.csv`: one row of statistics per file.
+- `hylomys_read-summary.csv`: one row of statistics per file.
 - `hylomys_read-pos-summary.zip` and `hylomys_read-dist-summary.zip`: tables per read position and distributions for each file.
 - `hylomys_report.json`: the read report and run provenance.
 
@@ -159,16 +159,17 @@ The **Summary** tab lists both files with their read counts. Scroll down to the 
 | N content | 0.0% | 0.1% |
 | Duplication | 76.0% | 73.7% |
 | Adapters | 0.4% | 0.4% |
-| Poly-G | 0.1% | 0.1% |
+| Poly-G | 0.0% | 0.0% |
 | Overrepresented | 0.2% | 0.2% |
+| Low complexity | 0.3% | 0.3% |
 
-Quality, N content, adapters, and poly-G pass. Duplication fails and overrepresented sequences get a warning. Tap a check to see what it measures and its thresholds.
+Quality, N content, adapters, poly-G, and low complexity pass. Duplication fails and overrepresented sequences get a warning. Tap a check to see what it measures and its thresholds.
 
 To open the other file, use the arrows next to the file name, or the list button to see both files with their reads and Q30 bases. For every statistic side by side, tap the settings button above the bars and select **Table**.
 
 {% phoneshots
    shots=["tutorials/reads-phone-report-summary.webp", "tutorials/reads-phone-check-duplication.webp", "tutorials/reads-phone-sample-list.webp"]
-   alts=["SEGUI read report Summary tab with both files at 1.8M reads and the checks of SRR6053059_1", "SEGUI Duplication check sheet with 76.0% marked fail against the pass, warn, and fail ranges", "SEGUI sample list sheet with SRR6053059_1 at Q30 85.7% and SRR6053059_2 at Q30 83.2%"]
+   alts=["SEGUI read report Summary tab scrolled to the eight checks of SRR6053059_1, with Duplication failed and Overrepresented on warning", "SEGUI Duplication check sheet with 76.0% marked fail against the pass, warn, and fail ranges", "SEGUI sample list sheet with SRR6053059_1 at Q30 85.7% and SRR6053059_2 at Q30 83.2%"]
    captions=["The Summary tab with the checks.", "A check with its thresholds.", "The sample list switches files."] /%}
 
 ### Quality
@@ -177,13 +178,14 @@ Open the **Quality** tab. The per-base quality chart plots the quality score at 
 
 - The median stays at 37 from position 6 to 124, well inside the green zone.
 - The mean falls slowly, from about 35 near the start to 30 at position 120, then drops to 23 at the last base.
+- The effective quality averages error rates instead of scores, so a few poor bases pull it down. It falls from about 24 to 7 in the first file, and starts lower in the second.
 - The shaded band shows the 10th percentile. It reaches a score of 2 at position 115 in the first file and at position 107 in the second.
 
 So most bases are good, but a share of reads have poor ends, and the second file is slightly worse than the first. Both are typical of Illumina paired-end runs. The bands move in steps because this instrument reports only a few quality values.
 
 {% phoneshots
    shots=["tutorials/reads-phone-report-quality.webp", "tutorials/reads-phone-report-quality-r2.webp"]
-   alts=["SEGUI per-base quality chart of SRR6053059_1 with a median of 37 and a mean falling toward the read end", "SEGUI per-base quality chart of SRR6053059_2 with the low quality band starting earlier in the read"]
+   alts=["SEGUI per-base quality chart of SRR6053059_1 with a median of 37, and mean and effective quality falling toward the read end", "SEGUI per-base quality chart of SRR6053059_2 with the low quality band starting earlier in the read"]
    captions=["Per-base quality of the first file.", "The second file loses quality earlier."] /%}
 
 Scroll down to **Per-read quality**, which compares both files. Most reads have a mean quality above 30. In total, 82,824 reads of the first file and 118,992 of the second have a mean quality below 20, or 4.7% and 6.8%.
@@ -234,7 +236,7 @@ The **Length** tab has little to show here: every read is 125 bp, because the re
 The run is good enough to use: both files have the same number of reads, more than 83% of the bases reach Q30, and there is no sign of contamination. Before assembly, trim the adapters and the low quality read ends.
 
 {% aside type="caution" title="Checks are a guide" %}
-The pass, warn, and fail ranges suit whole-genome libraries. Judge a failed check against how the library was made, as with duplication here.
+On **Auto**, SEGUI judges these reads with the **Short (WGS)** ranges, which suit whole-genome libraries. This run is a target capture library, so set **Quality check profile** to **Amplicon / Capture** to judge it by looser ranges. Duplication and overrepresented sequences then pass.
 {% /aside %}
 
 To keep the results, select the back arrow, then **Quick Share** on the **Workbench** tab. See [exporting output](/docs/gui-usage/intro/#exporting-output). For every chart and control of the report, see the [read report](/docs/gui-usage/read-summary/#read-report) guide.

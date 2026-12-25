@@ -17956,6 +17956,8 @@ impl SseDecode for crate::api::tree_view::TreeCladeMark {
         let mut var_italic = <bool>::sse_decode(deserializer);
         let mut var_barWidth = <u16>::sse_decode(deserializer);
         let mut var_shade = <bool>::sse_decode(deserializer);
+        let mut var_direction =
+            <crate::api::tree_view::TreeLabelDirection>::sse_decode(deserializer);
         let mut var_namesX = <f64>::sse_decode(deserializer);
         let mut var_nodes = <Vec<u32>>::sse_decode(deserializer);
         let mut var_nameTips = <Vec<crate::api::tree_view::TreeNameTip>>::sse_decode(deserializer);
@@ -17990,6 +17992,7 @@ impl SseDecode for crate::api::tree_view::TreeCladeMark {
             italic: var_italic,
             bar_width: var_barWidth,
             shade: var_shade,
+            direction: var_direction,
             names_x: var_namesX,
             nodes: var_nodes,
             name_tips: var_nameTips,
@@ -18655,6 +18658,18 @@ impl SseDecode for crate::api::tree_view::TreeLabelAlign {
     }
 }
 
+impl SseDecode for crate::api::tree_view::TreeLabelDirection {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::tree_view::TreeLabelDirection::Horizontal,
+            1 => crate::api::tree_view::TreeLabelDirection::Vertical,
+            _ => unreachable!("Invalid variant for TreeLabelDirection: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::tree_view::TreeLadder {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -18787,6 +18802,8 @@ impl SseDecode for crate::api::tree_view::TreeMarkSpec {
         let mut var_italic = <bool>::sse_decode(deserializer);
         let mut var_barWidth = <u16>::sse_decode(deserializer);
         let mut var_shade = <bool>::sse_decode(deserializer);
+        let mut var_direction =
+            <crate::api::tree_view::TreeLabelDirection>::sse_decode(deserializer);
         let mut var_silhouette =
             <Option<crate::api::silhouette::FigureSilhouette>>::sse_decode(deserializer);
         let mut var_side = <crate::api::tree_view::TreeSilhouetteSide>::sse_decode(deserializer);
@@ -18807,6 +18824,7 @@ impl SseDecode for crate::api::tree_view::TreeMarkSpec {
             italic: var_italic,
             bar_width: var_barWidth,
             shade: var_shade,
+            direction: var_direction,
             silhouette: var_silhouette,
             side: var_side,
             size: var_size,
@@ -24168,6 +24186,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeCladeMark {
             self.italic.into_into_dart().into_dart(),
             self.bar_width.into_into_dart().into_dart(),
             self.shade.into_into_dart().into_dart(),
+            self.direction.into_into_dart().into_dart(),
             self.names_x.into_into_dart().into_dart(),
             self.nodes.into_into_dart().into_dart(),
             self.name_tips.into_into_dart().into_dart(),
@@ -24952,6 +24971,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_view::TreeLabelAlign>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeLabelDirection {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Horizontal => 0.into_dart(),
+            Self::Vertical => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::tree_view::TreeLabelDirection
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::tree_view::TreeLabelDirection>
+    for crate::api::tree_view::TreeLabelDirection
+{
+    fn into_into_dart(self) -> crate::api::tree_view::TreeLabelDirection {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeLadder {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -25162,6 +25202,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::tree_view::TreeMarkSpec {
             self.italic.into_into_dart().into_dart(),
             self.bar_width.into_into_dart().into_dart(),
             self.shade.into_into_dart().into_dart(),
+            self.direction.into_into_dart().into_dart(),
             self.silhouette.into_into_dart().into_dart(),
             self.side.into_into_dart().into_dart(),
             self.size.into_into_dart().into_dart(),
@@ -29687,6 +29728,7 @@ impl SseEncode for crate::api::tree_view::TreeCladeMark {
         <bool>::sse_encode(self.italic, serializer);
         <u16>::sse_encode(self.bar_width, serializer);
         <bool>::sse_encode(self.shade, serializer);
+        <crate::api::tree_view::TreeLabelDirection>::sse_encode(self.direction, serializer);
         <f64>::sse_encode(self.names_x, serializer);
         <Vec<u32>>::sse_encode(self.nodes, serializer);
         <Vec<crate::api::tree_view::TreeNameTip>>::sse_encode(self.name_tips, serializer);
@@ -30170,6 +30212,22 @@ impl SseEncode for crate::api::tree_view::TreeLabelAlign {
     }
 }
 
+impl SseEncode for crate::api::tree_view::TreeLabelDirection {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::tree_view::TreeLabelDirection::Horizontal => 0,
+                crate::api::tree_view::TreeLabelDirection::Vertical => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::tree_view::TreeLadder {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -30303,6 +30361,7 @@ impl SseEncode for crate::api::tree_view::TreeMarkSpec {
         <bool>::sse_encode(self.italic, serializer);
         <u16>::sse_encode(self.bar_width, serializer);
         <bool>::sse_encode(self.shade, serializer);
+        <crate::api::tree_view::TreeLabelDirection>::sse_encode(self.direction, serializer);
         <Option<crate::api::silhouette::FigureSilhouette>>::sse_encode(self.silhouette, serializer);
         <crate::api::tree_view::TreeSilhouetteSide>::sse_encode(self.side, serializer);
         <u16>::sse_encode(self.size, serializer);

@@ -1370,6 +1370,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeLabelAlign dco_decode_tree_label_align(dynamic raw);
 
   @protected
+  TreeLabelDirection dco_decode_tree_label_direction(dynamic raw);
+
+  @protected
   TreeLadder dco_decode_tree_ladder(dynamic raw);
 
   @protected
@@ -3023,6 +3026,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeLabelAlign sse_decode_tree_label_align(SseDeserializer deserializer);
+
+  @protected
+  TreeLabelDirection sse_decode_tree_label_direction(
+      SseDeserializer deserializer);
 
   @protected
   TreeLadder sse_decode_tree_ladder(SseDeserializer deserializer);
@@ -4764,6 +4771,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_tree_label_align(
       TreeLabelAlign self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_label_direction(
+      TreeLabelDirection self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_ladder(TreeLadder self, SseSerializer serializer);

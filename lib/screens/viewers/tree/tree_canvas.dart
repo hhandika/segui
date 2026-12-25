@@ -179,6 +179,18 @@ TextStyle treeCladeLabelStyle(TextStyle base, TreeCladeMark mark) {
   );
 }
 
+/// Whether the label of [mark], [textWidth] long, reads along its bar on
+/// rows [rowHeight] high. Text longer than the bar reads horizontally.
+bool treeCladeLabelIsVertical(
+  TreeCladeMark mark, {
+  required double textWidth,
+  required double rowHeight,
+}) =>
+    mark.direction == TreeLabelDirection.vertical &&
+    textWidth <=
+        (mark.bottomY - mark.topY + 1 - SeguiTreeLayout.cladeBarInset * 2) *
+            rowHeight;
+
 /// Width of the silhouette of [mark] on rows [rowHeight] high.
 double treeSilhouetteWidth(TreeCladeMark mark, double rowHeight) =>
     (mark.drawBottom - mark.drawTop) * rowHeight * mark.ratio;
@@ -230,7 +242,14 @@ TreeMarkRoom treeMarkColumns(
         textScaler: scaler,
         maxLines: 1,
       )..layout();
-      label = SeguiSpacing.xs + painter.width;
+      label = SeguiSpacing.xs +
+          (treeCladeLabelIsVertical(
+            mark,
+            textWidth: painter.width,
+            rowHeight: viewStyle.rowHeight,
+          )
+              ? painter.height
+              : painter.width);
       painter.dispose();
     }
     columns[mark.column] = math.max(

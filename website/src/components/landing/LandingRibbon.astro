@@ -154,8 +154,8 @@ const tile =
 <section class="px-6 pb-20 sm:pb-24">
   <div class="mx-auto max-w-6xl">
     <p class={kicker}>File formats</p>
-    <h2 class={sectionTitle}>Growing support for various sequence formats.</h2>
-    <ul class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
+    <h2 class={sectionTitle}>Growing support for sequence and tree formats.</h2>
+    <ul class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
       {fileFormats.map((format) => (
         <li class="sg-reveal flex flex-col rounded-2xl border border-leaf-100 p-4 dark:border-leaf-900">
           <FormatGlyph
@@ -195,7 +195,7 @@ const tile =
   <div class="mx-auto max-w-6xl">
     <p class={kicker}>Built-in viewers</p>
     <h2 class={sectionTitle}>
-      Inspect alignments and summaries in the app, the terminal, or Python.
+      Inspect alignments, trees, and summaries in the app, the terminal, or Python.
     </h2>
     <p class="mt-4 max-w-2xl text-leaf-900/75 dark:text-leaf-100/70">
       {viewerShowcase.summary}
@@ -254,13 +254,22 @@ const tile =
       >
         {viewerShowcase.source.citation}
       </a>
+      . {viewerShowcase.source.tree.description},{" "}
+      <a
+        href={viewerShowcase.source.tree.href}
+        class="text-leaf-700 underline-offset-2 hover:underline dark:text-leaf-300"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {viewerShowcase.source.tree.citation}
+      </a>
       .
     </p>
   </div>
 </section>
 
 <section class="px-6 pb-20 sm:pb-24">
-  <div class="mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1.35fr]">
+  <div class="mx-auto grid grid-cols-1 max-w-6xl items-center gap-12 lg:grid-cols-[1fr_1.7fr]">
     <div>
       <p class={kicker}>Teaching</p>
       <h2 class={sectionTitle}>Explore genomic data in the classroom.</h2>
@@ -288,7 +297,7 @@ const tile =
         </a>
       </div>
     </div>
-    <div class="grid grid-cols-3 gap-3 sm:gap-6">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
       {classroom.screens.map((screen) => (
         <figure class="sg-reveal flex flex-col">
           <div class="overflow-hidden rounded-2xl border border-leaf-200/80 shadow-2xl shadow-leaf-900/15 sm:rounded-4xl dark:border-leaf-800 dark:shadow-black/40">
@@ -296,7 +305,7 @@ const tile =
               src={screen.src}
               alt={screen.alt}
               widths={[240, 420, 840]}
-              sizes="(min-width: 1024px) 200px, 30vw"
+              sizes="(min-width: 1024px) 160px, (min-width: 640px) 23vw, 45vw"
               class="block w-full"
             />
           </div>

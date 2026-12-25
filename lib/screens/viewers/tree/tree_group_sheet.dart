@@ -65,6 +65,7 @@ class _TreeGroupSheetState extends ConsumerState<TreeGroupSheet> {
     italic: true,
     barWidth: treeLabelLookDefault.barWidth,
     shade: treeLabelLookDefault.shade,
+    direction: treeLabelLookDefault.direction,
   );
   TreeMarkAlign _alignTo = TreeMarkAlign.tree;
 
@@ -201,6 +202,7 @@ class _TreeGroupSheetState extends ConsumerState<TreeGroupSheet> {
           italic: _look.italic,
           barWidth: _look.barWidth,
           shade: _look.shade,
+          direction: _look.direction,
         ),
       ),
     );

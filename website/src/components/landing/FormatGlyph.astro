@@ -1,8 +1,20 @@
 ---
 /// A small illustration of a file format: sequence cells, read qualities,
-/// alignment blocks, or genomic intervals. Lines use `currentColor`.
+/// alignment blocks, genomic intervals, or trees. Lines use `currentColor`.
 interface Props {
-  glyph: "fasta" | "nexus" | "phylip" | "fastq" | "maf" | "bed" | "partition";
+  glyph:
+    | "fasta"
+    | "nexus"
+    | "phylip"
+    | "fastq"
+    | "maf"
+    | "bed"
+    | "partition"
+    | "newick"
+    | "network"
+    | "nexusTree"
+    | "phyloxml"
+    | "nexml";
   class?: string;
 }
 
@@ -27,7 +39,7 @@ function row(seq: string, x: number, y: number) {
   }));
 }
 
-const rows: Record<Props["glyph"], { x: number; y: number; fill: string; gap: boolean }[]> = {
+const rows: Partial<Record<Props["glyph"], { x: number; y: number; fill: string; gap: boolean }[]>> = {
   fasta: [...row("AGTCCATGCA", 4, 12), ...row("AGTCGATGCA", 4, 32)],
   nexus: [...row("AGTCCATG", 18, 12), ...row("AGTC-ATG", 18, 21), ...row("AGTCGATG", 18, 30)],
   phylip: [...row("AGTCCATG", 18, 16), ...row("AGTC-ATG", 18, 25), ...row("AGTCGATG", 18, 34)],
@@ -39,8 +51,17 @@ const rows: Record<Props["glyph"], { x: number; y: number; fill: string; gap: bo
     ...row("GATG", 40, 26),
     ...row("GACG", 40, 34),
   ],
-  bed: [],
   partition: [...row("AGTCC", 4, 22), ...row("ATGCA", 41, 22)],
+};
+/// Tips of the tree glyphs, top to bottom.
+const tips = [base.A, base.C, base.G, base.T].map((fill, i) => ({ y: 7 + i * 11, fill }));
+const isTree = ["newick", "network", "nexusTree", "phyloxml", "nexml"].includes(glyph);
+/// Mark in the corner of a tree glyph, from the syntax of its format.
+const treeMark: Partial<Record<Props["glyph"], string>> = {
+  newick: "( , );",
+  nexusTree: "#",
+  phyloxml: "</>",
+  nexml: "</>",
 };
 const qualities = [10, 14, 18, 16, 20, 19, 15, 12, 9, 6];
 ---
@@ -78,6 +99,41 @@ const qualities = [10, 14, 18, 16, 20, 19, 15, 12, 9, 6];
     )
   }
   {
+    isTree && (
+      <g>
+        <path
+          d="M22,23.5 H30 M30,12.5 V34.5 M30,12.5 H46 M30,34.5 H40 M46,7 V18 M46,7 H64 M46,18 H64 M40,29 V40 M40,29 H64 M40,40 H64"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          opacity="0.7"
+        />
+        {glyph === "network" && (
+          <path d="M53,18 V29" stroke="#c0392b" stroke-width="1.8" stroke-dasharray="2.5 2" />
+        )}
+        {glyph === "phyloxml" && [[46, 12.5], [40, 34.5]].map(([x, y]) => (
+          <circle cx={x} cy={y} r="3" fill="#3fbf9f" />
+        ))}
+        {glyph === "nexml" && [[46, 12.5], [40, 34.5]].map(([x, y]) => (
+          <rect x={x - 2.75} y={y - 2.75} width="5.5" height="5.5" rx="1.2" fill="#ffd64f" />
+        ))}
+        {glyph === "nexusTree" && [[38, 12.5, 14], [34, 34.5, 12]].map(([x, y, width]) => (
+          <rect x={x} y={y - 2} width={width} height="4" rx="2" fill="#3fbf9f" opacity="0.7" />
+        ))}
+        {tips.map((tip) => (
+          <circle cx="67" cy={tip.y} r="3.5" fill={tip.fill} />
+        ))}
+        {treeMark[glyph] && (
+          <text x="2" y="9" font-size="7" font-weight="700" fill="currentColor" font-family="monospace">
+            {treeMark[glyph]}
+          </text>
+        )}
+      </g>
+    )
+  }
+  {
     glyph === "partition" && (
       <g fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.7">
         <path d="M4,17 v-4 h33 v4" />
@@ -86,7 +142,7 @@ const qualities = [10, 14, 18, 16, 20, 19, 15, 12, 9, 6];
     )
   }
   {
-    rows[glyph].map((c) =>
+    rows[glyph]?.map((c) =>
       c.gap ? (
         <rect x={c.x + 0.5} y={c.y + 0.5} width={cell - 1} height={cell - 1} rx="1.5" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.4" />
       ) : (

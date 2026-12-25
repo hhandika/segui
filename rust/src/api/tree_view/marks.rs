@@ -4,8 +4,8 @@ use flutter_rust_bridge::frb;
 use segul_core::color::Rgb;
 use segul_core::core::tree::figure::place_clade_marks;
 use segul_core::core::tree::recipe::{
-    CladeBoxReach, CladeLabelAlign, CladeLabelStyle, CladeMark, CladeMarkAlign, CladeMarkKind,
-    SilhouetteSide, SILHOUETTE_SIZE, SILHOUETTE_SIZE_RANGE,
+    CladeBoxReach, CladeLabelAlign, CladeLabelDirection, CladeLabelStyle, CladeMark,
+    CladeMarkAlign, CladeMarkKind, SilhouetteSide, SILHOUETTE_SIZE, SILHOUETTE_SIZE_RANGE,
 };
 use segul_core::core::tree::view::{LayerValue, TreeScale};
 use segul_core::parser::tree::NodeId;
@@ -14,8 +14,8 @@ use crate::api::silhouette::FigureSilhouette;
 
 use super::{
     to_scale, to_u32, TreeBoxReach, TreeCladeMark, TreeColorBy, TreeHandle, TreeLabelAlign,
-    TreeLayoutScale, TreeMarkAlign, TreeMarkEntry, TreeMarkSpec, TreeMarkStyle, TreeMarkTip,
-    TreeNodeMark, TreeSilhouetteSide, TreeTipName,
+    TreeLabelDirection, TreeLayoutScale, TreeMarkAlign, TreeMarkEntry, TreeMarkSpec, TreeMarkStyle,
+    TreeMarkTip, TreeNodeMark, TreeSilhouetteSide, TreeTipName,
 };
 
 fn to_side(side: TreeSilhouetteSide) -> SilhouetteSide {
@@ -100,6 +100,10 @@ pub(super) fn label_style(spec: &TreeMarkSpec) -> CladeLabelStyle {
         italic: spec.italic,
         bar_width: spec.bar_width.clamp(lo, hi),
         shade: spec.shade,
+        direction: match spec.direction {
+            TreeLabelDirection::Horizontal => CladeLabelDirection::Horizontal,
+            TreeLabelDirection::Vertical => CladeLabelDirection::Up,
+        },
     }
 }
 
@@ -118,6 +122,7 @@ pub(super) fn mark_spec(mark: &CladeMark) -> TreeMarkSpec {
         italic: false,
         bar_width: 100,
         shade: false,
+        direction: TreeLabelDirection::Horizontal,
         silhouette: None,
         side: TreeSilhouetteSide::After,
         size: SILHOUETTE_SIZE,
@@ -156,6 +161,10 @@ pub(super) fn mark_spec(mark: &CladeMark) -> TreeMarkSpec {
             spec.italic = style.italic;
             spec.bar_width = style.bar_width;
             spec.shade = style.shade;
+            spec.direction = match style.direction {
+                CladeLabelDirection::Horizontal => TreeLabelDirection::Horizontal,
+                CladeLabelDirection::Up => TreeLabelDirection::Vertical,
+            };
             spec.label = text.clone();
             spec.align = match align {
                 CladeLabelAlign::Top => TreeLabelAlign::Top,
@@ -400,6 +409,7 @@ impl TreeHandle {
                     italic: spec.italic,
                     bar_width: spec.bar_width,
                     shade: spec.shade,
+                    direction: spec.direction,
                     names_x,
                     nodes,
                     name_tips,
@@ -621,6 +631,7 @@ mod test {
         assert!(!handle.update_clade_mark(index, spec(TreeMarkStyle::Box, "")));
         assert!(!handle.update_clade_mark(9, spec(TreeMarkStyle::Label, "X")));
         let edited = TreeMarkSpec {
+            direction: TreeLabelDirection::Vertical,
             align: TreeLabelAlign::Top,
             align_to: TreeMarkAlign::Tree,
             color: 0xFF00_0000,
@@ -650,6 +661,7 @@ mod test {
         assert!(handle.update_clade_mark(index, edited));
         let marks = handle.clade_marks(TreeLayoutScale::Lengths);
         assert_eq!(marks[0].align, TreeLabelAlign::Top);
+        assert_eq!(marks[0].direction, TreeLabelDirection::Vertical);
         assert_eq!(marks[0].align_to, TreeMarkAlign::Tree);
         assert_eq!(marks[0].color, 0xFF00_0000);
         assert!(!marks[0].name_tips.is_empty());

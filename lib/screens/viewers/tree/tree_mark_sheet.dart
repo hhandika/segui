@@ -135,6 +135,12 @@ const Map<TreeBoxReach, String> treeBoxReachNames = {
   TreeBoxReach.names: 'Tip names',
 };
 
+/// Names of the directions label text reads in.
+const Map<TreeLabelDirection, String> treeLabelDirectionNames = {
+  TreeLabelDirection.horizontal: 'Horizontal',
+  TreeLabelDirection.vertical: 'Vertical',
+};
+
 /// Names of the label positions along a bar.
 const Map<TreeLabelAlign, String> treeLabelAlignNames = {
   TreeLabelAlign.top: 'Top',
@@ -447,6 +453,7 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
       italic: spec.italic,
       barWidth: spec.barWidth,
       shade: spec.shade,
+      direction: spec.direction,
     );
     _picked = Color(spec.color);
   }
@@ -486,6 +493,7 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
         italic: _look.italic,
         barWidth: _look.barWidth,
         shade: _isLabel && _look.shade,
+        direction: _isLabel ? _look.direction : TreeLabelDirection.horizontal,
         silhouette: _isSilhouette ? _silhouette : null,
         side: _side,
         size: _size,
@@ -635,8 +643,8 @@ class TreeSilhouetteFields extends StatelessWidget {
   }
 }
 
-/// How a clade label looks: where its text sits, the text size and style,
-/// the bar width, and whether its rows are shaded.
+/// How a clade label looks: where its text sits and which way it reads, the
+/// text size and style, the bar width, and whether its rows are shaded.
 typedef TreeLabelLook = ({
   TreeLabelAlign align,
   int textSize,
@@ -644,6 +652,7 @@ typedef TreeLabelLook = ({
   bool italic,
   int barWidth,
   bool shade,
+  TreeLabelDirection direction,
 });
 
 /// The usual look of a clade label.
@@ -654,6 +663,7 @@ const TreeLabelLook treeLabelLookDefault = (
   italic: false,
   barWidth: 100,
   shade: false,
+  direction: TreeLabelDirection.horizontal,
 );
 
 /// Fields that set a [TreeLabelLook], shared by the label and group sheets.
@@ -692,7 +702,35 @@ class TreeLabelStyleFields extends StatelessWidget {
               italic: l.italic,
               barWidth: l.barWidth,
               shade: l.shade,
+              direction: l.direction,
             )),
+          ),
+        ),
+        SheetSection(
+          label: 'Text direction',
+          child: FieldWithHelper(
+            helper: l.direction == TreeLabelDirection.vertical
+                ? 'Text longer than its bar stays horizontal'
+                : null,
+            child: SegmentedButton<TreeLabelDirection>(
+              key: const ValueKey('tree-mark-direction'),
+              showSelectedIcon: false,
+              segments: [
+                for (final MapEntry<TreeLabelDirection, String> entry
+                    in treeLabelDirectionNames.entries)
+                  ButtonSegment(value: entry.key, label: Text(entry.value)),
+              ],
+              selected: {l.direction},
+              onSelectionChanged: (value) => onChanged((
+                align: l.align,
+                textSize: l.textSize,
+                bold: l.bold,
+                italic: l.italic,
+                barWidth: l.barWidth,
+                shade: l.shade,
+                direction: value.first,
+              )),
+            ),
           ),
         ),
         SheetSection(
@@ -710,6 +748,7 @@ class TreeLabelStyleFields extends StatelessWidget {
               italic: l.italic,
               barWidth: l.barWidth,
               shade: l.shade,
+              direction: l.direction,
             )),
           ),
         ),
@@ -729,6 +768,7 @@ class TreeLabelStyleFields extends StatelessWidget {
                   italic: l.italic,
                   barWidth: l.barWidth,
                   shade: l.shade,
+                  direction: l.direction,
                 )),
               ),
               FilterChip(
@@ -742,6 +782,7 @@ class TreeLabelStyleFields extends StatelessWidget {
                   italic: v,
                   barWidth: l.barWidth,
                   shade: l.shade,
+                  direction: l.direction,
                 )),
               ),
             ],
@@ -762,6 +803,7 @@ class TreeLabelStyleFields extends StatelessWidget {
               italic: l.italic,
               barWidth: v,
               shade: l.shade,
+              direction: l.direction,
             )),
           ),
         ),
@@ -777,6 +819,7 @@ class TreeLabelStyleFields extends StatelessWidget {
             italic: l.italic,
             barWidth: l.barWidth,
             shade: v,
+            direction: l.direction,
           )),
         ),
       ],

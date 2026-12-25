@@ -12,7 +12,7 @@ import 'tree_load.dart';
 
 // These functions are ignored because they are not marked as `pub`: `extensions`, `from_source`, `has_annotations`, `node`, `output`, `path`, `shown_label`, `to_scale`, `to_tip_format`, `to_u32`, `tree_layers`, `view_mut`, `view`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `TipGroups`, `TreeSourceSettings`, `TreeSymbols`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// The error of an invalid group pattern, such as a bad regex, or none.
 String? tipGroupError({required String pattern}) =>
@@ -436,6 +436,7 @@ class TreeCladeMark {
 
   /// Shades the labeled rows from the tip names out to the label.
   final bool shade;
+  final TreeLabelDirection direction;
 
   /// Position across of the leftmost marked tip, where a shade starts;
   /// the marked node's for other marks.
@@ -496,6 +497,7 @@ class TreeCladeMark {
     required this.italic,
     required this.barWidth,
     required this.shade,
+    this.direction = TreeLabelDirection.horizontal,
     required this.namesX,
     required this.nodes,
     required this.nameTips,
@@ -532,6 +534,7 @@ class TreeCladeMark {
       italic.hashCode ^
       barWidth.hashCode ^
       shade.hashCode ^
+      direction.hashCode ^
       namesX.hashCode ^
       nodes.hashCode ^
       nameTips.hashCode ^
@@ -570,6 +573,7 @@ class TreeCladeMark {
           italic == other.italic &&
           barWidth == other.barWidth &&
           shade == other.shade &&
+          direction == other.direction &&
           namesX == other.namesX &&
           nodes == other.nodes &&
           nameTips == other.nameTips &&
@@ -763,6 +767,15 @@ enum TreeLabelAlign {
   ;
 }
 
+/// Which way the text of a clade label reads.
+enum TreeLabelDirection {
+  horizontal,
+
+  /// From bottom to top along the bar, when the text fits it.
+  vertical,
+  ;
+}
+
 /// Order of sister clades.
 enum TreeLadder {
   /// As in the file.
@@ -875,6 +888,7 @@ class TreeMarkSpec {
 
   /// Shades the labeled rows from the tip names out to the label.
   final bool shade;
+  final TreeLabelDirection direction;
 
   /// The drawing of a silhouette; none for other marks.
   final FigureSilhouette? silhouette;
@@ -905,6 +919,7 @@ class TreeMarkSpec {
     required this.italic,
     required this.barWidth,
     required this.shade,
+    this.direction = TreeLabelDirection.horizontal,
     this.silhouette,
     this.side = TreeSilhouetteSide.after,
     this.size = 200,
@@ -927,6 +942,7 @@ class TreeMarkSpec {
       italic.hashCode ^
       barWidth.hashCode ^
       shade.hashCode ^
+      direction.hashCode ^
       silhouette.hashCode ^
       side.hashCode ^
       size.hashCode ^
@@ -951,6 +967,7 @@ class TreeMarkSpec {
           italic == other.italic &&
           barWidth == other.barWidth &&
           shade == other.shade &&
+          direction == other.direction &&
           silhouette == other.silhouette &&
           side == other.side &&
           size == other.size &&

@@ -36,12 +36,15 @@ import desktopSummaryScreenshot from "../assets/showcase/segui-desktop-summary.w
 import cliSummaryScreenshot from "../assets/showcase/segul-cli-summary.webp";
 import pythonSummaryChart from "../assets/charts/python/align-completeness.webp";
 import pythonDistanceChart from "../assets/charts/python/distance-group-mean.webp";
+import desktopTreeScreenshot from "../assets/screenshots/gui/viewer-tree-large.webp";
+import cliTreeScreenshot from "../assets/showcase/segul-cli-tree.webp";
 import type { Store } from "../components/StoreBadge.astro";
 import guiConcatScreenshot from "../assets/screenshots/gui/align-concat-large.webp";
 import cliSummaryTableScreenshot from "../assets/screenshots/cli/view-summary-table.webp";
 import pythonPisChart from "../assets/charts/python/align-pis-vs-length.webp";
 import agentResultScreenshot from "../assets/screenshots/tutorials/agent-codex-result.webp";
 import phoneAlignmentViewer from "../assets/screenshots/gui/viewer-alignment-small.webp";
+import phoneTreeViewer from "../assets/screenshots/gui/viewer-tree-small.webp";
 import phoneReadReport from "../assets/screenshots/gui/genomic-read-report-small.webp";
 import phoneAlignmentReport from "../assets/screenshots/gui/align-summary-report-small.webp";
 
@@ -412,7 +415,19 @@ export const fileFormats: {
   name: string;
   role: string;
   exts: string[];
-  glyph: "fasta" | "nexus" | "phylip" | "fastq" | "maf" | "bed" | "partition";
+  glyph:
+    | "fasta"
+    | "nexus"
+    | "phylip"
+    | "fastq"
+    | "maf"
+    | "bed"
+    | "partition"
+    | "newick"
+    | "network"
+    | "nexusTree"
+    | "phyloxml"
+    | "nexml";
   gzip?: boolean;
 }[] = [
     { name: "FASTA", role: "Alignments, contigs", exts: [".fasta", ".fa", ".fas"], glyph: "fasta" },
@@ -422,6 +437,11 @@ export const fileFormats: {
     { name: "MAF", role: "Genome alignments", exts: [".maf"], glyph: "maf", gzip: true },
     { name: "BED", role: "Loci", exts: [".bed"], glyph: "bed", gzip: true },
     { name: "Partitions", role: "RAxML, NEXUS", exts: [".txt", ".nex"], glyph: "partition" },
+    { name: "Newick", role: "Trees, NHX", exts: [".nwk", ".tre", ".treefile"], glyph: "newick", gzip: true },
+    { name: "eNewick", role: "Networks", exts: [".enwk", ".net"], glyph: "network", gzip: true },
+    { name: "NEXUS trees", role: "BEAST, MrBayes", exts: [".nex", ".trees"], glyph: "nexusTree", gzip: true },
+    { name: "PhyloXML", role: "Annotated trees", exts: [".phyloxml", ".xml"], glyph: "phyloxml", gzip: true },
+    { name: "NeXML", role: "Annotated trees", exts: [".nexml", ".xml"], glyph: "nexml", gzip: true },
   ];
 
 export const workflows = [
@@ -434,14 +454,14 @@ export const workflows = [
   { title: "Reformat for another program", steps: ["Convert", "Partition"] },
 ];
 
-/// Viewer showcase on the landing page. All screenshots show the UCE loci of
-/// Esselstyn et al. 2021: SEGUI from `integration_test/screenshots_test.dart`
-/// on Linux, `segul view` rendered from a virtual terminal, and PySEGUL charts
-/// written with `PlotOptions` defaults. The alignment views show locus uce-10
-/// at site 400.
+/// Viewer showcase on the landing page. The tree views show the dated tree of
+/// Handika et al. 2021. All other screenshots show the UCE loci of Esselstyn
+/// et al. 2021, with the alignment views at site 400 of locus uce-10. SEGUI
+/// comes from `integration_test/screenshots_test.dart` on Linux, `segul view`
+/// from a virtual terminal, and PySEGUL charts use `PlotOptions` defaults.
 export const viewerShowcase = {
   summary:
-    "Check thousands of loci and their summary statistics without leaving SEGUL. The app and the command line show the same views, and PySEGUL writes the same charts from Python.",
+    "Check thousands of loci, their trees, and their summary statistics without leaving SEGUL. The app and the command line show the same views, and PySEGUL writes the same charts from Python.",
   views: [
     {
       title: "SEGUI alignment viewer.",
@@ -460,6 +480,24 @@ export const viewerShowcase = {
       src: cliViewerScreenshot,
       alt: "segul view align in a terminal showing the same UCE locus with colored bases",
       href: "/docs/cli-usage/view-align/",
+    },
+    {
+      title: "SEGUI tree viewer.",
+      caption: "Dated trees with support, node bars, and geologic time.",
+      label: "SEGUI · Linux",
+      terminal: false,
+      src: desktopTreeScreenshot,
+      alt: "SEGUI tree viewer on Linux showing a dated rodent tree with node bars and the geologic timescale",
+      href: "/docs/gui-usage/viewer-tree/",
+    },
+    {
+      title: "segul view tree.",
+      caption: "The same tree in the terminal.",
+      label: "$ segul view tree --input murine_tree.nwk",
+      terminal: true,
+      src: cliTreeScreenshot,
+      alt: "segul view tree in a terminal showing the same dated tree with node bars and the geologic timescale",
+      href: "/docs/cli-usage/view-tree/",
     },
     {
       title: "SEGUI summary report.",
@@ -499,9 +537,14 @@ export const viewerShowcase = {
     },
   ],
   source: {
-    description: "4,040 UCE loci from 102 shrew samples",
+    description: "Alignments and summaries of 4,040 UCE loci from 102 shrew samples",
     citation: "Esselstyn et al. 2021",
     href: "https://doi.org/10.1206/0003-0090.454.1.1",
+    tree: {
+      description: "Dated tree of 31 rodents",
+      citation: "Handika et al. 2021",
+      href: "https://doi.org/10.1111/zsc.12460",
+    },
   },
 };
 
@@ -509,7 +552,7 @@ export const viewerShowcase = {
 /// layouts of the SEGUI data viewers.
 export const classroom = {
   summary:
-    "SEGUI works on any platform, including phones and tablets. Students explore real alignments and sequencing reads on the devices they already have, with no command line and no computer lab.",
+    "SEGUI works on any platform, including phones and tablets. Students explore real alignments, trees, and sequencing reads on the devices they already have, with no command line and no computer lab.",
   href: "/docs/installation/install_gui/",
   viewerHref: "/docs/gui-usage/viewer/",
   tutorialHref: "/docs/tutorials/tutorial-1/",
@@ -519,6 +562,12 @@ export const classroom = {
       caption: "Scroll and zoom through aligned sequences.",
       src: phoneAlignmentViewer,
       alt: "SEGUI alignment viewer on a phone showing colored bases of a shrew UCE locus",
+    },
+    {
+      title: "Tree viewer",
+      caption: "Fold clades and read support values.",
+      src: phoneTreeViewer,
+      alt: "SEGUI tree viewer on a phone showing a dated rodent tree",
     },
     {
       title: "Read quality",

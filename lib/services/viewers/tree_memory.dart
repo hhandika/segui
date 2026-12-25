@@ -553,6 +553,7 @@ class MemoryTreeSource implements TreeSource {
           italic: spec.mark.italic,
           barWidth: spec.mark.barWidth,
           shade: spec.mark.shade,
+          direction: spec.mark.direction,
         ),
       ));
       _groupTips.addAll(run.tips);
@@ -906,6 +907,7 @@ class MemoryTreeSource implements TreeSource {
         italic: spec.italic,
         barWidth: spec.barWidth,
         shade: spec.shade,
+        direction: spec.direction,
         silhouette: spec.silhouette,
         side: spec.side,
         size: spec.size,
@@ -1138,6 +1140,7 @@ class MemoryTreeSource implements TreeSource {
         italic: mark.spec.italic,
         barWidth: mark.spec.barWidth,
         shade: mark.spec.shade,
+        direction: mark.spec.direction,
         silhouette: mark.spec.silhouette,
         side: mark.spec.side,
         flip: mark.spec.flip,

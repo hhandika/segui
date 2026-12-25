@@ -13515,8 +13515,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeCladeMark dco_decode_tree_clade_mark(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 32)
-      throw Exception('unexpected arr length: expect 32 but see ${arr.length}');
+    if (arr.length != 33)
+      throw Exception('unexpected arr length: expect 33 but see ${arr.length}');
     return TreeCladeMark(
       node: dco_decode_u_32(arr[0]),
       style: dco_decode_tree_mark_style(arr[1]),
@@ -13536,20 +13536,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       italic: dco_decode_bool(arr[15]),
       barWidth: dco_decode_u_16(arr[16]),
       shade: dco_decode_bool(arr[17]),
-      namesX: dco_decode_f_64(arr[18]),
-      nodes: dco_decode_list_prim_u_32_strict(arr[19]),
-      nameTips: dco_decode_list_tree_name_tip(arr[20]),
-      silhouette: dco_decode_opt_box_autoadd_figure_silhouette(arr[21]),
-      side: dco_decode_tree_silhouette_side(arr[22]),
-      flip: dco_decode_bool(arr[23]),
-      opacity: dco_decode_u_8(arr[24]),
-      size: dco_decode_u_16(arr[25]),
-      eachTip: dco_decode_bool(arr[26]),
-      nodeY: dco_decode_f_64(arr[27]),
-      tips: dco_decode_list_tree_mark_tip(arr[28]),
-      ratio: dco_decode_f_64(arr[29]),
-      drawTop: dco_decode_f_64(arr[30]),
-      drawBottom: dco_decode_f_64(arr[31]),
+      direction: dco_decode_tree_label_direction(arr[18]),
+      namesX: dco_decode_f_64(arr[19]),
+      nodes: dco_decode_list_prim_u_32_strict(arr[20]),
+      nameTips: dco_decode_list_tree_name_tip(arr[21]),
+      silhouette: dco_decode_opt_box_autoadd_figure_silhouette(arr[22]),
+      side: dco_decode_tree_silhouette_side(arr[23]),
+      flip: dco_decode_bool(arr[24]),
+      opacity: dco_decode_u_8(arr[25]),
+      size: dco_decode_u_16(arr[26]),
+      eachTip: dco_decode_bool(arr[27]),
+      nodeY: dco_decode_f_64(arr[28]),
+      tips: dco_decode_list_tree_mark_tip(arr[29]),
+      ratio: dco_decode_f_64(arr[30]),
+      drawTop: dco_decode_f_64(arr[31]),
+      drawBottom: dco_decode_f_64(arr[32]),
     );
   }
 
@@ -13983,6 +13984,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeLabelDirection dco_decode_tree_label_direction(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return TreeLabelDirection.values[raw as int];
+  }
+
+  @protected
   TreeLadder dco_decode_tree_ladder(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return TreeLadder.values[raw as int];
@@ -14067,8 +14074,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TreeMarkSpec dco_decode_tree_mark_spec(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 18)
-      throw Exception('unexpected arr length: expect 18 but see ${arr.length}');
+    if (arr.length != 19)
+      throw Exception('unexpected arr length: expect 19 but see ${arr.length}');
     return TreeMarkSpec(
       style: dco_decode_tree_mark_style(arr[0]),
       color: dco_decode_u_32(arr[1]),
@@ -14082,12 +14089,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       italic: dco_decode_bool(arr[9]),
       barWidth: dco_decode_u_16(arr[10]),
       shade: dco_decode_bool(arr[11]),
-      silhouette: dco_decode_opt_box_autoadd_figure_silhouette(arr[12]),
-      side: dco_decode_tree_silhouette_side(arr[13]),
-      size: dco_decode_u_16(arr[14]),
-      flip: dco_decode_bool(arr[15]),
-      opacity: dco_decode_u_8(arr[16]),
-      eachTip: dco_decode_bool(arr[17]),
+      direction: dco_decode_tree_label_direction(arr[12]),
+      silhouette: dco_decode_opt_box_autoadd_figure_silhouette(arr[13]),
+      side: dco_decode_tree_silhouette_side(arr[14]),
+      size: dco_decode_u_16(arr[15]),
+      flip: dco_decode_bool(arr[16]),
+      opacity: dco_decode_u_8(arr[17]),
+      eachTip: dco_decode_bool(arr[18]),
     );
   }
 
@@ -19581,6 +19589,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_italic = sse_decode_bool(deserializer);
     var var_barWidth = sse_decode_u_16(deserializer);
     var var_shade = sse_decode_bool(deserializer);
+    var var_direction = sse_decode_tree_label_direction(deserializer);
     var var_namesX = sse_decode_f_64(deserializer);
     var var_nodes = sse_decode_list_prim_u_32_strict(deserializer);
     var var_nameTips = sse_decode_list_tree_name_tip(deserializer);
@@ -19615,6 +19624,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         italic: var_italic,
         barWidth: var_barWidth,
         shade: var_shade,
+        direction: var_direction,
         namesX: var_namesX,
         nodes: var_nodes,
         nameTips: var_nameTips,
@@ -20171,6 +20181,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TreeLabelDirection sse_decode_tree_label_direction(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return TreeLabelDirection.values[inner];
+  }
+
+  @protected
   TreeLadder sse_decode_tree_ladder(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -20256,6 +20274,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_italic = sse_decode_bool(deserializer);
     var var_barWidth = sse_decode_u_16(deserializer);
     var var_shade = sse_decode_bool(deserializer);
+    var var_direction = sse_decode_tree_label_direction(deserializer);
     var var_silhouette =
         sse_decode_opt_box_autoadd_figure_silhouette(deserializer);
     var var_side = sse_decode_tree_silhouette_side(deserializer);
@@ -20276,6 +20295,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         italic: var_italic,
         barWidth: var_barWidth,
         shade: var_shade,
+        direction: var_direction,
         silhouette: var_silhouette,
         side: var_side,
         size: var_size,
@@ -24818,6 +24838,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.italic, serializer);
     sse_encode_u_16(self.barWidth, serializer);
     sse_encode_bool(self.shade, serializer);
+    sse_encode_tree_label_direction(self.direction, serializer);
     sse_encode_f_64(self.namesX, serializer);
     sse_encode_list_prim_u_32_strict(self.nodes, serializer);
     sse_encode_list_tree_name_tip(self.nameTips, serializer);
@@ -25202,6 +25223,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_tree_label_direction(
+      TreeLabelDirection self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_tree_ladder(TreeLadder self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.index, serializer);
@@ -25285,6 +25313,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.italic, serializer);
     sse_encode_u_16(self.barWidth, serializer);
     sse_encode_bool(self.shade, serializer);
+    sse_encode_tree_label_direction(self.direction, serializer);
     sse_encode_opt_box_autoadd_figure_silhouette(self.silhouette, serializer);
     sse_encode_tree_silhouette_side(self.side, serializer);
     sse_encode_u_16(self.size, serializer);

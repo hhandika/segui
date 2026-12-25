@@ -742,6 +742,11 @@ Future<void> _captureTree(
   final TreeViewStyle original = container.read(treeViewStyleProvider);
   final TreeViewController tree =
       tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+  // More room for the tree, and values that fit their branches.
+  final TreeViewStyle tidy =
+      original.copyWith(showSettings: false, labelDecimals: () => 2);
+  container.read(treeViewStyleProvider.notifier).update(tidy);
+  await _settle(tester);
   await _capture(tester, boundaryKey, target('viewer-tree'));
 
   final Map<String, FigureSilhouette> drawings =
@@ -767,16 +772,17 @@ Future<void> _captureTree(
     }
 
     mark('Bunomys', found[0], TreeSilhouetteSide.before, eachTip: true);
-    mark('Sundamys', found.last, TreeSilhouetteSide.after, color: 1, size: 300);
-    mark('Bullimus', found.last, TreeSilhouetteSide.above, color: 2, size: 140);
+    mark('Sundamys', found.last, TreeSilhouetteSide.after,
+        color: 1, size: isLarge ? 300 : 200);
+    mark('Bullimus', found.last, TreeSilhouetteSide.below, color: 2, size: 140);
     tree.clearSelection();
   }
   // Fewer values, so the silhouettes stand out.
   final TreeViewStyle plain =
-      original.copyWith(tipSpaces: true, showSelection: false);
+      tidy.copyWith(tipSpaces: true, showSelection: false);
   if (isLarge) {
     container.read(treeViewStyleProvider.notifier).update(
-          plain.copyWith(showSettings: false, rowHeight: 16),
+          plain.copyWith(rowHeight: 16),
         );
   } else {
     container.read(treeViewStyleProvider.notifier).update(plain);

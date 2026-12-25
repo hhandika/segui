@@ -45,6 +45,14 @@ void main() {
     await tester.ensureVisible(shade);
     await tester.tap(shade);
     await tester.pump();
+    final Finder vertical = find.text('Vertical');
+    await tester.ensureVisible(vertical);
+    await tester.tap(vertical);
+    await tester.pump();
+    expect(
+      find.text('Text longer than its bar stays horizontal'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const ValueKey('tree-group-apply')));
     await tester.pumpAndSettle();
 
@@ -54,6 +62,10 @@ void main() {
       ['C. lea', 'C. solita', 'C. ordinaria', 'C. solita'],
     );
     expect(labels.every((m) => m.shade && m.italic), isTrue);
+    expect(
+      labels.every((m) => m.direction == TreeLabelDirection.vertical),
+      isTrue,
+    );
     expect(c.hasTipGroups, isTrue);
     expect(shown(c, 'Crocidura_lea_USNM_1'), 'USNM 1');
 
