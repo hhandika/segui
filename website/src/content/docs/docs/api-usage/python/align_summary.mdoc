@@ -6,7 +6,7 @@ sidebar:
 
 Compare locus lengths, taxon coverage, and missing data across DNA or amino acid alignments.
 
-{% aside type="note" title="PySEGUL v1.0.0 or later (unreleased)" %}
+{% aside type="note" title="PySEGUL v1.0.0 or later" %}
 `per_locus=True` now adds individual taxon tables to the combined summary and works with `plot`. In v0.5.0, it writes only individual tables, returns an empty dictionary, and cannot be combined with `plot`.
 {% /aside %}
 
@@ -41,7 +41,7 @@ summary.from_files(['tests/align-data/gene_1.nex', 'tests/align-data/gene_2.nex'
 | `output_prefix` | `None` | Prefix for output filenames |
 | `per_locus` | `False` | Also write a taxon table for each alignment in `per_locus` (v1.0.0+) |
 | `plot` | `None` | Chart options for the combined summary. See [Charts](#charts) |
-| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
+| `checksum` **v1.0.0+** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 
@@ -54,7 +54,7 @@ Both methods return paths under `locus`, `taxon`, `text`, and `report`, plus a l
 
 ### Per-locus tables
 
-**Requires PySEGUL v1.0.0 or later (unreleased).** The `per_locus_dir` key points to the individual tables when enabled and is `None` otherwise. The JSON statistics include the per-locus taxon data.
+**Requires PySEGUL v1.0.0 or later.** The `per_locus_dir` key points to the individual tables when enabled and is `None` otherwise. The JSON statistics include the per-locus taxon data.
 
 ```python
 import pysegul

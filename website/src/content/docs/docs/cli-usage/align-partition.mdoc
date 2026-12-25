@@ -18,7 +18,7 @@ Convert partitions between RAxML and NEXUS or read charsets embedded in a NEXUS 
 segul partition convert -i parts.nex -p nexus -P raxml -o converted
 ```
 
-{% aside type="note" title="SEGUL v1.0.0 or later (unreleased)" %}
+{% aside type="note" title="SEGUL v1.0.0 or later" %}
 Omit `-p` for automatic detection. The new parser preserves subset names, merged ranges, and codon strides. Converted files now go beside the input by default. Specify `-o` for a consistent destination across versions.
 {% /aside %}
 
@@ -69,6 +69,6 @@ By default, SEGUL saves each converted partition next to its input file. Pass `-
 | `-f`, `--input-format`     | Format of an alignment with an embedded partition: `auto` (default), `fasta`, `nexus`, or `phylip` |
 | `-F`, `--output-format`    | Output sequence format: `nexus` (default), `phylip`, `fasta`, `nexus-int`, `phylip-int`, or `fasta-int` |
 | `-o`, `--output`           | Output directory (defaults to each input file's directory)                                       |
-| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--checksum` **v1.0.0+** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
 | `--force`                  | Overwrite existing output files                                                                  |
 | `--log`                    | Log file path. Default: `segul.log`                                                              |

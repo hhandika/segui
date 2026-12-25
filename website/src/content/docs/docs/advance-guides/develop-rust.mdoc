@@ -110,6 +110,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Run reports and reproducibility
 
+The report API requires **SEGUL v1.0.0 or later**.
+
 Use the [SEGUL CLI](/docs/installation/install_cli/) to create a [run report](/docs/cli-usage/reproducibility/) in the project directory.
 
 ```bash
@@ -178,6 +180,6 @@ segul-core = { version = "1", default-features = false, features = ["align", "se
 | `contig` | Summarize assembled contigs |
 | `maf` | Convert and summarize MAF files |
 | `plot`, `pdf` | Render charts and PDF output |
-| `tree` | Enable tree analyses explicitly |
+| `tree` | Enable tree analyses explicitly (SEGUL v1.0.0 or later) |
 
 Alphabet helpers, sequence parsers, and writers are available without default features.

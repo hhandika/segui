@@ -26,7 +26,7 @@ For one file, replace `-d raw_reads` with `-i sample.fq.gz`. Use `-o` to change 
 
 ## Summary modes
 
-**SEGUL v1.0.0 or later (unreleased)** makes `complete` the default and adds quality profiles, paired-end checks, and cohort statistics. Each mode writes [`report.json`](/docs/cli-usage/reproducibility/).
+**SEGUL v1.0.0 or later** makes `complete` the default and adds quality profiles, paired-end checks, and cohort statistics. Each mode writes [`report.json`](/docs/cli-usage/reproducibility/).
 
 | Mode | Use it for | Files |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ In v0.25.0, the basic mode is called `default` and writes `default-read-summary.
 
 ### Choose a quality profile
 
-**v1.0.0 or later (unreleased)** supports `--qc-profile`. Leave it on `auto` or select the profile that matches your reads.
+**v1.0.0 or later** supports `--qc-profile`. Leave it on `auto` or select the profile that matches your reads.
 
 ```bash
 segul read summary -d raw_reads --mode complete --qc-profile amplicon -o amplicon-qc
@@ -148,6 +148,6 @@ segul read summary -d /raw_read_dir --mode complete --plot
 | `--prefix`             | Prefix of the output files                                     |
 | `--plot` | Write charts in the output directory |
 | `--plot-format`, `--font`, `--palette`, `--colormap`, `--cvd` | [Choose chart format, colors, and fonts](/docs/cli-usage/command_options/#chart-options) |
-| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--checksum` **v1.0.0+** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
 | `--force`              | Remove the existing output directory without prompting                         |
 | `--log`                | Log file path. Default: `segul.log`                            |

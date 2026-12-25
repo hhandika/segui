@@ -20,7 +20,7 @@ segul align split -i concat.nex -I concat_partition.nex --partition-format nexus
 
 If the alignment contains its own NEXUS charsets, omit `-I`.
 
-{% aside type="note" title="SEGUL v1.0.0 or later (unreleased)" %}
+{% aside type="note" title="SEGUL v1.0.0 or later" %}
 Automatic partition format detection, merged ranges, and strided codon support require v1.0.0 or later. Earlier versions need an explicit format for separate partition files.
 {% /aside %}
 
@@ -128,6 +128,6 @@ In the above case, SEGUL writes `locus_1_nex.nex` and `locus_2_nex.nex` (if save
 | `-F`, `--output-format`    | Output format: `nexus` (default), `phylip`, `fasta`, `nexus-int`, `phylip-int`, or `fasta-int` |
 | `-o`, `--output`           | Output directory. Default: `Align-Split`                                                      |
 | `--prefix`                 | Prefix of the output files                                                                    |
-| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--checksum` **v1.0.0+** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
 | `--force`                  | Remove the existing output directory without prompting                                                        |
 | `--log`                    | Log file path. Default: `segul.log`                                                           |

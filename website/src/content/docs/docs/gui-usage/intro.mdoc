@@ -25,6 +25,8 @@ sidebar:
 Check **App version** under **More › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
+**SEGUI v2.0.0 or later** includes [tree tools](/docs/gui-usage/tree-infer/), [Figure Composer](/docs/gui-usage/viewer-figures/), and [workflow replay](/docs/gui-usage/reproducibility/).
+
 Most SEGUI tools follow the same steps. Choose a tool, add files, set the options, and select an output folder. After the run, use **Workbench** to inspect the results or continue to another tool.
 
 For a guided example, [build a supermatrix](/docs/tutorials/tutorial-1/) or [check raw reads](/docs/tutorials/tutorial-2/). Both tutorials work on desktop and mobile.
@@ -43,7 +45,7 @@ Start in the **Input** card {% ref id="D" /%}. The available options depend on t
 
 {% inputroutes /%}
 
-Where available, **Search databases** lets you [download sequences, reads, or assemblies from GenBank or ENA](/docs/gui-usage/databases/). This feature is in development.
+In **SEGUI v2.0.0 or later**, supported tools include **Search databases** to [download sequences, reads, or assemblies from GenBank or ENA](/docs/gui-usage/databases/).
 
 On mobile, SEGUI usually copies or extracts files into its private cache. The tabs below explain when you can open files in place.
 
@@ -162,6 +164,8 @@ Select **Open** to see the file in a viewer. **View all sequences** opens the FA
 Under **Suggested workflows**, select **Continue** to open the next step. To choose a different tool, look under **Other compatible tools**. SEGUI passes the output files to the next tool. Summary tasks pass along the original inputs so you can act on the data you just reviewed. Choose a new output folder for each step.
 
 ## Reproducibility and reports
+
+Run reports and workflow replay require **SEGUI v2.0.0 or later**.
 
 Each run saves `report.json` or `<prefix>_report.json` in the output folder. The report records inputs, parameters, outputs, links to earlier runs, and optional SHA-256 checksums. Use it to verify files, rerun an analysis, or export Methods text. See [Reproducibility and reports](/docs/gui-usage/reproducibility/).
 

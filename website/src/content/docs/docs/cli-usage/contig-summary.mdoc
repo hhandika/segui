@@ -4,7 +4,7 @@ sidebar:
   order: 11.1
 ---
 
-**SEGUL v1.0.0 or later (unreleased)** expands the length statistics and adds support for opening the unified `report.json` with [`segul view summary`](/docs/cli-usage/view-summary/).
+**SEGUL v1.0.0 or later** expands the length statistics and adds support for opening the unified `report.json` with [`segul view summary`](/docs/cli-usage/view-summary/).
 
 {% commandanatomy
    command="contig"
@@ -35,7 +35,7 @@ For a single assembly, replace `-d assemblies` with `-i contigs.fa`.
 
 ## Output
 
-Open `contig-summary.csv` for one row per assembly. In **v1.0.0 or later (unreleased)**, open `report.json` in [the report viewer](/docs/cli-usage/view-summary/) to explore individual assemblies and totals. The example above adds `study_` to both filenames.
+Open `contig-summary.csv` for one row per assembly. In **v1.0.0 or later**, open `report.json` in [the report viewer](/docs/cli-usage/view-summary/) to explore individual assemblies and totals. The example above adds `study_` to both filenames.
 
 ## All options
 
@@ -48,6 +48,6 @@ Open `contig-summary.csv` for one row per assembly. In **v1.0.0 or later (unrele
 | `--prefix`             | Prefix of the output files                                     |
 | `--plot` | Write charts in the output directory |
 | `--plot-format`, `--font`, `--palette`, `--colormap`, `--cvd` | [Choose chart format, colors, and fonts](/docs/cli-usage/command_options/#chart-options) |
-| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--checksum` **v1.0.0+** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
 | `--force`              | Remove the existing output directory without prompting                         |
 | `--log`                | Log file path. Default: `segul.log`                            |

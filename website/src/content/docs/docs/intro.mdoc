@@ -34,7 +34,7 @@ Highlights from the latest releases. See the [Releases](/docs/releases/) page fo
 - Search and download sequences, reads, and assemblies directly from GenBank and ENA as tool inputs.
 - New Trees tool group for tree format conversion, tip renaming, tree inference, summary tree annotation, and pairwise tree distances.
 - Interactive tree viewer with multiple layouts, rerooting, clade rotation, weak-branch collapsing, node support symbols, HPD node bars, geologic timescales, and tip styling.
-- Export trees and summary report charts as publication-ready figures.
+- Combine trees, charts, and annotations across pages in [Figure Composer](/docs/gui-usage/viewer-figures/). See [how the composer works](/docs/advance-guides/figure-composer/).
 - Interactive workflow runner to replay saved workflows on new samples or batch-run across folders, pause between steps, retry failures, and compare results.
 - Contig summary reports with charts and tables, and multi-sample comparison in read summary reports.
 
@@ -85,6 +85,7 @@ See the [Releases](/docs/releases/) page for all PySEGUL changes.
 {% linkcard title="Installation" description="GUI, CLI, and API setup." href="/docs/installation/intro/" /%}
 {% linkcard title="GUI usage" description="Desktop and mobile app guides." href="/docs/gui-usage/intro/" /%}
 {% linkcard title="CLI usage" description="Terminal commands and options." href="/docs/cli-usage/intro/" /%}
+{% linkcard title="Python usage" description="PySEGUL classes, options, and examples." href="/docs/api-usage/python/intro/" /%}
 {% linkcard title="Agent usage" description="Privacy-first MCP server for AI agents." href="/docs/agent-usage/intro/" /%}
 {% linkcard title="Develop with the SEGUL API" description="Rust examples and bindings for Python and R." href="/docs/advance-guides/develop/" /%}
 {% linkcard title="Features" description="How each feature works." href="/docs/features/" /%}
@@ -104,8 +105,7 @@ On phones, use the menu at the top of the page to move between sections.
 
 > Handika, H., and J. A. Esselstyn. 2024. SEGUL: Ultrafast, memory-efficient and mobile-friendly software for manipulating and summarizing phylogenomic datasets. _Molecular Ecology Resources_, 24(7). [https://doi.org/10.1111/1755-0998.13964](https://doi.org/10.1111/1755-0998.13964).
 
-Always report the exact SEGUL version you used. For features marked **Beta**, options,
-commands, or GUI labels may change. Check the version with `segul --version` for the CLI, in
+Always report the exact SEGUL version you used. Check the version with `segul --version` for the CLI, in
 **About** for SEGUI, or with `importlib.metadata.version("pysegul")` for
 [PySEGUL](/docs/api-usage/python/intro/#citing-pysegul).
 

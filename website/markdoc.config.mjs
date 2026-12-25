@@ -238,7 +238,11 @@ export default defineMarkdocConfig({
       render: component("./src/components/features/Unalignment.astro"),
       selfClosing: true,
     },
-    // SEGUL ecosystem diagram for the "App Design and Architecture" page.
+    // Architecture diagrams for the advanced guides.
+    composerflow: {
+      render: component("./src/components/diagram/ComposerFlow.astro"),
+      selfClosing: true,
+    },
     ecosystem: {
       render: component("./src/components/diagram/SegulEcosystem.astro"),
       selfClosing: true,

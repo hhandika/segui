@@ -5,7 +5,7 @@ sidebar:
 ---
 
 {% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
-This feature is unreleased. Use a [development build](/docs/cli-usage/intro/) to try it.
+Check your version with `segul --version`. [Update SEGUL](/docs/installation/update/#segul-cli) if you have an earlier release.
 {% /aside %}
 
 Replace weakly supported branches with polytomies. To preview a cutoff before writing new trees, use [the tree viewer](/docs/cli-usage/view-tree/).
@@ -40,5 +40,5 @@ segul tree collapse -d trees --support-value SH-aLRT --cutoff 80 -o collapsed-al
 | `--strip-annotations` | Remove bracketed annotations and comments. |
 | `--gzip` | Compress output trees. |
 | `--log` | Log file path. Default is `segul.log` |
-| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--checksum` **v1.0.0+** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
 | `--force` | Remove the existing output directory without prompting. |

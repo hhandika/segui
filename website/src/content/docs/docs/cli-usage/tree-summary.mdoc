@@ -5,7 +5,7 @@ sidebar:
 ---
 
 {% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
-This feature is unreleased. Use a [development build](/docs/cli-usage/intro/) to try it.
+Check your version with `segul --version`. [Update SEGUL](/docs/installation/update/#segul-cli) if you have an earlier release.
 {% /aside %}
 
 {% commandanatomy
@@ -99,7 +99,7 @@ segul tree summary --dir gene_trees/ --method target --target species.nwk --allo
 | `-f`, `--input-format` | `auto` (default), `newick`, `enewick`, `nexus`, `phyloxml`, or `nexml` |
 | `--threshold` | Alias for `--min-clade-prob` |
 | `--log` | Log file path. Default is `segul.log` |
-| `--checksum` **v1.0.0+ (unreleased)** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
+| `--checksum` **v1.0.0+** | [Record checksums](/docs/cli-usage/reproducibility/) for `inputs`, `outputs`, or `all` |
 | `--force`                    | Remove the existing output directory without prompting                                      |
 
 ## Output

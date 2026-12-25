@@ -50,7 +50,7 @@ print(counts['loci_written'])
 | `min_score` | `None` | Skip blocks with a lower score. Blocks without a score pass |
 | `write_unmatched` | `False` | Write blocks that match no locus to the unmatched directory. Requires `bed` |
 | `output_prefix` | `None` | Name of the locus report CSV written with `bed` |
-| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
+| `checksum` **v1.0.0+** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 Errors, such as an unreadable BED file, raise a `ValueError`.
 
@@ -99,7 +99,7 @@ outputs = summary.from_dir('tests/maf-data')
 | `ref_species` | `None` | Reference species. Defaults to the first species in the first block |
 | `species` | `None` | List of species to report |
 | `plot` | `None` | Chart options. See [Charts and Reports](/docs/api-usage/python/plots_reports/) |
-| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
+| `checksum` **v1.0.0+** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ### Methods
 
@@ -108,7 +108,7 @@ outputs = summary.from_dir('tests/maf-data')
 | `from_dir(input_dir)` | Summarize the MAF files in a directory |
 | `from_files(input_files)` | Summarize a list of MAF files |
 
-Both return `per_file`, `per_species`, and `plots`. **PySEGUL v1.0.0 or later (unreleased)** also returns `report`.
+Both return `per_file`, `per_species`, and `plots`. **PySEGUL v1.0.0 or later** also returns `report`.
 
 ```python
 import pysegul

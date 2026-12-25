@@ -183,20 +183,21 @@ export default defineConfig({
           ],
         },
         {
-          label: "AI Agent Usage",
-          collapsed: true,
-          items: [{ autogenerate: { directory: "docs/agent-usage" } }],
-        },
-        {
           label: "Python Usages",
           collapsed: true,
           items: [{ autogenerate: { directory: "docs/api-usage/python" } }],
+        },
+        {
+          label: "AI Agent Usage",
+          collapsed: true,
+          items: [{ autogenerate: { directory: "docs/agent-usage" } }],
         },
         {
           label: "Advanced Guides",
           collapsed: true,
           items: [
             "docs/advance-guides/architecture",
+            "docs/advance-guides/figure-composer",
             "docs/advance-guides/reproducibility",
             {
               label: "Develop with the SEGUL API",

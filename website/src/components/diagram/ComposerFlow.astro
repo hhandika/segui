@@ -1,0 +1,207 @@
+---
+const routes = [
+  {
+    id: "preview",
+    label: "Preview",
+    steps: [
+      ["Preview queue", "Send the latest edit"],
+      ["Rust + Typst", "Lay out and render pages"],
+      ["Flutter canvas", "PNG pages and editing overlays"],
+    ],
+    note: "The canvas uses panel positions from Rust to place selection handles over the page image.",
+  },
+  {
+    id: "save",
+    label: "Save",
+    steps: [
+      ["Figure library", "Choose a recipe path"],
+      ["Rust writer", "Store source references"],
+      ["Editable recipe", "*.segul-figure.json"],
+    ],
+    note: "Opening the recipe restores the layout. Keep linked tree and image files with it.",
+  },
+  {
+    id: "export",
+    label: "Export",
+    steps: [
+      ["Export settings", "Format and quality"],
+      ["Rust + Typst", "Compose the original sources"],
+      ["Output files", "PDF, SVG, PNG, or Typst"],
+    ],
+    note: "Export builds the pages from the recipe and writes a copy of the recipe beside the output.",
+  },
+];
+---
+<figure class="flow not-content">
+  <div class="inputs">
+    <div>
+      <svg viewBox="0 0 90 40" aria-hidden="true">
+        <path d="M3 21h7V10h20m-20 11v11h20M19 10V3h11M19 10v8h11" />
+        <path d="M49 35V22h8v13m6 0V6h8v29m6 0V14h8v21M45 35h43" />
+      </svg>
+      <strong>Viewer → Tray</strong>
+      <span>Trees and charts</span>
+    </div>
+    <div>
+      <svg viewBox="0 0 90 40" aria-hidden="true">
+        <path d="M6 10V5h24v5M18 5v28m-6 0h12" />
+        <rect x="45" y="5" width="39" height="29" rx="3" />
+        <circle cx="74" cy="14" r="3" />
+        <path d="m46 30 12-14 10 11 5-5 10 10" />
+      </svg>
+      <strong>Page tools</strong>
+      <span>Text, shapes, and images</span>
+    </div>
+  </div>
+  <div class="join" aria-hidden="true"></div>
+  <div class="recipe">
+    <svg viewBox="0 0 64 48" aria-hidden="true">
+      <rect x="2" y="2" width="60" height="44" rx="3" />
+      <rect x="9" y="10" width="19" height="20" rx="1" />
+      <rect x="35" y="10" width="19" height="20" rx="1" />
+      <path d="M9 37h13m13 0h13"/>
+    </svg>
+    <div>
+      <strong>Figure recipe</strong>
+      <span>Sources, pages, panels, and items</span>
+    </div>
+  </div>
+  <fieldset>
+    <legend>Follow an action</legend>
+    <div class="choices">
+      {routes.map(({ id, label }, index) => (
+        <label>
+          <input type="radio" name="composer-action" value={id} checked={index === 0} />
+          {label}
+        </label>
+      ))}
+    </div>
+    <div aria-live="polite">
+      {routes.map(({ id, label, steps, note }) => (
+        <div class:list={["route", id]}>
+          <ol aria-label={label}>
+            {steps.map(([title, detail]) => (
+              <li><strong>{title}</strong><span>{detail}</span></li>
+            ))}
+          </ol>
+          <p>{note}</p>
+        </div>
+      ))}
+    </div>
+  </fieldset>
+</figure>
+
+<style>
+  .flow {
+    --ink: var(--sl-color-white);
+    --line: var(--sl-color-gray-3);
+    --accent: var(--sl-color-text-accent);
+    container-type: inline-size;
+    margin: 1.25rem 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    padding: clamp(.75rem, 3vw, 1.5rem);
+    text-align: center;
+    font-size: .9rem;
+    line-height: 1.4;
+  }
+  .inputs, ol, .choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+  }
+  .inputs > div, .recipe, li {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: .25rem;
+    padding: .85rem .4rem;
+    border-radius: .75rem;
+    color: var(--ink);
+    background: var(--sl-color-gray-6);
+    overflow-wrap: anywhere;
+  }
+  span {
+    display: block;
+    color: var(--sl-color-gray-2);
+    font-size: .84rem;
+  }
+  svg {
+    height: 2.1rem;
+    width: auto;
+    stroke: var(--accent);
+    fill: none;
+    stroke-width: 2.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    margin-bottom: .3rem;
+  }
+  .join {
+    position: relative;
+    width: calc(50% + .375rem);
+    margin: 0 auto 1.15rem;
+    height: .9rem;
+    border: 2px solid var(--line);
+    border-top: none;
+    border-radius: 0 0 .4rem .4rem;
+  }
+  .join::after, li + li::before {
+    content: "↓";
+    position: absolute;
+    color: var(--line);
+    font: bold 1.25rem/1 sans-serif;
+  }
+  .join::after { left: 50%; top: 100%; transform: translateX(-50%); }
+  .recipe {
+    flex-direction: row;
+    gap: .85rem;
+    background: var(--sl-color-accent-low);
+    border: 1px solid var(--accent);
+    text-align: left;
+    padding: 1rem;
+  }
+  .recipe strong { font-size: 1rem; }
+  .recipe svg { height: 2.5rem; flex-shrink: 0; margin: 0; }
+  fieldset { margin: 1.25rem 0 0; padding: 0; border: 0; min-width: 0; }
+  legend { margin: 0 auto .5rem; font-weight: 600; }
+  .choices {
+    grid-template-columns: repeat(3, 1fr);
+    gap: .25rem;
+    max-width: 23rem;
+    margin: auto;
+  }
+  label {
+    display: grid;
+    place-items: center;
+    position: relative;
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 1.5rem;
+    min-height: 2.75rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  input { position: absolute; opacity: 0; inset: 0; cursor: pointer; width: 100%; margin: 0; }
+  label:hover { border-color: var(--accent); }
+  label:has(:checked) { background: var(--ink); color: var(--sl-color-black); }
+  label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .route { display: none; }
+  fieldset:has([value="preview"]:checked) .preview,
+  fieldset:has([value="save"]:checked) .save,
+  fieldset:has([value="export"]:checked) .export { display: block; }
+  ol { list-style: none; margin: 1rem 0 0; padding: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+  li { position: relative; }
+  li + li::before { content: "→"; left: -2rem; width: 2rem; }
+  p { margin: 1rem auto 0; max-width: 58ch; }
+  @container (max-width: 32rem) {
+    ol { grid-template-columns: 1fr; gap: 1.5rem; }
+    li + li::before { content: "↓"; top: -1.4rem; left: calc(50% - 1rem); }
+    .inputs { gap: .5rem; }
+    .recipe { gap: .5rem; padding: .75rem; }
+    .recipe svg { height: 1.8rem; }
+  }
+  @media print {
+    .choices, legend { display: none; }
+    .route { display: block; break-inside: avoid; }
+  }
+</style>

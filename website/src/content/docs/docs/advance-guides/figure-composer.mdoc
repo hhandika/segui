@@ -1,0 +1,84 @@
+---
+title: Figure Composer architecture
+description: Follow trees, charts, and page items through SEGUI’s editor, Rust layout engine, and Typst renderer.
+sidebar:
+  label: Figure Composer
+---
+
+**Requires SEGUI v2.0.0 or later.** For step-by-step instructions, see [Compose a figure](/docs/gui-usage/viewer-figures/#compose-a-figure).
+
+Figure Composer stores a figure as an editable **recipe**. Flutter manages the editor and the recipe. Rust resolves the sources and calculates the positions of panels. The preview and export use the same composition, so changing a panel’s width updates both.
+
+Select **Preview**, **Save**, or **Export** to follow the recipe through the app.
+
+{% composerflow /%}
+
+## From a viewer to a page
+
+Suppose you want a species tree beside a chart of taxon coverage. Add the tree from the tree viewer and the chart from the alignment report. Set the page grid to two columns and place both entries on the page.
+
+1. **Viewers create sources.** The tree viewer records the tree path and view settings. The report viewer supplies the plotted values, labels, and chart settings.
+2. **The tray collects sources.** `FigureTray` keeps one entry for each distinct source across sessions. Adding a tray entry to the page gives the open recipe a source ID and creates a panel that refers to it.
+3. **The editor arranges panels.** `FigureComposer` updates the recipe when you move a panel, change the grid, or edit a title. It also tracks the selection and undo history.
+4. **Page tools add free-positioned items.** Add a label or arrow over the panels. It uses page coordinates and does not take a grid cell or a panel letter.
+
+The tray and the open figure keep separate source lists. Removing a tray entry leaves panels already placed in the figure intact.
+
+## What the recipe stores
+
+The Dart model in `lib/services/figures/recipe.dart` serializes the layout as `segul-figure` JSON. Each page has its own grid, ordered panels, and items. Page settings can override the figure defaults. Dart preserves the source settings that Rust uses to draw each panel.
+
+| Component | Stored in the recipe | What to keep with the recipe |
+| --- | --- | --- |
+| Tree or clade | Path, checksum, view settings, and styling | Original tree file |
+| Tree comparison | Both source references and comparison settings | Both tree files |
+| Report chart or overview | Plotted values and chart settings | Original report or data file to reopen the viewer and update the chart |
+| Image | Source reference and position on the page | Image file |
+| Silhouette | Drawing, placement, source, and attribution | The drawing travels with the recipe |
+| Text, line, or shape | Content, geometry, and appearance | No separate file |
+
+For portability, save the recipe in a folder with its source files. Rust stores paths within that folder relative to the recipe and resolves them when it opens the file. On phones, SEGUI keeps copies of temporary file selections in the library’s `sources` folder.
+
+## How the preview stays aligned
+
+The Riverpod providers in `lib/services/providers/figure_composer.dart` send the recipe through Flutter Rust Bridge to `rust/src/api/figure_compose.rs`. Two results come back to the editor.
+
+| Result | How SEGUI uses it |
+| --- | --- |
+| Page dimensions and panel boxes | Flutter positions selection handles and drop targets over the right panel. |
+| PNG image of each page | The canvas displays the selected page beneath the editing controls. |
+
+For **Fit** pages, `figure_page_sizes` measures each panel at its natural size. For fixed pages, the selected paper size constrains the grid. `figure_recipe_boxes` returns the panel rectangles. Page dimensions and item positions use millimeters, while panel boxes and text sizes use points.
+
+After an edit, the preview waits 300 ms before drawing. Only one render runs at a time. If several edits arrive while Rust is drawing, the queue keeps the newest request. The last preview stays visible during the update.
+
+## How Rust draws a page
+
+Both `render_figure_preview` and `export_figure` call `compose`. The bridge uses the layout and rendering types that `segul-core` exposes from `segul-plot`.
+
+1. Resolve source paths and measure pages that use **Fit**.
+2. Build each panel from its source. Trees and comparisons become drawing scenes. Charts use their stored values and panel-specific title and legend settings.
+3. Place the panels on the grid, add free-positioned items, and attach image assets. The renderer can reuse cached tree scenes and images between edits.
+4. Render the composition for the requested destination. Preview produces PNG pages. Export uses the selected format and quality settings directly, so zooming the canvas does not change the exported resolution.
+
+## Save, reopen, or export
+
+**Save** writes the editable recipe to the figure library through `FigureLibrary`. **Open file** reads a recipe and checks the source files. **Export** writes the finished figure and a companion `.segul-figure.json` file.
+
+| Format | Files written in addition to the recipe |
+| --- | --- |
+| PDF | One document containing all pages. Archival mode uses PDF/A-2b. |
+| SVG or PNG | One file per page |
+| Typst | Editable source and a companion folder for image assets when needed |
+
+A figure recipe describes how to draw a figure. A [run report](/docs/advance-guides/reproducibility/) records the analysis that generated the data. Keep both if you plan to repeat the analysis and update the figure.
+
+## Trace a change
+
+| What changed | Where to look |
+| --- | --- |
+| A tree file or image changed on disk | Select **Refresh** to reload the source. If it moved, use **Relink file** in its settings. |
+| A chart still shows earlier results | The recipe keeps the plotted values. Open the updated report and [update the panel in its viewer](/docs/gui-usage/viewer-figures/#edit-a-panel-in-its-viewer). |
+| A panel has the wrong title or legend | Check its overrides in the inspector before changing the source. |
+| A selection handle is out of place | Compare the panel boxes from Rust with the zoom and overlay placement in `lib/screens/figure_composer/page_canvas.dart`. |
+| The preview and export show the same layout issue | Inspect the saved recipe and the shared `compose` path in `rust/src/api/figure_compose.rs`. |

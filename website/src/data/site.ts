@@ -520,7 +520,7 @@ export const viewerShowcase = {
     {
       title: "PySEGUL summary charts.",
       caption: "Write charts from a Python script.",
-      label: "PySEGUL · AlignmentSummary · Beta",
+      label: "PySEGUL · AlignmentSummary",
       terminal: false,
       src: pythonSummaryChart,
       alt: "PySEGUL line chart of matrix completeness across 4,040 UCE loci",
@@ -529,7 +529,7 @@ export const viewerShowcase = {
     {
       title: "PySEGUL distance charts.",
       caption: "Group mean distances as a heatmap.",
-      label: "PySEGUL · AlignmentDistance · Beta",
+      label: "PySEGUL · AlignmentDistance",
       terminal: false,
       src: pythonDistanceChart,
       alt: "PySEGUL heatmap of mean pairwise distances between shrew groups",

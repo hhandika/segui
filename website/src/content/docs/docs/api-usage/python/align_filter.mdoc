@@ -54,7 +54,7 @@ filtering.minimal_taxa(0.5)
 | `is_concat` | `False` | Concatenate the alignments that pass the filter |
 | `prefix` | `None` | Name of the concatenated alignment. Required with `is_concat` |
 | `partition_fmt` | `None` | `'charset'`, `'nexus'`, `'raxml'`, or a `-codon` version. Required with `is_concat` |
-| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
+| `checksum` **v1.0.0+** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Input
 
@@ -76,7 +76,3 @@ filtering.minimal_taxa(0.5)
 | `maximal_length(max_length)` | are at most `max_length` sites long |
 | `maximal_parsimony_inf(max_parsimony)` | have at most `max_parsimony` parsimony informative sites |
 | `missing_data(max_missing)` | have at most `max_missing` (0.0–1.0) missing data (gaps and `?`) |
-
-{% aside type="caution" title="Beta" %}
-Methods marked may still change.
-{% /aside %}

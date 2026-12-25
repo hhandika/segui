@@ -67,7 +67,7 @@ These charts use the default options. The alignment charts come from 4,040 UCE l
 
 Use the dictionary returned by `from_dir` or `from_files` to locate the results. Optional paths can be `None`. The `plots` list is empty when charts are disabled.
 
-**PySEGUL v1.0.0 or later (unreleased)** adds `report_path` to all task classes. It is `None` until the task writes a report. On v0.5.0, `AlignmentSummary(per_locus=True)` returns an empty dictionary.
+**PySEGUL v1.0.0 or later** adds `report_path` to all task classes. It is `None` until the task writes a report. On v0.5.0, `AlignmentSummary(per_locus=True)` returns an empty dictionary.
 
 | Class | Keys |
 | --- | --- |
@@ -81,11 +81,11 @@ Use the dictionary returned by `from_dir` or `from_files` to locate the results.
 
 ## Reports
 
-Choose a task-specific loader for statistics. In **v1.0.0 or later (unreleased)**, use `load_report` for the complete run record, including settings, input and output files, and earlier steps. The task-specific loaders also accept older summary files.
+Choose a task-specific loader for statistics. In **v1.0.0 or later**, use `load_report` for the complete run record, including settings, input and output files, and earlier steps. The task-specific loaders also accept older summary files.
 
 | Function | Returns |
 | --- | --- |
-| `load_report(path)` **v1.0.0+ (unreleased)** | Full unified `report.json` dictionary (v2 or v3) |
+| `load_report(path)` **v1.0.0+** | Full unified `report.json` dictionary (v2 or v3) |
 | `load_align_report(path)` | Alignment summary statistics |
 | `load_contig_report(path)` | Contig summary statistics |
 | `load_distance_report(path)` | Genetic distance statistics |
@@ -107,7 +107,7 @@ The read report also has the read quality checks for each sample. See [Genomic R
 ## Reproducibility
 
 {% aside type="note" title="Requires PySEGUL v1.0.0 or later" %}
-These helpers are unreleased. Use a fresh output directory for each replay. Python verifies inputs by default. In the CLI, request the same check with `--verify-inputs`.
+Use a fresh output directory for each replay. Python verifies inputs by default. In the CLI, request the same check with `--verify-inputs`.
 {% /aside %}
 
 Set `checksum` when creating a task to record SHA-256 checksums in `report.json`. Choose `'inputs'`, `'outputs'`, `'all'`, or `'none'`. Leave `checksum=None` to inherit `SEGUL_CHECKSUM`.

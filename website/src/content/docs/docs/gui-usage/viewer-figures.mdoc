@@ -5,6 +5,8 @@ sidebar:
   order: 98.6
 ---
 
+**Requires SEGUI v2.0.0 or later.** [Check your version or update SEGUI](/docs/installation/install_gui/#check-your-version-and-update-segui).
+
 {% screenshots
    large="gui/viewer-figures-large.webp"
    largeAlt="SEGUI figure composer on a desktop with a rectangular and a circular tree"
@@ -26,7 +28,7 @@ Select **Export figure** in the tree viewer or use the export button above a rep
 | `Title`, `Axis title` | Optional |
 | `Archival PDF` | For long-term storage |
 
-Trees keep names, italics, folds, support, branch colors, node bars, highlighted and labeled clades, the geologic timescale, and the ruler or the scale bar in its position, and are always drawn rectangular. With `Show legend` on, the legend comes along in its corner, size, layout, name order, and title. Charts show the whole chart, not the zoomed part. On phones, figures save beside the source file and offer `Share`.
+Trees keep names, italics, folds, support, branch colors, node bars, highlighted and labeled clades, the geologic timescale, and the ruler or the scale bar in its position. Circular trees and fans keep their shape. Other layouts export as rectangular trees. With `Show legend` on, the legend comes along in its corner, size, layout, name order, and title. Charts show the whole chart, not the zoomed part. On phones, figures save beside the source file and offer `Share`.
 
 If an export takes longer than a second, select **Cancel** in the progress message to stop it without writing a file.
 
@@ -165,6 +167,8 @@ A figure recipe, `name.segul-figure.json`, is saved beside every export.
 - **Open file…**: opens a recipe from disk.
 
 ## Figure recipes
+
+See [Figure Composer architecture](/docs/advance-guides/figure-composer/) for how the editor, preview, and export share a recipe.
 
 A figure recipe (`*.segul-figure.json`) records the layout and links to the source files. Keep the source files with the recipe. It includes these details.
 

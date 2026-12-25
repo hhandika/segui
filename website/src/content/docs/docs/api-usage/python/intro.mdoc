@@ -16,9 +16,9 @@ python -m pip show pysegul
 | Version | Python | What to expect |
 | --- | --- | --- |
 | PySEGUL v0.5.0 | 3.9 or later | Task classes, summary charts, and task-specific JSON loaders |
-| PySEGUL v1.0.0 (unreleased) | 3.10 or later | Combined and per-locus summaries, run reports, checksums, reruns, workflows, and read quality profiles |
+| PySEGUL v1.0.0 | 3.10 or later | Combined and per-locus summaries, run reports, checksums, reruns, workflows, and read quality profiles |
 
-Installing from [PyPI](https://pypi.org/project/pysegul/) gives you a published release. Examples marked **v1.0.0 or later** require a development build until that release is published. A source build can still show the previous release number. Check the [changelog](https://github.com/hhandika/pysegul/blob/main/CHANGELOG.md) for changes.
+Examples marked **v1.0.0+** require PySEGUL v1.0.0 or later. Use the commands above to update from [PyPI](https://pypi.org/project/pysegul/) and check the installed version. See the [changelog](https://github.com/hhandika/pysegul/blob/main/CHANGELOG.md) for details.
 
 Other guides use sample files from the [PySEGUL tests directory](https://github.com/hhandika/pysegul/tree/main/tests). Run those examples from the repository root or substitute your own paths.
 
@@ -99,7 +99,7 @@ Use this table to find a class by its CLI equivalent. Tree analysis and interact
 
 ## Citing PySEGUL
 
-[Cite the SEGUL paper](/docs/intro/#citation) and include the PySEGUL version. For a development build, record the source commit as well. From the PySEGUL checkout, run `git rev-parse --short HEAD`.
+[Cite the SEGUL paper](/docs/intro/#citation) and include the PySEGUL version. If you built from source, record the commit as well. From the PySEGUL checkout, run `git rev-parse --short HEAD`.
 
 ```python
 from importlib.metadata import version

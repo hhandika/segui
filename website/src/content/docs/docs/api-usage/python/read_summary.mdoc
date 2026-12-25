@@ -37,8 +37,8 @@ summary.from_files(['tests/raw-data/read_1.fastq', 'tests/raw-data/read_2.fastq'
 | `phred` | `'auto'` | Quality score offset: `'auto'`, `'33'`, `'64'` |
 | `dup_sketch_size` | `100000` | Distinct sequences kept to estimate duplication in `complete` mode |
 | `plot` | `None` | Chart options. See [Charts and Reports](/docs/api-usage/python/plots_reports/) |
-| `qc_profile` **v1.0.0+ (unreleased)** | `'auto'` | QC profile: `'auto'`, `'short-wgs'`, `'amplicon'`, `'long-ont'`, `'long-hifi'` |
-| `checksum` **v1.0.0+ (unreleased)** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
+| `qc_profile` **v1.0.0+** | `'auto'` | QC profile: `'auto'`, `'short-wgs'`, `'amplicon'`, `'long-ont'`, `'long-hifi'` |
+| `checksum` **v1.0.0+** | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report. |
 
 ## Methods
 
@@ -51,7 +51,7 @@ Both methods return a dictionary with `summary`, `positions`, `distributions`, `
 
 ## Summary modes
 
-Pass `mode` explicitly. In v0.5.0, use `'default'` for basic statistics. **PySEGUL v1.0.0 or later (unreleased)** calls this mode `'basic'`, keeps `'default'` as an alias, and records a run report in every mode.
+Pass `mode` explicitly. In v0.5.0, use `'default'` for basic statistics. **PySEGUL v1.0.0 or later** calls this mode `'basic'`, keeps `'default'` as an alias, and records a run report in every mode.
 
 | Mode | Output |
 | --- | --- |
@@ -73,7 +73,7 @@ for sample in report['samples']:
 
 ### Paired reads and quality profiles
 
-**PySEGUL v1.0.0 or later (unreleased)** adds paired-end and cohort summaries. Set `qc_profile` when creating `ReadSummary` or override it when loading a complete report. A loader override changes how the checks are interpreted without rewriting the report.
+**PySEGUL v1.0.0 or later** adds paired-end and cohort summaries. Set `qc_profile` when creating `ReadSummary` or override it when loading a complete report. A loader override changes how the checks are interpreted without rewriting the report.
 
 ```python
 report = pysegul.load_read_report(outputs['report'], qc_profile='amplicon')
