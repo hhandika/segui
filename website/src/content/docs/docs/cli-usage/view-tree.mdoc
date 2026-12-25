@@ -78,25 +78,11 @@ segul view tree --dir trees/
 
 ## Compare two trees
 
-To show a second tree mirrored beside the first, with lines between matching tips, run:
-
 ```bash
-segul view tree --input hosts.nwk --compare parasites.nwk --associations links.csv
+segul view tree -i left.nwk --compare right.nwk
 ```
 
-`--associations` takes a `.csv` or `.tsv` that pairs tips with different names in its first two columns. A tip may link to several. Without it, tips with the same name are linked.
-
-| Key | Action |
-| --- | --- |
-| `Tab` | Move to the other tree. Moving, folding, and rooting act on the tree with the cursor |
-| `w` | Swap sides |
-| `u` | Untangle, or keep the order of the files |
-| `l` | Scroll both trees together, or one at a time |
-| `b` | Root both trees |
-| `k` | Color the lines of moved tips |
-| `x` | Side by side, conflicts, or one tree |
-
-The conflict view shows contradicted clades in orange, unresolved ones in gray, and a line to where each moved clade goes. The toolbar shows the Robinson–Foulds distance and the crossing lines.
+Use `Tab` to switch trees and `x` to cycle through comparison views. See [Tanglegrams](/docs/cli-usage/view-tanglegram/) for custom tip links, conflict highlighting, and the comparison keys.
 
 ## Values and support
 

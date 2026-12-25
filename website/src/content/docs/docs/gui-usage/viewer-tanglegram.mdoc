@@ -1,0 +1,76 @@
+---
+title: Compare trees with a tanglegram
+description: Link tips across two trees, interpret crossings and conflicts, style lines, and export the comparison in SEGUI.
+sidebar:
+  label: Tanglegrams
+---
+
+**Requires SEGUI v2.0.0 or later.** [Check your version or update SEGUI](/docs/installation/install_gui/#check-your-version-and-update-segui). For terminal controls, see [CLI tanglegrams](/docs/cli-usage/view-tanglegram/).
+
+A tanglegram draws two trees facing each other and connects corresponding tips. Use it to compare trees for the same taxa or to explore associations such as hosts and parasites.
+
+## Open a comparison
+
+1. Open the first tree in the [tree viewer](/docs/gui-usage/viewer-tree/) and select **Compare**.
+2. Choose the second tree from **Open files**, **Recent**, or **From disk**. To compare two trees in the same file, select **This file** and choose a different number under **Tree in the file**.
+3. Leave **Tip links** empty to match identical names. For different names, select **Add tip links** and choose a [two-column file](#link-tips-with-different-names).
+4. Select **Compare** and choose **Side by side**. Check the link count before interpreting the results.
+
+## Read the comparison
+
+Try **Untangle** below. The two trees group A with B and C with D. Rotating branches changes the tip order while preserving those groups.
+
+{% tanglegram /%}
+
+| Indicator | How to read it |
+| --- | --- |
+| **Links** | Number of distinct matched tip pairs. A tip can have more than one link. |
+| **Crossings** | Pairs of lines that intersect in the current layout. A crossing alone does not establish a conflict. |
+| **RF** | Robinson–Foulds distance. The first number counts unrooted splits found in only one tree. The second counts the splits in both trees added together. |
+| **Moved** | In **Conflicts**, the number of links marking a change in clade placement. |
+
+In the example, each tree has the same single internal split, so **RF 0/2** stays unchanged. With very few linked groups, there may be no informative splits to compare.
+
+## Link tips with different names
+
+Save a `.csv` or `.tsv` with a header and exactly two columns. Put names from the first tree on the left and names from the second tree on the right. Use one row per pair.
+
+```csv
+host,parasite
+H1,P1
+H1,P2
+H2,P3
+H3,P4
+H4,P5
+```
+
+This example gives five links if all names match. For split comparisons, connected tips count as a single unit. H1, P1, and P2 form one unit, leaving four units overall.
+
+The table supplies the links for the comparison. Include any same-name pairs you also want to keep. Duplicate pairs count once. Rows with an unknown tip do not create a link. If no tips link, check the header, column order, spelling, and selected tree numbers.
+
+## Explore both trees
+
+| Control | Effect |
+| --- | --- |
+| **Untangle** | Rotate clades to reduce crossings. Turn it off to inspect the order before untangling. |
+| **Swap sides** | Exchange the two trees. |
+| **Scroll together** | Keep the trees moving together as you scroll. |
+| **Root both** | Apply midpoint or original rooting to both trees. Rooting on a branch requires a matching clade in the other tree. If none exists, both roots stay unchanged. |
+
+With **Root both** off, rooting acts on the last tree you selected. The comparison uses unrooted splits, so changing the root alone does not change RF.
+
+## Find conflicting clades
+
+Select **Conflicts** to inspect one tree at a time. The error color marks a grouping contradicted by the other tree. Gray marks an unresolved grouping, for example when the other tree has a polytomy. Connecting lines help locate clades placed elsewhere in the other tree.
+
+For a numeric comparison across many trees, use [Tree Distance](/docs/gui-usage/tree-distance/).
+
+## Style the lines and export
+
+In **Side by side**, use the comparison panel above the trees. On phones, select **Lines**.
+
+- Select a line, or hold `Ctrl` or `Cmd` to select several. Selecting a clade targets the links below it. With nothing selected, edits apply to all lines.
+- Change **Color** or **Width**. Use **Reset** to clear the styling.
+- Under **Color all by**, choose **One color**, **Clade marks**, or **Moved tips**. Individual color choices take precedence.
+
+Export the side-by-side view to keep both trees and the styled links together. Choose **Add to composer** to place the comparison in [Figure Composer](/docs/gui-usage/viewer-figures/) as one panel. Keep both source trees with the saved recipe.

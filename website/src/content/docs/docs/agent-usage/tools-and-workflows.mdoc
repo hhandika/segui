@@ -5,41 +5,123 @@ sidebar:
   order: 4
 ---
 
-Rather than exposing 30+ large tool schemas into every prompt, `segul mcp` exposes **9 compact tools** grouped by risk and privacy boundary, covering all **27 SEGUL tasks**.
+The MCP server in **SEGUL CLI v1.0.0 or later** provides **nine tools for 27 tasks**. Use the tools to discover, plan, and run work. The task name, such as `align.summary`, goes in the `kind` field of a tool call.
 
 ## MCP tools reference
 
-### Discovery & planning (zero user data)
+The first four tools work in `strict` mode. The other five require a server that allows execution.
 
-These read-only tools work in every privacy level, including `strict`:
-
-| Tool | Purpose |
+| Tool | When to use it |
 | --- | --- |
-| `segul_list_tasks` | List all 27 SEGUL tasks, optionally filtered by `category` (`analyze` or `transform`) |
-| `segul_describe_task` | Return the exact JSON parameter schema, valid enum values, auxiliary input roles, and an example payload for a `TaskKind` |
-| `segul_list_mounts` | List configured mount aliases (`writable: true/false`) and active privacy policy |
-| `segul_plan_workflow` | Validate single-task or multi-step parameters against `segul-core` and return equivalent `segul` CLI commands without reading files |
+| `segul_list_mounts` | Check mount aliases, write access, privacy level, and disclosure limit. |
+| `segul_list_tasks` | List all tasks or filter by `category` set to `analyze` or `transform`. |
+| `segul_describe_task` | Get `parameters_schema`, `example_parameters`, and supporting file roles for a task. |
+| `segul_plan_workflow` | Check typed parameters and preview CLI commands without reading the dataset. |
+| `segul_analyze` | Run an analysis or verify the files from a previous run. |
+| `segul_transform` | Convert, filter, rename, extract, or infer trees. |
+| `segul_run_workflow` | Run an ordered list of steps locally and return a receipt for each step. |
+| `segul_plot` | Write SVG or PNG charts to a completed run’s `plots` folder. |
+| `segul_disclose` | Request a [specific scope](/docs/agent-usage/privacy/#explicit-disclosure) of information from a completed run. |
 
-### Local execution (privacy-filtered receipts)
+## Run and check a summary
 
-Disabled in `strict` mode; return opaque receipts in `blind` mode:
+Use the `loci` and `out` mounts from [Setup](/docs/agent-usage/setup/). Start with a folder containing only DNA alignments.
 
-| Tool | Purpose |
+> Use SEGUL to summarize the alignments in `loci`. Write to `qc` under `out`, record checksums for all files, generate SVG charts, and verify the run. Return the receipt and verification counts only.
+
+The agent can send these arguments to `segul_analyze`. The JSON examples on this page are tool arguments, not shell commands.
+
+```json
+{
+  "kind": "align.summary",
+  "input_mount": "loci",
+  "output_mount": "out",
+  "output_subdir": "qc",
+  "checksum": "all",
+  "parameters": {
+    "input_format": "auto",
+    "datatype": "dna",
+    "interval": 5,
+    "per_locus": false,
+    "prefix": null
+  }
+}
+```
+
+Use the returned `run_id` in the next two calls. Replace `run_001` if your receipt shows a different ID.
+
+**Plot** with `segul_plot`. SVG is the default. Use `png` for raster images.
+
+```json
+{ "run_id": "run_001", "format": "svg" }
+```
+
+Plotting supports `align.summary`, `align.distance`, `contig.summary`, `read.summary`, `maf.summary`, and `tree.distance`. The server records the generated files in the report and returns a count.
+
+**Verify** with `segul_analyze`. Supply `verify_run_id` instead of a task.
+
+```json
+{ "verify_run_id": "run_001", "verify_scope": "all" }
+```
+
+Choose `all`, `inputs`, or `outputs`. Review `missing`, `mismatched`, and `unchecked`. A file without a checksum can pass a size check. To inspect this example locally, open `qc/report.json` under the writable mount in [SEGUI](/docs/gui-usage/viewer-summary-reports/) or [the terminal viewer](/docs/cli-usage/view-summary/).
+
+## Choose inputs and outputs
+
+| Field | How to use it |
 | --- | --- |
-| `segul_analyze` | Run any of the 8 analysis tasks, or pass `verify_run_id` + `verify_scope` (`all`, `inputs`, `outputs`) to verify SHA-256 checksums of an earlier run |
-| `segul_transform` | Run any of the 19 transform or tree-inference tasks; supports `from_run` chaining and automatic local resolution of pseudonym tokens |
-| `segul_run_workflow` | Execute a multi-step workflow locally across mounted directories, chaining steps via `from_step` |
-| `segul_plot` | Render summary charts (`svg` or `png`) into `<output_subdir>/plots` and record them in `report.json`; image bytes are never returned to the agent |
+| `input_mount` | Read files recursively under an alias. Directory scans skip dot-prefixed filenames and SEGUL run reports. |
+| `input_subpath` | Select one relative file or folder under the mount. |
+| `input_files` | Select an explicit list of relative files for a single task. |
+| `auxiliary` | Add supporting files, each with `role`, `mount`, and a relative `path`. |
+| `output_mount`, `output_subdir` | Choose a writable alias and a fresh folder. A single task generates a timestamped name if you omit the folder. |
+| `checksum` | Single tasks default to `outputs`. Other choices are `inputs`, `all`, and `none`. Workflows record output checksums. |
+| `from_run` | Use files from an earlier run in this session instead of a mount. |
+| `from_step` | Use the output of an earlier step by ID inside one workflow. |
+| `from_roles` | Select the output roles to pass forward. Otherwise all recorded output files are candidates. |
 
-### Audited disclosure
+Use the task’s `auxiliary_roles` for supporting files. For example, an `align.split` task can include `"auxiliary": [{"role": "partition", "mount": "parts", "path": "genes.nex"}]` when `parts` is mounted.
 
-| Tool | Purpose |
-| --- | --- |
-| `segul_disclose` | Request user-consented disclosure (`aggregate`, `pseudonymized`, `identifiers`, `methods`, or bounded `preview`) for a completed `run_id` |
+## Plan and run a workflow
+
+> Plan a SEGUL workflow that converts my alignments to FASTA, then summarizes the converted alignments. Show the steps and wait for me to review them.
+
+`segul_plan_workflow` checks task parameters. If you omit `parameters`, it uses the catalog example. The CLI commands are previews. Check file paths, nested criteria, and CLI flags before using them in a terminal. Planning does not test the input files or run the chain.
+
+For execution, send this payload to `segul_run_workflow`. Each step needs explicit `parameters`. The second step takes the first step’s alignment files.
+
+```json
+{
+  "output_mount": "out",
+  "output_subdir": "trial",
+  "steps": [
+    {
+      "id": "convert",
+      "kind": "align.convert",
+      "input_mount": "loci",
+      "parameters": {
+        "input_format": "auto", "datatype": "dna",
+        "output_format": "fasta", "sort": false
+      }
+    },
+    {
+      "id": "summary",
+      "kind": "align.summary",
+      "from_step": "convert",
+      "parameters": {
+        "input_format": "fasta", "datatype": "dna",
+        "interval": 5, "per_locus": false, "prefix": null
+      }
+    }
+  ]
+}
+```
+
+Look for `trial/convert` and `trial/summary` under `out`. The workflow reply includes a run ID for each step. For saved recipes, batch runs, or reruns after the session ends, use [`segul run`](/docs/cli-usage/reproducibility/#rerun-an-analysis-or-workflow).
 
 ## Supported tasks (27)
 
-Use `segul_describe_task` for the full parameter schema of any `TaskKind`.
+Pass the task name to `segul_describe_task` before choosing settings. The last column links to the equivalent GUI task where available.
 
 ### Analysis tasks (`segul_analyze`)
 
@@ -73,31 +155,7 @@ Use `segul_describe_task` for the full parameter schema of any `TaskKind`.
 | `sequence.rename` | Rename sequence IDs via map file, string, or regex | `rename_map` | [Sequence renaming](/docs/gui-usage/sequence-rename/) |
 | `sequence.translate` | Translate DNA to amino acids using NCBI genetic codes | — | [Translation](/docs/gui-usage/sequence-translate/) |
 | `sequence.transpose` | Transpose per-locus files into per-taxon files | — | [Transposition](/docs/gui-usage/sequence-transpose/) |
-| `tree.collapse` | Collapse low-support branches below a cutoff | — | — |
+| [`tree.collapse`](/docs/cli-usage/tree-collapse/) | Collapse branches below a support cutoff | — | — |
 | `tree.convert` | Convert trees between Newick, NEXUS, PhyloXML, and NeXML | — | [Tree conversion](/docs/gui-usage/tree-convert/) |
 | `tree.infer` | Infer NJ, BioNJ, UPGMA, or maximum-parsimony trees | — | [Tree inference](/docs/gui-usage/tree-infer/) |
 | `tree.rename` | Rename tree tip labels via map file, string, or regex | `rename_map` | [Tree renaming](/docs/gui-usage/tree-rename/) |
-
-## Example workflows
-
-### 1. Plan commands with zero data access (`strict` mode)
-
-Launch `segul mcp --privacy strict` and ask your agent:
-
-> *"Build a validated SEGUL workflow to filter DNA alignments to at least 80% taxon completeness, trim columns with more than 50% missing data, and concatenate into NEXUS with RAxML partitions."*
-
-The agent calls `segul_describe_task` and `segul_plan_workflow`, validates every parameter against `segul-core`, and hands you ready-to-run `segul` CLI commands without touching your disk.
-
-### 2. Blind QC with local viewing (`blind` mode)
-
-With `--mount reads=/data/fastq --mount-rw out=/data/results`:
-
-> *"With SEGUL, run a complete FASTQ read summary on `reads`, generate SVG charts in `out/qc`, and verify the output checksums."*
-
-The agent runs `segul_analyze` (`read.summary`), `segul_plot` (`format: "svg"`), and `segul_analyze` (`verify_run_id: "run_001"`). It receives only opaque receipts and pass/fail verification counts. You open `/data/results/qc/report.json` locally in [`segul view summary`](/docs/cli-usage/view-summary/) or the [SEGUI Viewer](/docs/gui-usage/viewer/) to inspect every chart and sample privately, or verify and rerun saved runs in [SEGUI Reproducibility & Reports](/docs/gui-usage/reproducibility/).
-
-### 3. Chained pipeline with opt-in pseudonymized triage
-
-> *"Use SEGUL to summarize `loci`, then let me review pseudonymized taxon missingness so we can remove any outlier taxon and concatenate the remaining alignments."*
-
-The agent runs `align.summary` (`run_001`), requests `segul_disclose(run_id: "run_001", scope: "pseudonymized")`, waits for your Elicitation approval or `segul mcp grant run_001 --scope pseudonymized`, identifies the outlier token (`taxon_014`), calls `segul_transform` (`sequence.remove` with `ids: ["taxon_014"]`), and chains `from_run: "run_002"` into `align.concat`. Your real taxon names and sequences never enter the agent's context.

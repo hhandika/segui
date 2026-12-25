@@ -53,7 +53,7 @@ segul --version
 segul mcp check
 ```
 
-`segul mcp check` should end with **SEGUL MCP configuration check passed**.
+Look for **SEGUL MCP configuration check passed**.
 
 ## 2. Download the alignments
 
@@ -227,7 +227,7 @@ The agent may instead run each task as its own call, such as `segul_transform` f
 
 ![Codex approval prompt to run the segul_transform tool for align.concat on the data mount](../../../../assets/screenshots/tutorials/agent-codex-approve-transform.webp)
 
-SEGUL runs each task in a separate process. In the default `blind` mode, the MCP server returns a receipt with the run ID, status, file counts, and output mount. The receipt excludes sequences and taxon names.
+SEGUL runs a task or workflow in a local worker process. In the default `blind` mode, the MCP server returns a receipt with the run ID, status, file counts, and output mount. The receipt excludes sequences and taxon names.
 
 ## 6. Check the results
 
@@ -277,11 +277,11 @@ To discuss missing data with the agent, ask it to request aggregate statistics f
 - In apps that support approval forms, such as Codex, a form appears in the chat. Check **approve** to allow it, or decline.
 - In other apps, the agent shows a command, such as `segul mcp grant run_001 --scope aggregate`, for you to run in your own terminal.
 
-If you decline, SEGUL keeps the run and withholds the requested statistics. It logs the decision locally. See [Privacy](/docs/agent-usage/privacy/) for the information each scope shares.
+Use the run ID from your own session. If you decline, SEGUL keeps the run and withholds the requested statistics. It logs the decision locally. See [Privacy](/docs/agent-usage/privacy/) for the information each scope shares.
 
 ## Where to go next
 
 - **Clean the loci first.** Ask the agent to remove poorly sampled taxa, filter, and trim before concatenating, as in [Tutorial 5](/docs/tutorials/tutorial-5/). Check each threshold it picks.
 - **Run it again without the agent.** `segul run results/essel-2021/segul-workflow.json` repeats both steps with the same settings.
-- **Plan only.** Start the server with `--privacy strict` to let the agent plan and check commands without reading any files.
+- **Plan only.** Generate a [planning-only configuration](/docs/agent-usage/setup/#planning-only) with `--privacy strict` to check parameters without reading the dataset.
 - **Read the reference.** The [Agent Usage](/docs/agent-usage/intro/) guides list every tool, task, and privacy option.

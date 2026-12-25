@@ -1,0 +1,63 @@
+---
+const tips = ["A", "B", "C", "D"];
+const ordinates = [28, 68, 120, 160];
+const tree = "M12 94 H34 M34 48 V140 M34 48 H70 M34 140 H70 M70 28 V68 M70 120 V160 M70 28 H108 M70 68 H108 M70 120 H108 M70 160 H108";
+---
+<figure class="tangle not-content">
+  <div class="controls">
+    <label><input type="checkbox" /> Untangle</label>
+    <span aria-live="polite">
+      <span class="original">1 crossing</span>
+      <span class="sorted">0 crossings</span>
+      &nbsp;· 4 links · RF 0/2
+    </span>
+  </div>
+  <svg viewBox="0 0 480 188" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <path d={tree} />
+      <path d={tree} transform="translate(480 0) scale(-1 1)" />
+    </g>
+    {tips.map((tip, index) => (
+      <g class:list={["tip", "tip-" + index]}>
+        <text x="126" y={ordinates[index]}>{tip}</text>
+        {[false, true].map((sorted) => {
+          const y = ordinates[sorted || index > 1 ? index : 1 - index];
+          return (
+            <g class={sorted ? "sorted" : "original"}>
+              <line x1="144" x2="336" y1={ordinates[index]} y2={y} />
+              <text x="354" y={y}>{tip}</text>
+            </g>
+          );
+        })}
+      </g>
+    ))}
+  </svg>
+  <figcaption>
+    <span class="original">A and B appear in reverse order on the right. Their links cross.</span>
+    <span class="sorted">Rotating the A–B pair on the right removes the crossing. The same tips remain grouped.</span>
+  </figcaption>
+</figure>
+<style>
+  .tangle {
+    margin: 1.25rem 0;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    padding: 1rem;
+    color: var(--sl-color-white);
+    font-size: .9rem;
+  }
+  .controls, label { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+  .controls { justify-content: space-between; font-variant-numeric: tabular-nums; }
+  label { cursor: pointer; font-weight: 650; min-height: 2.75rem; }
+  input { width: 1.15rem; height: 1.15rem; accent-color: var(--sl-color-text-accent); }
+  svg { width: 100%; max-width: 36rem; display: block; margin: .5rem auto; }
+  text { fill: currentColor; font-size: 22px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+  line { stroke: currentColor; stroke-width: 2.5; }
+  .tip-0 { color: var(--sl-color-text-accent); }
+  .tip-1 { color: light-dark(#a24909, #ffbb79); }
+  .tip-1 line { stroke-dasharray: 7 4; }
+  .tip-2, .tip-3 { color: var(--sl-color-gray-2); }
+  .sorted, .tangle:has(:checked) .original { display: none; }
+  .tangle:has(:checked) .sorted { display: inline; }
+  figcaption { text-align: center; color: var(--sl-color-gray-2); }
+</style>

@@ -1,43 +1,46 @@
 ---
 title: Introduction
-description: Connect AI agents to SEGUL through the built-in privacy-first MCP server.
+description: Choose a privacy level and use the SEGUL MCP server to plan and run local analyses.
 sidebar:
   order: 1
 ---
 
-SEGUL includes a built-in **Model Context Protocol (MCP)** server (`segul mcp`) directly inside the `segul` CLI binary. It provides an interface for AI coding and research agents to plan, run, verify, and plot all 27 SEGUL tasks locally while keeping your biological data private by default.
+Use the SEGUL Model Context Protocol (MCP) server to plan analyses, run tasks on your computer, and check the results from an AI client.
 
-{% aside type="caution" title="Requires SEGUL CLI v1.0.0 or later" %}
-Install the `segul` CLI before connecting an agent. The SEGUI app and PySEGUL do not include the MCP server. See [CLI installation](/docs/installation/install_cli/).
-{% /aside %}
+**Requires SEGUL CLI v1.0.0 or later.** The standard CLI includes the server. Run `segul --version` and `segul mcp --help` to check your installation. See [Install the CLI](/docs/installation/install_cli/) or [Update SEGUL](/docs/installation/update/#segul-cli).
+
+## Choose how to work
+
+| Goal | Start with |
+| --- | --- |
+| Plan a workflow without opening datasets | [Planning only](/docs/agent-usage/setup/#planning-only) with `--privacy strict` |
+| Run tasks and inspect results yourself | [Connect your folders](/docs/agent-usage/setup/) using the default `blind` mode |
+| Ask an agent about a specific result | Review the [disclosure scopes](/docs/agent-usage/privacy/#explicit-disclosure) before sharing |
+| Follow a complete example | [Summarize and concatenate alignments](/docs/tutorials/tutorial-7/) |
 
 ## How it works
 
-`segul mcp` runs as a local [standard input/output (stdio)](https://en.wikipedia.org/wiki/Standard_streams) MCP server. You add it to your AI app's MCP configuration once, and the app launches and stops `segul mcp` automatically in the background whenever you chat.
+1. Register SEGUL once in an AI client that can launch a local `stdio` server. The client starts `segul mcp` when needed.
+2. Give folders short aliases such as `loci` and `out`. Tell the agent which SEGUL task to run and where to save the output.
+3. The agent uses [nine tools](/docs/agent-usage/tools-and-workflows/) to discover and plan tasks, run them, plot results, verify files, or request access to specific results.
 
-- **Works natively with local `stdio` clients:** Claude Desktop, Claude Code, **OpenAI Codex** (desktop app, CLI, and IDE extension), Cursor, VS Code, and Antigravity.
-- **ChatGPT app / web (Developer Mode Connectors):** ChatGPT Connectors only connect to remote HTTPS MCP endpoints and cannot launch local `stdio` commands directly. Use OpenAI Codex or another local client above for private local genomic data.
-- **Name SEGUL in your prompt:** Agents may use other tools or write their own scripts unless you ask for SEGUL, for example *"Summarize the alignments in `loci` with SEGUL."*
+For a first check, ask the agent to show its configuration without running a task.
+
+> Use the SEGUL MCP tools to list the mount aliases, write permissions, privacy level, and available analysis tasks.
 
 ## Private by default
 
-By default, `segul mcp` runs in **`blind`** mode:
+In `blind` mode, ordinary task replies contain a run ID, timing, file counts, output location by alias, and a viewing hint. Statistics and sequence names stay out of the receipt. Use neutral aliases and folder names because the agent sees them.
 
-- **Your data stays local:** Tasks run on your machine inside user-configured mount directories and write results directly to disk.
-- **Zero data sent to the agent:** Normal tool calls return only an opaque `run_id`, status, elapsed time, file counts, and a local viewer hint. Agents do not see any biological data.
-- **Explicit consent when you ask:** When you want the agent to inspect summary metrics, pseudonymized tables, Methods text, or bounded previews, `segul_disclose` requires your approval through an interactive prompt in your AI app or a local CLI grant (`segul mcp grant`).
-- **Audit trail:** Every task execution and disclosure decision is recorded locally in `mcp-audit.jsonl` without logging biological data.
-
-{% aside type="note" %}
-Want zero file access and zero execution? Start `segul mcp --privacy strict` to use the server strictly as a schema validator and CLI/workflow planner. Using this mode, the agent will only show you the command-line instructions. It will not execute any tasks or read any files.
-{% /aside %}
+[Privacy settings](/docs/agent-usage/privacy/) apply to replies from the SEGUL server. Check the client’s own file and terminal permissions separately. Anything you paste into a prompt is already visible to the client.
 
 ## Works with the rest of SEGUL
 
-Every MCP run writes a unified `report.json` with `frontend.name` set to `segul-mcp` (see [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/)). You can keep the agent blind to your dataset. Then, you can inspect results privately on your own machine using the SEGUL CLI, GUI, or Python API:
+Keep the report and data files if you want to repeat the task. The server’s `run_id` only works in the session that created it.
 
-- Open summaries, charts, alignments, and trees locally with [`segul view summary`](/docs/cli-usage/view-summary/), [`segul view align`](/docs/cli-usage/view-align/), [`segul view tree`](/docs/cli-usage/view-tree/), the [SEGUI Viewer](/docs/gui-usage/viewer/), or [PySEGUL charts and reports](/docs/api-usage/python/plots_reports/).
-- Verify SHA-256 checksums, export Methods, or replicate saved runs and workflows with [`segul report` and `segul run`](/docs/cli-usage/reproducibility/), [SEGUI Reproducibility & Reports](/docs/gui-usage/reproducibility/), or [PySEGUL reproducibility](/docs/api-usage/python/plots_reports/#reproducibility).
+- Inspect a summary in [SEGUI](/docs/gui-usage/viewer-summary-reports/) or the [terminal](/docs/cli-usage/view-summary/).
+- Open the report from [Python](/docs/api-usage/python/plots_reports/) to work with the statistics.
+- Use [`segul report` and `segul run`](/docs/cli-usage/reproducibility/) to verify files, export Methods text, or repeat a saved workflow.
 
 ## Next steps
 

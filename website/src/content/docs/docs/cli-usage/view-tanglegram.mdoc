@@ -1,0 +1,71 @@
+---
+title: View a tanglegram in the terminal
+description: Compare trees with segul view tree, match tips with an association file, and switch between linked and conflict views.
+sidebar:
+  label: Tanglegrams
+---
+
+**Requires SEGUL v1.0.0 or later.** Run `segul --version` to check your installation. For point-and-click controls and figure export, see [SEGUI tanglegrams](/docs/gui-usage/viewer-tanglegram/).
+
+## Compare two trees
+
+Use `--compare` to show a second tree facing the first. By default, SEGUL connects tips with identical names and rotates clades to reduce line crossings.
+
+```bash
+segul view tree -i left.nwk --compare right.nwk
+```
+
+To try the example below, save `((A,B),(C,D));` in `left.nwk` and `((B,A),(C,D));` in `right.nwk`. Start with the order in the files.
+
+```bash
+segul view tree -i left.nwk --compare right.nwk --keep-order
+```
+
+Press `u` in the viewer or select **Untangle** in the illustration. The A and B links stop crossing. Both trees have the same unrooted split, so the Robinson–Foulds distance stays at zero.
+
+{% tanglegram /%}
+
+## Supply a tip map
+
+To link tips with different names, pass `--associations` a CSV or TSV file. Include a header and exactly two columns. The first column names tips in `--input` and the second names tips in `--compare`.
+
+```csv
+host,parasite
+H1,P1
+H1,P2
+H2,P3
+H3,P4
+H4,P5
+```
+
+Save the table as `links.csv`. To try it, save `((H1,H2),(H3,H4));` as `hosts.nwk` and `(((P1,P2),P3),(P4,P5));` as `parasites.nwk`.
+
+```bash
+segul view tree --input hosts.nwk --compare parasites.nwk --associations links.csv
+```
+
+A repeated name can link one tip to several others. H1, P1, and P2 count as one unit in the split comparison. The file replaces automatic name matching. If no links appear, check that the first row is a header and that the columns follow the tree order.
+
+## Inspect conflicts
+
+```bash
+segul view tree -i left.nwk --compare right.nwk --compare-view conflict
+```
+
+The default `tangle` view shows links between tips. In `conflict` view, orange indicates a contradicted clade and gray indicates a clade the other tree leaves unresolved. Lines mark changes in clade placement.
+
+**RF** compares unrooted splits across linked groups. The first number counts splits unique to either tree and the second is the sum of both split counts. For distance matrices or comparisons with a target, use [`segul tree distance`](/docs/cli-usage/tree-distance/).
+
+## Comparison keys
+
+| Key | Action |
+| --- | --- |
+| `Tab` | Move focus to the other tree for navigation, folding, and rooting |
+| `x` | Cycle through side-by-side, conflict, and single-tree views |
+| `u` | Toggle untangling |
+| `w` | Swap sides |
+| `l` | Toggle synchronized scrolling |
+| `b` | Toggle rooting both trees together |
+| `k` | Switch between a single line color and highlighting moved tips |
+
+See the [tree viewer keyboard reference](/docs/cli-usage/view-tree/#key-bindings) for navigation and display controls.

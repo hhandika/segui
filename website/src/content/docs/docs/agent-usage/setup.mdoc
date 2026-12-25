@@ -5,264 +5,97 @@ sidebar:
   order: 2
 ---
 
-The MCP server is built into the standard `segul` CLI binary—no separate server binary, Node.js, or Python environment is required.
+**Requires SEGUL CLI v1.0.0 or later** and an AI client that can start a local process over `stdio`. A client that only accepts a remote server URL cannot launch `segul mcp` directly. For OpenAI Codex, choose `codex` in the configuration step below.
 
-{% aside type="caution" title="Do not run segul mcp manually in a terminal" %}
-`segul mcp` is a local `stdio` MCP server: your AI client starts and stops it automatically in the background. Running `segul mcp` directly in a terminal simply waits for JSON-RPC messages on `stdin`. To test your setup from the terminal, use `segul mcp check` instead.
-{% /aside %}
+## 1. Check the installation
 
-## Step 1: Install `segul` and verify your folders
-
-Install the `segul` CLI using a pre-built binary, Bioconda, or Cargo. See [CLI installation](/docs/installation/install_cli/).
-
-`segul mcp` never gives an AI agent unrestricted access to your disk. You explicitly mount folders under opaque aliases:
-
-- `--mount ALIAS=DIR`: Read-only access (recommended for raw reads, alignments, and trees).
-- `--mount-rw ALIAS=DIR`: Read-write access (for SEGUL output folders, reports, and charts).
-
-Test your binary and mount paths with `segul mcp check` (leading `~` is expanded automatically, and missing `--mount-rw` folders are checked without being created):
+Run these commands in a terminal.
 
 ```bash
-segul mcp check \
-  --mount loci=~/alignments \
-  --mount-rw out=~/segul_out
+segul --version
+segul mcp check
 ```
 
-The agent references files only by mount alias (such as `loci` or `out`). In `strict`, `blind`, `aggregate`, and `pseudonymized` modes, your real host paths are hidden from `segul_list_mounts` and redacted from tool errors. Path traversal (`..`), absolute paths, and symlinks pointing outside a mount are blocked.
+Look for **SEGUL MCP configuration check passed**. The check prints the executable path, supported protocol versions, tool count, privacy settings, and state directory. It tests the protocol handshake and exits.
 
-{% aside type="note" %}
-If you built SEGUL from source under a custom name (such as `segul-dev`) or installed it to `~/.local/bin`, run `segul-dev mcp config ...`—it automatically writes the full executable path so desktop apps find the binary even when they do not inherit your shell `PATH`. On Windows, use `segul.exe` and Windows paths. To compile without MCP support, build with `--no-default-features`.
-{% /aside %}
+If the `mcp` command is missing, [update SEGUL](/docs/installation/update/#segul-cli). A custom build with `--no-default-features` omits the server.
 
-## Step 2: Generate and register your client config
+## 2. Choose your folders
 
-Use `segul mcp config` to generate a ready-to-paste snippet with your exact binary path and resolved absolute mount paths:
+A mount gives the agent an alias for a local directory. Use a read-only input folder and a separate writable output folder. Replace the example paths with your own. SEGUL expands `~` to your home directory.
 
 ```bash
-segul mcp config --client claude-desktop \
-  --mount loci=~/alignments \
-  --mount-rw out=~/segul_out
+segul mcp check --mount "loci=~/alignments" --mount-rw "out=~/segul-results"
 ```
 
-Supported `--client` values: `claude-desktop`, `claude-code`, `codex`, `cursor`, `vscode`, and `antigravity`.
-
-Or copy and adapt the snippet for your AI client below:
-
-{% tabs %}
-{% tabitem label="Claude Desktop" %}
-
-Open **Settings → Developer → Edit Config** in Claude Desktop, or edit `claude_desktop_config.json` directly:
-
-- **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
-- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
-- **Linux:** `~/.config/Claude/claude_desktop_config.json`
-
-```json
-{
-  "mcpServers": {
-    "segul": {
-      "command": "/full/path/to/segul",
-      "args": [
-        "mcp",
-        "--mount", "loci=/path/to/alignments",
-        "--mount", "reads=/path/to/fastq",
-        "--mount-rw", "out=/path/to/segul_out"
-      ]
-    }
-  }
-}
-```
-
-Fully quit and restart Claude Desktop after saving.
-
-{% /tabitem %}
-{% tabitem label="Claude Code" %}
-
-Add to `.mcp.json` in your project root, or register from the terminal:
-
-```bash
-claude mcp add segul -- /full/path/to/segul mcp \
-  --mount loci=/path/to/alignments \
-  --mount-rw out=/path/to/segul_out
-```
-
-Or paste into `.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "segul": {
-      "command": "/full/path/to/segul",
-      "args": [
-        "mcp",
-        "--mount", "loci=/path/to/alignments",
-        "--mount-rw", "out=/path/to/segul_out"
-      ]
-    }
-  }
-}
-```
-
-{% /tabitem %}
-{% tabitem label="OpenAI Codex & ChatGPT" %}
-
-**OpenAI Codex (Desktop app, CLI, and IDE extension)** supports local `stdio` MCP servers natively. Add to `~/.codex/config.toml` (global) or `.codex/config.toml` (project), or generate it with `segul mcp config --client codex`:
-
-```toml
-[mcp_servers.segul]
-command = "/full/path/to/segul"
-args = [
-  "mcp",
-  "--mount",
-  "loci=/path/to/alignments",
-  "--mount-rw",
-  "out=/path/to/segul_out",
-]
-```
-
-You can also add it with the Codex CLI:
-
-```bash
-codex mcp add segul -- /full/path/to/segul mcp \
-  --mount loci=/path/to/alignments \
-  --mount-rw out=/path/to/segul_out
-```
-
-Restart the Codex app (or run `/mcp` in Codex CLI) to confirm `segul` is connected.
-
-{% aside type="note" title="About the ChatGPT app and web Connectors" %}
-ChatGPT web and ChatGPT app **Connectors (Developer Mode)** only connect to remote HTTPS MCP servers (Streamable HTTP / SSE endpoints or OpenAI Secure MCP Tunnels)—they cannot directly spawn a local `stdio` binary like `segul mcp`. Because `segul mcp` intentionally stays local and offline with zero open ports, use **OpenAI Codex** (or Claude Desktop / Cursor / VS Code / Antigravity) to work with local genomic files. Connecting `segul mcp` to a ChatGPT web Connector would require running a separate third-party `stdio`-to-HTTP bridge and HTTPS tunnel, which is not recommended for sensitive or unpublished datasets.
-{% /aside %}
-
-{% /tabitem %}
-{% tabitem label="Cursor" %}
-
-Add to `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (global):
-
-```json
-{
-  "mcpServers": {
-    "segul": {
-      "command": "/full/path/to/segul",
-      "args": [
-        "mcp",
-        "--privacy", "blind",
-        "--mount", "loci=/path/to/alignments",
-        "--mount-rw", "out=/path/to/segul_out"
-      ]
-    }
-  }
-}
-```
-
-{% /tabitem %}
-{% tabitem label="VS Code" %}
-
-Add to `.vscode/mcp.json` in your workspace (uses the top-level `"servers"` key):
-
-```json
-{
-  "servers": {
-    "segul": {
-      "type": "stdio",
-      "command": "/full/path/to/segul",
-      "args": [
-        "mcp",
-        "--privacy", "blind",
-        "--mount", "loci=/path/to/alignments",
-        "--mount-rw", "out=/path/to/segul_out"
-      ]
-    }
-  }
-}
-```
-
-*(VS Code also recognizes portable `.mcp.json` files using the `"mcpServers"` root key.)*
-
-{% /tabitem %}
-{% tabitem label="Antigravity" %}
-
-Add to your Antigravity MCP servers JSON configuration (or generate it with `segul mcp config --client antigravity`):
-
-```json
-{
-  "mcpServers": {
-    "segul": {
-      "command": "/full/path/to/segul",
-      "args": [
-        "mcp",
-        "--mount", "loci=/path/to/alignments",
-        "--mount-rw", "out=/path/to/segul_out"
-      ]
-    }
-  }
-}
-```
-
-{% /tabitem %}
-{% tabitem label="Strict (planning only)" %}
-
-Run with `--privacy strict` and no mounts if you want the agent to validate parameters and draft CLI commands without touching any local files:
-
-```json
-{
-  "mcpServers": {
-    "segul": {
-      "command": "/full/path/to/segul",
-      "args": ["mcp", "--privacy", "strict"]
-    }
-  }
-}
-```
-
-{% /tabitem %}
-{% /tabs %}
-
-## Step 3: Restart your AI app and run a first check
-
-Restart or reload your AI client so it launches `segul mcp` automatically, then ask:
-
-> *"List my configured SEGUL mounts and show what alignment tasks are available."*
-
-If everything is wired correctly, the agent calls `segul_list_mounts` and `segul_list_tasks` and replies with your mount aliases (`loci`, `out`) and active privacy policy (`blind`).
-
-## Troubleshooting (`Startup failed after 0ms`)
-
-If Codex or another desktop app reports `Startup failed after 0ms` or `Tools unavailable`:
-
-- **Use an absolute path for `command`:** Desktop apps often do not inherit your shell `PATH` or expand `~` in `command`. Pass the full path (for example `/Users/you/.local/bin/segul` or the output of `segul mcp config`) and keep `"mcp"` and all `"--mount"` flags inside `args`, never combined into `command`.
-- **Verify mounts and handshake with the exact binary:** Run `/full/path/to/segul mcp check --mount ...` to verify the executable, directory access, and MCP protocol handshake (`2024-11-05` through `2026-07-28`).
-- **Rebuild custom binaries and restart the app:** If you compiled from source (for example as `segul-dev`), rebuild and replace the installed binary before fully quitting and reopening your AI client (or running `codex mcp list`).
-
-## Server options (`segul mcp`)
-
-| Option | Default | Description |
+| Alias | Access | What to check |
 | --- | --- | --- |
-| `--privacy <LEVEL>` | `blind` | Privacy ceiling for normal responses: `strict`, `blind`, `aggregate`, `pseudonymized`, or `standard` |
-| `--max-disclose <SCOPE>` | `methods` | Upper bound for `segul_disclose`: `none`, `aggregate`, `pseudonymized`, `identifiers`, `methods`, or `preview` |
-| `--mount <ALIAS=DIR>` | — | Mount a read-only input directory under an alias (repeatable; expands `~`) |
-| `--mount-rw <ALIAS=DIR>` | — | Mount a read-write output directory under an alias (repeatable; expands `~`) |
-| `--state-dir <DIR>` | OS data dir (`segul/mcp`) | Directory storing `grants.json`, worker scratch files, and default `mcp-audit.jsonl` (expands `~`) |
-| `--audit-log <FILE>` | `<state-dir>/mcp-audit.jsonl` | Override path for the append-only JSONL disclosure audit log (expands `~`) |
-| `--allow-overwrite` | `false` | Allow tasks to write into non-empty output subdirectories |
-| `--timeout-secs <N>` | `1800` | Maximum execution time per isolated worker job in seconds |
+| `loci` | Read only | The folder must exist. Keep only the files you want the task to read there. |
+| `out` | Read and write | The server creates the folder at startup if needed. The check leaves it untouched. |
 
-## Setup and grant subcommands
+Repeat `--mount` or `--mount-rw` for additional folders. Use unique aliases made of ASCII letters, digits, hyphens, or underscores. Keep results outside the input folder because directory inputs include subfolders.
 
-Use these commands from your terminal when setting up mounts or approving disclosures in clients without interactive Elicitation:
+## 3. Generate the client configuration
+
+Choose the `--client` value for your app. This example generates a Codex entry.
 
 ```bash
-# Verify binary path, mounts, and privacy settings without starting the server
-segul mcp check --mount loci=~/alignments --mount-rw out=~/segul_out
-
-# Print ready-to-paste client config (claude-desktop, claude-code, codex, cursor, vscode, antigravity)
-segul mcp config --client claude-desktop --mount loci=~/alignments --mount-rw out=~/segul_out
-
-# Manage local consent grants for non-elicitation MCP clients
-segul mcp grant <RUN_ID> --scope <SCOPE> [--ttl-mins 15] [--reusable] [--state-dir <DIR>]
-segul mcp grants [--state-dir <DIR>]
-segul mcp revoke <GRANT_ID> [--state-dir <DIR>]
-segul mcp revoke --all [--state-dir <DIR>]
+segul mcp config --client codex --mount "loci=~/alignments" --mount-rw "out=~/segul-results"
 ```
 
-See [Privacy & Consent](/docs/agent-usage/privacy/#local-cli-grants) for the full consent workflow.
+| Client | `--client` | Where to add the entry |
+| --- | --- | --- |
+| OpenAI Codex | `codex` | `~/.codex/config.toml` or the project’s `.codex/config.toml` |
+| Claude Desktop | `claude-desktop` (default) or `claude` | **Settings → Developer → Edit Config** |
+| Claude Code | `claude-code` | `.mcp.json` in the project root |
+| Cursor | `cursor` | `.cursor/mcp.json` or `~/.cursor/mcp.json` |
+| VS Code | `vscode` | `.vscode/mcp.json` in the workspace |
+| Antigravity | `antigravity` | MCP servers JSON configuration |
+
+Copy the generated configuration into your client and preserve any existing servers. Codex uses a TOML table. VS Code uses the JSON key `servers`. The other JSON formats use `mcpServers`.
+
+The generator prints the executable path and arguments separately. Use `--name` to change the server key from `segul` or `--command` to specify another executable. Keep paths local when sharing configuration examples.
+
+### Planning only
+
+To review workflows without granting dataset access, generate a configuration without mounts.
+
+```bash
+segul mcp config --client codex --privacy strict
+```
+
+In `strict` mode the agent can list tasks, inspect schemas, list configured mounts, and plan steps. Execution, plotting, verification, and disclosure are disabled.
+
+## 4. Test the connection
+
+Save the configuration, then restart or reload the client. The client starts the server automatically.
+
+> Use `segul_list_mounts` and `segul_list_tasks`. Show the active privacy settings and tell me which tasks are available. Do not run an analysis.
+
+With the example folders, expect `loci` to be read-only and `out` to be writable. The catalog contains 27 tasks. Continue with [a first analysis](/docs/agent-usage/tools-and-workflows/#run-and-check-a-summary).
+
+## Server options
+
+Pass these options to `segul mcp config` when generating the entry. Reuse them with `segul mcp check` to check the same settings.
+
+| Option | Default | Purpose |
+| --- | --- | --- |
+| `--privacy` | `blind` | Select what ordinary tool replies include. See [Privacy & Consent](/docs/agent-usage/privacy/). |
+| `--max-disclose` | `methods` | Limit explicit disclosure requests. Use `none` to disable them. |
+| `--mount ALIAS=DIR` | No mounts | Read inputs from a folder. |
+| `--mount-rw ALIAS=DIR` | No mounts | Read and write in a folder. |
+| `--state-dir DIR` | `segul/mcp` under the local app data directory | Store grants, worker files, and logs. Use separate directories for independent projects. |
+| `--audit-log FILE` | `mcp-audit.jsonl` in the state directory | Choose a different audit log. |
+| `--timeout-secs` | `1800` | Limit each worker job in seconds. A workflow runs as one job. |
+| `--allow-overwrite` | Off | Permit a nonempty output directory. Prefer a fresh subdirectory for each run. |
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Startup fails immediately | Run `mcp check` with the exact executable and mounts in the client configuration. Use an absolute executable path in `command`. Keep `mcp` and its options in `args`. |
+| A terminal appears to hang | Running `segul mcp` directly waits for protocol messages. Stop it with `Ctrl+C` and use `segul mcp check` for diagnostics. |
+| The client cannot find tools | Confirm the client supports local `stdio`, check the server key and configuration file, and reload the client. |
+| A task cannot read files | Check the alias and relative path. Use `input_files` to select specific files in a mixed folder. |
+| A task cannot write results | Check for a writable mount, a fresh output subdirectory, and a privacy level that permits execution. |
+| A grant is ignored | Match the server’s `--state-dir`, run ID, and requested scope. Check [local grants](/docs/agent-usage/privacy/#local-cli-grants) for expiry or prior use. |

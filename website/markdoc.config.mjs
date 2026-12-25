@@ -239,6 +239,10 @@ export default defineMarkdocConfig({
       selfClosing: true,
     },
     // Architecture diagrams for the advanced guides.
+    tanglegram: {
+      render: component("./src/components/diagram/Tanglegram.astro"),
+      selfClosing: true,
+    },
     composerflow: {
       render: component("./src/components/diagram/ComposerFlow.astro"),
       selfClosing: true,
