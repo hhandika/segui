@@ -6,6 +6,12 @@ sidebar:
 
 Tree files open here: Newick (`.nwk`, `.tre`, `.tree`, `.treefile`, IQ-TREE `.contree`, `.ufboot`, `.bionj`, and others), Extended Newick, NEXUS `trees` blocks, PhyloXML, and NeXML. Only the rows on screen are drawn, so trees with hundreds of thousands of tips scroll smoothly. It works like [`segul view tree`](/docs/cli-usage/view-tree/).
 
+{% screenshots
+   large="gui/viewer-tree-large.webp"
+   largeAlt="SEGUI tree viewer on a desktop with a dated tree, node bars, and a geologic timescale"
+   small="gui/viewer-tree-small.webp"
+   smallAlt="SEGUI tree viewer on a phone with a dated tree and node bars" /%}
+
 ## Select and navigate
 
 - **Select**: click a node or its branch. Click the line joining sister clades to select their parent. `Esc` or empty space clears it.
@@ -15,25 +21,7 @@ Tree files open here: Newick (`.nwk`, `.tre`, `.tree`, `.treefile`, IQ-TREE `.co
 - **Selection group**: next to `Layout` in the toolbar, it has root, highlight and label, and select multiple.
 - **Selected group**: shows at the end of the toolbar, after `Compare`, only while something is selected. It has fold, copy, add clade to composer, edit name, what is selected, and clear selection.
 
-## Highlight and label clades
-
-Select one or more clades, then use the `Selection` group (`Selection` sheet on phones):
-
-- **Add box**, in `Highlight, box, and label`: shades a box behind each selected clade. `Reach` ends it at the clade's `Tip ends` or past the `Tip names`, and `Corners` rounds it from square to fully round.
-- **Highlight branches**, in `Highlight, box, and label`: colors the clade's branches.
-- **Add clade label**, in `Highlight, box, and label`: one continuous bar beside the tip names, from the first to the last selected tip, with your text at the `Top`, `Center`, or `Bottom` of the bar. Select several clades to span them with one bar. Nested labels get bars side by side. `Text size`, `Bold`, `Italic`, and `Bar width` set how the label and its bar look. `Shade group` adds a band behind the names that fades from the bar toward the tips.
-- **Label shared names**, in `Highlight, box, and label` (`Group` on phones): labels each run of neighboring tips that share their first words once, such as a species beside its vouchers. It works on the selected clades, or the whole tree when nothing is selected. `Shared words` sets how many words are shared (2 for genus and species); an optional `Pattern` regex shares its first group instead. `Abbreviate genus` writes `C. nigripes`. `Hide shared text` shows only the rest of each tip name; turn it back off under `Labels`. A species split by other tips gets one label per run. Running it again replaces its earlier labels, and removing a label shows its tips' full names.
-- **Add silhouette**, in `Highlight, box, and label` (the paw button on phones): searches [PhyloPic](https://www.phylopic.org) for a silhouette of the selected clade or tip. Pick one, then set its `Position` (`Before names` or `After names`), `Size`, and `Flip`. Searching needs an internet connection; drawing does not.
-- **Align to**: label bars, silhouettes after the names, and boxes past the `Tip names`, sit just after the longest name of the `Selection` (the default) or of the `Whole tree`, so several marks line up.
-- **Color**: pick from the chart palette, black and grays, or nine hues in light, mid, and deep shades. A warning shows when the color is hard to see on the background, or when tip names over a box are hard to read.
-- **Edit mark**, in `Highlight, box, and label` (`Edit` on phones): changes a mark of the selected clades, such as its text, color, or alignment. With several marks, pick one at the top.
-- **Remove marks** clears highlights and boxes of the selected clades, and labels whose tips all lie in the selection. `Clear all marks` clears every one.
-
-Marks stay on their clades when you reroot, rotate, or ladderize, and show in exported and composed figures. Circular and unrooted trees do not show them.
-
-### Credit silhouettes
-
-Each silhouette has its own license, shown while you pick it. Many ask for credit, and some do not allow commercial use. `License` in the search keeps only those for `Commercial use` or with `No credit needed`. `Copy silhouette credits` in `Export figure` copies the names, authors, and licenses of the silhouettes on the tree.
+### Keyboard
 
 | Key | Action |
 | --- | --- |
@@ -49,6 +37,10 @@ Each silhouette has its own license, shown while you pick it. Many ask for credi
 | `Ctrl` + `C` / `Ctrl` + `S` | Copy subtree / save |
 
 Use `Cmd` for `Ctrl` on macOS.
+
+## Marks and silhouettes
+
+Select a clade to highlight its branches, shade a box behind it, label it, or add an animal or plant silhouette. See [Marks and Silhouettes](/docs/gui-usage/viewer-tree-marks/).
 
 ## Layout
 
@@ -185,4 +177,4 @@ In side by side view:
 
 ## Export
 
-The export button draws the tree as a figure, or adds it to a composed figure. See [Figures](/docs/gui-usage/viewer-figures/).
+The export button draws the tree as a figure, or adds it to a composed figure. Circular trees and fans keep their shape; the other shapes draw as rectangular trees. See [Figures](/docs/gui-usage/viewer-figures/).

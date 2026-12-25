@@ -12,168 +12,144 @@ sidebar:
    option="--datatype aa"
    optionSub="optional" /%}
 
-{% aside type="note" %}
-This feature is available in SEGUL v0.25.0 and later versions. To check your SEGUL version, run in your terminal:
+View and edit alignments in your terminal, from single loci to large concatenated matrices. It works like the SEGUI [alignment viewer](/docs/gui-usage/viewer-alignment/).
 
-```bash
-segul --version
-# Compatible version example:
-# segul 0.25.0
-```
+## Quick example
 
-Check the [Installation Guide](/docs/installation/update/#segul-cli) to update SEGUL to the latest version.
-{% /aside %}
-
-View alignments in an interactive viewer right in your terminal. It works like the SEGUI alignment viewer. It is handy for checking alignments on a remote server or in a terminal session where a GUI is not available.
-
-To view an alignment, use the following command:
+To view an alignment, run:
 
 ```bash
 segul view align --input alignment.fasta
 ```
 
-It is designed to be fast and can handle large alignments efficiently.
+It reads FASTA, NEXUS, and PHYLIP. FASTA opens fastest.
 
 {% terminalshot
    src="cli/view-align.webp"
-   alt="SEGUL alignment viewer showing 24 taxa of a concatenated DNA alignment with colored residues"
+   alt="SEGUL alignment viewer showing a concatenated DNA alignment with colored residues"
    caption="A concatenated alignment of 300 loci, 24 taxa, and 257,844 sites." /%}
-
-{% aside type="tip" title="Input formats" %}
-For the best efficiency, use FASTA format.
-{% /aside %}
 
 ## Layout
 
-From top to bottom, the viewer shows:
+| Part | Shows |
+| --- | --- |
+| Toolbar | File name, taxa, sites, data type, color mode, zoom, and the current window |
+| Overview | The whole alignment, with the sites in view marked. Click or drag to jump |
+| Legend | Residue colors, and a key to the overview |
+| Residue grid | Taxon names, site numbers, and colored residues |
+| Status bar | Taxon, site, ungapped position, and residue under the cursor |
 
-1. **Toolbar**: the file name, the number of taxa and sites, the data type (DNA or amino acid), whether the sequences are unaligned, the color mode, the zoom level, and the current window.
-2. **Overview**: a strip showing the whole alignment, with a line marking the sites in view. Click or drag on it to jump. Press `F5` (or `Ctrl+K` then `O`) to switch what it shows:
-   - **Residues**: residue colors of a few taxa.
-   - **Site occupancy**: the share of taxa with data at each site.
-   - **Variable sites**: variable sites on top and parsimony-informative sites below, scaled to the most variable part.
-   - **Missing data**: data and gaps of every taxon, shaded from the gap color (no data) to the mono color (all data).
-   - **Stop codons**: stop codons along the alignment in the current reading frame (DNA only).
-3. **Legend**: the residue colors, and a key to the overview graph. DNA shows A, C, G, and T. Amino acids show the Clustal X groups: hydrophobic, positive, negative, polar, aromatic, glycine, proline, and cysteine.
-4. **Taxon names and residue grid**: the names on the left, a ruler with site numbers on top, and the colored residues. Window boundaries are marked on the ruler.
-5. **Status bar**: the taxon, site, ungapped position, and residue under the cursor.
+`Ctrl+B` shows a sidebar with the windows or partitions.
 
-Press `Ctrl+B` to show the window sidebar. It lists each window of sites with its share of gaps, variable sites, and parsimony-informative sites (PI).
+`F5` steps through the overviews:
 
-## Detailed usage
+- **Residues**: residue colors of a few taxa.
+- **Site occupancy**: the share of taxa with data at each site.
+- **Variable sites**: variable sites on top and parsimony-informative sites below.
+- **Missing data**: data and gaps of every taxon.
+- **Stop codons**: stop codons in the current reading frame (DNA only).
 
-### Viewing several alignments
+## Several alignments
 
-Pass several files, or a directory, to switch between them in the viewer:
+To step through many files, pass a directory or several files:
 
 ```bash
 segul view align --dir alignments/
 ```
 
-```bash
-segul view align --input alignments/*.nex
-```
+`Ctrl+PgUp` and `Ctrl+PgDn` switch files, and `Ctrl+P` picks one from a list. Zoom and colors carry over.
 
-Use `Ctrl+PgDn` and `Ctrl+PgUp` to move to the next or previous file, or `Ctrl+P` to pick a file from a searchable list. Settings such as zoom and color mode carry over when you switch files.
+## Data type
 
-### Data type
-
-SEGUL detects whether the sequences are DNA or amino acids from the residues. This is the default (`--datatype ignore`), unlike other SEGUL commands. To set the data type yourself, use `--datatype dna` or `--datatype aa`:
+SEGUL detects DNA or amino acids from the residues. To set it yourself, run:
 
 ```bash
 segul view align --input alignment.fasta --datatype aa
 ```
 
-### Colors and terminal themes
+## Colors
 
-The residue colors are made for dark terminals. If your terminal has a light background, use `--theme light`:
+`F2` steps through the color modes, and `F4` turns letters off:
 
-```bash
-segul view align --input alignment.fasta --theme light
-```
-
-For colors that stay distinct with color vision deficiencies, use `--residue-colors colorblind-safe`. It uses Okabe-Ito hues for DNA and Paul Tol hues for amino acids:
-
-```bash
-segul view align --input alignment.fasta --residue-colors colorblind-safe
-```
-
-Residue letters reach at least 4.5:1 contrast on every cell, including selected ones, in both themes. SEGUI uses the same colors and offers the same choice under **Settings › Colors**.
-
-Terminals that support 24-bit color show the exact SEGUI colors. Other terminals show the nearest of 256 colors. Most modern terminals support 24-bit color and report it with the `COLORTERM` environment variable.
-
-Press `F2` to cycle the color modes:
-
-- **Base**: each residue in its own color.
+- **Base**: each residue in its own color. Amino acids use the Clustal X groups.
 - **Mono**: one color for residues and another for gaps.
-- **Diff to first**: residues that match the first sequence are shown as dots, so differences stand out.
+- **Diff to first**: residues that match the first sequence show as dots.
 
-### Translating DNA
+For light terminals, use `--theme light`. For colors that stay distinct with color vision deficiencies, use `--residue-colors colorblind-safe`:
 
-Press `Ctrl+K` then `A` to cycle how DNA is shown:
+```bash
+segul view align --input alignment.fasta --theme light --residue-colors colorblind-safe
+```
 
-- **Bases**: nucleotides.
-- **Amino acids**: one amino acid letter across each codon's three sites.
-- **Color by AA**: the bases, colored by the amino acid of their codon.
+Terminals without 24-bit color show the nearest of 256 colors.
 
-Press `Ctrl+K` then `R` to change the reading frame. The status bar then lists the stop codons in each frame, so the frame with the fewest stands out. Frames start again at each partition. Stop codons are red, `(` and `)` jump to the previous or next one, and the status bar shows the codon under the cursor, such as `codon TAA → * stop`. Codons that mix gaps and bases show `!`, a sign of a frameshift. With **Diff to first**, codons coding the same amino acid as the first sequence are shown as dots.
+## Translate DNA
 
-Set the genetic code with `--table` (an NCBI table number) and the starting frame with `--reading-frame`:
+`Ctrl+K` `A` steps through **Bases**, **Amino acids**, and **Color by AA**, which colors bases by the amino acid of their codon.
+
+- **Reading frame**: `Ctrl+K` `R` changes it. The status bar lists the stop codons of each frame. Frames start again at each partition.
+- **Stop codons**: shown in red. `(` and `)` jump between them.
+- **Frameshifts**: codons that mix gaps and bases show `!`.
+
+To set the genetic code (an NCBI table number) and starting frame, run:
 
 ```bash
 segul view align --input mtdna.fasta --table 2 --reading-frame 2
 ```
 
-### Windows
+## Windows
 
-The viewer splits the alignment into windows of 1,000 sites by default. Use `--window` to pick 250, 500, 1000, or 2000 sites per window:
+The viewer splits the alignment into windows of 1,000 sites. `[` and `]` move between them. To change the size to 250, 500, or 2,000 sites, run:
 
 ```bash
 segul view align --input alignment.fasta --window 500
 ```
 
-Use `[` and `]` to move between windows. Press `Ctrl+B` to list the windows with their share of gaps, variable sites, and informative sites.
+The sidebar lists the gaps, variable sites, and parsimony-informative sites (PI) of each window.
 
 {% terminalshot
    src="cli/view-align-chunks.webp"
    alt="SEGUL alignment viewer with the window sidebar open on the left"
    caption="The window sidebar." /%}
 
-### Partitions
+## Partitions
 
-The viewer shows the partitions of a concatenated alignment, read from a NEXUS `sets` block in the file or a `<name>_partition.nex` or `<name>_partition.txt` file next to it. A track above the ruler names each partition. Codon position subsets of a gene share one band.
+Partitions are read from a NEXUS `sets` block in the file, or from a `<name>_partition.nex` or `<name>_partition.txt` file next to it. A track above the ruler names each one. Codon positions of a gene share one band.
 
-- `{` and `}` jump to the previous or next partition.
-- `Ctrl+G` goes to a partition or `partition:site`, a site counted within the partition, and suggests matching partitions as you type.
-- The sidebar lists partitions when there are any. Press `Ctrl+K` then `T` to switch between partitions and windows.
+- `{` and `}` jump between partitions.
+- `Ctrl+G` goes to a partition, or to a site within it, such as `COI:120`.
+- `Ctrl+K` `T` switches the sidebar between partitions and windows.
 
-### Selecting and copying sequences
+## Select and copy sequences
 
-Press `Space` to select the sequence under the cursor, `Shift+↑` or `Shift+↓` to extend the selection, and `Ctrl+A` to select all. Then:
+`Space` selects the sequence under the cursor, `Shift+↑` and `Shift+↓` extend the selection, and `Ctrl+A` selects all.
 
-- `Ctrl+C` copies the selected sequences as FASTA to the clipboard. This uses the terminal's clipboard support (OSC 52), which works in most modern terminals, including over SSH.
-- `Ctrl+S` saves them as `<file name>-selected.fas` in the current directory.
+- **Copy**: `Ctrl+C` copies the sequences as FASTA. It works in most modern terminals, including over SSH.
+- **Save**: `Ctrl+S` saves them as `<file name>-selected.fas` in the current directory.
 
-With no selection, both act on the sequence under the cursor.
+With no selection, both use the sequence under the cursor.
 
-### Editing and saving
+## Edit and save
 
-Press `Ctrl+K` then `E` to switch to edit mode; the toolbar shows `Edit`, and a dot after the file name marks unsaved edits. Edits leave the file alone until you save, and work on alignments of any size.
+`Ctrl+K` `E` turns on edit mode. The file changes only when you save.
 
-- `x` or `Delete` deletes the selected taxa, or the one under the cursor.
-- `n` renames the taxon under the cursor.
-- `Alt+↑` and `Alt+↓` move the selected taxa (`Option+↑` and `Option+↓` on macOS).
-- `v` marks sites from the cursor as you move; `X` or `Shift+Delete` deletes them, or the site under the cursor. `v` or `Esc` clears the mark.
-- `Ctrl+K` then `G` deletes sites that are gaps or missing in every taxon.
-- `u` or `Ctrl+Z` undoes, and `U` or `Ctrl+Y` redoes.
-- `Ctrl+S` saves over the file after asking, in its format.
-- `Ctrl+K` then `W` saves a copy. Name it `.fas`, `.nex`, or `.phy` to pick the format.
+| Key | Action |
+| --- | --- |
+| `x` or `Delete` | Delete the selected taxa |
+| `n` | Rename the taxon under the cursor |
+| `Alt+↑`, `Alt+↓` | Move the selected taxa (`Option` on macOS) |
+| `v` | Mark sites as you move; again or `Esc` clears the mark |
+| `X` or `Shift+Delete` | Delete the marked sites |
+| `Ctrl+K` `G` | Delete sites that are gaps or missing in every taxon |
+| `u`, `U` | Undo and redo |
+| `Ctrl+S` | Save over the file, after asking |
+| `Ctrl+K` `W` | Save a copy. The extension sets the format: `.fas`, `.nex`, or `.phy` |
 
-Partitions follow deleted sites. Saving over the file rewrites its partitions where they came from; a copy holds them in a NEXUS `sets` block or a `<name>_partition.txt` file next to it. Quitting or opening another file with unsaved edits asks first. In edit mode, press `?` for its keys.
+Partitions follow deleted sites. A copy keeps them in its NEXUS `sets` block or in a `<name>_partition.txt` file next to it.
 
 ## Key bindings
 
-The key bindings follow Visual Studio Code. Press `F1` or `?` in the viewer to see them.
+Press `F1` or `?` in the viewer to see them.
 
 | Windows and Linux         | macOS                     | Action                                        |
 | ------------------------- | ------------------------- | --------------------------------------------- |
@@ -221,7 +197,7 @@ You can also use the mouse. Scroll to move through taxa, hold `Shift` while scro
 Some terminals use `Ctrl+=` or `Alt` shortcuts for their own features. If a shortcut does not work, use the alternative in the table, such as `+` and `-` for zoom or `Ctrl+K` `C` for colors.
 {% /aside %}
 
-## All options
+## Options
 
 | Option                 | Description                                                            |
 | ---------------------- | ---------------------------------------------------------------------- |

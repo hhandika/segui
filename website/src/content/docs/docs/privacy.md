@@ -26,7 +26,7 @@ When you use **Search databases** in SEGUI, the app connects directly over HTTPS
 
 They receive your search terms, including organism names as you type them for suggestions, the accessions you look up or download, and your IP address, as with any internet request. Requests to NCBI also include the app name and a developer contact address as requested by NCBI policy, never your own email address. Both archives handle requests under their own policies. SEGUI does not send this information to us and never uploads your files.
 
-When you search for a silhouette in the tree viewer or figure composer, SEGUI connects directly over HTTPS to [PhyloPic](https://www.phylopic.org). It receives the names you search for, including the name of the clade or tip you selected, which starts the search, and your IP address. It never receives your files.
+When you search for a silhouette in the tree viewer or figure composer, SEGUI connects directly over HTTPS to [PhyloPic](https://www.phylopic.org). It receives the names you search for, including the name of the clade or tip you selected, which starts the search, and your IP address. When you match silhouettes to tip names, it receives the species and genus names of the tips you selected. It never receives your files.
 
 If you add an optional NCBI API key in **Settings › Databases**, SEGUI stores it only on your device and sends it over HTTPS only to NCBI (`eutils.ncbi.nlm.nih.gov`) to raise the GenBank rate limit. It is never sent to us or to EMBL-EBI, and it is not written to `sources.tsv` or log files. You can remove the key at any time in **Settings › Databases** (**Clear**), and you can delete downloaded files in **Settings › Data usage**.
 

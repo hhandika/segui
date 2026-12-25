@@ -1,0 +1,40 @@
+---
+title: File Viewer
+sidebar:
+  order: 20.9
+---
+
+`segul view` opens files in interactive viewers in your terminal, handy on remote servers. They work like the [SEGUI viewers](/docs/gui-usage/viewer/).
+
+| Command | Opens |
+| --- | --- |
+| [`segul view align`](/docs/cli-usage/view-align/) | Alignments in FASTA, NEXUS, or PHYLIP |
+| [`segul view maf`](/docs/cli-usage/view-maf/) | Whole-genome alignment blocks in MAF, plain or gzipped |
+| [`segul view tree`](/docs/cli-usage/view-tree/) | Trees in Newick, Extended Newick, NEXUS, PhyloXML, or NeXML, plain or gzipped |
+| [`segul view summary`](/docs/cli-usage/view-summary/) | `report.json` of alignment, read, distance, and contig summaries |
+
+{% terminalshot
+   src="cli/view-align.webp"
+   alt="SEGUL alignment viewer in a terminal"
+   caption="An alignment in the terminal." /%}
+
+## Shared keys
+
+| Key | Action |
+| --- | --- |
+| `F1` or `?` | Show the key bindings |
+| Arrow keys | Move |
+| `F2` | Change colors; tables or plots in summary reports |
+| `Esc` | Close a prompt, or quit |
+
+On Mac keyboards, `F1` to `F6` need `fn` unless they are set as standard function keys. Alignments, MAF files, and trees also take `Ctrl+K` followed by a letter instead.
+
+Press `Ctrl+PgUp` and `Ctrl+PgDn` to step through several alignment or tree files, and `Ctrl+P` to pick one.
+
+## Terminal colors
+
+The viewers are made for dark terminals. Add `--theme light` for a light background:
+
+```bash
+segul view tree --input species.nwk --theme light
+```
