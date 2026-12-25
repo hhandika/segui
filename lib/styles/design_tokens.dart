@@ -113,6 +113,9 @@ abstract final class SeguiControlSize {
   /// Tallest list of viewer trees in the compare sheet, about four rows.
   static const double compareListMax = 224;
 
+  /// Width of the tree number beside a picked file in the compare sheet.
+  static const double compareNumber = 232;
+
   /// Lane beside scrolling content that holds its scrollbar, as wide as
   /// a hovered Material scrollbar, so the thumb never covers content.
   static const double scrollbarGutter = SeguiSpacing.lg;

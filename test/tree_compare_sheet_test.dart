@@ -1,15 +1,24 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/viewers/tree/tree_compare_sheet.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
+import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/styles/themes.dart';
 
 void main() {
   final String treePath = p.join('data', 'second.nwk');
   final String tablePath = p.join('data', 'links.csv');
 
-  Future<List<TreeCompareFiles?>> pumpSheet(WidgetTester tester) async {
+  Future<List<TreeCompareFiles?>> pumpSheet(
+    WidgetTester tester, {
+    List<String>? viewerTrees,
+    OpenTree? open,
+    int trees = 1,
+    String? picked,
+  }) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -26,7 +35,12 @@ void main() {
                     context: context,
                     builder: (context) => Dialog(
                       child: TreeCompareSheet(
-                        pickTree: () async => treePath,
+                        viewerTrees: viewerTrees == null
+                            ? null
+                            : Future.value(viewerTrees),
+                        open: open,
+                        countTrees: (path) async => trees,
+                        pickTree: () async => picked ?? treePath,
                         pickTable: () async => tablePath,
                       ),
                     ),
@@ -55,7 +69,9 @@ void main() {
       (tester) async {
     final List<TreeCompareFiles?> results = await pumpSheet(tester);
     expect(find.text('Compare trees'), findsOneWidget);
-    expect(find.text('Tip links · optional'), findsOneWidget);
+    // No open files to list, so there is nothing to switch between.
+    expect(find.text('From disk'), findsNothing);
+    expect(find.text('Choose a tip table'), findsNothing);
     expect(compareButton(tester).onPressed, isNull);
 
     await tester.tap(find.text('Choose a tree'));
@@ -73,6 +89,9 @@ void main() {
     final List<TreeCompareFiles?> results = await pumpSheet(tester);
     await tester.tap(find.text('Choose a tree'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Add tip links'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tip links · optional'), findsOneWidget);
     await tester.tap(find.text('Choose a tip table'));
     await tester.pumpAndSettle();
     expect(find.text('links.csv'), findsOneWidget);
@@ -88,9 +107,234 @@ void main() {
     expect(results.single, isNull);
   });
 
-  test('Dropped files are checked by extension', () {
-    expect(isCompareTreeFile(p.join('a', 'tree.NWK')), isTrue);
-    expect(isCompareTreeFile(p.join('a', 'links.csv')), isFalse);
+  testWidgets('Viewer trees are picked from a list', (tester) async {
+    final String first = p.join('data', 'first.nwk');
+    final String third = p.join('data', 'third.tre');
+    final List<TreeCompareFiles?> results =
+        await pumpSheet(tester, viewerTrees: [first, third]);
+    // Listing open files hides the file field.
+    expect(find.text('Choose a tree'), findsNothing);
+    expect(find.text('Filter by name'), findsNothing);
+    expect(compareButton(tester).onPressed, isNull);
+    await tester.tap(find.text('third.tre'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a tree'), findsNothing);
+    await tester.tap(find.text('Compare'));
+    await tester.pumpAndSettle();
+    expect(results.single?.tree, third);
+  });
+
+  testWidgets('Each tab compares its own choice', (tester) async {
+    final List<TreeCompareFiles?> results = await pumpSheet(
+      tester,
+      viewerTrees: [p.join('data', 'first.nwk')],
+    );
+    await tester.tap(find.text('first.nwk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('From disk'));
+    await tester.pumpAndSettle();
+    expect(find.text('first.nwk'), findsNothing);
+    // The tree picked in the other tab is not compared from here.
+    expect(compareButton(tester).onPressed, isNull);
+    await tester.tap(find.text('Choose a tree'));
+    await tester.pumpAndSettle();
+    expect(find.text('second.nwk'), findsOneWidget);
+    // Coming back keeps the choice made in the list.
+    await tester.tap(find.text('Open files'));
+    await tester.pumpAndSettle();
+    expect(find.text('second.nwk'), findsNothing);
+    expect(
+      tester
+          .widget<RadioGroup<String>>(find.byType(RadioGroup<String>))
+          .groupValue,
+      p.join('data', 'first.nwk'),
+    );
+    await tester.tap(find.text('From disk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compare'));
+    await tester.pumpAndSettle();
+    expect(results.single?.tree, treePath);
+  });
+
+  testWidgets('A tree number survives filtering its file out', (tester) async {
+    final List<TreeCompareFiles?> results = await pumpSheet(
+      tester,
+      viewerTrees: [
+        for (int i = 0; i < 9; i++) p.join('data', 'locus_$i.nwk'),
+      ],
+      trees: 5,
+    );
+    await tester.tap(find.text('locus_1.nwk'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(TreeCompareNumberField),
+        matching: find.byType(TextField),
+      ),
+      '4',
+    );
+    final Finder filter = find.widgetWithText(TextField, 'Filter by name');
+    await tester.enterText(filter, 'locus_2');
+    await tester.pumpAndSettle();
+    expect(find.byType(TreeCompareNumberField), findsNothing);
+    await tester.enterText(filter, 'locus');
+    await tester.pumpAndSettle();
+    expect(find.text('4'), findsOneWidget);
+    await tester.tap(find.text('Compare'));
+    await tester.pumpAndSettle();
+    expect(results.single?.index, 3);
+  });
+
+  testWidgets('Long lists filter by name', (tester) async {
+    await pumpSheet(
+      tester,
+      viewerTrees: [
+        for (int i = 0; i < 30; i++) p.join('data', 'locus_$i.nwk'),
+      ],
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Filter by name'),
+      'LOCUS_27',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(RadioListTile<String>), findsOneWidget);
+    expect(find.text('locus_27.nwk'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('Only other trees of the viewer are offered', () async {
+    final Directory dir = await Directory.systemTemp.createTemp('compare_');
+    addTearDown(() => dir.delete(recursive: true));
+    File write(String name, String text) =>
+        File(p.join(dir.path, name))..writeAsStringSync(text);
+    final File open = write('open.nwk', '(A,B);');
+    final File other = write('other.tre', '(A,B);');
+    final File nexusTree =
+        write('tree.nex', '#NEXUS\nbegin trees;\ntree t = (A,B);\nend;');
+    final File alignment =
+        write('locus.nex', '#NEXUS\nbegin data;\nmatrix\nA AC\n;\nend;');
+    final File table = write('links.csv', 'a,b');
+    final File xml = write('species.xml', '<phyloxml></phyloxml>');
+    final File text = write('notes.nwk', 'notes');
+    expect(
+      await compareTreesOf(
+        [open, other, nexusTree, alignment, table, xml, text],
+        openPath: open.path,
+        formats: {
+          xml.path: ViewerFormat.tree,
+          text.path: ViewerFormat.text,
+        },
+      ),
+      [other.path, nexusTree.path, xml.path],
+    );
+  });
+
+  test('Large viewer lists are checked for trees in the background', () async {
+    final Directory dir = await Directory.systemTemp.createTemp('compare_');
+    addTearDown(() => dir.delete(recursive: true));
+    final List<File> files = [
+      for (int i = 0; i < 450; i++)
+        File(p.join(dir.path, 'f$i.nex'))
+          ..writeAsStringSync(i % 100 == 0
+              ? '#NEXUS\nbegin trees;\ntree t = (A,B);\nend;'
+              : '#NEXUS\nbegin data;\nmatrix\nA AC\n;\nend;'),
+    ];
+    expect(
+      await compareTreesOf(files),
+      [for (int i = 0; i < 450; i += 100) files[i].path],
+    );
+  });
+
+  testWidgets('Files with several trees ask which one', (tester) async {
+    final List<TreeCompareFiles?> results = await pumpSheet(tester, trees: 12);
+    expect(find.byType(TreeCompareNumberField), findsNothing);
+    await tester.tap(find.text('Choose a tree'));
+    await tester.pumpAndSettle();
+    final Finder number = find.descendant(
+      of: find.byType(TreeCompareNumberField),
+      matching: find.byType(TextField),
+    );
+    expect(tester.widget<TextField>(number).controller!.text, '1');
+    expect(find.text('of 12'), findsOneWidget);
+    await tester.enterText(number, '13');
+    await tester.pumpAndSettle();
+    expect(find.text('Enter 1 to 12'), findsOneWidget);
+    expect(compareButton(tester).onPressed, isNull);
+    await tester.enterText(number, '7');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Next tree'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compare'));
+    await tester.pumpAndSettle();
+    expect(results.single?.index, 7);
+  });
+
+  testWidgets('Another tree of the open file can be compared', (tester) async {
+    final String open = p.join('data', 'open.trees');
+    final List<TreeCompareFiles?> results = await pumpSheet(
+      tester,
+      open: (path: open, index: 1, count: 3),
+    );
+    await tester.tap(find.text('This file · 3 trees'));
+    await tester.pumpAndSettle();
+    final Finder number = find.descendant(
+      of: find.byType(TreeCompareNumberField),
+      matching: find.byType(TextField),
+    );
+    // Starts at the next tree, and steps over the open one.
+    expect(tester.widget<TextField>(number).controller!.text, '3');
+    await tester.tap(find.byTooltip('Previous tree'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(number).controller!.text, '1');
+    await tester.enterText(number, '2');
+    await tester.pumpAndSettle();
+    expect(find.text('Already open'), findsOneWidget);
+    expect(compareButton(tester).onPressed, isNull);
+    await tester.enterText(number, '1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compare'));
+    await tester.pumpAndSettle();
+    expect(results.single?.tree, open);
+    expect(results.single?.index, 0);
+  });
+
+  testWidgets('A browsed open file starts beside the open tree',
+      (tester) async {
+    final List<TreeCompareFiles?> results = await pumpSheet(
+      tester,
+      // Still being counted when the sheet opens.
+      open: (path: treePath, index: 0, count: null),
+      trees: 5,
+    );
+    await tester.tap(find.text('Choose a tree'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compare'));
+    await tester.pumpAndSettle();
+    expect(results.single?.index, 1);
+  });
+
+  testWidgets('Files that are not trees are refused', (tester) async {
+    await pumpSheet(tester, picked: p.join('data', 'links.csv'));
+    await tester.tap(find.text('Choose a tree'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not a tree file'), findsOneWidget);
+    expect(compareButton(tester).onPressed, isNull);
+  });
+
+  test('NEXUS files are accepted when they hold trees', () async {
+    final Directory dir = await Directory.systemTemp.createTemp('compare_');
+    addTearDown(() => dir.delete(recursive: true));
+    final File tree = File(p.join(dir.path, 'tree.nex'))
+      ..writeAsStringSync('#NEXUS\nbegin trees;\ntree t = (A,B);\nend;');
+    final File locus = File(p.join(dir.path, 'locus.nex'))
+      ..writeAsStringSync('#NEXUS\nbegin data;\nmatrix\nA AC\n;\nend;');
+    expect(await isCompareTreeFile(tree.path), isTrue);
+    expect(await isCompareTreeFile(locus.path), isFalse);
+  });
+
+  test('Dropped files are checked by extension', () async {
+    expect(await isCompareTreeFile(p.join('a', 'tree.NWK')), isTrue);
+    expect(await isCompareTreeFile(p.join('a', 'links.csv')), isFalse);
     expect(isTipLinkFile(p.join('a', 'links.tsv')), isTrue);
     expect(isTipLinkFile(p.join('a', 'tree.nex')), isFalse);
   });

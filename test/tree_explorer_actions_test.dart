@@ -9,12 +9,14 @@ import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_compare_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_density_view.dart';
 import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_view.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/providers/viewer.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_density.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -152,6 +154,22 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(find.text('Compare trees'), findsNothing);
+    });
+
+    testWidgets('Compare lists the other trees in the file viewer',
+        (tester) async {
+      await pumpExplorer(tester, path: 'simple.nwk');
+      ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)))
+          .read(viewerFilesProvider.notifier)
+          .state = [File('simple.nwk'), File('other.nwk'), File('links.csv')];
+      await tester.tap(find.byTooltip('Compare with another tree'));
+      await tester.pumpAndSettle();
+      final Finder list = find.byType(TreeCompareViewerList);
+      Finder listed(String name) =>
+          find.descendant(of: list, matching: find.text(name));
+      expect(listed('other.nwk'), findsOneWidget);
+      expect(listed('simple.nwk'), findsNothing);
+      expect(listed('links.csv'), findsNothing);
     });
 
     testWidgets('Phone settings open compare in a sheet', (tester) async {
