@@ -6,9 +6,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
 import 'package:path/path.dart' as p;
+import 'package:segui/services/figures/source_files.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/viewers/inspector.dart';
+import 'package:segui/services/viewers/natural_sort.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/services/viewers/viewer_files.dart';
 import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/tree_compare.dart';
@@ -333,6 +336,45 @@ Future<List<String>> compareTreesOf(
           formats[file.path]?.kind == FileContentKind.tree)
         file.path,
   ];
+}
+
+/// Paths of the trees among [recents], and directly inside its folders, to
+/// compare with the tree at [openPath], which is left out. Follows the order
+/// of [recents], with a folder's trees by name. Files and folders that are
+/// gone or cannot be read are skipped.
+Future<List<String>> recentTreesOf(
+  Iterable<ViewerRecent> recents, {
+  String? openPath,
+  Map<String, ViewerFormat> formats = const {},
+}) async {
+  final List<List<File>> files = await Future.wait(recents.map(_filesOf));
+  final Set<String> seen = {};
+  return compareTreesOf(
+    [
+      for (final File file in files.expand((files) => files))
+        if (seen.add(p.normalize(file.path))) file,
+    ],
+    openPath: openPath,
+    formats: formats,
+  );
+}
+
+// The file, or the files in the folder, that [recent] still points to.
+Future<List<File>> _filesOf(ViewerRecent recent) async {
+  try {
+    final String? path = await FileSystemEntity.type(recent.path) ==
+            FileSystemEntityType.notFound
+        ? await relocateToDocuments(recent.path)
+        : recent.path;
+    if (path == null) return const [];
+    if (!recent.isFolder) return [File(path)];
+    return (await listViewerFiles(Directory(path)))
+      ..sort(
+        (a, b) => compareNatural(p.basename(a.path), p.basename(b.path)),
+      );
+  } on FileSystemException {
+    return const [];
+  }
 }
 
 /// Lets the user pick a second tree file. Returns its path, or null.

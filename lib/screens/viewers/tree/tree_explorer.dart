@@ -37,6 +37,8 @@ import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/services/viewers/tree_density.dart';
 import 'package:segui/services/viewers/tree_save.dart';
+import 'package:segui/services/viewers/viewer_files.dart';
+import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -1415,13 +1417,21 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
 
   // Asks for a second tree and an optional tip link table, then compares.
   Future<void> _startCompare() async {
+    final Map<String, ViewerFormat> formats = ref.read(viewerFormatProvider);
+    final List<ViewerRecent> recents = [
+      for (final ViewerRecent recent in ref.read(viewerRecentsProvider))
+        if (recent.path != widget.path) recent,
+    ];
     final TreeCompareFiles? files = await showTreeCompareSheet(
       context,
       viewerTrees: compareTreesOf(
         ref.read(viewerFilesProvider),
         openPath: widget.path,
-        formats: ref.read(viewerFormatProvider),
+        formats: formats,
       ),
+      recentTrees: recents.isEmpty
+          ? null
+          : recentTreesOf(recents, openPath: widget.path, formats: formats),
       open: switch (widget.path) {
         final String path => (
             path: path,
@@ -1432,6 +1442,12 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
       },
     );
     if (files == null || !mounted) return;
+    // Offered again next time, as files opened in the viewer are.
+    if (files.tree != widget.path) {
+      ref
+          .read(viewerRecentsProvider.notifier)
+          .record(ViewerRecent(path: files.tree, isFolder: false));
+    }
     await _compareWith(
       files.tree,
       index: files.index,

@@ -18,16 +18,19 @@ import 'package:segui/styles/segui_icons.dart';
 
 /// Shows the [TreeCompareSheet]. Returns the files to compare, or null when
 /// closed without comparing. Trees in [viewerTrees] are listed to pick from,
-/// after the file of the [open] tree when it has others.
+/// after the file of the [open] tree when it has others, and [recentTrees]
+/// in a tab of their own.
 Future<TreeCompareFiles?> showTreeCompareSheet(
   BuildContext context, {
   Future<List<String>>? viewerTrees,
+  Future<List<String>>? recentTrees,
   OpenTree? open,
 }) {
   return showResponsiveSheet<TreeCompareFiles>(
     context: context,
     builder: (context) => TreeCompareSheet(
       viewerTrees: viewerTrees,
+      recentTrees: recentTrees,
       open: open,
     ),
   );
@@ -39,6 +42,7 @@ class TreeCompareSheet extends StatefulWidget {
   const TreeCompareSheet({
     super.key,
     this.viewerTrees,
+    this.recentTrees,
     this.open,
     this.pickTree = pickCompareTree,
     this.pickTable = pickTipLinks,
@@ -47,6 +51,9 @@ class TreeCompareSheet extends StatefulWidget {
 
   /// Paths of the trees open in the file viewer, or null for none.
   final Future<List<String>>? viewerTrees;
+
+  /// Paths of the trees opened before, newest first, or null for none.
+  final Future<List<String>>? recentTrees;
 
   /// The tree to compare with, or null when it has no file.
   final OpenTree? open;
@@ -65,7 +72,19 @@ class TreeCompareSheet extends StatefulWidget {
 }
 
 /// Where the second tree comes from.
-enum TreeCompareTab { openFiles, disk }
+enum TreeCompareTab {
+  openFiles('Open files', 'Open', Icons.file_open_outlined),
+  recent('Recent', 'Recent', Icons.history_rounded),
+  disk('From disk', 'Disk', Icons.folder_outlined);
+
+  const TreeCompareTab(this.label, this.shortLabel, this.icon);
+
+  final String label;
+
+  /// Label where all tabs share a phone's width.
+  final String shortLabel;
+  final IconData icon;
+}
 
 /// A file chosen in the compare sheet and which of its trees to compare.
 @immutable
@@ -142,122 +161,25 @@ class _TreeCompareSheetState extends State<TreeCompareSheet> {
   Widget build(BuildContext context) {
     return FutureBuilder<List<String>>(
       future: widget.viewerTrees,
-      builder: (context, snapshot) {
-        final OpenTree? open = widget.open;
-        final bool isListing =
-            snapshot.connectionState == ConnectionState.waiting;
-        final List<String> listed = [
-          if (open != null && (open.count ?? 0) > 1) open.path,
-          ...?snapshot.data,
-        ];
-        // Without open files to list, only the file field shows.
-        final bool hasTabs = isListing || listed.isNotEmpty;
-        final TreeCompareTab source =
-            hasTabs ? _source ?? TreeCompareTab.openFiles : TreeCompareTab.disk;
-        final TreeComparePick? pick = _picks[source];
-        final int? index = pick?.index;
-        return SheetContent(
-          title: 'Compare trees',
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton.icon(
-              icon: const Icon(SeguiIcons.treeCompareOutlined),
-              label: const Text('Compare'),
-              onPressed: pick == null || index == null
-                  ? null
-                  : () => Navigator.of(context).pop<TreeCompareFiles>(
-                        (tree: pick.path, index: index, tipLinks: _tipLinks),
-                      ),
-            ),
-          ],
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            spacing: SeguiSpacing.xl,
-            children: [
-              if (hasTabs)
-                SegmentedButton<TreeCompareTab>(
-                  segments: const [
-                    ButtonSegment(
-                      value: TreeCompareTab.openFiles,
-                      label: Text('Open files'),
-                    ),
-                    ButtonSegment(
-                      value: TreeCompareTab.disk,
-                      label: Text('From disk'),
-                    ),
-                  ],
-                  selected: {source},
-                  onSelectionChanged: (sources) =>
-                      setState(() => _source = sources.first),
-                ),
-              if (source == TreeCompareTab.openFiles) ...[
-                if (isListing) const LinearProgressIndicator(),
-                if (listed.isNotEmpty)
-                  TreeCompareViewerList(
-                    paths: listed,
-                    open: open,
-                    pick: pick,
-                    onSelected: (path) => _setTree(source, path),
-                    onNumber: (number) => _setNumber(source, number),
-                  ),
-              ] else ...[
-                TreeCompareFileField(
-                  path: pick?.path,
-                  icon: SeguiIcons.treesOutlined,
-                  title: 'Choose a tree',
-                  hint: 'Newick or NEXUS tree to compare.',
-                  wrongType: 'Not a tree file',
-                  isCompact: false,
-                  accepts: isCompareTreeFile,
-                  onPick: widget.pickTree,
-                  onChanged: (path) => _setTree(source, path),
-                ),
-                if (pick != null && pick.isCounting)
-                  const FieldHelperText(text: 'Counting trees…')
-                else if (pick != null && pick.hasChoice)
-                  SheetSection(
-                    label: 'Tree in the file',
-                    child: TreeCompareNumberField(
-                      key: ValueKey(pick.path),
-                      pick: pick,
-                      onChanged: (number) => _setNumber(source, number),
-                    ),
-                  ),
-              ],
-              if (_showsTipLinks)
-                SheetSection(
-                  label: 'Tip links · optional',
-                  child: FieldWithHelper(
-                    helper: 'Leave empty to match tips by name.',
-                    child: TreeCompareFileField(
-                      path: _tipLinks,
-                      icon: Icons.table_chart_outlined,
-                      title: 'Choose a tip table',
-                      hint: 'CSV or TSV of matching tip names.',
-                      wrongType: 'Not a CSV or TSV file',
-                      accepts: (path) async => isTipLinkFile(path),
-                      onPick: widget.pickTable,
-                      onChanged: (path) => setState(() => _tipLinks = path),
-                    ),
-                  ),
-                )
-              else
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    icon: const Icon(Icons.add_rounded),
-                    label: const Text('Add tip links'),
-                    onPressed: () => setState(() => _showsTipLinks = true),
-                  ),
-                ),
-            ],
-          ),
-        );
-      },
+      builder: (context, viewer) => FutureBuilder<List<String>>(
+        future: widget.recentTrees,
+        builder: (context, recent) => TreeCompareForm(
+          open: widget.open,
+          viewer: viewer,
+          recent: recent,
+          source: _source,
+          picks: _picks,
+          tipLinks: _tipLinks,
+          showsTipLinks: _showsTipLinks,
+          pickTree: widget.pickTree,
+          pickTable: widget.pickTable,
+          onSource: (source) => setState(() => _source = source),
+          onTree: _setTree,
+          onNumber: _setNumber,
+          onTipLinks: (path) => setState(() => _tipLinks = path),
+          onShowTipLinks: () => setState(() => _showsTipLinks = true),
+        ),
+      ),
     );
   }
 
@@ -291,6 +213,187 @@ class _TreeCompareSheetState extends State<TreeCompareSheet> {
     final TreeComparePick? pick = _picks[source];
     if (pick == null) return;
     setState(() => _picks[source] = pick.withNumber(number));
+  }
+}
+
+/// Contents of the [TreeCompareSheet] once its lists are known: the tabs that
+/// have trees, the list or file field of the chosen one, and the tip links.
+class TreeCompareForm extends StatelessWidget {
+  const TreeCompareForm({
+    super.key,
+    required this.open,
+    required this.viewer,
+    required this.recent,
+    required this.source,
+    required this.picks,
+    required this.tipLinks,
+    required this.showsTipLinks,
+    required this.pickTree,
+    required this.pickTable,
+    required this.onSource,
+    required this.onTree,
+    required this.onNumber,
+    required this.onTipLinks,
+    required this.onShowTipLinks,
+  });
+
+  final OpenTree? open;
+
+  /// Trees open in the file viewer, and those opened before.
+  final AsyncSnapshot<List<String>> viewer;
+  final AsyncSnapshot<List<String>> recent;
+
+  /// The tab chosen, or null for the first.
+  final TreeCompareTab? source;
+  final Map<TreeCompareTab, TreeComparePick> picks;
+  final String? tipLinks;
+  final bool showsTipLinks;
+  final Future<String?> Function() pickTree;
+  final Future<String?> Function() pickTable;
+  final ValueChanged<TreeCompareTab> onSource;
+  final void Function(TreeCompareTab source, String? path) onTree;
+  final void Function(TreeCompareTab source, String number) onNumber;
+  final ValueChanged<String?> onTipLinks;
+  final VoidCallback onShowTipLinks;
+
+  @override
+  Widget build(BuildContext context) {
+    final OpenTree? open = this.open;
+    final Map<TreeCompareTab, List<String>> lists = {
+      TreeCompareTab.openFiles: [
+        if (open != null && (open.count ?? 0) > 1) open.path,
+        ...?viewer.data,
+      ],
+      TreeCompareTab.recent: recent.data ?? const [],
+    };
+    // Tabs without trees are left out, so the file field may be alone.
+    final List<TreeCompareTab> tabs = [
+      for (final TreeCompareTab tab in TreeCompareTab.values)
+        if (tab == TreeCompareTab.disk ||
+            _isListing(tab) ||
+            lists[tab]!.isNotEmpty)
+          tab,
+    ];
+    final TreeCompareTab source =
+        tabs.contains(this.source) ? this.source! : tabs.first;
+    final TreeComparePick? pick = picks[source];
+    final int? index = pick?.index;
+    final bool isPhone = isPhoneScreen(context);
+    return SheetContent(
+      title: 'Compare trees',
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          icon: const Icon(SeguiIcons.treeCompareOutlined),
+          label: const Text('Compare'),
+          onPressed: pick == null || index == null
+              ? null
+              : () => Navigator.of(context).pop<TreeCompareFiles>(
+                    (tree: pick.path, index: index, tipLinks: tipLinks),
+                  ),
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: SeguiSpacing.xl,
+        children: [
+          if (tabs.length > 1)
+            SegmentedButton<TreeCompareTab>(
+              showSelectedIcon: false,
+              segments: [
+                for (final TreeCompareTab tab in tabs)
+                  ButtonSegment(
+                    value: tab,
+                    icon: Icon(tab.icon),
+                    label: Text(
+                      isPhone ? tab.shortLabel : tab.label,
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                  ),
+              ],
+              selected: {source},
+              onSelectionChanged: (sources) => onSource(sources.first),
+            ),
+          if (source != TreeCompareTab.disk) ...[
+            if (_isListing(source)) const LinearProgressIndicator(),
+            if (lists[source]!.isNotEmpty)
+              TreeCompareViewerList(
+                key: ValueKey(source),
+                paths: lists[source]!,
+                open: open,
+                pick: pick,
+                onSelected: (path) => onTree(source, path),
+                onNumber: (number) => onNumber(source, number),
+              ),
+          ] else ...[
+            TreeCompareFileField(
+              path: pick?.path,
+              icon: SeguiIcons.treesOutlined,
+              title: 'Choose a tree',
+              hint: 'Newick or NEXUS tree to compare.',
+              wrongType: 'Not a tree file',
+              isCompact: false,
+              accepts: isCompareTreeFile,
+              onPick: pickTree,
+              onChanged: (path) => onTree(source, path),
+            ),
+            if (pick != null && pick.isCounting)
+              const FieldHelperText(text: 'Counting trees…')
+            else if (pick != null && pick.hasChoice)
+              SheetSection(
+                label: 'Tree in the file',
+                child: TreeCompareNumberField(
+                  key: ValueKey(pick.path),
+                  pick: pick,
+                  onChanged: (number) => onNumber(source, number),
+                ),
+              ),
+          ],
+          if (showsTipLinks)
+            SheetSection(
+              label: 'Tip links · optional',
+              child: FieldWithHelper(
+                helper: 'Leave empty to match tips by name.',
+                child: TreeCompareFileField(
+                  path: tipLinks,
+                  icon: Icons.table_chart_outlined,
+                  title: 'Choose a tip table',
+                  hint: 'CSV or TSV of matching tip names.',
+                  wrongType: 'Not a CSV or TSV file',
+                  accepts: (path) async => isTipLinkFile(path),
+                  onPick: pickTable,
+                  onChanged: onTipLinks,
+                ),
+              ),
+            )
+          else
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('Add tip links'),
+                onPressed: onShowTipLinks,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // Whether the trees of [tab] are still being listed.
+  bool _isListing(TreeCompareTab tab) {
+    return switch (tab) {
+          TreeCompareTab.openFiles => viewer,
+          TreeCompareTab.recent => recent,
+          TreeCompareTab.disk => null,
+        }
+            ?.connectionState ==
+        ConnectionState.waiting;
   }
 }
 
@@ -365,7 +468,8 @@ class _TreeCompareNumberFieldState extends State<TreeCompareNumberField> {
 /// Fewest trees that show a filter field above the list.
 const int _filterMin = 8;
 
-/// Tree files open in the viewer, by name, to pick one from.
+/// Tree files open in the viewer or opened before, by name, to pick one
+/// from.
 class TreeCompareViewerList extends StatefulWidget {
   const TreeCompareViewerList({
     super.key,

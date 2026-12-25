@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/viewers/tree/tree_compare_sheet.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
+import 'package:segui/services/viewers/viewer_files.dart';
 import 'package:segui/services/viewers/viewer_format.dart';
 import 'package:segui/styles/themes.dart';
 
@@ -18,8 +19,10 @@ void main() {
     OpenTree? open,
     int trees = 1,
     String? picked,
+    List<String>? recentTrees,
+    Size size = const Size(1200, 900),
   }) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final List<TreeCompareFiles?> results = [];
@@ -38,6 +41,9 @@ void main() {
                         viewerTrees: viewerTrees == null
                             ? null
                             : Future.value(viewerTrees),
+                        recentTrees: recentTrees == null
+                            ? null
+                            : Future.value(recentTrees),
                         open: open,
                         countTrees: (path) async => trees,
                         pickTree: () async => picked ?? treePath,
@@ -154,6 +160,81 @@ void main() {
     await tester.tap(find.text('Compare'));
     await tester.pumpAndSettle();
     expect(results.single?.tree, treePath);
+  });
+
+  testWidgets('Recent trees are picked in their own tab', (tester) async {
+    final String recent = p.join('data', 'recent.nwk');
+    final List<TreeCompareFiles?> results = await pumpSheet(
+      tester,
+      viewerTrees: [p.join('data', 'first.nwk')],
+      recentTrees: [recent],
+    );
+    expect(find.text('recent.nwk'), findsNothing);
+    await tester.tap(find.text('Recent'));
+    await tester.pumpAndSettle();
+    expect(find.text('first.nwk'), findsNothing);
+    await tester.tap(find.text('recent.nwk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Compare'));
+    await tester.pumpAndSettle();
+    expect(results.single?.tree, recent);
+  });
+
+  testWidgets('Tabs without trees are left out', (tester) async {
+    await pumpSheet(
+      tester,
+      viewerTrees: [],
+      recentTrees: [p.join('data', 'recent.nwk')],
+    );
+    expect(find.text('Open files'), findsNothing);
+    expect(find.text('From disk'), findsOneWidget);
+    // Recent is first, so its list shows.
+    expect(find.text('recent.nwk'), findsOneWidget);
+  });
+
+  testWidgets('Phones shorten the tabs', (tester) async {
+    await pumpSheet(
+      tester,
+      viewerTrees: [p.join('data', 'first.nwk')],
+      recentTrees: [p.join('data', 'recent.nwk')],
+      size: const Size(412, 915),
+    );
+    for (final TreeCompareTab tab in TreeCompareTab.values) {
+      expect(find.text(tab.shortLabel), findsWidgets);
+      expect(find.byIcon(tab.icon), findsOneWidget);
+    }
+    expect(find.text('From disk'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('Recent trees include those in recent folders', () async {
+    final Directory dir = await Directory.systemTemp.createTemp('compare_');
+    addTearDown(() => dir.delete(recursive: true));
+    final Directory folder = Directory(p.join(dir.path, 'trees'))..createSync();
+    File write(String parent, String name) =>
+        File(p.join(parent, name))..writeAsStringSync('(A,B);');
+    final File open = write(dir.path, 'open.nwk');
+    final File single = write(dir.path, 'single.nwk');
+    final File tenth = write(folder.path, 'locus_10.nwk');
+    final File second = write(folder.path, 'locus_2.nwk');
+    write(folder.path, 'notes.txt');
+    ViewerRecent file(File file) =>
+        ViewerRecent(path: file.path, isFolder: false);
+    expect(
+      await recentTreesOf(
+        [
+          file(open),
+          file(tenth),
+          ViewerRecent(path: folder.path, isFolder: true),
+          file(File(p.join(dir.path, 'gone.nwk'))),
+          ViewerRecent(path: p.join(dir.path, 'gone'), isFolder: true),
+          file(single),
+        ],
+        openPath: open.path,
+      ),
+      // Newest first, each file once, and a folder's trees by name.
+      [tenth.path, second.path, single.path],
+    );
   });
 
   testWidgets('A tree number survives filtering its file out', (tester) async {
