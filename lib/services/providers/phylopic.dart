@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/databases/client.dart';
 import 'package:segui/services/phylopic/phylopic.dart';
+import 'package:segui/services/phylopic/silhouette_file.dart';
 import 'package:segui/src/rust/api/silhouette.dart' as rust;
 import 'package:segui/src/rust/api/silhouette.dart' show FigureSilhouette;
 
@@ -14,6 +15,10 @@ final phyloPicClientProvider = Provider<DatabaseClient>((ref) {
 final phyloPicProvider = Provider<PhyloPicService>(
   (ref) => PhyloPicService(ref.watch(phyloPicClientProvider)),
 );
+
+/// Asks for an SVG file; replaced in tests.
+final silhouettePathProvider =
+    Provider<Future<String?> Function()>((ref) => pickSilhouettePath);
 
 /// What SEGUL knows about silhouettes; replaced in tests, which run without
 /// the native library.

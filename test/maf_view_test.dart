@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/maf/maf_overview.dart';
@@ -299,5 +300,58 @@ void main() {
     );
     await tester.pump();
     expect(jumped, isNotNull);
+  });
+
+  testWidgets('File summary sits above the controls on phones', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final TextEditingController controller = TextEditingController();
+    addTearDown(controller.dispose);
+    final MafViewFile file = MafViewFile(
+      'rodents.maf',
+      _FakeMafHandle(
+        MafFileSummary(
+          blockCount: 60,
+          species: const ['mm39', 'rn7'],
+          reference: 'mm39.chr19',
+          references: const ['mm39.chr19'],
+          referenceLength: BigInt.from(1000),
+          alignedBases: BigInt.from(400),
+          maxSequences: 2,
+        ),
+        MafOverview(
+          isByPosition: true,
+          start: BigInt.zero,
+          end: BigInt.from(1000),
+          minScore: 0,
+          maxScore: 0,
+          bins: const [],
+        ),
+        const [],
+      ),
+    );
+    addTearDown(file.dispose);
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        theme: SeguiTheme.lightTheme(),
+        home: Scaffold(
+          body: MafHeaderBar(
+            file: file,
+            goToController: controller,
+            canShowBlockList: false,
+            onGoTo: (_) {},
+            onPrevious: null,
+            onNext: null,
+          ),
+        ),
+      ),
+    ));
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getBottomLeft(find.text('rodents.maf')).dy,
+      lessThan(tester.getTopLeft(find.byType(TextField)).dy),
+    );
+    expect(tester.getSize(find.text('rodents.maf')).height, lessThan(30));
   });
 }

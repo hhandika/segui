@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/viewers/tree/tree_mark_places.dart';
 import 'package:segui/screens/viewers/tree/tree_painter.dart';
 import 'package:segui/screens/viewers/tree/tree_ruler.dart';
 import 'package:segui/services/providers/tree_view.dart';
@@ -10,6 +11,7 @@ import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 
+export 'package:segui/screens/viewers/tree/tree_mark_places.dart';
 export 'package:segui/screens/viewers/tree/tree_painter.dart';
 export 'package:segui/screens/viewers/tree/tree_ruler.dart';
 
@@ -195,9 +197,7 @@ TreeMarkRoom treeMarkColumns(
       TreeCanvasStyle.of(Theme.of(context)).withTips(viewStyle).labelStyle;
   final TextScaler scaler = MediaQuery.textScalerOf(context);
   for (final TreeCladeMark mark in marks) {
-    final bool isSilhouette = mark.style == TreeMarkStyle.silhouette;
-    if (mark.style != TreeMarkStyle.label && !isSilhouette) continue;
-    if (isSilhouette && mark.side == TreeSilhouetteSide.before) {
+    if (mark.isBeforeNames) {
       while (before.length <= mark.column) {
         before.add(0);
       }
@@ -207,10 +207,11 @@ TreeMarkRoom treeMarkColumns(
       );
       continue;
     }
+    if (!mark.isAfterNames) continue;
     while (columns.length <= mark.column) {
       columns.add(SeguiTreeLayout.cladeBarGap + SeguiTreeLayout.cladeBar);
     }
-    if (isSilhouette) {
+    if (mark.isSilhouette) {
       columns[mark.column] = math.max(
         columns[mark.column],
         SeguiTreeLayout.cladeBarGap +

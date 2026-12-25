@@ -4,7 +4,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_shape_marks.dart';
 import 'package:segui/screens/viewers/tree/tree_timescale.dart';
+import 'package:segui/services/phylopic/silhouette_pictures.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/timescale.dart';
 import 'package:segui/services/viewers/tree.dart';
@@ -195,7 +197,7 @@ class _TreeShapeViewState extends State<TreeShapeView> {
           points: points,
           shape: widget.shape,
           size: size,
-          margin: widget.nameWidth,
+          margin: widget.nameWidth + _marksWidth(context, size),
           zoom: _zoom,
           pan: _pan,
           viewStyle: controller.cladogram ? null : widget.viewStyle,
@@ -245,6 +247,7 @@ class _TreeShapeViewState extends State<TreeShapeView> {
                 branchWidth: widget.branchWidth,
                 showSelection: widget.showSelection,
                 viewStyle: widget.viewStyle,
+                openAngle: widget.openAngle,
                 textScaler: textScaler,
                 timescale: bands,
               ),
@@ -252,6 +255,24 @@ class _TreeShapeViewState extends State<TreeShapeView> {
           ),
         );
       },
+    );
+  }
+
+  // Room for silhouettes beside the names. Large ones take a share of the
+  // view at most, so the tree stays readable.
+  double _marksWidth(BuildContext context, Size size) {
+    if (!controller.hasCladeMarks) return 0;
+    final TreeMarkRoom room = treeMarkColumns(
+      context,
+      [
+        for (final TreeCladeMark mark in controller.cladeMarks)
+          if (mark.isSilhouette) mark,
+      ],
+      widget.viewStyle,
+    );
+    return math.min(
+      room.before + room.after,
+      size.shortestSide * SeguiTreeLayout.shapeMarkShareMax,
     );
   }
 
@@ -574,8 +595,9 @@ class TreeShapePainter extends CustomPainter {
     required this.textScaler,
     this.showSelection = true,
     this.viewStyle = const TreeViewStyle(),
+    this.openAngle = 360,
     this.timescale,
-  });
+  }) : super(repaint: SilhouettePictures.instance);
 
   final TreeShapeFit fit;
   final TreeViewController controller;
@@ -586,6 +608,9 @@ class TreeShapePainter extends CustomPainter {
 
   /// Scale bar settings.
   final TreeViewStyle viewStyle;
+
+  /// How far a circular tree goes around, in degrees.
+  final double openAngle;
 
   /// Timescale bands, drawn behind the tree.
   final ShapeTimescale? timescale;
@@ -674,7 +699,14 @@ class TreeShapePainter extends CustomPainter {
         background: style.scheme.surface,
       );
     }
-    if (viewStyle.showTipNames) _paintNames(canvas, points);
+    final TreeShapeLayout layout = _layout(points);
+    _paintNames(canvas, layout.leaves);
+    final Rect view = Offset.zero & size;
+    for (final (TreeCladeMark mark, Rect box) in layout.drawings) {
+      // Too small to see until the tree is zoomed, or out of view.
+      if (box.height < 1.5 || !box.overlaps(view)) continue;
+      paintTreeSilhouette(canvas, mark, box, flip: mark.flip);
+    }
     if (viewStyle.showScaleBar && !controller.cladogram) {
       _paintScaleBar(canvas, size);
     }
@@ -698,74 +730,79 @@ class TreeShapePainter extends CustomPainter {
     bar.label.dispose();
   }
 
+  // Leaves with their names, and the silhouettes, placed for this fit.
+  TreeShapeLayout _layout(List<TreeShapePoint> points) {
+    final int cursor = _cursor;
+    final bool isCircle = fit.shape == TreeViewShape.circular;
+    final Offset center = fit.toScreenXY(0, 0);
+    return TreeShapeLayout(
+      fit: fit,
+      marks: controller.hasCladeMarks ? controller.cladeMarks : const [],
+      viewStyle: viewStyle,
+      rowCount: controller.rowCount,
+      openAngle: openAngle,
+      leaves: [
+        for (final TreeShapePoint p in points)
+          if (p.isLeaf)
+            TreeShapeLeaf(
+              point: p,
+              origin: isCircle ? center : fit.toScreen(p),
+              angle: p.angle,
+              tip: (isCircle ? fit.toLength(p.depth) : 0) + fit.foldWidth(p),
+              name: viewStyle.showTipNames ? _name(p, cursor) : null,
+            ),
+      ],
+    );
+  }
+
+  TextPainter? _name(TreeShapePoint p, int cursor) {
+    final String name = controller.source.nodeInfo(p.node)?.label ?? '';
+    if (name.isEmpty) return null;
+    final TextStyle textStyle = p.node == cursor
+        ? style.labelStyle.copyWith(
+            color: style.cursor,
+            fontWeight: FontWeight.bold,
+          )
+        : style.labelStyle;
+    return TextPainter(
+      text: tipTextSpan(controller.source.tipSpans(name), textStyle),
+      textDirection: TextDirection.ltr,
+      textScaler: textScaler,
+      maxLines: 1,
+    )..layout();
+  }
+
   // Tip names along each tip's angle, flipped on the left so they read
   // upright.
-  void _paintNames(Canvas canvas, List<TreeShapePoint> points) {
-    final int cursor = _cursor;
-    // Aligned names sit at the outer radius, with dotted leaders. Unrooted
-    // trees have no outer edge to line up on.
+  void _paintNames(Canvas canvas, List<TreeShapeLeaf> leaves) {
     final bool isAligned =
-        viewStyle.alignTips && viewStyle.shape == TreeViewShape.circular;
-    // The outer radius on screen: how far the farthest tip is from the root.
-    Offset center = Offset.zero;
-    double outer = 0;
-    if (isAligned) {
-      for (final TreeShapePoint p in points) {
-        if (p.parent == null) center = fit.toScreen(p);
-      }
-      for (final TreeShapePoint p in points) {
-        if (p.isLeaf) {
-          outer = math.max(outer, (fit.toScreen(p) - center).distance);
-        }
-      }
-    }
+        viewStyle.alignTips && fit.shape == TreeViewShape.circular;
     final Paint leader = Paint()
       ..color = style.branch.withValues(alpha: 0.5)
       ..strokeWidth = SeguiStroke.thin;
-    for (final TreeShapePoint p in points) {
-      if (!p.isLeaf) continue;
-      final String name = controller.source.nodeInfo(p.node)?.label ?? '';
-      if (name.isEmpty) continue;
-      final TextStyle textStyle = p.node == cursor
-          ? style.labelStyle.copyWith(
-              color: style.cursor,
-              fontWeight: FontWeight.bold,
-            )
-          : style.labelStyle;
-      final TextPainter text = TextPainter(
-        text: tipTextSpan(controller.source.tipSpans(name), textStyle),
-        textDirection: TextDirection.ltr,
-        textScaler: textScaler,
-        maxLines: 1,
-      )..layout();
-      final double angle = p.angle;
-      final Offset tip = fit.toScreen(p);
-      final double reach =
-          isAligned ? math.max(0, outer - (tip - center).distance) : 0;
-      final Offset outward = tip - center;
-      final Offset direction = outward.distance == 0
-          ? Offset(math.cos(angle), math.sin(angle))
-          : outward / outward.distance;
-      final Offset at = tip + direction * reach;
-      if (reach > SeguiSpacing.xs) {
-        paintDottedLine(
-          canvas,
-          tip + direction * SeguiSpacing.xs,
-          at,
-          leader,
-        );
+    for (final TreeShapeLeaf leaf in leaves) {
+      final TextPainter? name = leaf.name;
+      if (name == null) continue;
+      if (isAligned) {
+        final double from = leaf.tip + SeguiSpacing.xs;
+        final double to = (leaf.leaderEnd ?? leaf.nameStart) - SeguiSpacing.xs;
+        if (to - from > SeguiSpacing.xxs) {
+          paintDottedLine(canvas, leaf.at(from), leaf.at(to), leader);
+        }
       }
+      final double angle = leaf.angle;
       final bool isFlipped = math.cos(angle) < -1e-9;
+      final Offset at = leaf.at(leaf.nameStart);
       canvas
         ..save()
         ..translate(at.dx, at.dy)
         ..rotate(isFlipped ? angle + math.pi : angle);
-      final double gap = SeguiSpacing.xs + fit.foldWidth(p);
-      text.paint(
+      name.paint(
         canvas,
-        Offset(isFlipped ? -gap - text.width : gap, -text.height / 2),
+        Offset(isFlipped ? -name.width : 0, -name.height / 2),
       );
       canvas.restore();
+      name.dispose();
     }
   }
 

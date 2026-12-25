@@ -199,22 +199,26 @@ class SeguiIcons {
       IconData(0xe05e, fontFamily: _fontFamily);
   static const IconData treeSupportOutlined =
       IconData(0xe05f, fontFamily: _fontFamily);
-  static const IconData treeUnfoldFilled =
+  static const IconData treeTipImagesFilled =
       IconData(0xe060, fontFamily: _fontFamily);
-  static const IconData treeUnfoldOutlined =
+  static const IconData treeTipImagesOutlined =
       IconData(0xe061, fontFamily: _fontFamily);
-  static const IconData treeUnrootedFilled =
+  static const IconData treeUnfoldFilled =
       IconData(0xe062, fontFamily: _fontFamily);
-  static const IconData treeUnrootedOutlined =
+  static const IconData treeUnfoldOutlined =
       IconData(0xe063, fontFamily: _fontFamily);
-  static const IconData treesFilled = IconData(0xe064, fontFamily: _fontFamily);
-  static const IconData treesOutlined =
+  static const IconData treeUnrootedFilled =
+      IconData(0xe064, fontFamily: _fontFamily);
+  static const IconData treeUnrootedOutlined =
       IconData(0xe065, fontFamily: _fontFamily);
-  static const IconData trimFilled = IconData(0xe066, fontFamily: _fontFamily);
-  static const IconData trimOutlined =
+  static const IconData treesFilled = IconData(0xe066, fontFamily: _fontFamily);
+  static const IconData treesOutlined =
       IconData(0xe067, fontFamily: _fontFamily);
-  static const IconData unalignFilled =
-      IconData(0xe068, fontFamily: _fontFamily);
-  static const IconData unalignOutlined =
+  static const IconData trimFilled = IconData(0xe068, fontFamily: _fontFamily);
+  static const IconData trimOutlined =
       IconData(0xe069, fontFamily: _fontFamily);
+  static const IconData unalignFilled =
+      IconData(0xe06a, fontFamily: _fontFamily);
+  static const IconData unalignOutlined =
+      IconData(0xe06b, fontFamily: _fontFamily);
 }

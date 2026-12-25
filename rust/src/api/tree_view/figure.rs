@@ -319,15 +319,9 @@ impl TreeHandle {
             bar.bottom_y -= dy;
         }
         scene.row_count = view.tips_below(top);
-        let rows = scene.row_count.max(1) as f64;
+        let rows = scene.row_count;
         for item in &mut scene.silhouettes {
-            item.top_y -= dy;
-            item.bottom_y -= dy;
-            // Kept on the rows of the clade, as on those of a tree.
-            let height = (item.draw_bottom - item.draw_top).min(rows);
-            let middle = (item.top_y + item.bottom_y) / 2.0;
-            item.draw_top = (middle - height / 2.0).clamp(-0.5, rows - 0.5 - height);
-            item.draw_bottom = item.draw_top + height;
+            item.move_to_clade(dx, dy, rows);
         }
         scene.age_top = scene.age_top.map(|age| age - dx);
         let reach = scene
@@ -574,6 +568,7 @@ pub(super) mod test {
             bar_thickness: 0.4,
             legend: None,
             timescale: None,
+            open_angle: None,
         }
     }
 

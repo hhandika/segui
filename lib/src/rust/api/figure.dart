@@ -480,6 +480,10 @@ class TreeFigureSettings {
   /// Geologic timescale of a dated tree; none draws no bands.
   final TreeFigureTimescale? timescale;
 
+  /// How far around a circular tree goes, in degrees; none draws the tree
+  /// in rows.
+  final double? openAngle;
+
   const TreeFigureSettings({
     this.title,
     required this.rowHeight,
@@ -502,6 +506,7 @@ class TreeFigureSettings {
     required this.barThickness,
     this.legend,
     this.timescale,
+    this.openAngle,
   });
 
   @override
@@ -526,7 +531,8 @@ class TreeFigureSettings {
       barOpacity.hashCode ^
       barThickness.hashCode ^
       legend.hashCode ^
-      timescale.hashCode;
+      timescale.hashCode ^
+      openAngle.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -553,7 +559,8 @@ class TreeFigureSettings {
           barOpacity == other.barOpacity &&
           barThickness == other.barThickness &&
           legend == other.legend &&
-          timescale == other.timescale;
+          timescale == other.timescale &&
+          openAngle == other.openAngle;
 }
 
 /// Geologic timescale of a tree figure, with its intervals, so the figure

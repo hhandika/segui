@@ -14,8 +14,18 @@
 // Pass --dart-define=SCREENSHOT_LANDSCAPE=true on a mobile target to capture
 // its landscape layout, such as for iPad store screenshots.
 //
+// Pass --dart-define=SCREENSHOT_PHONE=true on a computer to capture the
+// small-screen layout at the size of a phone, when none is connected.
+//
+// Pass --dart-define=SCREENSHOT_TREE=<file> to show a real tree instead of a
+// generated one. The file is copied, not changed. Silhouettes on it are
+// downloaded from PhyloPic, only those that need no credit.
+//
 // Pass --dart-define=SCREENSHOT_ONLY=<prefix> to capture only the screens
-// whose names start with it, such as `viewer`.
+// whose names start with it, such as `viewer`. Separate several with commas.
+//
+// Pass --dart-define=SCREENSHOT_MAF=<file> to open that file in the MAF
+// viewer. scripts/docs/terminal_shots.py writes the example the guides use.
 //
 // Pass --dart-define=SCREENSHOT_SCALE=<factor> to render the captures at a
 // higher pixel ratio than the display, such as 2 for sharp 4K store
@@ -49,6 +59,25 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
+// Comes with path_provider; replaced so captures leave the app's data alone.
+// ignore: depend_on_referenced_packages
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:segui/screens/figure_composer/composer_page.dart';
+import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/services/databases/client.dart';
+import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/io/io.dart';
+import 'package:segui/services/phylopic/phylopic.dart';
+import 'package:segui/services/providers/figure_composer.dart';
+import 'package:segui/services/providers/figure_tray.dart';
+import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/services/databases/types.dart';
+import 'package:segui/src/rust/api/silhouette.dart';
+import 'package:segui/src/rust/api/tree_view.dart';
+import 'package:segui/styles/themes.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,7 +89,10 @@ import 'package:segui/screens/shared/file_loading.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
 import 'package:segui/screens/viewers/alignment_report.dart';
 import 'package:segui/screens/viewers/common.dart';
+import 'package:segui/screens/viewers/maf/maf_view.dart';
 import 'package:segui/screens/viewers/read_report.dart';
+import 'package:segui/screens/viewers/run_report.dart';
+import 'package:segui/screens/viewers/tabulated.dart';
 import 'package:segui/screens/viewers/viewer_page.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/rust_library.dart';
@@ -81,6 +113,9 @@ const String _scale = String.fromEnvironment('SCREENSHOT_SCALE');
 const String _alignmentDir = String.fromEnvironment('SCREENSHOT_ALIGNMENTS');
 const String _readDir = String.fromEnvironment('SCREENSHOT_READS');
 const String _viewerFile = String.fromEnvironment('SCREENSHOT_VIEWER_FILE');
+const String _treeFile = String.fromEnvironment('SCREENSHOT_TREE');
+const String _mafFile = String.fromEnvironment('SCREENSHOT_MAF');
+const bool _phone = bool.fromEnvironment('SCREENSHOT_PHONE');
 const int _viewerSite = int.fromEnvironment('SCREENSHOT_VIEWER_SITE');
 const bool _landscape = bool.fromEnvironment('SCREENSHOT_LANDSCAPE');
 const String _site = String.fromEnvironment('SCREENSHOT_SITE');
@@ -88,11 +123,54 @@ const bool _hideWindows = bool.fromEnvironment('SCREENSHOT_HIDE_WINDOWS');
 const String _report = String.fromEnvironment('SCREENSHOT_REPORT');
 const String _reportTab = String.fromEnvironment('SCREENSHOT_REPORT_TAB');
 
+/// Most tips of a tree to add silhouettes to.
+const int _maxTreeTips = 500;
+
+/// A small tree of rats and their relatives.
+const String _exampleTree =
+    '((((Bunomys_andrewsi:0.8,Bunomys_penitus:0.9)99:0.3,'
+    '(Bunomys_fratrorum:0.7,Bunomys_chrysocomus:0.6)97:0.4)100:0.8,'
+    '((Sundamys_muelleri:0.9,Sundamys_maxi:0.8)100:0.5,'
+    'Sundamys_infraluteus:1.2)100:0.6)88:0.4,'
+    '((Bullimus_gamay:0.7,Bullimus_luzonicus:0.6)100:1.1,'
+    '(Rattus_hoffmanni:0.5,Rattus_facetus:0.6)100:1.2)75:0.3);';
+
 /// Whether to capture the screen called [name].
-bool _wants(String name) => name.startsWith(_only);
+bool _wants(String name) =>
+    _only.split(',').any((prefix) => name.startsWith(prefix));
 
 /// Logical size of the large-screen captures.
 const Size _largeSize = Size(1280, 800);
+
+/// Logical size and system bars of the phone captures made on a computer.
+const Size _phoneSize = Size(402, 874);
+const EdgeInsets _phoneInsets = EdgeInsets.only(top: 62, bottom: 34);
+
+/// Keeps the figures, settings, and charts of the captures out of the app's
+/// own folders.
+class _CapturePaths extends PathProviderPlatform {
+  _CapturePaths(this.root);
+
+  final Directory root;
+
+  String _folder(String name) =>
+      (Directory(p.join(root.path, name))..createSync()).path;
+
+  @override
+  Future<String?> getTemporaryPath() async => _folder('temporary');
+
+  @override
+  Future<String?> getApplicationSupportPath() async => _folder('support');
+
+  @override
+  Future<String?> getApplicationDocumentsPath() async => _folder('documents');
+
+  @override
+  Future<String?> getApplicationCachePath() async => _folder('cache');
+
+  @override
+  Future<String?> getDownloadsPath() async => _folder('downloads');
+}
 
 const List<String> _taxa = [
   'Bunomys_chrysocomus',
@@ -242,12 +320,31 @@ const List<_Shot> _shots = [
     tool: TreeOperationType.inference,
     input: _Input.alignments,
   ),
+  _Shot(
+    'tree-rename',
+    tab: 4,
+    tool: TreeOperationType.renaming,
+    input: _Input.trees,
+  ),
+  _Shot(
+    'tree-distance',
+    tab: 4,
+    tool: TreeOperationType.distance,
+    input: _Input.trees,
+  ),
+  _Shot(
+    'tree-summary',
+    tab: 4,
+    tool: TreeOperationType.summary,
+    input: _Input.trees,
+  ),
 ];
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  final bool isLarge =
+  final bool isComputer =
       Platform.isMacOS || Platform.isWindows || Platform.isLinux;
+  final bool isLarge = isComputer && !_phone;
   final String suffix = isLarge ? 'large' : 'small';
   late Directory dataDir;
   late Map<_Input, List<XFile>> inputs;
@@ -256,6 +353,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'themeMode': 'light'});
     await RustLibraryService.init();
     dataDir = await Directory.systemTemp.createTemp('segui-screenshots-');
+    PathProviderPlatform.instance = _CapturePaths(dataDir);
     inputs = await _writeInputs(dataDir);
     if (_alignmentDir.isNotEmpty) {
       final List<XFile> alignments = await _copyAlignments(
@@ -288,6 +386,18 @@ void main() {
     if (isLarge) {
       tester.view.physicalSize = _largeSize * tester.view.devicePixelRatio;
       addTearDown(tester.view.resetPhysicalSize);
+    } else if (isComputer) {
+      final double ratio = tester.view.devicePixelRatio;
+      tester.view
+        ..physicalSize = _phoneSize * ratio
+        ..padding = FakeViewPadding(
+          top: _phoneInsets.top * ratio,
+          bottom: _phoneInsets.bottom * ratio,
+        );
+      tester.view.viewPadding = tester.view.padding;
+      addTearDown(tester.view.reset);
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      debugRunningPlatform = PlatformType.isMobile;
     } else if (_landscape) {
       // Tablets and foldables render their landscape layout at the device's
       // own resolution, whichever way the simulator is turned.
@@ -360,20 +470,82 @@ void main() {
         File(p.join(output.path, 'genomic-read-report-$suffix.png')),
       );
     }
+    // One summary serves both alignment report captures.
+    File? alignmentReport;
     if (_wants('align-summary-report')) {
-      final File report = await _summarizeAlignments(
+      alignmentReport ??= await _summarizeAlignments(
         inputs[_Input.alignments]!,
         dataDir,
       );
       await _captureRoute(
         tester,
         boundaryKey,
-        AlignmentReportView(file: report),
+        AlignmentReportView(file: alignmentReport),
         tab: 'Distributions',
         File(p.join(output.path, 'align-summary-report-$suffix.png')),
       );
     }
-    if (_wants('viewer')) {
+    if (_wants('viewer-summary-report')) {
+      alignmentReport ??= await _summarizeAlignments(
+        inputs[_Input.alignments]!,
+        dataDir,
+      );
+      await _captureRoute(
+        tester,
+        boundaryKey,
+        AlignmentReportView(file: alignmentReport),
+        File(p.join(output.path, 'viewer-summary-report-$suffix.png')),
+      );
+    }
+    if (_wants('viewer-run-report') || _wants('viewer-table')) {
+      alignmentReport ??= await _summarizeAlignments(
+        inputs[_Input.alignments]!,
+        dataDir,
+      );
+      if (_wants('viewer-run-report')) {
+        await _captureRoute(
+          tester,
+          boundaryKey,
+          RunReportView(file: alignmentReport),
+          File(p.join(output.path, 'viewer-run-report-$suffix.png')),
+        );
+      }
+      if (_wants('viewer-table')) {
+        final File table = alignmentReport.parent
+            .listSync()
+            .whereType<File>()
+            .firstWhere((file) => file.path.endsWith('taxon_summary.csv'));
+        await _captureRoute(
+          tester,
+          boundaryKey,
+          TabulatedFileView(file: table),
+          File(p.join(output.path, 'viewer-table-$suffix.png')),
+        );
+      }
+    }
+    if (_wants('viewer-maf')) {
+      final File maf = _mafFile.isEmpty
+          ? File(inputs[_Input.maf]!.first.path)
+          : await File(_mafFile)
+              .copy(p.join(dataDir.path, p.basename(_mafFile)));
+      await _captureRoute(
+        tester,
+        boundaryKey,
+        MafFileView(file: maf),
+        File(p.join(output.path, 'viewer-maf-$suffix.png')),
+      );
+    }
+    if (_wants('viewer-tree') || _wants('tree-silhouettes')) {
+      await _captureTree(
+        tester,
+        container,
+        boundaryKey,
+        dataDir,
+        isLarge: isLarge,
+        (name) => File(p.join(output.path, '$name-$suffix.png')),
+      );
+    }
+    if (_wants('viewer') || _wants('viewer-alignment')) {
       await _captureViewer(
           tester,
           container,
@@ -392,6 +564,9 @@ void main() {
         File(p.join(output.path, 'viewer-report-$suffix.png')),
       );
     }
+    // Checked at the end of the test, before tear-downs run.
+    debugDefaultTargetPlatformOverride = null;
+    debugRunningPlatform = null;
     debugPrint('Screenshots saved in ${output.path}');
   });
 }
@@ -539,6 +714,180 @@ Future<void> _captureViewer(
   }
   await _capture(tester, boundaryKey, target('viewer-alignment'));
 }
+
+/// Captures a tree, the same tree with silhouettes, and a figure of it in the
+/// composer.
+Future<void> _captureTree(
+  WidgetTester tester,
+  ProviderContainer container,
+  GlobalKey boundaryKey,
+  Directory dir,
+  File Function(String name) target, {
+  required bool isLarge,
+}) async {
+  final File file = File(p.join(dir.path, 'murine_tree.nwk'));
+  if (_treeFile.isEmpty) {
+    await file.writeAsString(_exampleTree);
+  } else {
+    await File(_treeFile).copy(file.path);
+  }
+  final NavigatorState navigator = tester.state<NavigatorState>(
+    find.byType(Navigator).first,
+  );
+  unawaited(openFileView(navigator.context, file));
+  for (int i = 0; i < 50; i++) {
+    await _settle(tester);
+    if (find.byType(TreeCanvas).evaluate().isNotEmpty) break;
+  }
+  final TreeViewStyle original = container.read(treeViewStyleProvider);
+  final TreeViewController tree =
+      tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+  await _capture(tester, boundaryKey, target('viewer-tree'));
+
+  final Map<String, FigureSilhouette> drawings =
+      await _downloadSilhouettes(const ['Bunomys', 'Rattus', 'Mus musculus']);
+  debugPrint('Silhouettes: ${drawings.map((k, v) => MapEntry(k, v.name))}');
+  final List<FigureSilhouette> found = drawings.values.toList();
+  if (found.isEmpty) {
+    debugPrint('No silhouettes; captured without them.');
+  } else {
+    void mark(String genus, FigureSilhouette drawing, TreeSilhouetteSide side,
+        {int color = 0, int size = 100, bool eachTip = false}) {
+      final int? clade = _cladeOf(tree.source, genus);
+      if (clade == null) return;
+      tree
+        ..select(clade, reveal: false)
+        ..markSelection(_silhouette(
+          drawing,
+          side,
+          color: ChartPalette.series[color],
+          size: size,
+          eachTip: eachTip,
+        ));
+    }
+
+    mark('Bunomys', found[0], TreeSilhouetteSide.before, eachTip: true);
+    mark('Sundamys', found.last, TreeSilhouetteSide.after, color: 1, size: 300);
+    mark('Bullimus', found.last, TreeSilhouetteSide.above, color: 2, size: 140);
+    tree.clearSelection();
+  }
+  // Fewer values, so the silhouettes stand out.
+  final TreeViewStyle plain =
+      original.copyWith(tipSpaces: true, showSelection: false);
+  if (isLarge) {
+    container.read(treeViewStyleProvider.notifier).update(
+          plain.copyWith(showSettings: false, rowHeight: 16),
+        );
+  } else {
+    container.read(treeViewStyleProvider.notifier).update(plain);
+  }
+  await _settle(tester);
+  await _capture(tester, boundaryKey, target('tree-silhouettes'));
+
+  final FigureComposer composer = container.read(
+    figureComposerProvider.notifier,
+  )..newFigure();
+  for (final TreeViewStyle style in [
+    plain,
+    plain.copyWith(shape: TreeViewShape.circular),
+  ]) {
+    final ({String? source, String? error}) result = await tree.figureSource(
+      settings: treeFigureSettings(style, colormap: 'viridis'),
+    );
+    if (result.source case final String json) {
+      final FigureSource source = FigureSource.parse(json);
+      composer.addSource(
+        source,
+        id: container.read(figureTrayProvider.notifier).add(source),
+      );
+    }
+  }
+  composer
+    ..setGrid(columns: 1, rows: 2)
+    ..select(null);
+  navigator.popUntil((route) => route.isFirst);
+  await _settle(tester);
+  unawaited(navigator.push(
+    MaterialPageRoute<void>(builder: (_) => const FigureComposerPage()),
+  ));
+  // Previews draw in the background.
+  for (int i = 0; i < 6; i++) {
+    await _settle(tester);
+  }
+  await _capture(tester, boundaryKey, target('viewer-figures'));
+  navigator.popUntil((route) => route.isFirst);
+  container.read(treeViewStyleProvider.notifier).update(original);
+  await _settle(tester);
+}
+
+/// The largest clade whose tips all belong to [genus].
+int? _cladeOf(TreeSource source, String genus) {
+  int? clade;
+  int most = 1;
+  for (int node = 0; node < 2 * _maxTreeTips; node++) {
+    final TreeNodeInfo? info = source.nodeInfo(node);
+    if (info == null) break;
+    if (info.isLeaf) continue;
+    final List<String> tips = source.cladeTips(node);
+    if (tips.length > most &&
+        tips.every((t) => t.replaceAll('_', ' ').startsWith('$genus '))) {
+      clade = node;
+      most = tips.length;
+    }
+  }
+  return clade;
+}
+
+/// Drawings of [names] that may be used without credit, by name.
+Future<Map<String, FigureSilhouette>> _downloadSilhouettes(
+  List<String> names,
+) async {
+  final HttpDatabaseClient client =
+      HttpDatabaseClient(isAllowed: isPhyloPicUrl);
+  final PhyloPicService service = PhyloPicService(client);
+  final Map<String, FigureSilhouette> drawings = {};
+  for (final String name in names) {
+    try {
+      final PhyloPicResults results = await service.search(
+        [name],
+        license: PhyloPicLicense.noCredit,
+      );
+      if (results.images.isEmpty) continue;
+      drawings[name] = await service.download(results.images.first);
+    } on DatabaseException catch (e) {
+      debugPrint('No silhouette of $name: ${e.message}');
+    }
+  }
+  client.close();
+  return drawings;
+}
+
+TreeMarkSpec _silhouette(
+  FigureSilhouette drawing,
+  TreeSilhouetteSide side, {
+  required Color color,
+  required int size,
+  required bool eachTip,
+}) =>
+    TreeMarkSpec(
+      style: TreeMarkStyle.silhouette,
+      color: color.toARGB32(),
+      label: '',
+      reach: TreeBoxReach.names,
+      radius: 0,
+      align: TreeLabelAlign.center,
+      alignTo: TreeMarkAlign.clade,
+      textSize: 100,
+      bold: false,
+      italic: false,
+      barWidth: 100,
+      shade: false,
+      silhouette: drawing,
+      side: side,
+      size: size,
+      eachTip: eachTip,
+      opacity: 100,
+    );
 
 /// Opens [report] in the file viewer and captures it to [target].
 Future<void> _captureReport(

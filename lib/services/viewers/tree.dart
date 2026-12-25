@@ -515,6 +515,11 @@ class TreeViewController extends ChangeNotifier {
   /// Whether any clade is marked, shown or not.
   bool get hasCladeMarks => source.cladeMarkCount > 0;
 
+  /// Whether marks other than silhouettes are shown.
+  bool get hasOtherMarks =>
+      hasCladeMarks &&
+      cladeMarks.any((m) => m.style != TreeMarkStyle.silhouette);
+
   /// Whether a selected clade has a mark.
   bool get selectionHasMarks =>
       isSelected && source.cladeMarkCountOn(selectedNodes) > 0;
@@ -541,6 +546,11 @@ class TreeViewController extends ChangeNotifier {
     return genus != null && genus == genera.last ? [genus] : const [];
   }
 
+  /// Whether every selected branch leads to a clade, not to a tip.
+  bool get isCladeSelection =>
+      isSelected &&
+      selectedNodes.every((n) => source.nodeInfo(n)?.isLeaf == false);
+
   /// Usual height of a new silhouette in percent of a row: as tall as the
   /// selected clade, within reason.
   int get silhouetteSize {
@@ -558,6 +568,15 @@ class TreeViewController extends ChangeNotifier {
     source.addCladeMarks(selectedNodes, spec);
     _marksChanged();
     return null;
+  }
+
+  /// Marks the tips of each group of nodes with its own silhouette.
+  void markTips(List<({List<int> nodes, TreeMarkSpec spec})> groups) {
+    if (groups.isEmpty) return;
+    for (final (:List<int> nodes, :TreeMarkSpec spec) in groups) {
+      source.addCladeMarks(nodes, spec);
+    }
+    _marksChanged();
   }
 
   /// Removes the highlights and labels of the selected clades. Returns how

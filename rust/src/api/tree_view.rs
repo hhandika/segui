@@ -451,12 +451,18 @@ pub enum TreeMarkStyle {
     Silhouette,
 }
 
-/// Which side of the tip names a silhouette sits on.
+/// Where a silhouette sits: beside the tip names, or at the marked node.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TreeSilhouetteSide {
     /// Between the tips and their names, which move over.
     Before,
     After,
+    /// On top of the branch leading to the node, ending at the node.
+    Above,
+    /// Under the branch leading to the node, ending at the node.
+    Below,
+    /// Centered on the node.
+    Node,
 }
 
 /// How far right a clade box reaches.
@@ -517,6 +523,12 @@ pub struct TreeMarkSpec {
     /// Whether the silhouette faces the other side.
     #[frb(default = false)]
     pub flip: bool,
+    /// Silhouette opacity in percent.
+    #[frb(default = 100)]
+    pub opacity: u8,
+    /// Repeats the silhouette beside every marked tip, at most a row tall.
+    #[frb(default = false)]
+    pub each_tip: bool,
 }
 
 /// Labels for runs of neighboring tips that share the start of their
@@ -574,6 +586,24 @@ pub struct TreeNameTip {
     pub fold_height: f64,
 }
 
+/// A tip, or the folded clade it is in, that a silhouette marks.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TreeMarkTip {
+    pub node: u32,
+    /// Position across, and height in rows.
+    pub x: f64,
+    pub y: f64,
+    /// Rows a folded clade reaches over; none for a tip.
+    pub fold_height: Option<f64>,
+}
+
+/// A tip and its name as shown.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TreeTipName {
+    pub node: u32,
+    pub name: String,
+}
+
 /// A highlighted or labeled clade, placed on the rows as shown.
 #[frb]
 pub struct TreeCladeMark {
@@ -620,11 +650,27 @@ pub struct TreeCladeMark {
     pub side: TreeSilhouetteSide,
     #[frb(default = false)]
     pub flip: bool,
+    /// Silhouette opacity in percent.
+    #[frb(default = 100)]
+    pub opacity: u8,
+    /// Silhouette height in percent of a row, as asked for.
+    #[frb(default = 200)]
+    pub size: u16,
+    /// Whether the silhouette repeats beside each of `tips`.
+    #[frb(default = false)]
+    pub each_tip: bool,
+    /// Height of the marked node in rows.
+    #[frb(default = 0.0)]
+    pub node_y: f64,
+    /// Tips and folded clades a silhouette marks, from the top row down;
+    /// empty for other marks.
+    #[frb(default = "const []")]
+    pub tips: Vec<TreeMarkTip>,
     /// Width of the silhouette divided by its height.
     #[frb(default = 1.0)]
     pub ratio: f64,
     /// Edges of the silhouette in rows, where a row reaches half above and
-    /// half below its height.
+    /// half below its height; of the first one when it repeats.
     #[frb(default = 0.0)]
     pub draw_top: f64,
     #[frb(default = 0.0)]
@@ -1208,6 +1254,8 @@ mod test {
             side: TreeSilhouetteSide::After,
             size: 200,
             flip: false,
+            opacity: 100,
+            each_tip: false,
         }
     }
 

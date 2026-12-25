@@ -66,7 +66,7 @@ FakeReply _items(List<Object?> items, {bool hasNext = false}) => ok(jsonEncode({
       '_embedded': {'items': items},
     }));
 
-/// PhyloPic with one taxon, `rattus`, on two pages of images. [staleBuilds]
+/// PhyloPic with `rattus`, on two pages of images, and `mus`, with one image. [staleBuilds]
 /// lists answer that the index is outdated before one works.
 FakeDatabaseClient fakePhyloPic({int staleBuilds = 0}) {
   int stale = staleBuilds;
@@ -91,6 +91,12 @@ FakeDatabaseClient fakePhyloPic({int staleBuilds = 0}) {
         return _items([
           {'uuid': 'node-rattus'},
         ]);
+      case '/nodes' when query['filter_name'] == 'mus':
+        return _items([
+          {'uuid': 'node-mus'},
+        ]);
+      case '/images' when query['filter_clade'] == 'node-mus':
+        return _items([phyloPicItem('mouse-1', 'Mus')]);
       case '/images' when query['page'] == '0':
         return _items([
           phyloPicItem('rat-1', 'Rattus'),

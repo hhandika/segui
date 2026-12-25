@@ -1,18 +1,30 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/phylopic/phylopic_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_mark_sheet.dart';
+import 'package:segui/screens/viewers/tree/tree_match_sheet.dart';
+import 'package:segui/screens/viewers/tree/tree_shape.dart';
+import 'package:segui/screens/viewers/tree/tree_shape_marks.dart';
 import 'package:segui/services/databases/client.dart';
 import 'package:segui/services/databases/types.dart';
 import 'package:segui/services/phylopic/phylopic.dart';
+import 'package:segui/services/phylopic/tip_matcher.dart';
 import 'package:segui/services/providers/phylopic.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/silhouette.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'databases_fake.dart';
 import 'phylopic_fake.dart';
@@ -213,8 +225,268 @@ void main() {
     });
   });
 
+  group('Reuse and files', () {
+    late Directory dir;
+
+    setUp(() => dir = Directory.systemTemp.createTempSync('segui-svg-'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    Future<List<FigureSilhouette?>> open(
+      WidgetTester tester, {
+      List<FigureSilhouette> used = const [],
+      String? path,
+      DatabaseClient? client,
+    }) async {
+      tester.view.physicalSize = const Size(1200, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final List<FigureSilhouette?> picked = [];
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          phyloPicClientProvider.overrideWithValue(client ?? fakePhyloPic()),
+          silhouetteToolsProvider
+              .overrideWithValue(const FakeSilhouetteTools()),
+          silhouettePathProvider.overrideWithValue(() async => path),
+        ],
+        child: MaterialApp(
+          theme: SeguiTheme.lightTheme(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async =>
+                    picked.add(await showPhyloPicSheet(context, used: used)),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      return picked;
+    }
+
+    // Files are read in real time.
+    Future<void> openSvg(WidgetTester tester) async {
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('silhouette-open')));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('uses a drawing again offline', (tester) async {
+      final FakeDatabaseClient client = fakePhyloPic();
+      final List<FigureSilhouette?> picked = await open(
+        tester,
+        used: const [ratSilhouette, ratSilhouette],
+        client: client,
+      );
+      expect(find.text('On this tree'), findsOneWidget);
+      // Each drawing shows once.
+      expect(find.byType(SilhouetteTile), findsOneWidget);
+      await tester.tap(find.byType(SilhouetteTile));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('phylopic-use')));
+      await tester.pumpAndSettle();
+      expect(picked.single, ratSilhouette);
+      expect(client.requests, isEmpty);
+    });
+
+    testWidgets('opens an SVG with its credit', (tester) async {
+      final String path = p.join(dir.path, 'my_shrew.svg');
+      File(path).writeAsStringSync(ratSvg);
+      final List<FigureSilhouette?> picked = await open(tester, path: path);
+      await openSvg(tester);
+      expect(find.widgetWithText(TextField, 'my shrew'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('silhouette-file-creator')),
+        'C. Artist',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('silhouette-file-license')),
+        'CC0 1.0',
+      );
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('silhouette-file-use')));
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+      expect(
+        picked.single,
+        const FigureSilhouette(
+          name: 'my shrew',
+          svg: ratSvg,
+          attribution: 'C. Artist',
+          licenseUrl: 'CC0 1.0',
+        ),
+      );
+    });
+
+    testWidgets('refuses other files', (tester) async {
+      final String path = p.join(dir.path, 'notes.svg');
+      File(path).writeAsStringSync('no drawing');
+      final List<FigureSilhouette?> picked = await open(tester, path: path);
+      await openSvg(tester);
+      expect(find.text('The file is not an SVG image.'), findsNothing);
+      expect(
+          find.textContaining('cannot be used').evaluate().length +
+              find.text('Not an SVG image').evaluate().length,
+          1);
+      File(path).writeAsBytesSync([0xff, 0xfe, 0x00, 0x80]);
+      await openSvg(tester);
+      expect(find.text('The file is not an SVG image.'), findsOneWidget);
+      expect(picked, isEmpty);
+    });
+  });
+
+  group('Matching', () {
+    const List<TreeTipName> tips = [
+      TreeTipName(node: 1, name: 'Rattus_norvegicus_MVZ1'),
+      TreeTipName(node: 2, name: 'Rattus_norvegicus_MVZ2'),
+      TreeTipName(node: 3, name: 'Rattus_rattus'),
+      TreeTipName(node: 4, name: 'Mus_musculus'),
+      TreeTipName(node: 5, name: 'Unknownia_nova'),
+      TreeTipName(node: 6, name: '98/100'),
+    ];
+
+    test('groups tips and asks for each name once', () async {
+      final List<TipNameGroup> groups = groupTipNames(tips);
+      expect(groups.map((g) => g.name), [
+        'Rattus norvegicus',
+        'Rattus rattus',
+        'Mus musculus',
+        'Unknownia nova',
+      ]);
+      expect(groups.first.nodes, [1, 2]);
+      final FakeDatabaseClient client = fakePhyloPic();
+      final Map<String, String?> found = {};
+      await TipMatcher(PhyloPicService(client)).match(
+        groups,
+        onMatch: (group, image) => found[group.name] = image?.id,
+      );
+      // The species is unknown, so the genus answers.
+      expect(found, {
+        'Rattus norvegicus': 'rat-1',
+        'Rattus rattus': 'rat-1',
+        'Mus musculus': 'mouse-1',
+        'Unknownia nova': null,
+      });
+      expect(
+        client.requests
+            .where((r) => r.url.queryParameters['filter_name'] == 'rattus'),
+        hasLength(1),
+      );
+    });
+
+    test('stops when cancelled or offline', () async {
+      final List<TipNameGroup> groups = [
+        for (int i = 0; i < 50; i++)
+          TipNameGroup(
+              names: ['name${String.fromCharCode(97 + i % 26)}$i'], nodes: [i]),
+      ];
+      final CancelToken cancel = CancelToken();
+      int given = 0;
+      await expectLater(
+        TipMatcher(PhyloPicService(fakePhyloPic())).match(
+          groups,
+          cancel: cancel,
+          onMatch: (_, __) {
+            if (++given == 3) cancel.cancel();
+          },
+        ),
+        throwsA(isA<DatabaseCancelled>()),
+      );
+      expect(given, 3);
+      final FakeDatabaseClient offline = FakeDatabaseClient(
+        (url, form) => throw const DatabaseException('Could not connect.'),
+      );
+      await expectLater(
+        TipMatcher(PhyloPicService(offline)).match(groups, onMatch: (_, __) {}),
+        throwsA(isA<DatabaseException>()),
+      );
+      // The rest never start.
+      expect(offline.requests.length, lessThanOrEqualTo(tipMatchParallel));
+    });
+
+    for (final Size size in const [Size(1200, 1400), Size(390, 844)]) {
+      testWidgets('is reviewed before it is added at $size', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        SharedPreferences.setMockInitialValues({});
+        final SharedPreferences preferences =
+            await SharedPreferences.getInstance();
+        List<TreeTipMarks>? marks;
+        await tester.pumpWidget(ProviderScope(
+          overrides: [
+            settingProvider.overrideWithValue(preferences),
+            phyloPicClientProvider.overrideWithValue(fakePhyloPic()),
+            silhouetteToolsProvider
+                .overrideWithValue(const FakeSilhouetteTools()),
+          ],
+          child: MaterialApp(
+            theme: SeguiTheme.lightTheme(),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () async =>
+                      marks = await showResponsiveSheet<List<TreeTipMarks>>(
+                    context: context,
+                    builder: (context) =>
+                        TreeMatchSheet(groups: groupTipNames(tips)),
+                  ),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ));
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        expect(find.text('Rattus norvegicus · 2 tips'), findsOneWidget);
+        expect(find.text('No silhouette found'), findsOneWidget);
+        expect(
+          find.widgetWithText(ActionChip, 'Unknownia nova'),
+          findsOneWidget,
+        );
+        expect(find.text('Add 3'), findsOneWidget);
+        final Finder box = find.descendant(
+          of: find.byKey(const ValueKey('tree-match-rattus rattus')),
+          matching: find.byType(Checkbox),
+        );
+        await tester.ensureVisible(box);
+        await tester.pumpAndSettle();
+        await tester.tap(box);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add 2'));
+        await tester.pumpAndSettle();
+        // The fake gives both names one drawing, so one mark holds them.
+        expect(marks?.single.nodes, [1, 2, 4]);
+        expect(marks?.single.spec.eachTip, isTrue);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('needs an inner branch', (tester) async {
+      await pumpExplorer(tester);
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      expect(treeMatchReason(c), 'Select a branch first');
+      c.select(c.source.rowNode(0)!, reveal: false);
+      expect(treeMatchReason(c), 'Select an inner branch');
+      c.select(4, reveal: false);
+      expect(treeMatchReason(c), isNull);
+    });
+  });
+
   group('Tree', () {
-    TreeMarkSpec spec(TreeSilhouetteSide side, {int size = 100}) =>
+    TreeMarkSpec spec(
+      TreeSilhouetteSide side, {
+      int size = 100,
+      bool eachTip = false,
+    }) =>
         TreeMarkSpec(
           style: TreeMarkStyle.silhouette,
           color: 0xFF1B9E77,
@@ -231,6 +503,7 @@ void main() {
           silhouette: ratSilhouette,
           side: side,
           size: size,
+          eachTip: eachTip,
         );
 
     testWidgets('is added from the menu and edited', (tester) async {
@@ -312,6 +585,172 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    for (final Size size in const [Size(1200, 1400), Size(390, 844)]) {
+      testWidgets('goes to the node or every tip at $size', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pumpExplorer(tester);
+        final TreeViewController c =
+            tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+        c.select(4, reveal: false);
+        c.markSelection(spec(TreeSilhouetteSide.after));
+        await tester.pumpAndSettle();
+        final BuildContext context = tester.element(find.byType(TreeCanvas));
+        Future<void> edit(List<String> labels) async {
+          unawaited(showTreeMarkEditSheet(context, c));
+          await tester.pumpAndSettle();
+          for (final String label in labels) {
+            await tester.ensureVisible(find.text(label));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(label));
+            await tester.pumpAndSettle();
+          }
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.byKey(const ValueKey('tree-mark-apply')));
+          await tester.pumpAndSettle();
+        }
+
+        TreeCladeMark mark() => c.cladeMarks.single;
+        await edit(['At node', 'On node']);
+        expect(mark().side, TreeSilhouetteSide.node);
+        expect((mark().drawTop + mark().drawBottom) / 2, mark().nodeY);
+        await edit(['Every tip']);
+        expect(mark().eachTip, isTrue);
+        expect(mark().side, TreeSilhouetteSide.before);
+        expect(mark().tips.length, greaterThan(1));
+        await edit(['Beside names']);
+        expect(
+            (mark().eachTip, mark().side), (false, TreeSilhouetteSide.after));
+      });
+    }
+
+    testWidgets('only sits beside the name of a tip', (tester) async {
+      await pumpExplorer(tester);
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      c.select(c.source.rowNode(0)!, reveal: false);
+      expect(c.isCladeSelection, isFalse);
+      c.markSelection(spec(TreeSilhouetteSide.after));
+      unawaited(
+        showTreeMarkEditSheet(tester.element(find.byType(TreeCanvas)), c),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Position'), findsOneWidget);
+      expect(find.text('Place'), findsNothing);
+    });
+
+    testWidgets('repeats on tips past other silhouettes', (tester) async {
+      await pumpExplorer(tester);
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      c.select(4, reveal: false);
+      c
+        ..markSelection(spec(TreeSilhouetteSide.above, size: 200))
+        ..markSelection(spec(TreeSilhouetteSide.before, eachTip: true));
+      await tester.pumpAndSettle();
+      expect(c.cladeMarks, hasLength(2));
+      final TreeMarkRoom room =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).markColumns;
+      // One at the node takes no room beside the names.
+      expect(room.columns, isEmpty);
+      final TreeGeometry geometry = TreeGeometry(
+        controller: c,
+        viewportWidth: 800,
+        nameWidth: 100,
+        markColumns: room,
+      );
+      final TreeNamePlaces places = TreeNamePlaces.of(
+        c.cladeMarks,
+        geometry: geometry,
+        controller: c,
+        viewStyle: const TreeViewStyle(),
+      );
+      final TreeCladeMark repeated = c.cladeMarks.singleWhere((m) => m.eachTip);
+      expect(places.silhouettes, hasLength(repeated.tips.length));
+      for (final (int i, TreeMarkTip tip) in repeated.tips.indexed) {
+        // Each follows its own tip, and its name follows it.
+        final double x = geometry.scale.toPixel(tip.x) + SeguiSpacing.xs;
+        expect(places.silhouettes[i].x, closeTo(x, 1e-6));
+        expect(places.start(tip.y), greaterThan(x));
+      }
+      final TreeMarkSpot above =
+          placeTreeMarksAtNodes(c.cladeMarks, geometry: geometry).single;
+      expect(above.bottom, lessThan(above.mark.nodeY));
+      expect(above.x, greaterThanOrEqualTo(SeguiTreeLayout.inset));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('are placed around circular and unrooted trees',
+        (tester) async {
+      await pumpExplorer(tester);
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      c.select(4, reveal: false);
+      c
+        ..markSelection(spec(TreeSilhouetteSide.node))
+        ..markSelection(spec(TreeSilhouetteSide.before, eachTip: true))
+        ..markSelection(spec(TreeSilhouetteSide.after, size: 300));
+      await tester.pumpAndSettle();
+      for (final (TreeViewShape shape, TreeShapeKind kind) in const [
+        (TreeViewShape.circular, TreeShapeKind.circular),
+        (TreeViewShape.unrooted, TreeShapeKind.unrooted),
+      ]) {
+        final List<TreeShapePoint> points =
+            await c.source.shapeLayout(kind, c.scale, 360);
+        final TreeShapeFit fit = TreeShapeFit(
+          points: points,
+          shape: shape,
+          size: const Size(800, 800),
+          margin: 100,
+          zoom: 1,
+          pan: Offset.zero,
+        );
+        final bool isCircle = shape == TreeViewShape.circular;
+        final TreeShapeLayout layout = TreeShapeLayout(
+          fit: fit,
+          marks: c.cladeMarks,
+          viewStyle: const TreeViewStyle(),
+          rowCount: c.rowCount,
+          openAngle: 360,
+          leaves: [
+            for (final TreeShapePoint p in points)
+              if (p.isLeaf)
+                TreeShapeLeaf(
+                  point: p,
+                  origin: isCircle ? fit.toScreenXY(0, 0) : fit.toScreen(p),
+                  angle: p.angle,
+                  tip: isCircle ? fit.toLength(p.depth) : 0,
+                  name: null,
+                ),
+          ],
+        );
+        final TreeCladeMark repeated =
+            c.cladeMarks.singleWhere((m) => m.eachTip);
+        // One at the node, one on each tip, and one for the clade.
+        expect(layout.drawings, hasLength(repeated.tips.length + 2));
+        final Rect atNode =
+            layout.drawings.singleWhere((d) => d.$1.isAtNode).$2;
+        final TreeShapePoint node = points.singleWhere((p) => p.node == 4);
+        expect((atNode.center - fit.toScreen(node)).distance, lessThan(1e-6));
+        final List<Rect> beside = [
+          for (final (TreeCladeMark mark, Rect box) in layout.drawings)
+            if (!mark.isAtNode) box,
+        ];
+        for (int i = 0; i < beside.length; i++) {
+          for (int j = 0; j < i; j++) {
+            expect(beside[i].deflate(0.01).overlaps(beside[j]), isFalse);
+          }
+        }
+        // Names of marked tips move out past their drawings.
+        for (final TreeMarkTip tip in repeated.tips) {
+          final TreeShapeLeaf leaf =
+              layout.leaves.singleWhere((l) => l.point.node == tip.node);
+          expect(leaf.nameStart, greaterThan(leaf.tip + SeguiSpacing.sm));
+        }
+      }
+    });
+
     testWidgets('names start past silhouettes before them', (tester) async {
       await pumpExplorer(tester);
       final TreeViewController c =
@@ -337,7 +776,7 @@ void main() {
           controller: c,
           viewStyle: style,
         );
-        final double x = places.silhouettes.single.$2;
+        final double x = places.silhouettes.single.x;
         // Past the farthest tip of the clade, 0.7 from the root.
         expect(x, greaterThanOrEqualTo(geometry.scale.toPixel(0.7)));
         final double end = x +

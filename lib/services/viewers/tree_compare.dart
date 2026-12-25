@@ -764,6 +764,10 @@ class TreeCompareController extends ChangeNotifier {
     TreeCladeMark? best;
     for (final TreeCladeMark mark in marks) {
       if (y < mark.topY - 0.01 || y > mark.bottomY + 0.01) continue;
+      // One on every tip skips the tips between that it does not mark.
+      if (mark.eachTip && !mark.tips.any((t) => (t.y - y).abs() < 0.01)) {
+        continue;
+      }
       if (best == null || mark.bottomY - mark.topY < best.bottomY - best.topY) {
         best = mark;
       }

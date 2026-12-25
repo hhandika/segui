@@ -1,6 +1,6 @@
 /// Highlights, boxes, or labels the selected clades, puts silhouettes beside
-/// them, or edits their marks,
-/// in a dialog on larger screens and a bottom sheet on phones.
+/// them, at their nodes, or on their tips, or edits their marks, in a dialog
+/// on larger screens and a bottom sheet on phones.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +10,7 @@ import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/phylopic/phylopic_sheet.dart';
 import 'package:segui/screens/shared/phylopic/silhouette_image.dart';
+import 'package:segui/screens/viewers/tree/tree_mark_places.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/silhouette.dart';
@@ -29,7 +30,11 @@ Future<void> showTreeMarkSheet(
   final List<String> names = controller.silhouetteNames;
   FigureSilhouette? silhouette;
   if (style == TreeMarkStyle.silhouette) {
-    silhouette = await showPhyloPicSheet(context, names: names);
+    silhouette = await showPhyloPicSheet(
+      context,
+      names: names,
+      used: controller.source.silhouettes,
+    );
     if (silhouette == null || !context.mounted) return;
   }
   final TreeMarkResult? result = await showResponsiveSheet<TreeMarkResult>(
@@ -40,6 +45,8 @@ Future<void> showTreeMarkSheet(
       silhouette: silhouette,
       silhouetteSize: controller.silhouetteSize,
       silhouetteNames: names,
+      usedSilhouettes: controller.source.silhouettes,
+      isClade: controller.isCladeSelection,
     ),
   );
   if (result == null || !controller.isSelected) return;
@@ -61,6 +68,8 @@ Future<void> showTreeMarkEditSheet(
       count: controller.selectedNodes.length,
       entries: entries,
       silhouetteNames: controller.silhouetteNames,
+      usedSilhouettes: controller.source.silhouettes,
+      hasNode: controller.source.cladeMarkHasNode,
     ),
   );
   final int? index = result?.index;
@@ -80,11 +89,39 @@ const Map<TreeMarkStyle, String> treeMarkStyleNames = {
   TreeMarkStyle.silhouette: 'Silhouette',
 };
 
-/// Names of the silhouette positions.
-const Map<TreeSilhouetteSide, String> treeSilhouetteSideNames = {
-  TreeSilhouetteSide.before: 'Before names',
-  TreeSilhouetteSide.after: 'After names',
-};
+/// Where a silhouette goes: once beside the names, at the node, or on every
+/// tip.
+enum TreeSilhouettePlace {
+  beside('Beside names', TreeSilhouetteSide.after, _nameSides),
+  node('At node', TreeSilhouetteSide.above, {
+    TreeSilhouetteSide.above: 'Above branch',
+    TreeSilhouetteSide.below: 'Below branch',
+    TreeSilhouetteSide.node: 'On node',
+  }),
+  tips('Every tip', TreeSilhouetteSide.before, _nameSides);
+
+  const TreeSilhouettePlace(this.label, this.usual, this.sides);
+
+  /// The place of a mark of [spec].
+  factory TreeSilhouettePlace.of(TreeMarkSpec spec) => spec.side.isAtNode
+      ? node
+      : spec.eachTip
+          ? tips
+          : beside;
+
+  static const Map<TreeSilhouetteSide, String> _nameSides = {
+    TreeSilhouetteSide.before: 'Before names',
+    TreeSilhouetteSide.after: 'After names',
+  };
+
+  final String label;
+
+  /// The position picked first.
+  final TreeSilhouetteSide usual;
+
+  /// Positions there, with their names.
+  final Map<TreeSilhouetteSide, String> sides;
+}
 
 /// Names of the mark alignments past the tip names.
 const Map<TreeMarkAlign, String> treeMarkAlignNames = {
@@ -117,6 +154,9 @@ class TreeMarkSheet extends ConsumerStatefulWidget {
     this.silhouette,
     this.silhouetteSize = 200,
     this.silhouetteNames = const [],
+    this.usedSilhouettes = const [],
+    this.isClade = false,
+    this.hasNode,
   });
 
   final TreeMarkStyle style;
@@ -134,6 +174,15 @@ class TreeMarkSheet extends ConsumerStatefulWidget {
   /// Names to search first when changing the silhouette.
   final List<String> silhouetteNames;
 
+  /// Silhouettes on the tree, to pick again.
+  final List<FigureSilhouette> usedSilhouettes;
+
+  /// Whether a new silhouette can go at a node or on every tip.
+  final bool isClade;
+
+  /// Whether the mark at an index can sit at a node.
+  final bool Function(int index)? hasNode;
+
   @override
   ConsumerState<TreeMarkSheet> createState() => _TreeMarkSheetState();
 }
@@ -147,8 +196,10 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
   TreeMarkAlign _alignTo = TreeMarkAlign.clade;
   late FigureSilhouette? _silhouette = widget.silhouette;
   late int _size = widget.silhouetteSize;
+  TreeSilhouettePlace _place = TreeSilhouettePlace.beside;
   TreeSilhouetteSide _side = TreeSilhouetteSide.after;
   bool _flip = false;
+  int _opacity = 100;
 
   /// Mark edited, as a position in the entries; null adds a mark.
   int? _editing;
@@ -299,11 +350,16 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
             TreeSilhouetteFields(
               silhouette: silhouette,
               color: color,
+              places: _places,
+              place: _place,
               side: _side,
               size: _size,
               flip: _flip,
+              opacity: _opacity,
               onChange: () => _changeSilhouette(context),
+              onPlace: _moveTo,
               onSide: (side) => setState(() => _side = side),
+              onOpacity: (opacity) => setState(() => _opacity = opacity),
               onSize: (size) => setState(() => _size = size),
               onFlip: (flip) => setState(() => _flip = flip),
             ),
@@ -337,6 +393,38 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
     );
   }
 
+  // Where the silhouette can go.
+  List<TreeSilhouettePlace> get _places {
+    final int? editing = _editing;
+    if (editing == null) {
+      return widget.isClade
+          ? TreeSilhouettePlace.values
+          : const [TreeSilhouettePlace.beside];
+    }
+    final TreeMarkEntry entry = widget.entries[editing];
+    return [
+      TreeSilhouettePlace.beside,
+      if (_place == TreeSilhouettePlace.node ||
+          (widget.hasNode?.call(entry.index) ?? false))
+        TreeSilhouettePlace.node,
+      if (entry.tips > 1 || entry.spec.eachTip) TreeSilhouettePlace.tips,
+    ];
+  }
+
+  // Moves the silhouette to [place], at the usual size there.
+  void _moveTo(TreeSilhouettePlace place) {
+    if (place == _place) return;
+    setState(() {
+      _place = place;
+      _side = place.usual;
+      _size = switch (place) {
+        TreeSilhouettePlace.beside => widget.silhouetteSize,
+        TreeSilhouettePlace.node => 200,
+        TreeSilhouettePlace.tips => 100,
+      };
+    });
+  }
+
   // Fills the fields from the entry at [i].
   void _edit(int i) {
     final TreeMarkSpec spec = widget.entries[i].spec;
@@ -347,9 +435,11 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
     _radius = spec.radius;
     _alignTo = spec.alignTo;
     _silhouette = spec.silhouette;
+    _place = TreeSilhouettePlace.of(spec);
     _side = spec.side;
     _size = spec.size;
     _flip = spec.flip;
+    _opacity = spec.opacity;
     _look = (
       align: spec.align,
       textSize: spec.textSize,
@@ -371,8 +461,11 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
   }
 
   Future<void> _changeSilhouette(BuildContext context) async {
-    final FigureSilhouette? picked =
-        await showPhyloPicSheet(context, names: widget.silhouetteNames);
+    final FigureSilhouette? picked = await showPhyloPicSheet(
+      context,
+      names: widget.silhouetteNames,
+      used: widget.usedSilhouettes,
+    );
     if (picked != null && mounted) setState(() => _silhouette = picked);
   }
 
@@ -397,6 +490,8 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
         side: _side,
         size: _size,
         flip: _isSilhouette && _flip,
+        opacity: _isSilhouette ? _opacity : 100,
+        eachTip: _isSilhouette && _place == TreeSilhouettePlace.tips,
       ),
     ));
   }
@@ -417,32 +512,46 @@ class _TreeMarkSheetState extends ConsumerState<TreeMarkSheet> {
 }
 
 /// Fields of a silhouette mark: the drawing with its credit, where it sits,
-/// its size, and the way it faces.
+/// its size, opacity, and the way it faces.
 class TreeSilhouetteFields extends StatelessWidget {
   const TreeSilhouetteFields({
     super.key,
     required this.silhouette,
     required this.color,
+    required this.places,
+    required this.place,
     required this.side,
     required this.size,
     required this.flip,
+    required this.opacity,
     required this.onChange,
+    required this.onPlace,
     required this.onSide,
+    required this.onOpacity,
     required this.onSize,
     required this.onFlip,
   });
 
   final FigureSilhouette silhouette;
   final Color color;
+
+  /// Where it can go, and where it goes.
+  final List<TreeSilhouettePlace> places;
+  final TreeSilhouettePlace place;
   final TreeSilhouetteSide side;
 
   /// Height in percent of a row.
   final int size;
   final bool flip;
 
+  /// In percent.
+  final int opacity;
+
   /// Picks another drawing.
   final VoidCallback onChange;
+  final ValueChanged<TreeSilhouettePlace> onPlace;
   final ValueChanged<TreeSilhouetteSide> onSide;
+  final ValueChanged<int> onOpacity;
   final ValueChanged<int> onSize;
   final ValueChanged<bool> onFlip;
 
@@ -454,10 +563,24 @@ class TreeSilhouetteFields extends StatelessWidget {
       children: [
         SilhouettePreview(
           silhouette: silhouette,
-          color: color,
+          color: color.withValues(alpha: opacity / 100),
           flip: flip,
           onChange: onChange,
         ),
+        if (places.length > 1)
+          SheetSection(
+            label: 'Place',
+            child: SegmentedButton<TreeSilhouettePlace>(
+              key: const ValueKey('tree-silhouette-place'),
+              showSelectedIcon: false,
+              segments: [
+                for (final TreeSilhouettePlace p in places)
+                  ButtonSegment(value: p, label: Text(p.label)),
+              ],
+              selected: {place},
+              onSelectionChanged: (value) => onPlace(value.first),
+            ),
+          ),
         SheetSection(
           label: 'Position',
           child: SegmentedButton<TreeSilhouetteSide>(
@@ -465,7 +588,7 @@ class TreeSilhouetteFields extends StatelessWidget {
             showSelectedIcon: false,
             segments: [
               for (final MapEntry<TreeSilhouetteSide, String> entry
-                  in treeSilhouetteSideNames.entries)
+                  in place.sides.entries)
                 ButtonSegment(value: entry.key, label: Text(entry.value)),
             ],
             selected: {side},
@@ -475,17 +598,30 @@ class TreeSilhouetteFields extends StatelessWidget {
         SheetSection(
           label: 'Size',
           child: FieldWithHelper(
-            helper: side == TreeSilhouetteSide.before
-                ? 'At most as tall as the marked rows.'
-                : null,
+            helper: place == TreeSilhouettePlace.tips
+                ? 'At most as tall as a row.'
+                : side == TreeSilhouetteSide.before
+                    ? 'At most as tall as the marked rows.'
+                    : null,
             child: TreePercentSlider(
               key: const ValueKey('tree-silhouette-size'),
               value: size,
               min: 50,
-              max: 1000,
-              step: 50,
+              max: place == TreeSilhouettePlace.tips ? 100 : 1000,
+              step: place == TreeSilhouettePlace.tips ? 10 : 50,
               onChanged: onSize,
             ),
+          ),
+        ),
+        SheetSection(
+          label: 'Opacity',
+          child: TreePercentSlider(
+            key: const ValueKey('tree-silhouette-opacity'),
+            value: opacity,
+            min: 10,
+            max: 100,
+            step: 10,
+            onChanged: onOpacity,
           ),
         ),
         SwitchForm(

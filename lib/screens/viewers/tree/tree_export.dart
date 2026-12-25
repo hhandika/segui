@@ -39,7 +39,6 @@ Future<void> askAndExportTreeFigure(
   final List<int> colors =
       tangle == null ? const [] : treeLinkColors(context, tangle);
   final TreeViewStyle style = ref.read(treeViewStyleProvider);
-  final bool isRectangular = style.shape == TreeViewShape.rectangular;
   final TreeFigureSettings sizeSettings = await treeFigureSettingsOf(
     context,
     ref,
@@ -67,9 +66,13 @@ Future<void> askAndExportTreeFigure(
     showAxisLabel: true,
     note: tangle != null
         ? 'Figures draw both trees with their lines.'
-        : isRectangular
-            ? null
-            : 'Figures draw the tree rectangular.',
+        : switch (style.shape) {
+            TreeViewShape.rectangular => null,
+            TreeViewShape.circular => controller.hasOtherMarks
+                ? 'Highlights, boxes, and labels are left out.'
+                : null,
+            _ => 'Figures draw the tree rectangular.',
+          },
     size: size,
     credits: silhouettes.isEmpty
         ? null
@@ -128,10 +131,15 @@ Future<TreeFigureSettings> treeFigureSettingsOf(
   String? title,
   String? axisLabel,
 }) async {
-  // Figures are always rectangular, so they start with its axis.
-  final TreeViewStyle style = ref
-      .read(treeViewStyleProvider)
-      .copyWith(shape: TreeViewShape.rectangular, isDated: controller.isDated);
+  final TreeViewStyle viewed = ref.read(treeViewStyleProvider);
+  // Figures other than circles are rectangular, so they start with its axis.
+  // Compared trees always are.
+  final bool isCircular =
+      tangle == null && viewed.shape == TreeViewShape.circular;
+  final TreeViewStyle style = viewed.copyWith(
+    shape: isCircular ? TreeViewShape.circular : TreeViewShape.rectangular,
+    isDated: controller.isDated,
+  );
   final ColorScheme scheme = Theme.of(context).colorScheme;
   // Bars that follow branch colors use the primary color in figures.
   final Color barColor = switch (style.barColor) {

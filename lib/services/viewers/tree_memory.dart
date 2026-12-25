@@ -871,49 +871,69 @@ class MemoryTreeSource implements TreeSource {
     if (spec.style == TreeMarkStyle.silhouette && spec.silhouette == null) {
       return 0;
     }
-    if (_isBeside(spec)) {
+    final TreeMarkSpec added = _cleaned(spec);
+    final int group = _group(added);
+    if (_isBeside(added)) {
       final Set<int> tips = _tipsUnder(nodes);
       _marks.removeWhere((m) {
-        if (m.spec.style != spec.style) return false;
+        if (_group(m.spec) != group) return false;
         final Set<int> other = _tipsUnder(m.nodes);
         return other.length == tips.length && other.containsAll(tips);
       });
-      _marks.add((
-        nodes: List.of(nodes),
-        spec: TreeMarkSpec(
-          style: spec.style,
-          color: spec.color,
-          label: spec.label.trim(),
-          reach: spec.reach,
-          radius: spec.radius,
-          align: spec.align,
-          alignTo: spec.alignTo,
-          textSize: spec.textSize,
-          bold: spec.bold,
-          italic: spec.italic,
-          barWidth: spec.barWidth,
-          shade: spec.shade,
-          silhouette: spec.silhouette,
-          side: spec.side,
-          size: spec.size,
-          flip: spec.flip,
-        ),
-      ));
+      _marks.add((nodes: List.of(nodes), spec: added));
       return 1;
     }
     for (final int node in nodes) {
       _marks.removeWhere(
-        (m) => !_isBeside(m.spec) && m.nodes.first == node,
+        (m) => _group(m.spec) == group && m.nodes.first == node,
       );
-      _marks.add((nodes: [node], spec: spec));
+      _marks.add((nodes: [node], spec: added));
     }
     return nodes.length;
   }
 
+  // [spec] with a trimmed label, and repeating only beside the names.
+  TreeMarkSpec _cleaned(TreeMarkSpec spec) => TreeMarkSpec(
+        style: spec.style,
+        color: spec.color,
+        label: spec.label.trim(),
+        reach: spec.reach,
+        radius: spec.radius,
+        align: spec.align,
+        alignTo: spec.alignTo,
+        textSize: spec.textSize,
+        bold: spec.bold,
+        italic: spec.italic,
+        barWidth: spec.barWidth,
+        shade: spec.shade,
+        silhouette: spec.silhouette,
+        side: spec.side,
+        size: spec.size,
+        flip: spec.flip,
+        opacity: spec.opacity,
+        eachTip: spec.eachTip && !_isAtNode(spec),
+      );
+
+  // Marks replace earlier ones of the same group.
+  int _group(TreeMarkSpec spec) => switch (spec.style) {
+        TreeMarkStyle.branches || TreeMarkStyle.box => 0,
+        TreeMarkStyle.label => 1,
+        TreeMarkStyle.silhouette => _isAtNode(spec)
+            ? 2
+            : spec.eachTip
+                ? 3
+                : 4,
+      };
+
+  bool _isAtNode(TreeMarkSpec spec) =>
+      spec.style == TreeMarkStyle.silhouette &&
+      spec.side != TreeSilhouetteSide.before &&
+      spec.side != TreeSilhouetteSide.after;
+
   // Whether a mark of [spec] sits beside the names of all its clades.
   bool _isBeside(TreeMarkSpec spec) =>
       spec.style == TreeMarkStyle.label ||
-      spec.style == TreeMarkStyle.silhouette;
+      (spec.style == TreeMarkStyle.silhouette && !_isAtNode(spec));
 
   // Position across of the leftmost tip below [nodes].
   double _namesX(List<int> nodes, TreeLayoutScale scale) => _tipsUnder(nodes)
@@ -963,31 +983,25 @@ class MemoryTreeSource implements TreeSource {
   }
 
   @override
+  bool cladeMarkHasNode(int index) =>
+      index >= 0 &&
+      index < _marks.length &&
+      _marks[index].nodes.length == 1 &&
+      !_isLeaf(_marks[index].nodes.first);
+
+  @override
+  List<TreeTipName> tipNamesUnder(List<int> nodes) => [
+        for (final int tip in _tipsUnder(nodes))
+          TreeTipName(node: tip, name: this.nodes[tip].label),
+      ];
+
+  @override
   bool updateCladeMark(int index, TreeMarkSpec spec) {
     if (index < 0 || index >= _marks.length) return false;
     final mark = _marks[index];
     if (mark.spec.style != spec.style) return false;
-    _marks[index] = (
-      nodes: mark.nodes,
-      spec: TreeMarkSpec(
-        style: spec.style,
-        color: spec.color,
-        label: spec.label.trim(),
-        reach: spec.reach,
-        radius: spec.radius,
-        align: spec.align,
-        alignTo: spec.alignTo,
-        textSize: spec.textSize,
-        bold: spec.bold,
-        italic: spec.italic,
-        barWidth: spec.barWidth,
-        shade: spec.shade,
-        silhouette: spec.silhouette,
-        side: spec.side,
-        size: spec.size,
-        flip: spec.flip,
-      ),
-    );
+    if (_isAtNode(spec) && !cladeMarkHasNode(index)) return false;
+    _marks[index] = (nodes: mark.nodes, spec: _cleaned(spec));
     return true;
   }
 
@@ -1039,6 +1053,7 @@ class MemoryTreeSource implements TreeSource {
       final List<List<(double, double)>> columns = isBefore ? before : after;
       final int node = mark.nodes.first;
       if (!isLabel && !_nodeYs.containsKey(node)) continue;
+
       final List<int> clade = [];
       double top = double.infinity;
       double bottom = double.negativeInfinity;
@@ -1073,6 +1088,26 @@ class MemoryTreeSource implements TreeSource {
         drawTop = ((top + bottom - height) / 2)
             .clamp(-0.5, math.max(-0.5, rowCount - 0.5 - height));
         drawBottom = drawTop + height;
+        final double y = _nodeYs[node] ?? (top + bottom) / 2;
+        const double gap = 0.12;
+        final double size = mark.spec.size / 100;
+        switch (mark.spec.side) {
+          case TreeSilhouetteSide.above:
+            drawBottom = y - gap;
+            drawTop = math.max(-0.5, drawBottom - size);
+          case TreeSilhouetteSide.below:
+            drawTop = y + gap;
+            drawBottom = math.min(rowCount - 0.5, drawTop + size);
+          case TreeSilhouetteSide.node:
+            drawTop = y - size / 2;
+            drawBottom = y + size / 2;
+          case TreeSilhouetteSide.before || TreeSilhouetteSide.after:
+            if (mark.spec.eachTip) {
+              final double half = math.min(size, 1) / 2;
+              drawTop = top - half;
+              drawBottom = top + half;
+            }
+        }
       }
       if (isLabel) {
         column = columns.indexWhere(
@@ -1106,6 +1141,25 @@ class MemoryTreeSource implements TreeSource {
         silhouette: mark.spec.silhouette,
         side: mark.spec.side,
         flip: mark.spec.flip,
+        opacity: mark.spec.opacity,
+        size: mark.spec.size,
+        eachTip: mark.spec.eachTip,
+        nodeY: _nodeYs[node] ?? (top + bottom) / 2,
+        tips: [
+          if (isSilhouette)
+            for (final int tip in {
+              for (int row = 0; row < _rows.length; row++)
+                if (clade.contains(_rows[row])) _rows[row],
+            })
+              TreeMarkTip(
+                node: tip,
+                x: _x(tip, scale),
+                y: _nodeYs[tip] ?? 0,
+                foldHeight: _folded.contains(tip)
+                    ? _spans[tip]!.$2 - _spans[tip]!.$1
+                    : null,
+              ),
+        ],
         drawTop: drawTop,
         drawBottom: drawBottom,
         namesX: isLabel ? _namesX(mark.nodes, scale) : _x(node, scale),

@@ -92,7 +92,13 @@ class IOServices {
   }
 }
 
+/// Platform to lay out for instead of the one running, such as for phone
+/// captures on a computer.
+@visibleForTesting
+PlatformType? debugRunningPlatform;
+
 PlatformType get runningPlatform {
+  if (debugRunningPlatform case final PlatformType platform) return platform;
   if (Platform.isAndroid || Platform.isIOS) {
     return PlatformType.isMobile;
   } else {

@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:ui' show Color;
 
 import 'package:path/path.dart' as p;
+import 'package:segui/src/rust/api/silhouette.dart' show FigureSilhouette;
 import 'package:segui/services/figures/items.dart';
 
 /// File name ending of figure recipes, without the leading dot.
@@ -880,6 +881,13 @@ class FigureRecipe {
         if (used.contains(e.key)) e.key: e.value,
     });
   }
+
+  /// Silhouettes placed on the pages.
+  List<FigureSilhouette> get pageSilhouettes => [
+        for (final FigurePage page in pages)
+          for (final FigureItem item in page.items)
+            if (item is FigureSilhouetteItem) item.silhouette,
+      ];
 
   /// Whether a page or a tree has a silhouette, which may need credit.
   bool get hasSilhouettes =>

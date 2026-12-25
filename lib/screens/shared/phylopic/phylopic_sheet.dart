@@ -1,5 +1,5 @@
-/// Searches PhyloPic for a silhouette, in a dialog on larger screens and a
-/// bottom sheet on phones.
+/// Picks a silhouette from PhyloPic, from those already used, or from a file,
+/// in a dialog on larger screens and a bottom sheet on phones.
 library;
 
 import 'dart:async';
@@ -8,32 +8,48 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/forms.dart';
+import 'package:segui/screens/shared/phylopic/silhouette_file_sheet.dart';
+import 'package:segui/screens/shared/phylopic/silhouette_image.dart';
 import 'package:segui/services/databases/client.dart';
 import 'package:segui/services/databases/types.dart';
 import 'package:segui/services/phylopic/phylopic.dart';
+import 'package:segui/services/phylopic/silhouette_file.dart';
 import 'package:segui/services/providers/phylopic.dart';
 import 'package:segui/src/rust/api/silhouette.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Opens [PhyloPicSheet] searching for [names], most specific first, and
-/// returns the silhouette picked, or null when closed.
+/// returns the silhouette picked, or null when closed. [used] silhouettes
+/// can be picked again under [usedLabel].
 Future<FigureSilhouette?> showPhyloPicSheet(
   BuildContext context, {
   List<String> names = const [],
+  List<FigureSilhouette> used = const [],
+  String usedLabel = 'On this tree',
 }) =>
     showResponsiveSheet<FigureSilhouette>(
       context: context,
-      builder: (context) => PhyloPicSheet(names: names),
+      builder: (context) =>
+          PhyloPicSheet(names: names, used: used, usedLabel: usedLabel),
     );
 
 /// A search field, filters, and the silhouettes found. Pops the
 /// [FigureSilhouette] picked.
 class PhyloPicSheet extends ConsumerStatefulWidget {
-  const PhyloPicSheet({super.key, this.names = const []});
+  const PhyloPicSheet({
+    super.key,
+    this.names = const [],
+    this.used = const [],
+    this.usedLabel = 'On this tree',
+  });
 
   /// Names searched when opened, most specific first.
   final List<String> names;
+
+  /// Silhouettes to pick again, which needs no connection.
+  final List<FigureSilhouette> used;
+  final String usedLabel;
 
   @override
   ConsumerState<PhyloPicSheet> createState() => _PhyloPicSheetState();
@@ -55,6 +71,15 @@ class _PhyloPicSheetState extends ConsumerState<PhyloPicSheet> {
   PhyloPicResults? _results;
   List<PhyloPicImage> _images = const [];
   PhyloPicImage? _picked;
+
+  /// Picked again; null while a search result is picked.
+  FigureSilhouette? _reused;
+
+  /// Each drawing once.
+  late final List<FigureSilhouette> _used = {
+    for (final FigureSilhouette silhouette in widget.used)
+      silhouette.svg: silhouette,
+  }.values.toList();
   String? _error;
   bool _isBusy = false;
   bool _isDownloading = false;
@@ -77,17 +102,28 @@ class _PhyloPicSheetState extends ConsumerState<PhyloPicSheet> {
   @override
   Widget build(BuildContext context) {
     final PhyloPicImage? picked = _picked;
+    final FigureSilhouette? reused = _reused;
     return SheetContent(
-      title: 'PhyloPic silhouettes',
+      title: 'Silhouettes',
       actions: [
+        OutlinedButton(
+          key: const ValueKey('silhouette-open'),
+          onPressed: _isDownloading ? null : () => unawaited(_openFile()),
+          child: const Text('Open SVG…'),
+        ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
         FilledButton(
           key: const ValueKey('phylopic-use'),
-          onPressed:
-              picked == null || _isDownloading ? null : () => _use(picked),
+          onPressed: _isDownloading
+              ? null
+              : reused != null
+                  ? () => Navigator.of(context).pop(reused)
+                  : picked != null
+                      ? () => unawaited(_use(picked))
+                      : null,
           child: Text(_isDownloading ? 'Adding…' : 'Use silhouette'),
         ),
       ],
@@ -97,6 +133,32 @@ class _PhyloPicSheetState extends ConsumerState<PhyloPicSheet> {
         children: [
           // Room for the floating label, which scrolling would cut off.
           const SizedBox.shrink(),
+          if (_used.isNotEmpty)
+            SheetSection(
+              label: widget.usedLabel,
+              child: Wrap(
+                spacing: SeguiSpacing.md,
+                runSpacing: SeguiSpacing.md,
+                children: [
+                  for (final (int i, FigureSilhouette silhouette)
+                      in _used.indexed)
+                    SilhouetteTile(
+                      key: ValueKey('silhouette-used-$i'),
+                      name: silhouette.name,
+                      license: silhouette.licenseUrl,
+                      isPicked: identical(silhouette, reused),
+                      onTap: () => setState(() {
+                        _reused = silhouette;
+                        _picked = null;
+                      }),
+                      child: SilhouetteImage(
+                        silhouette: silhouette,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           FormFieldTheme(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,10 +167,10 @@ class _PhyloPicSheetState extends ConsumerState<PhyloPicSheet> {
                 TextField(
                   key: const ValueKey('phylopic-query'),
                   controller: _query,
-                  autofocus: widget.names.isEmpty,
+                  autofocus: widget.names.isEmpty && _used.isEmpty,
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    labelText: 'Organism or group',
+                    labelText: 'Search PhyloPic',
                     hintText: 'e.g. Rattus norvegicus',
                     suffixIcon: IconButton(
                       tooltip: 'Search',
@@ -159,7 +221,9 @@ class _PhyloPicSheetState extends ConsumerState<PhyloPicSheet> {
           if (_error case final String error)
             _PhyloPicNotice(
               text: error,
-              onRetry: _names.isEmpty ? null : () => unawaited(_search()),
+              onRetry: _names.isEmpty || _results != null
+                  ? null
+                  : () => unawaited(_search()),
             )
           else if (_results case final PhyloPicResults results)
             _PhyloPicNotice(
@@ -177,7 +241,10 @@ class _PhyloPicSheetState extends ConsumerState<PhyloPicSheet> {
                     key: ValueKey('phylopic-${image.id}'),
                     image: image,
                     isPicked: image.id == picked?.id,
-                    onTap: () => setState(() => _picked = image),
+                    onTap: () => setState(() {
+                      _picked = image;
+                      _reused = null;
+                    }),
                   ),
               ],
             ),
@@ -190,7 +257,10 @@ class _PhyloPicSheetState extends ConsumerState<PhyloPicSheet> {
                 child: const Text('Load more'),
               ),
             ),
-          if (picked != null) SilhouetteCredit.image(picked),
+          if (picked != null)
+            SilhouetteCredit.image(picked)
+          else if (reused != null)
+            SilhouetteCredit.of(reused),
         ],
       ),
     );
@@ -275,6 +345,29 @@ class _PhyloPicSheetState extends ConsumerState<PhyloPicSheet> {
     }
   }
 
+  Future<void> _openFile() async {
+    String? error;
+    try {
+      final String? path = await ref.read(silhouettePathProvider)();
+      if (path == null) return;
+      final FigureSilhouette drawing = await readSilhouetteFile(path);
+      // Refuses drawings that figures cannot hold.
+      ref.read(silhouetteToolsProvider).ratio(drawing);
+      if (!mounted) return;
+      final FigureSilhouette? silhouette =
+          await showSilhouetteFileSheet(context, drawing);
+      if (silhouette != null && mounted) {
+        Navigator.of(context).pop(silhouette);
+      }
+      return;
+    } on FormatException catch (e) {
+      error = e.message;
+    } on Object {
+      error = 'This file cannot be used as a silhouette.';
+    }
+    if (mounted) setState(() => _error = error);
+  }
+
   Future<void> _use(PhyloPicImage image) async {
     setState(() {
       _isDownloading = true;
@@ -330,7 +423,7 @@ class _PhyloPicNotice extends StatelessWidget {
 }
 
 /// A silhouette in the results, with its taxon and license.
-class PhyloPicTile extends ConsumerWidget {
+class PhyloPicTile extends StatelessWidget {
   const PhyloPicTile({
     super.key,
     required this.image,
@@ -343,10 +436,39 @@ class PhyloPicTile extends ConsumerWidget {
   final VoidCallback onTap;
 
   @override
+  Widget build(BuildContext context) => SilhouetteTile(
+        name: image.name,
+        license: image.licenseUrl,
+        isPicked: isPicked,
+        onTap: onTap,
+        child: PhyloPicThumbnail(url: image.thumbnailUrl),
+      );
+}
+
+/// A silhouette to pick, drawn by [child], with its name and license.
+class SilhouetteTile extends ConsumerWidget {
+  const SilhouetteTile({
+    super.key,
+    required this.name,
+    required this.license,
+    required this.isPicked,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String name;
+
+  /// Link to the license or its name.
+  final String? license;
+  final bool isPicked;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
-    final String? license = image.licenseUrl;
+    final String? license = this.license;
     return Semantics(
       selected: isPicked,
       button: true,
@@ -371,10 +493,10 @@ class PhyloPicTile extends ConsumerWidget {
                 children: [
                   SizedBox(
                     height: SeguiControlSize.silhouettePreview,
-                    child: _Thumbnail(url: image.thumbnailUrl),
+                    child: child,
                   ),
                   Text(
-                    image.name,
+                    name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,
@@ -398,9 +520,9 @@ class PhyloPicTile extends ConsumerWidget {
   }
 }
 
-// The black PNG of a silhouette, tinted to show on dark themes.
-class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.url});
+/// The black PNG of a silhouette, tinted to show on dark themes.
+class PhyloPicThumbnail extends StatelessWidget {
+  const PhyloPicThumbnail({super.key, required this.url});
 
   final Uri? url;
 
@@ -465,7 +587,9 @@ class SilhouetteCredit extends ConsumerWidget {
               TextButton(
                 onPressed: () => unawaited(_open(url)),
                 child: Text(ref.read(silhouetteToolsProvider).license('$url')),
-              ),
+              )
+            else if (licenseUrl case final String license)
+              Text(license, style: theme.textTheme.bodySmall),
             if (_link(pageUrl) case final Uri url)
               TextButton(
                 onPressed: () => unawaited(_open(url)),

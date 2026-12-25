@@ -79,6 +79,9 @@ abstract final class SeguiControlSize {
   /// Height of silhouettes in search results and mark settings.
   static const double silhouettePreview = 72;
 
+  /// Side of a silhouette in the list of matched names.
+  static const double matchThumbnail = 40;
+
   /// Width and height of a navigation rail item's indicator.
   static const double railIndicatorWidth = 56;
   static const double railIndicatorHeight = 32;
@@ -293,6 +296,9 @@ abstract final class SeguiTreeLayout {
 
   /// Largest share of the view the tip names take; longer names are cut.
   static const double nameShareMax = 0.5;
+
+  /// Largest share of a circular or unrooted view kept for silhouettes.
+  static const double shapeMarkShareMax = 0.12;
 
   /// Least share of the view the branches keep beside large silhouettes.
   static const double treeShareMin = 0.2;

@@ -930,6 +930,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeMarkEntry> dco_decode_list_tree_mark_entry(dynamic raw);
 
   @protected
+  List<TreeMarkTip> dco_decode_list_tree_mark_tip(dynamic raw);
+
+  @protected
   List<TreeNameTip> dco_decode_list_tree_name_tip(dynamic raw);
 
   @protected
@@ -952,6 +955,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TreeTipLink> dco_decode_list_tree_tip_link(dynamic raw);
+
+  @protected
+  List<TreeTipName> dco_decode_list_tree_tip_name(dynamic raw);
 
   @protected
   List<TreeTipSpan> dco_decode_list_tree_tip_span(dynamic raw);
@@ -1397,6 +1403,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeMarkStyle dco_decode_tree_mark_style(dynamic raw);
 
   @protected
+  TreeMarkTip dco_decode_tree_mark_tip(dynamic raw);
+
+  @protected
   TreeNameTip dco_decode_tree_name_tip(dynamic raw);
 
   @protected
@@ -1473,6 +1482,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeTipLink dco_decode_tree_tip_link(dynamic raw);
+
+  @protected
+  TreeTipName dco_decode_tree_tip_name(dynamic raw);
 
   @protected
   TreeTipSpan dco_decode_tree_tip_span(dynamic raw);
@@ -2515,6 +2527,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<TreeMarkTip> sse_decode_list_tree_mark_tip(SseDeserializer deserializer);
+
+  @protected
   List<TreeNameTip> sse_decode_list_tree_name_tip(SseDeserializer deserializer);
 
   @protected
@@ -2542,6 +2557,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TreeTipLink> sse_decode_list_tree_tip_link(SseDeserializer deserializer);
+
+  @protected
+  List<TreeTipName> sse_decode_list_tree_tip_name(SseDeserializer deserializer);
 
   @protected
   List<TreeTipSpan> sse_decode_list_tree_tip_span(SseDeserializer deserializer);
@@ -3040,6 +3058,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeMarkStyle sse_decode_tree_mark_style(SseDeserializer deserializer);
 
   @protected
+  TreeMarkTip sse_decode_tree_mark_tip(SseDeserializer deserializer);
+
+  @protected
   TreeNameTip sse_decode_tree_name_tip(SseDeserializer deserializer);
 
   @protected
@@ -3123,6 +3144,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeTipLink sse_decode_tree_tip_link(SseDeserializer deserializer);
+
+  @protected
+  TreeTipName sse_decode_tree_tip_name(SseDeserializer deserializer);
 
   @protected
   TreeTipSpan sse_decode_tree_tip_span(SseDeserializer deserializer);
@@ -4202,6 +4226,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeMarkEntry> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_tree_mark_tip(
+      List<TreeMarkTip> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_tree_name_tip(
       List<TreeNameTip> self, SseSerializer serializer);
 
@@ -4232,6 +4260,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_tree_tip_link(
       List<TreeTipLink> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tree_tip_name(
+      List<TreeTipName> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tree_tip_span(
@@ -4771,6 +4803,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_tree_mark_style(TreeMarkStyle self, SseSerializer serializer);
 
   @protected
+  void sse_encode_tree_mark_tip(TreeMarkTip self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tree_name_tip(TreeNameTip self, SseSerializer serializer);
 
   @protected
@@ -4863,6 +4898,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tree_tip_link(TreeTipLink self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tree_tip_name(TreeTipName self, SseSerializer serializer);
 
   @protected
   void sse_encode_tree_tip_span(TreeTipSpan self, SseSerializer serializer);

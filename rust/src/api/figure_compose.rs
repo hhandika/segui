@@ -797,6 +797,7 @@ mod tests {
             bar_thickness: 0.4,
             legend: None,
             timescale: None,
+            open_angle: None,
         }
     }
 

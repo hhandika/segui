@@ -3,8 +3,9 @@
 use std::collections::HashMap;
 
 use flutter_rust_bridge::frb;
-use segul_core::core::tree::figure::place_clade_marks;
+use segul_core::core::tree::figure::{place_clade_marks, CladePlacement};
 use segul_core::core::tree::overview::{overview_plot, OverviewKind};
+use segul_core::core::tree::recipe::{CladeMarkKind, SilhouetteSide};
 use segul_core::core::tree::shape::{shape_layout, TreeShape};
 use segul_core::core::tree::view::{tip_values_vary, LayerValue, Segment};
 
@@ -13,6 +14,45 @@ use super::{
     TreeLayoutScale, TreeNameTip, TreeNodeInfo, TreeOverviewKind, TreeOverviewPlot, TreeRowItem,
     TreeRowPage, TreeShapeKind, TreeShapePoint, TreeSpan, TreeTipSpan,
 };
+
+// The name on a row, with its length and the group of names that start past
+// the same silhouettes.
+struct NameRow {
+    row: usize,
+    tip: TreeNameTip,
+    len: usize,
+    past: usize,
+}
+
+// Names of a tree, from the farthest tip in.
+pub(super) struct NameRows(Vec<NameRow>);
+
+impl NameRows {
+    // Names on rows `top_y` to `bottom_y` that may end farthest right: a name
+    // is left out when another reaches as far across and is as long. Folded
+    // clades, drawn after a wedge, are always kept, and names past a
+    // silhouette are only compared with names past the same ones.
+    pub(super) fn frontier(&self, top_y: f64, bottom_y: f64) -> Vec<TreeNameTip> {
+        let first = top_y.max(0.0).ceil() as usize;
+        let last = bottom_y.max(0.0).floor() as usize;
+        let mut longest: HashMap<usize, usize> = HashMap::new();
+        self.0
+            .iter()
+            .filter(|name| (first..=last).contains(&name.row))
+            .filter(|name| {
+                if name.tip.is_folded {
+                    return true;
+                }
+                let keep = longest.get(&name.past).is_none_or(|l| name.len > *l);
+                if keep {
+                    longest.insert(name.past, name.len);
+                }
+                keep
+            })
+            .map(|name| name.tip.clone())
+            .collect()
+    }
+}
 
 impl TreeHandle {
     /// `label` as shown, in italic and regular runs.
@@ -130,35 +170,39 @@ impl TreeHandle {
     #[frb(sync)]
     pub fn tip_name_frontier(&self, scale: TreeLayoutScale) -> Vec<TreeNameTip> {
         let places = place_clade_marks(&self.view, to_scale(scale), &self.marks);
-        let before = self.before_names(&places);
-        self.name_frontier(scale, f64::NEG_INFINITY, f64::INFINITY, &before)
+        self.name_rows(scale, &places)
+            .frontier(f64::NEG_INFINITY, f64::INFINITY)
     }
 
-    // Names on rows `top_y` to `bottom_y` that may end farthest right:
-    // a name is left out when another reaches as far across and is as
-    // long. Folded clades, drawn after a wedge, are always kept. Names in
-    // the row spans of `before` start past a silhouette, so they are only
-    // compared with names past the same ones.
-    pub(super) fn name_frontier(
-        &self,
-        scale: TreeLayoutScale,
-        top_y: f64,
-        bottom_y: f64,
-        before: &[(f64, f64)],
-    ) -> Vec<TreeNameTip> {
+    // Names of every row, to find which may end farthest right. `places` are
+    // the marks of the tree, as silhouettes before the names move them over.
+    pub(super) fn name_rows(&self, scale: TreeLayoutScale, places: &[CladePlacement]) -> NameRows {
         let view = &self.view;
         let scale = to_scale(scale);
-        let first = top_y.max(0.0).ceil() as usize;
-        let end = if bottom_y.is_finite() {
-            (bottom_y.max(0.0).floor() as usize + 1).min(view.row_count())
-        } else {
-            view.row_count()
-        };
-        let mut names: Vec<(TreeNameTip, usize)> = (first..end)
+        let rows = view.row_count();
+        // Marks before the name of each row.
+        let mut before: HashMap<usize, Vec<usize>> = HashMap::new();
+        for place in places {
+            let is_before = matches!(
+                self.marks[place.index].kind,
+                CladeMarkKind::Silhouette {
+                    side: SilhouetteSide::Before,
+                    ..
+                }
+            );
+            if is_before {
+                let (first, last) = (place.top_y.ceil(), place.bottom_y.floor());
+                for row in first.max(0.0) as usize..=last.max(first).max(0.0) as usize {
+                    before.entry(row).or_default().push(place.index);
+                }
+            }
+        }
+        let mut groups: HashMap<&[usize], usize> = HashMap::new();
+        let mut names: Vec<NameRow> = (0..rows)
             .map(|row| (row, view.row_node(row)))
             // A folded clade is on every row its tips take.
-            .filter(|&(row, node)| row == first || view.row_node(row - 1) != node)
-            .map(|(_, node)| {
+            .filter(|&(row, node)| row == 0 || view.row_node(row - 1) != node)
+            .map(|(row, node)| {
                 let is_folded = view.is_folded(node);
                 let raw = self.shown_label(node).unwrap_or_default();
                 let label = if is_folded {
@@ -167,43 +211,31 @@ impl TreeHandle {
                     self.tip_format.display(raw).to_string()
                 };
                 let len = label.chars().count();
-                let y = view.y(node).unwrap_or_default();
-                let tip = TreeNameTip {
-                    x: view.x(node, scale),
-                    y,
-                    label,
-                    is_folded,
-                    tips: if is_folded {
-                        to_u32(view.tips_below(node))
-                    } else {
-                        0
+                let past = before.get(&row).map_or(&[][..], Vec::as_slice);
+                let next = groups.len();
+                NameRow {
+                    row,
+                    len,
+                    past: *groups.entry(past).or_insert(next),
+                    tip: TreeNameTip {
+                        x: view.x(node, scale),
+                        y: view.y(node).unwrap_or_default(),
+                        label,
+                        is_folded,
+                        tips: if is_folded {
+                            to_u32(view.tips_below(node))
+                        } else {
+                            0
+                        },
+                        fold_height: view
+                            .fold_span(node)
+                            .map_or(0.0, |(top, bottom)| bottom - top),
                     },
-                    fold_height: view
-                        .fold_span(node)
-                        .map_or(0.0, |(top, bottom)| bottom - top),
-                };
-                (tip, len)
+                }
             })
             .collect();
-        names.sort_by(|a, b| b.0.x.total_cmp(&a.0.x).then(b.1.cmp(&a.1)));
-        let mut longest: HashMap<Vec<usize>, usize> = HashMap::new();
-        names
-            .into_iter()
-            .filter(|(tip, len)| {
-                if tip.is_folded {
-                    return true;
-                }
-                let past: Vec<usize> = (0..before.len())
-                    .filter(|&i| before[i].0 <= tip.y && tip.y <= before[i].1)
-                    .collect();
-                let keep = longest.get(&past).is_none_or(|l| *len > *l);
-                if keep {
-                    longest.insert(past, *len);
-                }
-                keep
-            })
-            .map(|(tip, _)| tip)
-            .collect()
+        names.sort_by(|a, b| b.tip.x.total_cmp(&a.tip.x).then(b.len.cmp(&a.len)));
+        NameRows(names)
     }
 
     /// Smallest and largest number in layer `layer`, or none without numbers.

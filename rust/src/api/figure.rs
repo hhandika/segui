@@ -13,8 +13,8 @@ use anyhow::Context;
 use flutter_rust_bridge::frb;
 use segul_core::color::{Colormap, Rgb, Theme};
 use segul_core::core::tree::figure::{
-    TreeAxisKind, TreeFigure, TreeFigureStyle, TreeLegend, TreeLegendBackground, TreeLegendCorner,
-    TreeLegendEntry, TreeLegendNames, TreeScaleBarAlign, TreeScene,
+    TreeAxisKind, TreeFigure, TreeFigureShape, TreeFigureStyle, TreeLegend, TreeLegendBackground,
+    TreeLegendCorner, TreeLegendEntry, TreeLegendNames, TreeScaleBarAlign, TreeScene,
 };
 use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene, TanglegramStyle};
 use segul_core::plot::fonts::PlotFonts;
@@ -125,6 +125,10 @@ pub struct TreeFigureSettings {
     /// Geologic timescale of a dated tree; none draws no bands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timescale: Option<TreeFigureTimescale>,
+    /// How far around a circular tree goes, in degrees; none draws the tree
+    /// in rows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open_angle: Option<f64>,
 }
 
 /// Geologic timescale of a tree figure, with its intervals, so the figure
@@ -519,6 +523,10 @@ pub(crate) fn tree_style_for(
     };
     let tip_size = settings.tip_font_size * PX_TO_PT;
     Ok(TreeFigureStyle {
+        shape: match settings.open_angle {
+            Some(open_angle) => TreeFigureShape::Circular { open_angle },
+            None => TreeFigureShape::Rectangular,
+        },
         theme,
         font_family: None,
         title: settings.title.filter(|t| !t.trim().is_empty()),
@@ -724,6 +732,7 @@ mod tests {
             bar_thickness: 0.4,
             legend: None,
             timescale: None,
+            open_angle: None,
         }
     }
 

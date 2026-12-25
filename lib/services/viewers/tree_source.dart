@@ -271,6 +271,14 @@ abstract class TreeSource {
   /// Returns whether it changed; another style is refused.
   bool updateCladeMark(int index, TreeMarkSpec spec);
 
+  /// Whether the silhouette at [index] marks one clade, so it can sit at
+  /// its node.
+  bool cladeMarkHasNode(int index);
+
+  /// Tips below [nodes] with their names as shown, from the top row down,
+  /// each once.
+  List<TreeTipName> tipNamesUnder(List<int> nodes);
+
   /// Labels each run of neighboring tips below [nodes], or in the whole
   /// tree when empty, that share text by [spec], replacing labels an
   /// earlier grouping left there. Returns how many groups were labeled.
@@ -497,6 +505,13 @@ class RustTreeSource implements TreeSource {
   @override
   List<TreeMarkEntry> cladeMarksOn(List<int> nodes) =>
       _handle.cladeMarksOn(nodes: Uint32List.fromList(nodes));
+
+  @override
+  bool cladeMarkHasNode(int index) => _handle.cladeMarkHasNode(index: index);
+
+  @override
+  List<TreeTipName> tipNamesUnder(List<int> nodes) =>
+      _handle.tipNamesUnder(nodes: Uint32List.fromList(nodes));
 
   @override
   bool updateCladeMark(int index, TreeMarkSpec spec) {

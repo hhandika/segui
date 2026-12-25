@@ -14,6 +14,7 @@ import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/screens/viewers/tree/tree_header.dart';
+import 'package:segui/screens/viewers/tree/tree_match_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_overview.dart';
 import 'package:segui/screens/viewers/tree/tree_status.dart';
@@ -337,6 +338,7 @@ class TreeSelectionList extends StatelessWidget {
     required this.onMark,
     required this.onEditMarks,
     required this.onGroup,
+    required this.onMatch,
   });
 
   final TreeViewController controller;
@@ -356,6 +358,7 @@ class TreeSelectionList extends StatelessWidget {
 
   /// Labels runs of tips that share their first words.
   final VoidCallback onGroup;
+  final VoidCallback onMatch;
 
   @override
   Widget build(BuildContext context) {
@@ -445,6 +448,20 @@ class TreeSelectionList extends StatelessWidget {
                       : null,
                 ),
                 ActionChip(
+                  key: const ValueKey('tree-match-chip'),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  label: const Icon(
+                    SeguiIcons.treeTipImagesOutlined,
+                    size: SeguiControlSize.iconSmall,
+                    semanticLabel: 'Match silhouettes to tips',
+                  ),
+                  tooltip: treeMatchReason(controller) ??
+                      'Match silhouettes to tips',
+                  onPressed:
+                      treeMatchReason(controller) == null ? onMatch : null,
+                ),
+                ActionChip(
                   key: const ValueKey('tree-group-chip'),
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -456,7 +473,11 @@ class TreeSelectionList extends StatelessWidget {
                   key: const ValueKey('tree-mark-edit-chip'),
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  label: const Text('Edit'),
+                  label: const Icon(
+                    Icons.edit_outlined,
+                    size: SeguiControlSize.iconSmall,
+                    semanticLabel: 'Edit marks',
+                  ),
                   tooltip: 'Edit marks of the selection',
                   onPressed: markReason == null && controller.selectionHasMarks
                       ? onEditMarks

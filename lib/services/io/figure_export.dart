@@ -311,7 +311,10 @@ TreeFigureSettings treeFigureSettings(
   TreeFigureLegend? legend,
   TreeFigureTimescale? timescale,
 }) {
-  final bool hasRuler = style.showTopRuler || style.showBottomRuler;
+  final bool isCircular = style.shape == TreeViewShape.circular;
+  // A ruler has no straight line to follow around a circle.
+  final bool hasRuler =
+      !isCircular && (style.showTopRuler || style.showBottomRuler);
   return TreeFigureSettings(
     title: _textOrNull(title),
     rowHeight: style.rowHeight,
@@ -342,6 +345,7 @@ TreeFigureSettings treeFigureSettings(
     barThickness: style.barThickness,
     legend: style.showLegend ? legend : null,
     timescale: timescale,
+    openAngle: isCircular ? style.openAngle : null,
   );
 }
 

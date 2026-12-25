@@ -71,8 +71,12 @@ Future<bool> pickSilhouetteForFigure(
   // The button may go away while the silhouette is picked.
   final FigureComposer composer = ref.read(figureComposerProvider.notifier);
   final SilhouetteTools tools = ref.read(silhouetteToolsProvider);
-  final FigureSilhouette? silhouette =
-      await showPhyloPicSheet(context, names: names);
+  final FigureSilhouette? silhouette = await showPhyloPicSheet(
+    context,
+    names: names,
+    used: ref.read(figureComposerProvider).recipe.pageSilhouettes,
+    usedLabel: 'In this figure',
+  );
   if (silhouette == null) return false;
   final double ratio = tools.ratio(silhouette);
   isReplacing

@@ -526,76 +526,19 @@ class MafHeaderBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
     final AlignmentViewSettings settings =
         ref.watch(alignmentViewSettingsProvider);
     final AlignmentViewSettingsNotifier notifier =
         ref.read(alignmentViewSettingsProvider.notifier);
-    final MafFileSummary summary = file.summary;
-    // As tall as the alignment and tree viewers' find fields and the icon
-    // buttons beside it, except on phones.
-    final double? fieldHeight = isPhoneScreen(context)
-        ? null
-        : SeguiControlSize.control + theme.visualDensity.baseSizeAdjustment.dy;
-    return Row(
+    final bool isPhone = isPhoneScreen(context);
+    final Widget goTo = _GoToField(controller: goToController, onGoTo: onGoTo);
+    final Row controls = Row(
+      mainAxisSize: isPhone ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        Expanded(
-          child: Wrap(
-            spacing: SeguiSpacing.md,
-            runSpacing: SeguiSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(p.basename(file.path), style: theme.textTheme.titleSmall),
-              Text(
-                mafFileLabel(summary),
-                style: theme.textTheme.labelSmall!.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: SeguiSpacing.md),
-        ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: SeguiAlignmentLayout.siteFieldMax,
-          ),
-          child: FormFieldTheme(
-            child: TextField(
-              controller: goToController,
-              textInputAction: TextInputAction.go,
-              textAlignVertical: TextAlignVertical.center,
-              style: theme.textTheme.bodyMedium,
-              // The cursor spans the letters, not the whole line.
-              cursorHeight: theme.textTheme.bodyLarge?.fontSize,
-              decoration: InputDecoration(
-                isDense: true,
-                hintStyle: theme.textTheme.bodyMedium!.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                constraints: fieldHeight == null
-                    ? null
-                    : BoxConstraints.tightFor(height: fieldHeight),
-                hintText: '#12 or chr1:1500',
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: SeguiSpacing.sm,
-                  vertical: SeguiSpacing.xs,
-                ),
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  size: SeguiControlSize.iconSmall,
-                ),
-                // As tall as the field, so empty text centers like typed
-                // text.
-                prefixIconConstraints: BoxConstraints(
-                  minWidth: SeguiControlSize.iconSmall + SeguiSpacing.xl,
-                  minHeight: fieldHeight ?? SeguiControlSize.iconSmall,
-                ),
-              ),
-              onSubmitted: onGoTo,
-            ),
-          ),
-        ),
+        if (isPhone)
+          Expanded(child: goTo)
+        else
+          SizedBox(width: SeguiAlignmentLayout.siteFieldMax, child: goTo),
         IconButton(
           tooltip: 'Previous block (↑)',
           visualDensity: controlDensity(context),
@@ -622,6 +565,103 @@ class MafHeaderBar extends ConsumerWidget {
           onPressed: notifier.toggleSettings,
         ),
       ],
+    );
+    // The name and the controls do not fit one row on phones.
+    if (isPhone) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _FileSummary(file: file),
+          const SizedBox(height: SeguiSpacing.sm),
+          controls,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: _FileSummary(file: file)),
+        const SizedBox(width: SeguiSpacing.md),
+        controls,
+      ],
+    );
+  }
+}
+
+/// Name of a MAF file and what it holds.
+class _FileSummary extends StatelessWidget {
+  const _FileSummary({required this.file});
+
+  final MafViewFile file;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Wrap(
+      spacing: SeguiSpacing.md,
+      runSpacing: SeguiSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(p.basename(file.path), style: theme.textTheme.titleSmall),
+        Text(
+          mafFileLabel(file.summary),
+          style: theme.textTheme.labelSmall!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Field that opens a block by its number or a reference position.
+class _GoToField extends StatelessWidget {
+  const _GoToField({required this.controller, required this.onGoTo});
+
+  final TextEditingController controller;
+  final ValueChanged<String> onGoTo;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    // As tall as the alignment and tree viewers' find fields and the icon
+    // buttons beside it, except on phones.
+    final double? fieldHeight = isPhoneScreen(context)
+        ? null
+        : SeguiControlSize.control + theme.visualDensity.baseSizeAdjustment.dy;
+    return FormFieldTheme(
+      child: TextField(
+        controller: controller,
+        textInputAction: TextInputAction.go,
+        textAlignVertical: TextAlignVertical.center,
+        style: theme.textTheme.bodyMedium,
+        // The cursor spans the letters, not the whole line.
+        cursorHeight: theme.textTheme.bodyLarge?.fontSize,
+        decoration: InputDecoration(
+          isDense: true,
+          hintStyle: theme.textTheme.bodyMedium!.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          constraints: fieldHeight == null
+              ? null
+              : BoxConstraints.tightFor(height: fieldHeight),
+          hintText: '#12 or chr1:1500',
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: SeguiSpacing.sm,
+            vertical: SeguiSpacing.xs,
+          ),
+          prefixIcon: const Icon(
+            Icons.search_rounded,
+            size: SeguiControlSize.iconSmall,
+          ),
+          // As tall as the field, so empty text centers like typed
+          // text.
+          prefixIconConstraints: BoxConstraints(
+            minWidth: SeguiControlSize.iconSmall + SeguiSpacing.xl,
+            minHeight: fieldHeight ?? SeguiControlSize.iconSmall,
+          ),
+        ),
+        onSubmitted: onGoTo,
+      ),
     );
   }
 }

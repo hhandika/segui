@@ -15,6 +15,7 @@ import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/screens/viewers/tree/tree_group_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_mark_sheet.dart';
+import 'package:segui/screens/viewers/tree/tree_match_sheet.dart';
 import 'package:segui/screens/viewers/tree/tree_overview.dart';
 import 'package:segui/screens/viewers/tree/tree_sheets.dart';
 import 'package:segui/screens/viewers/tree/tree_status.dart';
@@ -553,6 +554,13 @@ class TreeMarkMenu extends StatelessWidget {
               controller,
               style: TreeMarkStyle.silhouette,
             ),
+          ),
+          _TreeMenuItem(
+            key: const ValueKey('tree-match-item'),
+            icon: SeguiIcons.treeTipImagesOutlined,
+            label: 'Match silhouettes to tips…',
+            reason: treeMatchReason(controller),
+            onPressed: () => showTreeMatchSheet(context, controller),
           ),
           _TreeMenuItem(
             key: const ValueKey('tree-group-item'),
