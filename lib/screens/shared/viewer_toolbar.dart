@@ -137,6 +137,7 @@ class ViewerToolbar extends StatefulWidget {
     required this.children,
     this.runSpacing = SeguiSpacing.md,
     this.wrapWidth = expandedScreenSize,
+    this.isSingleLine = false,
   });
 
   /// The groups, usually [ViewerToolbarGroup]s.
@@ -147,6 +148,10 @@ class ViewerToolbar extends StatefulWidget {
 
   /// Narrowest width that wraps the groups instead of scrolling them.
   final double wrapWidth;
+
+  /// Whether the groups keep one line at any width, and scroll when they do
+  /// not fit.
+  final bool isSingleLine;
 
   @override
   State<ViewerToolbar> createState() => _ViewerToolbarState();
@@ -165,7 +170,7 @@ class _ViewerToolbarState extends State<ViewerToolbar> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= widget.wrapWidth) {
+        if (!widget.isSingleLine && constraints.maxWidth >= widget.wrapWidth) {
           return Wrap(
             runSpacing: widget.runSpacing,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -178,8 +183,11 @@ class _ViewerToolbarState extends State<ViewerToolbar> {
             key: const ValueKey('viewer-toolbar-scroll'),
             controller: _scroll,
             scrollDirection: Axis.horizontal,
-            // Room for the scrollbar under the controls.
-            padding: const EdgeInsets.only(bottom: SeguiSpacing.md),
+            // Room for the scrollbar under the controls. Single lines
+            // rarely scroll, so they leave it out.
+            padding: EdgeInsets.only(
+              bottom: widget.isSingleLine ? 0 : SeguiSpacing.md,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: widget.children,

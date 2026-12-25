@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
+import 'package:segui/screens/viewers/tree/tree_panels.dart';
 import 'package:segui/screens/viewers/tree/tree_view.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/providers/settings.dart';
@@ -649,6 +650,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TreeComparePanel), findsNothing);
     expect(opened, hasLength(1));
+  });
+
+  testWidgets('laptops describe the compared tree selected last',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final SharedPreferences preferences = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [settingProvider.overrideWithValue(preferences)],
+        child: MaterialApp(
+          theme: SeguiTheme.lightTheme(),
+          home: Scaffold(
+            body: TreeExplorer(
+              fileName: 'left.nwk',
+              treeCount: 1,
+              data: TreeViewData(_tree()),
+              comparison: const FigureTreeComparison(
+                rightPath: 'data/right.nwk',
+                rightIndex: 0,
+                untangle: false,
+              ),
+              compareLoader: (path, index) async => TreeViewData(_tree()),
+              compareSource: fake,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final TreeCompareController shown =
+        tester.widget<TreeComparePanel>(find.byType(TreeComparePanel)).compare;
+    shown.secondary.select(3);
+    await tester.pumpAndSettle();
+    expect(shown.active, shown.secondary);
+    final Finder status = find.byType(TreeStatusBar);
+    expect(
+      find.descendant(of: status, matching: find.textContaining('B')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(
+        of: status,
+        matching: find.byTooltip('Clear selection'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(shown.secondary.isSelected, isFalse);
   });
 
   testWidgets('switches between side by side and conflicts', (tester) async {

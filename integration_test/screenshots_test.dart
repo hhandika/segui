@@ -745,9 +745,19 @@ Future<void> _captureTree(
   // More room for the tree, and values that fit their branches.
   final TreeViewStyle tidy =
       original.copyWith(showSettings: false, labelDecimals: () => 2);
-  container.read(treeViewStyleProvider.notifier).update(tidy);
+  // Large screens show the toolbar too, with a plot that suits dated trees.
+  container.read(treeViewStyleProvider.notifier).update(
+        isLarge
+            ? tidy.copyWith(
+                showSettings: true,
+                overview: TreeOverviewKind.lineages,
+              )
+            : tidy,
+      );
   await _settle(tester);
   await _capture(tester, boundaryKey, target('viewer-tree'));
+  container.read(treeViewStyleProvider.notifier).update(tidy);
+  await _settle(tester);
 
   final Map<String, FigureSilhouette> drawings =
       await _downloadSilhouettes(const ['Bunomys', 'Rattus', 'Mus musculus']);

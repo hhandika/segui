@@ -22,7 +22,9 @@ import 'package:segui/screens/viewers/tree/tree_status.dart';
 import 'package:segui/screens/viewers/tree/tree_style.dart';
 
 /// Labeled groups of display controls: scale, zoom, size, layout,
-/// selection, style, and compare. Groups wrap onto more lines when narrow.
+/// selection, style, and compare. Compact toolbars, as on laptops, keep to
+/// one line: scale is a menu, and zoom and the actions on selected branches
+/// sit under the tree.
 class TreeToolbar extends StatelessWidget {
   const TreeToolbar({
     super.key,
@@ -38,6 +40,7 @@ class TreeToolbar extends StatelessWidget {
     this.onCompare,
     this.onAddClade,
     this.selection,
+    this.isCompact = false,
   });
 
   final TreeViewController controller;
@@ -68,19 +71,27 @@ class TreeToolbar extends StatelessWidget {
   /// Adds the selected clade to the composer, or null when not offered.
   final VoidCallback? onAddClade;
 
+  /// Whether the groups keep to one line, without zoom and the actions on
+  /// selected branches.
+  final bool isCompact;
+
   @override
   Widget build(BuildContext context) {
     return ViewerToolbar(
+      isSingleLine: isCompact,
       children: [
         ViewerToolbarGroup(
           isFirst: true,
           label: 'Scale',
-          child: TreeScaleControl(controller: controller),
+          child: isCompact
+              ? TreeScaleMenu(controller: controller)
+              : TreeScaleControl(controller: controller),
         ),
-        ViewerToolbarGroup(
-          label: 'Zoom',
-          child: TreeZoomControls(controller: controller),
-        ),
+        if (!isCompact)
+          ViewerToolbarGroup(
+            label: 'Zoom',
+            child: TreeZoomControls(controller: controller),
+          ),
         ViewerToolbarGroup(
           label: 'Size',
           child: TreeSizeMenu(
@@ -112,7 +123,7 @@ class TreeToolbar extends StatelessWidget {
             label: 'Compare',
             child: TreeCompareMenu(onCompare: compare),
           ),
-        if ((selection ?? controller).isSelected)
+        if (!isCompact && (selection ?? controller).isSelected)
           ViewerToolbarGroup(
             label: 'Selected',
             child: TreeSelectionActions(
@@ -123,6 +134,105 @@ class TreeToolbar extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Names of tree scales.
+const Map<TreeLayoutScale, String> treeScaleNames = {
+  TreeLayoutScale.lengths: 'Lengths',
+  TreeLayoutScale.heights: 'Heights',
+  TreeLayoutScale.cladogram: 'Cladogram',
+};
+
+/// Why the tree of [summary] cannot use [scale], or null when it can.
+String? treeScaleReason(TreeSummary summary, TreeLayoutScale scale) =>
+    switch (scale) {
+      TreeLayoutScale.lengths =>
+        summary.hasLengths ? null : 'No branch lengths',
+      TreeLayoutScale.heights => summary.hasHeights ? null : 'No node heights',
+      TreeLayoutScale.cladogram => null,
+    };
+
+/// Picks the scale from a menu, for toolbars too narrow for
+/// [TreeScaleControl].
+class TreeScaleMenu extends StatelessWidget {
+  const TreeScaleMenu({super.key, required this.controller});
+
+  final TreeViewController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return TreeChoiceMenu<TreeLayoutScale>(
+      key: const ValueKey('tree-scale-menu'),
+      value: controller.scale,
+      choices: [
+        for (final MapEntry<TreeLayoutScale, String> scale
+            in treeScaleNames.entries)
+          (
+            value: scale.key,
+            label: scale.value,
+            reason: treeScaleReason(controller.summary, scale.key),
+          ),
+      ],
+      onSelected: controller.setScale,
+    );
+  }
+}
+
+/// A button as wide as the picked choice, which opens a menu of [choices],
+/// for compact toolbars. Dropdowns take the width of their widest choice.
+class TreeChoiceMenu<T> extends StatelessWidget {
+  const TreeChoiceMenu({
+    super.key,
+    required this.value,
+    required this.choices,
+    required this.onSelected,
+    this.maxLabelWidth = double.infinity,
+  });
+
+  final T value;
+
+  /// Choices in order; one with a reason is turned off and says why.
+  final List<({T value, String label, String? reason})> choices;
+  final ValueChanged<T> onSelected;
+
+  /// Widest label on the button; longer ones are cut.
+  final double maxLabelWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return MenuAnchor(
+      // Taps in the menu count as the tree's, so they keep the selection.
+      menuChildren: [
+        for (final choice in choices)
+          TapRegion(
+            groupId: treeTapGroup,
+            child: _TreeMenuItem(
+              icon: choice.value == value ? Icons.check_rounded : null,
+              label: choice.label,
+              reason: choice.reason,
+              onPressed: () => onSelected(choice.value),
+            ),
+          ),
+      ],
+      builder: (context, menu, _) => OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          visualDensity: controlDensity(context),
+          padding: const EdgeInsets.symmetric(horizontal: SeguiSpacing.lg),
+        ),
+        iconAlignment: IconAlignment.end,
+        icon: const Icon(Icons.arrow_drop_down_rounded),
+        label: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxLabelWidth),
+          child: Text(
+            choices.firstWhere((choice) => choice.value == value).label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+      ),
     );
   }
 }
@@ -149,21 +259,20 @@ class TreeScaleControl extends StatelessWidget {
       segments: [
         ButtonSegment(
           value: TreeLayoutScale.lengths,
-          label: const Text('Lengths'),
+          label: Text(treeScaleNames[TreeLayoutScale.lengths]!),
           enabled: summary.hasLengths,
-          tooltip: summary.hasLengths ? null : 'No branch lengths',
+          tooltip: treeScaleReason(summary, TreeLayoutScale.lengths),
         ),
         ButtonSegment(
           value: TreeLayoutScale.heights,
-          label: const Text('Heights'),
+          label: Text(treeScaleNames[TreeLayoutScale.heights]!),
           enabled: summary.hasHeights,
-          tooltip: summary.hasHeights
-              ? 'Node ages, such as BEAST times'
-              : 'No node heights',
+          tooltip: treeScaleReason(summary, TreeLayoutScale.heights) ??
+              'Node ages, such as BEAST times',
         ),
-        const ButtonSegment(
+        ButtonSegment(
           value: TreeLayoutScale.cladogram,
-          label: Text('Cladogram'),
+          label: Text(treeScaleNames[TreeLayoutScale.cladogram]!),
         ),
       ],
       selected: {controller.scale},
@@ -378,6 +487,7 @@ class TreeSelectionActions extends StatelessWidget {
     required this.onCopy,
     required this.onEditName,
     this.onAddClade,
+    this.showLabel = true,
   });
 
   final TreeViewController controller;
@@ -388,6 +498,9 @@ class TreeSelectionActions extends StatelessWidget {
 
   /// Adds the selected clade to the composer, or null when not offered.
   final VoidCallback? onAddClade;
+
+  /// Whether the selection is named here, or already is beside the actions.
+  final bool showLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -424,7 +537,7 @@ class TreeSelectionActions extends StatelessWidget {
           icon: const Icon(Icons.edit_outlined),
           onPressed: isTip ? onEditName : null,
         ),
-        if (info != null) ...[
+        if (showLabel && info != null) ...[
           const SizedBox(width: SeguiSpacing.sm),
           ConstrainedBox(
             constraints: const BoxConstraints(
@@ -681,7 +794,8 @@ class _TreeMenuItem extends StatelessWidget {
     required this.onPressed,
   });
 
-  final IconData icon;
+  /// Icon before the label, or null to leave its room empty.
+  final IconData? icon;
   final String label;
   final String? reason;
   final VoidCallback onPressed;
@@ -718,6 +832,7 @@ class TreeLayerBar extends StatelessWidget {
     required this.controller,
     this.path,
     this.isSheet = false,
+    this.isCompact = false,
   });
 
   final TreeViewController controller;
@@ -728,11 +843,18 @@ class TreeLayerBar extends StatelessWidget {
   /// Whether the groups stack as sections, as in the settings sheet.
   final bool isSheet;
 
+  /// Whether the groups keep to one line, with fewer value chips and
+  /// choices as wide as the picked one.
+  final bool isCompact;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final List<String> layers = controller.layers;
-    final Widget chips = TreeValueChips(controller: controller);
+    final Widget chips = TreeValueChips(
+      controller: controller,
+      isCompact: isCompact && !isSheet,
+    );
     final bool hasBars = controller.summary.barLayers.isNotEmpty;
     final TreeColorBy? color = controller.colorBy;
     final String? range =
@@ -766,6 +888,58 @@ class TreeLayerBar extends StatelessWidget {
                   (value: null, label: 'None'),
                   for (final int i in controller.summary.barLayers)
                     (value: i, label: layers[i]),
+                ],
+                onSelected: controller.setBarLayer,
+              ),
+            ),
+        ],
+      );
+    }
+    if (isCompact) {
+      return ViewerToolbar(
+        isSingleLine: true,
+        children: [
+          ViewerToolbarGroup(isFirst: true, label: 'Values', child: chips),
+          ViewerToolbarGroup(
+            label: 'Color by',
+            // The legend shows the range too.
+            child: Tooltip(
+              message: range ?? '',
+              child: TreeChoiceMenu<int?>(
+                key: const ValueKey('tree-color-by'),
+                maxLabelWidth: SeguiTreeLayout.layerLabel,
+                value: color?.layer,
+                choices: [
+                  (value: null, label: 'None', reason: null),
+                  for (int i = 0; i < layers.length; i++)
+                    (value: i, label: layers[i], reason: null),
+                ],
+                onSelected: controller.setColorLayer,
+              ),
+            ),
+          ),
+          ViewerToolbarGroup(
+            label: 'Overview',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: SeguiSpacing.xs,
+              children: [
+                TreeOverviewMenu(controller: controller, isCompact: true),
+                TreeOverviewFigureButton(controller: controller, path: path),
+              ],
+            ),
+          ),
+          if (hasBars)
+            ViewerToolbarGroup(
+              label: 'Node bars',
+              child: TreeChoiceMenu<int?>(
+                key: const ValueKey('tree-node-bars'),
+                maxLabelWidth: SeguiTreeLayout.layerLabel,
+                value: controller.barLayer,
+                choices: [
+                  (value: null, label: 'None', reason: null),
+                  for (final int i in controller.summary.barLayers)
+                    (value: i, label: layers[i], reason: null),
                 ],
                 onSelected: controller.setBarLayer,
               ),
@@ -834,48 +1008,71 @@ class TreeLayerBar extends StatelessWidget {
 /// Most values shown as chips; the rest are listed under More.
 const int treeValueChipsMax = 5;
 
+/// Most values shown as chips in compact toolbars.
+const int treeValueChipsCompact = 2;
+
 /// Chips that show or hide the values of the tree of [controller].
 class TreeValueChips extends StatelessWidget {
-  const TreeValueChips({super.key, required this.controller});
+  const TreeValueChips({
+    super.key,
+    required this.controller,
+    this.isCompact = false,
+  });
 
   final TreeViewController controller;
+
+  /// Whether fewer chips show, with long names cut.
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context) {
     final List<String> layers = controller.layers;
+    final int most = isCompact ? treeValueChipsCompact : treeValueChipsMax;
     return Wrap(
       spacing: SeguiSpacing.sm,
       runSpacing: SeguiSpacing.xs,
       children: [
-        for (int i = 0; i < layers.length && i < treeValueChipsMax; i++)
+        for (int i = 0; i < layers.length && i < most; i++)
           FilterChip(
-            label: Text(layers[i]),
+            label: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth:
+                    isCompact ? SeguiTreeLayout.layerLabel : double.infinity,
+              ),
+              child: Text(layers[i], overflow: TextOverflow.ellipsis),
+            ),
             visualDensity: VisualDensity.compact,
             selected: controller.visibleLayers.contains(i),
             onSelected: (_) => controller.toggleLayer(i),
           ),
-        if (layers.length > treeValueChipsMax)
-          TreeMoreValues(controller: controller),
+        if (layers.length > most)
+          TreeMoreValues(controller: controller, first: most),
       ],
     );
   }
 }
 
-/// A chip that lists the values past [treeValueChipsMax] with checkboxes,
+/// A chip that lists the values from [first] on with checkboxes,
 /// and counts the ones shown.
 class TreeMoreValues extends StatelessWidget {
-  const TreeMoreValues({super.key, required this.controller});
+  const TreeMoreValues({
+    super.key,
+    required this.controller,
+    required this.first,
+  });
 
   final TreeViewController controller;
+
+  /// Index of the first value listed.
+  final int first;
 
   @override
   Widget build(BuildContext context) {
     final List<String> layers = controller.layers;
-    final int shown =
-        controller.visibleLayers.where((i) => i >= treeValueChipsMax).length;
+    final int shown = controller.visibleLayers.where((i) => i >= first).length;
     return MenuAnchor(
       menuChildren: [
-        for (int i = treeValueChipsMax; i < layers.length; i++)
+        for (int i = first; i < layers.length; i++)
           // Picking values keeps the selection in the tree.
           TapRegion(
             groupId: treeTapGroup,

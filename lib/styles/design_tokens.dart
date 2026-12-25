@@ -269,6 +269,13 @@ abstract final class SeguiTreeLayout {
   static const double styleLabel = 72;
   static const double styleLengthField = 96;
 
+  /// Narrowest toolbar with every group on one line, selected-branch
+  /// actions included. Narrower ones use the compact groups.
+  static const double toolbarFull = 1850;
+
+  /// Widest value name in the compact groups.
+  static const double layerLabel = 120;
+
   /// Width of the selected node's name in the toolbar.
   static const double selectionLabel = 160;
 

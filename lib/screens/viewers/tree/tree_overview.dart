@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
+import 'package:segui/screens/viewers/tree/tree_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/providers/tree_view.dart';
@@ -549,6 +550,7 @@ class TreeOverviewMenu extends ConsumerWidget {
     required this.controller,
     this.showLabel = true,
     this.isSheet = false,
+    this.isCompact = false,
   });
 
   final TreeViewController controller;
@@ -558,6 +560,9 @@ class TreeOverviewMenu extends ConsumerWidget {
 
   /// Whether the choices list as radio buttons, as in the settings sheet.
   final bool isSheet;
+
+  /// Whether the button is only as wide as the picked plot's name.
+  final bool isCompact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -571,6 +576,20 @@ class TreeOverviewMenu extends ConsumerWidget {
         choices: [
           for (final TreeOverviewKind kind in kinds)
             (value: kind, label: treeOverviewNames[kind] ?? kind.name),
+        ],
+        onSelected: (kind) => notifier.update(style.copyWith(overview: kind)),
+      );
+    }
+    if (isCompact) {
+      return TreeChoiceMenu<TreeOverviewKind>(
+        value: treeOverviewKind(style, kinds),
+        choices: [
+          for (final TreeOverviewKind kind in kinds)
+            (
+              value: kind,
+              label: treeOverviewNames[kind] ?? kind.name,
+              reason: null,
+            ),
         ],
         onSelected: (kind) => notifier.update(style.copyWith(overview: kind)),
       );

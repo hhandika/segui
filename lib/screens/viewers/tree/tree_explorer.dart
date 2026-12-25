@@ -454,15 +454,29 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
         widget.path == null || _isDensity ? null : _addShownToComposer;
     final VoidCallback? onAddClade =
         widget.path == null ? null : _addCladeToComposer;
-    final Widget status = _isDensity && _density != null
-        ? TreeDensityStatus(controller: _density!)
-        : TreeStatusBar(
-            controller: controller,
-            isTouch: isCompact,
-            // Zoom is in the toolbar while it shows.
-            showZoom: isCompact || !viewStyle.showSettings,
-            timescale: _shownTimescale(viewStyle),
-          );
+    // Compact toolbars, as on laptops, leave zoom and the selection actions
+    // to the bar under the tree.
+    Widget statusBar({bool isCompactToolbar = false}) =>
+        _isDensity && _density != null
+            ? TreeDensityStatus(controller: _density!)
+            : TreeStatusBar(
+                controller: controller,
+                selection: isCompactToolbar ? _selected : null,
+                isTouch: isCompact,
+                // Zoom is in the full toolbar while it shows.
+                showZoom:
+                    isCompact || isCompactToolbar || !viewStyle.showSettings,
+                actions: isCompactToolbar
+                    ? TreeSelectionActions(
+                        controller: _selected,
+                        onCopy: _copySubtree,
+                        onEditName: _editTipName,
+                        onAddClade: onAddClade,
+                        showLabel: false,
+                      )
+                    : null,
+                timescale: _shownTimescale(viewStyle),
+              );
     // Switching needs the file, and more than one tree in it.
     final ValueChanged<bool>? onDensity =
         widget.path == null ? null : _setDensity;
@@ -531,128 +545,136 @@ class _TreeExplorerState extends ConsumerState<TreeExplorer> {
           Expanded(child: editScope),
           Padding(
             padding: const EdgeInsets.only(left: SeguiSpacing.md),
-            child: status,
+            child: statusBar(),
           ),
         ],
       );
     }
-    return CustomScrollView(
-      // The canvas scrolls on its own. This only scrolls the header away
-      // when the window is too short for it and the tree, so it draws no
-      // scrollbar over the canvas's own.
-      primary: false,
-      scrollBehavior:
-          ScrollConfiguration.of(context).copyWith(scrollbars: false),
-      slivers: [
-        SliverToBoxAdapter(
-          child: OutlinedPanel(
-            padding: const EdgeInsets.all(SeguiSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TapRegion(
-                  groupId: treeTapGroup,
-                  child: TreeHeaderBar(
-                    fileName: widget.fileName,
-                    controller: controller,
-                    treeIndex: widget.data.index,
-                    treeCount: widget.treeCount,
-                    onOpenTree: _openTree,
-                    findController: _find,
-                    findFocus: _findFocus,
-                    matchCount: _matchCount,
-                    onFind: _onFind,
-                    onFindNext: () => controller.findNext(_find.text),
-                    onFindPrevious: () =>
-                        controller.findNext(_find.text, forward: false),
-                    showSidebar: widget.showSidebar,
-                    onToggleSidebar: widget.onToggleSidebar,
-                    onSave: widget.path == null ? null : _save,
-                    onExportFigure: widget.path == null || _isDensity
-                        ? null
-                        : _exportFigure,
-                    onAddToComposer: onAddToComposer,
-                    isEditingPanel: isEditing,
-                    isDensity: _isDensity,
-                    onDensity: onDensity,
-                  ),
-                ),
-                // Hiding the settings leaves the tree more room.
-                AnimatedSize(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : _settingsDuration,
-                  curve: Curves.easeInOut,
-                  alignment: Alignment.topCenter,
-                  child: viewStyle.showSettings
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            const SizedBox(height: SeguiSpacing.md),
-                            const Divider(height: SeguiStroke.thin),
-                            const SizedBox(height: SeguiSpacing.md),
-                            if (_isDensity && _density != null)
-                              TreeDensityControls(
-                                controller: _density!,
-                                onOpenTree: _openTreeFromDensity,
-                              )
-                            else ...[
-                              TapRegion(
-                                groupId: treeTapGroup,
-                                child: TreeToolbar(
-                                  controller: controller,
-                                  fittedRowHeight: _fittedRowHeight,
-                                  onRowHeight: _setRowHeight,
-                                  onFitHeight: _fitHeight,
-                                  onPreset: _applySizePreset,
-                                  onRoot: _root,
-                                  onRotate: _rotate,
-                                  onCopy: _copySubtree,
-                                  onEditName: _editTipName,
-                                  onCompare: _startCompare,
-                                  onAddClade: onAddClade,
-                                  selection: _selected,
-                                ),
-                              ),
-                              const SizedBox(height: SeguiSpacing.md),
-                              TreeLayerBar(
-                                  controller: controller, path: widget.path),
-                              const SizedBox(height: SeguiSpacing.md),
-                              TreeOverviewPanel(child: overview),
-                            ],
-                          ],
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SliverLayoutBuilder(
-          builder: (context, constraints) => SliverToBoxAdapter(
-            child: SizedBox(
-              height: math.max(
-                SeguiTreeLayout.canvasMin,
-                constraints.viewportMainAxisExtent -
-                    constraints.precedingScrollExtent,
-              ),
+    return LayoutBuilder(builder: (context, constraints) {
+      // Set by the width alone, so selecting a branch never changes it.
+      final bool isCompactToolbar = constraints.maxWidth - SeguiSpacing.lg * 2 <
+          SeguiTreeLayout.toolbarFull;
+      return CustomScrollView(
+        // The canvas scrolls on its own. This only scrolls the header away
+        // when the window is too short for it and the tree, so it draws no
+        // scrollbar over the canvas's own.
+        primary: false,
+        scrollBehavior:
+            ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        slivers: [
+          SliverToBoxAdapter(
+            child: OutlinedPanel(
+              padding: const EdgeInsets.all(SeguiSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: SeguiPanelGap.regular),
-                  Expanded(child: editScope),
-                  // Inset like the panels' content.
-                  Padding(
-                    padding: const EdgeInsets.only(left: SeguiSpacing.lg),
-                    child: status,
+                  TapRegion(
+                    groupId: treeTapGroup,
+                    child: TreeHeaderBar(
+                      fileName: widget.fileName,
+                      controller: controller,
+                      treeIndex: widget.data.index,
+                      treeCount: widget.treeCount,
+                      onOpenTree: _openTree,
+                      findController: _find,
+                      findFocus: _findFocus,
+                      matchCount: _matchCount,
+                      onFind: _onFind,
+                      onFindNext: () => controller.findNext(_find.text),
+                      onFindPrevious: () =>
+                          controller.findNext(_find.text, forward: false),
+                      showSidebar: widget.showSidebar,
+                      onToggleSidebar: widget.onToggleSidebar,
+                      onSave: widget.path == null ? null : _save,
+                      onExportFigure: widget.path == null || _isDensity
+                          ? null
+                          : _exportFigure,
+                      onAddToComposer: onAddToComposer,
+                      isEditingPanel: isEditing,
+                      isDensity: _isDensity,
+                      onDensity: onDensity,
+                    ),
+                  ),
+                  // Hiding the settings leaves the tree more room.
+                  AnimatedSize(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : _settingsDuration,
+                    curve: Curves.easeInOut,
+                    alignment: Alignment.topCenter,
+                    child: viewStyle.showSettings
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: SeguiSpacing.md),
+                              const Divider(height: SeguiStroke.thin),
+                              const SizedBox(height: SeguiSpacing.md),
+                              if (_isDensity && _density != null)
+                                TreeDensityControls(
+                                  controller: _density!,
+                                  onOpenTree: _openTreeFromDensity,
+                                )
+                              else ...[
+                                TapRegion(
+                                  groupId: treeTapGroup,
+                                  child: TreeToolbar(
+                                    controller: controller,
+                                    fittedRowHeight: _fittedRowHeight,
+                                    onRowHeight: _setRowHeight,
+                                    onFitHeight: _fitHeight,
+                                    onPreset: _applySizePreset,
+                                    onRoot: _root,
+                                    onRotate: _rotate,
+                                    onCopy: _copySubtree,
+                                    onEditName: _editTipName,
+                                    onCompare: _startCompare,
+                                    onAddClade: onAddClade,
+                                    selection: _selected,
+                                    isCompact: isCompactToolbar,
+                                  ),
+                                ),
+                                const SizedBox(height: SeguiSpacing.md),
+                                TreeLayerBar(
+                                    controller: controller,
+                                    isCompact: isCompactToolbar,
+                                    path: widget.path),
+                                const SizedBox(height: SeguiSpacing.md),
+                                TreeOverviewPanel(child: overview),
+                              ],
+                            ],
+                          )
+                        : const SizedBox(width: double.infinity),
                   ),
                 ],
               ),
             ),
           ),
-        ),
-      ],
-    );
+          SliverLayoutBuilder(
+            builder: (context, constraints) => SliverToBoxAdapter(
+              child: SizedBox(
+                height: math.max(
+                  SeguiTreeLayout.canvasMin,
+                  constraints.viewportMainAxisExtent -
+                      constraints.precedingScrollExtent,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: SeguiPanelGap.regular),
+                    Expanded(child: editScope),
+                    // Inset like the panels' content.
+                    Padding(
+                      padding: const EdgeInsets.only(left: SeguiSpacing.lg),
+                      child: statusBar(isCompactToolbar: isCompactToolbar),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    });
   }
 
   // The tree selection actions act on: while comparing, the one selected

@@ -115,18 +115,29 @@ class _TreeSidebarState extends State<TreeSidebar> {
   }
 }
 
-/// Details of the node at the cursor, and zoom when the toolbar is not
-/// shown.
+/// Details of the node at the cursor, with the selection actions and zoom
+/// when the toolbar does not hold them.
 class TreeStatusBar extends StatelessWidget {
   const TreeStatusBar({
     super.key,
     required this.controller,
     this.isTouch = false,
     this.showZoom = false,
+    this.selection,
+    this.actions,
     this.timescale,
   });
 
+  /// The tree zoom acts on.
   final TreeViewController controller;
+
+  /// Tree whose selection is described, such as the compared tree selected
+  /// last; null uses [controller].
+  final TreeViewController? selection;
+
+  /// Actions on the selected branches, or null when the toolbar has them.
+  final Widget? actions;
+
   final bool isTouch;
 
   /// Whether zoom sits here, as when the toolbar with it is hidden.
@@ -138,18 +149,19 @@ class TreeStatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final TreeViewController selection = this.selection ?? controller;
     final bool hasSelection =
-        controller.isSelected && controller.cursorInfo != null;
+        selection.isSelected && selection.cursorInfo != null;
     return Row(
       children: [
         Expanded(
           child: Text(
             // Without a selection, the hint shows how to select.
-            controller.selectionCount > 1
-                ? '${controller.selectionCount} selected · '
-                    '${treeNodeStatus(controller.cursorInfo, isTouch: isTouch)}'
+            selection.selectionCount > 1
+                ? '${selection.selectionCount} selected · '
+                    '${treeNodeStatus(selection.cursorInfo, isTouch: isTouch)}'
                 : treeNodeStatus(
-                    hasSelection ? controller.cursorInfo : null,
+                    hasSelection ? selection.cursorInfo : null,
                     isTouch: isTouch,
                   ),
             maxLines: 1,
@@ -162,6 +174,10 @@ class TreeStatusBar extends StatelessWidget {
             ),
           ),
         ),
+        // Taps on the actions count as the tree's, so they keep the
+        // selection.
+        if (actions case final Widget actions when selection.isSelected)
+          TapRegion(groupId: treeTapGroup, child: actions),
         // Without the toolbar, zoom sits under the tree, so it never
         // covers tip names. Phones fold it to one button, leaving the
         // status more room.

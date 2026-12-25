@@ -105,7 +105,7 @@ void main() {
     });
 
     testWidgets('The toolbar groups controls under labels', (tester) async {
-      await pumpExplorer(tester);
+      await pumpExplorer(tester, size: const Size(1920, 1200));
       // Zoom sits in the toolbar, not under the tree.
       expect(
         find.descendant(
@@ -236,7 +236,7 @@ void main() {
 
     testWidgets('The settings hide and come back with the shortcut',
         (tester) async {
-      await pumpExplorer(tester);
+      await pumpExplorer(tester, size: const Size(1920, 1200));
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
       await tester.tap(find.byTooltip(RegExp(r'^Hide settings')));
@@ -269,7 +269,7 @@ void main() {
     });
 
     testWidgets('Overview switches to a plot', (tester) async {
-      await pumpExplorer(tester);
+      await pumpExplorer(tester, size: const Size(1920, 1200));
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
       final Finder menu = find.byType(TreeOverviewMenu);
@@ -458,7 +458,7 @@ void main() {
 
     testWidgets('Toolbar names the selection and gates its actions',
         (tester) async {
-      await pumpExplorer(tester);
+      await pumpExplorer(tester, size: const Size(1920, 1200));
       final TreeViewController c =
           tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
       IconButton button(String tooltip) => tester.widget(find.widgetWithIcon(
@@ -486,6 +486,101 @@ void main() {
       await tester.pump();
       expect(c.isSelected, isFalse);
       expect(find.byIcon(Icons.copy_rounded), findsNothing);
+    });
+
+    for (final Size size in const [Size(1280, 800), Size(1440, 900)]) {
+      testWidgets('Laptop toolbars keep one line at ${size.width.toInt()} px',
+          (tester) async {
+        await pumpExplorer(tester, size: size);
+        final TreeViewController c =
+            tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+        final Finder toolbar = find.byType(TreeToolbar);
+        final Finder status = find.byType(TreeStatusBar);
+        Finder inToolbar(Finder matching) =>
+            find.descendant(of: toolbar, matching: matching);
+        Finder inStatus(Finder matching) =>
+            find.descendant(of: status, matching: matching);
+        expect(inToolbar(find.byType(TreeZoomControls)), findsNothing);
+        expect(inStatus(find.byType(TreeZoomControls)), findsOneWidget);
+        expect(inStatus(find.byType(TreeSelectionActions)), findsNothing);
+        final double height = tester.getSize(toolbar).height;
+        final Rect canvas = tester.getRect(find.byType(TreeCanvas));
+        c.select(4, reveal: false);
+        await tester.pump();
+        // Selecting a branch moves neither the toolbar nor the tree.
+        expect(tester.getSize(toolbar).height, height);
+        expect(tester.getRect(find.byType(TreeCanvas)), canvas);
+        expect(inToolbar(find.byType(TreeSelectionActions)), findsNothing);
+        expect(inStatus(find.byType(TreeSelectionActions)), findsOneWidget);
+        // The status text already names the clade.
+        expect(find.text('Clade · 3 tips'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('Actions under the tree keep the selection', (tester) async {
+      await pumpExplorer(tester, size: const Size(1280, 800));
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      String? copied;
+      tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      c.select(4, reveal: false);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Fold selected branch'));
+      await tester.pumpAndSettle();
+      expect(c.selectedNodes, [4]);
+      expect(shownCount(c), 3);
+      await tester.tap(find.byTooltip('Unfold selected branch'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Copy subtree as Newick'));
+      await tester.pumpAndSettle();
+      expect(copied, isNotNull);
+      // The note that it copied covers the bar for a moment.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(c.selectedNodes, [4]);
+      // The actions stay while the settings are hidden.
+      await tester.tap(find.byTooltip(RegExp(r'^Hide settings')));
+      await tester.pumpAndSettle();
+      c.select(2, reveal: false);
+      await tester.pump();
+      await tester.tap(find.byTooltip('Edit name'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tree-tip-name')), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Clear selection'));
+      await tester.pump();
+      expect(c.isSelected, isFalse);
+    });
+
+    testWidgets('The scale menu picks scales the tree has', (tester) async {
+      await pumpExplorer(tester, size: const Size(1280, 800));
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      c.select(4, reveal: false);
+      await tester.pump();
+      final Finder menu = find.byKey(const ValueKey('tree-scale-menu'));
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      final MenuItemButton heights =
+          tester.widget(find.widgetWithText(MenuItemButton, 'Heights'));
+      expect(heights.onPressed, isNull);
+      expect(find.text('No node heights'), findsOneWidget);
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Cladogram'));
+      await tester.pumpAndSettle();
+      expect(c.scale, TreeLayoutScale.cladogram);
+      expect(c.selectedNodes, [4]);
+      expect(find.descendant(of: menu, matching: find.text('Cladogram')),
+          findsOneWidget);
     });
 
     testWidgets('Fold button folds the selected branch', (tester) async {
@@ -579,7 +674,7 @@ void main() {
 
     testWidgets('Selected actions come last, only with a selection',
         (tester) async {
-      await pumpExplorer(tester);
+      await pumpExplorer(tester, size: const Size(1920, 1200));
       List<String?> labels() => [
             for (final ViewerToolbarGroup group in tester.widgetList(
               find.descendant(
@@ -827,7 +922,7 @@ void main() {
     });
 
     testWidgets('Cladogram turns off the length ruler', (tester) async {
-      await pumpExplorer(tester);
+      await pumpExplorer(tester, size: const Size(1920, 1200));
       final ProviderContainer container =
           ProviderScope.containerOf(tester.element(find.byType(TreeExplorer)));
       container.read(treeViewStyleProvider.notifier).update(

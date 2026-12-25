@@ -236,7 +236,7 @@ void main() {
 
     testWidgets('Heights is off for trees without node heights',
         (tester) async {
-      await pumpExplorer(tester);
+      await pumpExplorer(tester, size: const Size(1920, 1200));
       final SegmentedButton<TreeLayoutScale> scales =
           tester.widget(find.byType(SegmentedButton<TreeLayoutScale>));
       final ButtonSegment<TreeLayoutScale> heights = scales.segments
@@ -248,7 +248,8 @@ void main() {
 
     testWidgets('Time trees show heights, age rulers, and node bars',
         (tester) async {
-      await pumpExplorer(tester, source: TimeTreeSource());
+      await pumpExplorer(tester,
+          size: const Size(1920, 1200), source: TimeTreeSource());
       final SegmentedButton<TreeLayoutScale> scales =
           tester.widget(find.byType(SegmentedButton<TreeLayoutScale>));
       expect(scales.selected, {TreeLayoutScale.heights});
@@ -271,7 +272,8 @@ void main() {
     });
 
     testWidgets('Values past five are listed under More', (tester) async {
-      await pumpExplorer(tester, source: ManyValuesSource());
+      await pumpExplorer(tester,
+          size: const Size(1920, 1200), source: ManyValuesSource());
       final Finder chips = find.descendant(
         of: find.byType(TreeValueChips),
         matching: find.byType(FilterChip),
@@ -292,6 +294,83 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.visibleLayers, {...before, 5, 6});
       expect(find.text('More (2)'), findsOneWidget);
+    });
+
+    testWidgets('Laptops fit the value groups on one line', (tester) async {
+      await pumpExplorer(
+        tester,
+        source: ManyValuesSource(),
+        size: const Size(1280, 800),
+      );
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      // Two values and More, which lists the other five.
+      expect(
+        find.descendant(
+          of: find.byType(TreeValueChips),
+          matching: find.byType(FilterChip),
+        ),
+        findsNWidgets(3),
+      );
+      await tester.tap(find.byKey(const ValueKey('tree-more-values')));
+      await tester.pumpAndSettle();
+      expect(find.byType(CheckboxMenuButton), findsNWidgets(5));
+      await tester.tap(find.widgetWithText(CheckboxMenuButton, 'value 5'));
+      await tester.pumpAndSettle();
+      expect(c.visibleLayers, contains(5));
+      await tester.tap(find.byKey(const ValueKey('tree-more-values')));
+      await tester.pumpAndSettle();
+      // Color by opens a menu of every value.
+      await tester.tap(find.byKey(const ValueKey('tree-color-by')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, 'value 1'));
+      await tester.pumpAndSettle();
+      expect(c.colorBy?.layer, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Laptops pick node bars and the overview from menus',
+        (tester) async {
+      await pumpExplorer(
+        tester,
+        source: TimeTreeSource(),
+        size: const Size(1280, 800),
+      );
+      await tester.pumpAndSettle();
+      final TreeViewController c =
+          tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+      final Iterable<double> middles = tester
+          .widgetList(
+            find.descendant(
+              of: find.byType(TreeLayerBar),
+              matching: find.byType(ViewerToolbarGroup),
+            ),
+          )
+          .map((group) => tester.getCenter(find.byWidget(group)).dy);
+      expect(middles, hasLength(4));
+      expect(middles.toSet(), hasLength(1));
+      expect(c.barLayer, 3);
+      // Test fonts are wide, so the last group may need a scroll.
+      await tester.ensureVisible(find.byKey(const ValueKey('tree-node-bars')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tree-node-bars')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, 'None'));
+      await tester.pumpAndSettle();
+      expect(c.barLayer, isNull);
+      await tester.ensureVisible(find.byType(TreeOverviewMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TreeOverviewMenu));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Node age density'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(TreeOverviewMenu),
+          matching: find.text('Node age density'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Cite sits outside the tree while a timescale shows',
