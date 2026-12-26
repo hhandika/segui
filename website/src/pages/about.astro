@@ -126,7 +126,6 @@ const inspirations = [
 
   <section class="bg-leaf-50/70 px-6 pt-16 dark:bg-leaf-950/40">
     <div class="mx-auto max-w-4xl">
-      <p class={kicker}>Thanks</p>
       <h2 class={sectionTitle}>Acknowledgments</h2>
       <p class={body}>
         We thank Andre E. Moncrieff, Austin S. Chipps, Carl R. Hutter, Darwin Morales-Martínez, Diego J. Elias, Giovani Hernández-Canchola, Glaucia C. Del-Rio, Roberta C. Canton, Samantha L. Rutledge, Sarin Tiatragul, and Spenser J. Babb-Biernacki for their valuable feedback on the application and its documentation. We are grateful to Spenser J. Babb-Biernacki for suggesting the expansion of the SEGUL acronym.
@@ -146,13 +145,18 @@ const inspirations = [
       </p>
     </div>
     <div class="mx-auto mt-12 max-w-4xl">
-      <p class={kicker}>Transparency</p>
       <h2 id="ai-disclosure" class={sectionTitle}>AI disclosure</h2>
       <p class={body}>
-        We follow the same approach to AI-assisted development that we use for <a href="https://nahpu.app/about/" class={link}>NAHPU</a>. We use AI agents to help write code, draft documentation, and create graphics. We decide which features to build, how to structure the software, which libraries to use, and how to test it. We also lead the design of SEGUI’s interface, following Material Design.
+        We began using AI during development of SEGUL v0.24.0, pysegul v0.5.0, and SEGUI v1.2.0. We follow the same approach as in <a href="https://nahpu.app/about/" class={link}>NAHPU</a>. We use AI agents to help write code, draft documentation, and create graphics. We decide which features to build, which algorithms and libraries to use, how to structure the software, and how to test it.
+      </p>
+      <p class={body}>
+        We lead the design of all SEGUL interfaces. SEGUI follows Material Design. For the CLI, we adapt SEGUL’s design to the constraints of the terminal. The <a href="https://code.visualstudio.com/docs/configure/keybindings" class={link}>keyboard shortcuts in Visual Studio Code</a> inspired many of the shortcuts in our command-line viewers.
       </p>
       <p class={body}>
         We review and refine AI-generated code for correctness and consistency with our design principles and coding conventions. We also check and revise the documentation and graphics. Heru Handika, the lead developer, remains responsible for the quality of SEGUL, its supporting tools, and the published documentation and graphics.
+      </p>
+      <p class={body}>
+        We welcome feedback on any aspect of the project, including the software, documentation, and our use of AI. Please share suggestions or report issues on GitHub for <a href={`${githubUrl}/issues`} class={link}>SEGUL</a>, <a href="https://github.com/hhandika/pysegul/issues" class={link}>pysegul</a>, or <a href="https://github.com/hhandika/segui/issues" class={link}>SEGUI and the documentation</a>.
       </p>
     </div>
     <FieldSketch class="mx-auto mt-12 block w-full max-w-6xl" />
