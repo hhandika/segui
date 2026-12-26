@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/viewers/report/resize_handle.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// One horizontal bar per item for a metric, scaled to the largest value.
 /// The open item is highlighted and kept in view, and a tap opens another.
-/// Bars build only while visible, so long lists stay fast.
+/// Bars build only while visible, so long lists stay fast. A handle after
+/// the names resizes their column.
 class MetricBars extends StatefulWidget {
   const MetricBars({
     super.key,
@@ -36,7 +40,7 @@ class MetricBars extends StatefulWidget {
   /// The value in a bar's tooltip. [format] by default.
   final String Function(double value)? exact;
 
-  /// A marker before an item's name, such as its status.
+  /// A dot before an item's name, such as its status.
   final Widget Function(int item)? leading;
 
   @override
@@ -52,10 +56,13 @@ class _MetricBarsState extends State<MetricBars> {
   static const double _rowChrome = 2 * SeguiSpacing.xs +
       SeguiSpacing.md +
       SeguiControlSize.scrollbarGutter +
-      SeguiControlSize.iconSmall +
+      SeguiControlSize.indicator +
       SeguiSpacing.sm;
 
   final ScrollController _controller = ScrollController();
+
+  /// Dragged width of the name column. Null fits it to the screen.
+  double? _labelWidth;
 
   @override
   void didUpdateWidget(covariant MetricBars oldWidget) {
@@ -77,39 +84,74 @@ class _MetricBarsState extends State<MetricBars> {
     final double largest =
         view.map(widget.value).fold(0, (a, b) => b.isFinite && b > a ? b : a);
     return LayoutBuilder(builder: (context, constraints) {
-      // Narrow screens shorten the name column so the bar keeps its room.
-      final double labelWidth = (constraints.maxWidth -
-              SeguiChartLayout.barValue -
-              SeguiChartLayout.barTrackMin -
-              _rowChrome)
-          .clamp(SeguiChartLayout.barLabelMin, SeguiChartLayout.barLabel);
-      return Scrollbar(
-        controller: _controller,
-        child: ListView.builder(
-          controller: _controller,
-          padding: const EdgeInsets.only(
-            right: SeguiControlSize.scrollbarGutter,
-          ),
-          itemExtent: _rowExtent,
-          itemCount: view.length,
-          itemBuilder: (context, position) {
-            final int item = view[position];
-            final double value = widget.value(item);
-            return MetricBar(
-              name: widget.name(item),
-              value: value,
-              largest: largest,
-              label: widget.label,
-              text: widget.format(value),
-              exact: (widget.exact ?? widget.format)(value),
-              leading: widget.leading?.call(item),
-              isOpen: item == widget.open,
-              labelWidth: labelWidth,
-              onTap: () => widget.onSelected(item),
-            );
-          },
-        ),
+      final double free =
+          constraints.maxWidth - SeguiChartLayout.barValue - _rowChrome;
+      final double widest = math.max(
+        SeguiChartLayout.barLabelMin,
+        free - SeguiChartLayout.barTrackResizedMin,
       );
+      // Narrow screens shorten the name column so the bar keeps its room.
+      final double labelWidth =
+          _labelWidth?.clamp(SeguiChartLayout.barLabelMin, widest) ??
+              (free - SeguiChartLayout.barTrackMin).clamp(
+                SeguiChartLayout.barLabelMin,
+                SeguiChartLayout.barLabel,
+              );
+      final double handleWidth = switch (Theme.of(context).platform) {
+        TargetPlatform.android ||
+        TargetPlatform.iOS =>
+          SeguiTableLayout.touchResizeHandle,
+        _ => SeguiTableLayout.resizeHandle,
+      };
+      final double leading = widget.leading == null
+          ? 0
+          : SeguiControlSize.indicator + SeguiSpacing.sm;
+      final double gap =
+          SeguiSpacing.xs + leading + labelWidth + SeguiSpacing.md / 2;
+      return Stack(children: [
+        Scrollbar(
+          controller: _controller,
+          child: ListView.builder(
+            controller: _controller,
+            padding: const EdgeInsets.only(
+              right: SeguiControlSize.scrollbarGutter,
+            ),
+            itemExtent: _rowExtent,
+            itemCount: view.length,
+            itemBuilder: (context, position) {
+              final int item = view[position];
+              final double value = widget.value(item);
+              return MetricBar(
+                name: widget.name(item),
+                value: value,
+                largest: largest,
+                label: widget.label,
+                text: widget.format(value),
+                exact: (widget.exact ?? widget.format)(value),
+                leading: widget.leading?.call(item),
+                isOpen: item == widget.open,
+                labelWidth: labelWidth,
+                onTap: () => widget.onSelected(item),
+              );
+            },
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: gap - handleWidth / 2,
+          width: handleWidth,
+          height: math.min(constraints.maxHeight, view.length * _rowExtent),
+          child: ColumnResizeHandle(
+            label: 'name',
+            behavior: HitTestBehavior.translucent,
+            onResize: (delta) => setState(() {
+              _labelWidth = (labelWidth + delta)
+                  .clamp(SeguiChartLayout.barLabelMin, widest);
+            }),
+            onReset: () => setState(() => _labelWidth = null),
+          ),
+        ),
+      ]);
     });
   }
 
@@ -184,7 +226,7 @@ class MetricBar extends StatelessWidget {
             child: Row(
               children: [
                 if (leading != null) ...[
-                  leading!,
+                  SizedBox(width: SeguiControlSize.indicator, child: leading),
                   const SizedBox(width: SeguiSpacing.sm),
                 ],
                 SizedBox(

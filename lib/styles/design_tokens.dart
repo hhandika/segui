@@ -448,6 +448,9 @@ abstract final class SeguiChartLayout {
   static const double barLabelMin = 72;
   static const double barTrackMin = 96;
 
+  /// Narrowest the bar track gets when the name column is dragged wider.
+  static const double barTrackResizedMin = 40;
+
   /// Tallest the menu of compared samples gets, as a share of the screen
   /// height and in pixels, before it scrolls.
   static const double compareMenuShare = 0.5;

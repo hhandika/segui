@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/viewers/report/resize_handle.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -239,7 +240,7 @@ class _PagedTableState<T> extends State<PagedTable<T>> {
           bottom: 0,
           left: edge - reach,
           width: _hasDivider(i) ? reach * 2 : reach,
-          child: _ResizeHandle(
+          child: ColumnResizeHandle(
             label: column.label,
             onResize: (delta) => _resize(i, delta),
             onReset: () => setState(() => _widths.remove(i)),
@@ -510,61 +511,4 @@ class _HeaderCell extends StatelessWidget {
       child: cell,
     );
   }
-}
-
-/// A grab area with a short grip on a column's right line. Dragging it
-/// resizes the column, and a double tap resets the width.
-class _ResizeHandle extends StatefulWidget {
-  const _ResizeHandle({
-    required this.label,
-    required this.onResize,
-    required this.onReset,
-  });
-
-  final String label;
-  final ValueChanged<double> onResize;
-  final VoidCallback onReset;
-
-  @override
-  State<_ResizeHandle> createState() => _ResizeHandleState();
-}
-
-class _ResizeHandleState extends State<_ResizeHandle> {
-  bool _isHovered = false;
-  bool _isDragging = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    return Semantics(
-      label: 'Resize ${widget.label} column',
-      child: MouseRegion(
-        cursor: SystemMouseCursors.resizeColumn,
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onHorizontalDragStart: (_) => setState(() => _isDragging = true),
-          onHorizontalDragUpdate: (details) =>
-              widget.onResize(details.delta.dx),
-          onHorizontalDragEnd: (_) => _finishDrag(),
-          onHorizontalDragCancel: _finishDrag,
-          onDoubleTap: widget.onReset,
-          child: Center(
-            child: Container(
-              width: SeguiStroke.regular,
-              height: SeguiControlSize.iconSmall,
-              decoration: BoxDecoration(
-                color:
-                    _isHovered || _isDragging ? colors.primary : colors.outline,
-                borderRadius: BorderRadius.circular(SeguiRadius.xs),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _finishDrag() => setState(() => _isDragging = false);
 }
