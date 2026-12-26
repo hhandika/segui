@@ -8,7 +8,12 @@ sidebar:
    large="gui/viewer-summary-report-large.webp"
    largeAlt="SEGUI alignment report on a desktop"
    small="gui/viewer-summary-report-small.webp"
-   smallAlt="SEGUI alignment report on a phone" /%}
+   smallAlt="SEGUI alignment report on a phone" %}
+{% pin id="A" label="Tabs" large=[5, 7.6] small=[14, 14.2] /%}
+{% pin id="B" label="Dataset totals" large=[16.5, 23.5] small=[46, 27.5] /%}
+{% pin id="C" label="Site types" large=[11, 59] small=[29.5, 86.2] /%}
+{% pin id="D" label="Run report" large=[32.9, 11.9] small=[91, 14.2] /%}
+{% /screenshots %}
 
 Use a summary report to explore results as charts and tables. SEGUI saves the report as `report.json` or `<prefix>_report.json`.
 
@@ -20,13 +25,14 @@ Use a summary report to explore results as charts and tables. SEGUI saves the re
 | [Contig summary](/docs/gui-usage/contig-summary/) | `Summarize genomic contigs` |
 | Tree report | [Summarize trees](/docs/gui-usage/tree-summary/), [Infer trees](/docs/gui-usage/tree-infer/), [Compare trees](/docs/gui-usage/tree-distance/) |
 
-Select **View report** in **Workbench** or open the JSON file from **Output** or **Inspector**. The **Run** tab shows the [run report](/docs/gui-usage/viewer-run-reports/).
+Select **View report** in **Workbench** or open the JSON file from **Output** or **Inspector**. The **Run** tab {% ref id="D" /%} shows the [run report](/docs/gui-usage/viewer-run-reports/).
 
 Contig and tree reports, multi-sample read comparisons, and Figure Composer require **SEGUI v2.0.0 or later**.
 
 ## Use a report
 
-- Use the tabs to move between an overview and detailed results. Available tabs depend on the tool.
+- Use the tabs {% ref id="A" /%} to move between an overview and detailed results. Available tabs depend on the tool.
+- Read the totals first. An alignment report starts with the dataset {% ref id="B" /%} and its site types {% ref id="C" /%}.
 - Select **Bars** to compare one statistic or **Table** to sort by column. **Heatmap** highlights differences within each column.
 - Select a bar or row to inspect an item. Its row stays highlighted. See the [table viewer](/docs/gui-usage/viewer-table/) for more controls.
 - Hover over a chart or tap it to see values. Zoom with the mouse wheel or a pinch. Use the upper-right reset button to restore the full chart.

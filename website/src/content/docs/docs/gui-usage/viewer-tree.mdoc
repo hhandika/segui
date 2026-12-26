@@ -12,15 +12,23 @@ Explore, compare, and edit trees in Newick, Extended Newick, NEXUS `trees` block
    large="gui/viewer-tree-large.webp"
    largeAlt="SEGUI tree viewer on a desktop with a dated tree, node bars, and a geologic timescale"
    small="gui/viewer-tree-small.webp"
-   smallAlt="SEGUI tree viewer on a phone with a dated tree and node bars" /%}
+   smallAlt="SEGUI tree viewer on a phone with a dated tree and node bars" %}
+{% pin id="A" label="Find tip" large=[73.4, 13] small=[7.8, 14.2] /%}
+{% pin id="B" label="Selection" large=[38.7, 16.2] small=[44.3, 14.2] /%}
+{% pin id="C" label="Size" large=[15.6, 16.2] small=[56.2, 14.2] /%}
+{% pin id="D" label="Style" large=[53.6, 16.2] small=[68.1, 14.2] /%}
+{% pin id="E" label="Save and export" large=[85.3, 9.3] small=[20.4, 14.2] /%}
+{% pin id="F" label="Node bar" large=[26, 59.1] small=[16, 59.9] /%}
+{% pin id="G" label="Geologic timescale" large=[81.5, 91] small=[50.5, 87.9] /%}
+{% /screenshots %}
 
 ## Select and navigate
 
 - **Select** a node or branch. Select the line joining sister clades to pick their parent. Press `Esc` or select empty space to clear the selection.
 - **Fold** a clade by selecting it a second time. A triangle replaces the clade while the rest of the tree stays in place. Select the triangle to expand it.
-- **Find tip** highlights matching names as you type. Use `Enter` or the arrows to move between matches. Folded clades expand as needed.
+- **Find tip** {% ref id="A" /%} highlights matching names as you type. Use `Enter` or the arrows to move between matches. Folded clades expand as needed.
 - **Select several**: `Ctrl`/`Cmd`-click adds or removes nodes. `Select multiple` in the `Selection` group (or the `Selection` sheet on phones) does the same with plain clicks and taps.
-- **Selection**, beside **Layout**, contains the rooting, highlighting, labeling, and multiple-selection controls.
+- **Selection** {% ref id="B" /%}, beside **Layout**, contains the rooting, highlighting, labeling, and multiple-selection controls.
 - **Selected** appears after **Compare** when you select a tip or clade. On laptop-size windows, its buttons sit under the tree instead. Use it to inspect or clear the selection, fold or copy a clade, add it to a figure, or edit a tip name.
 
 ### Keyboard
@@ -49,7 +57,7 @@ Select a clade to highlight its branches, shade a box behind it, label it, or ad
 - **Scale** controls node positions. Choose **Lengths** for branch lengths, **Heights** for ages in dated trees such as BEAST output, or **Cladogram** to align tips. Trees without branch lengths open as cladograms. On laptop-size windows, **Scale** is a menu.
 - **Zoom**: zoom out, the zoom level, zoom in, and fit to window. On laptop-size windows and phones, and while the settings are hidden, zoom sits under the tree instead.
 - **Shape** controls navigation. Rectangular, slanted, and curved trees scroll by row. Vertical, circular, and unrooted layouts fit the whole tree. Drag to pan, then pinch or use `Ctrl` and the mouse wheel to zoom. Adjust **Opening** under **Branches** to turn a circle into a fan.
-- **Size**: presets `Shape`, `Fit to panel`, and `Readable`, plus `Tip spacing` and `Tree width`. `Ctrl` + `Shift` + wheel changes row height.
+- **Size** {% ref id="C" /%}: presets `Shape`, `Fit to panel`, and `Readable`, plus `Tip spacing` and `Tree width`. `Ctrl` + `Shift` + wheel changes row height.
 - **Order**: larger or smaller clades first, or file order. `Rotate selected branch` flips one clade.
 - **Root** lets you root on a selected branch, use the midpoint, or restore the original root. Support stays with its branch. Save the tree to write the new root to a file.
 - **Background**: in `Branches`, `Custom background` sets the color behind the tree. Text and lines turn light or dark to read on it, and exported figures start with it.
@@ -71,12 +79,12 @@ Select a clade to highlight its branches, shade a box behind it, label it, or ad
 | `Custom` | your cutoffs | your cutoffs |
 
 - **Collapse weak branches** merges branches below **Collapse below** into polytomies while preserving each tip’s distance from the root. The cutoff also sets the lower limit for open and filled support symbols.
-- **Node bars**: intervals such as `height_95%_HPD` draw as bars. Pick another interval, or `None`, under `Node bars`.
+- **Node bars** {% ref id="F" /%}: intervals such as `height_95%_HPD` draw as bars. Pick another interval, or `None`, under `Node bars`.
 - **Overview**: the strip above the tree shows mean root distance, or lineages through time, tip depth, branch lengths, support, or node ages. Tap or drag it to jump. `Add overview to composer` beside the picker adds the plot shown, except mean root distance, as a chart.
 
 ## Style
 
-The `Style` group has five panels (one sheet on phones). The style stays when you open another tree.
+The `Style` group {% ref id="D" /%} has five panels (one sheet on phones). The style stays when you open another tree.
 
 | Panel | Sets |
 | --- | --- |
@@ -90,7 +98,7 @@ The `Style` group has five panels (one sheet on phones). The style stays when yo
 - **Italics**: genus and species, subspecies, first words, or a `Custom` regex.
 - **Rename tips**: see [Rename tips](#rename-tips).
 - **Legend**: keys the symbols, colors, bars, and comparisons in use. Set its corner, background, size (`S`, `M`, `L`, or a `Custom` text size), bold or italic text, layout, names (first, last, or none), and title. Stacked rows line up names and keys in columns.
-- **Geologic timescale**: dated trees on `Heights` show the ICS chart as bands. Exported and composer figures include them. Pick divisions, colors, age unit, and youngest-tip age. `Cite` under the tree gives the chart's citation, and **Settings › Timescale** updates the chart.
+- **Geologic timescale** {% ref id="G" /%}: dated trees on `Heights` show the ICS chart as bands. Exported and composer figures include them. Pick divisions, colors, age unit, and youngest-tip age. `Cite` under the tree gives the chart's citation, and **Settings › Timescale** updates the chart.
 - **Clean figures**: turn off `Show selection` under `Branches`.
 
 ## Rename tips
@@ -160,8 +168,8 @@ Select **Compare** to open a second tree. **Side by side** connects matching tip
 - **Edit tip name**: select a tip and press `Edit name`, click it again, or `F2`. `Reset` restores the file's name.
 - **Copy subtree**: copies the selection as Newick.
 - **Add clade to composer**: adds the selected clade alone to the [figure composer](/docs/gui-usage/viewer-figures/).
-- **Save** shows a dot when you have unsaved changes. **Overwrite** preserves the format. **Save to** lets you choose a format and save **All trees** or **This tree only**. Saved trees retain edited tip names, rooting, order, and collapsed branches. Italics and display-only replacements apply to figures.
+- **Save** {% ref id="E" /%} shows a dot when you have unsaved changes. **Overwrite** preserves the format. **Save to** lets you choose a format and save **All trees** or **This tree only**. Saved trees retain edited tip names, rooting, order, and collapsed branches. Italics and display-only replacements apply to figures.
 
 ## Export
 
-Select **Export figure** to save the tree as a figure or **Add to composer** to use it in a larger layout. Circular trees and fans retain their shape. Other layouts export as rectangular trees. See [Figures](/docs/gui-usage/viewer-figures/).
+Select **Export figure** {% ref id="E" /%} to save the tree as a figure or **Add to composer** to use it in a larger layout. Circular trees and fans retain their shape. Other layouts export as rectangular trees. See [Figures](/docs/gui-usage/viewer-figures/).

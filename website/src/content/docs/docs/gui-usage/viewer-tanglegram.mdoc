@@ -9,12 +9,28 @@ sidebar:
 
 A tanglegram draws two trees facing each other and connects corresponding tips. Use it to compare trees for the same taxa or to explore associations such as hosts and parasites.
 
+{% screenshots
+   large="gui/viewer-tanglegram-large.webp"
+   largeAlt="SEGUI on a desktop with two rodent trees side by side, moved tips linked in red, and line settings above the trees"
+   large2="gui/viewer-tanglegram-conflicts-large.webp"
+   large2Alt="SEGUI Conflicts view on a desktop with conflicting clades in red and lines to their place in the other tree"
+   small="gui/viewer-tanglegram-small.webp"
+   smallAlt="SEGUI on a phone with two rodent trees side by side and moved tips linked in red"
+   small2="gui/viewer-tanglegram-conflicts-small.webp"
+   small2Alt="SEGUI Conflicts view on a phone with conflicting clades in red" %}
+{% pin id="A" label="Comparison view" large=[18.8, 21.1] large2=[18.8, 21.1] small=[53, 20.8] small2=[53, 20.8] /%}
+{% pin id="B" label="Line settings" large=[12.2, 27.4] small=[83.5, 20.8] /%}
+{% pin id="C" label="Moved tips" large=[50, 51.3] small=[50, 43.3] /%}
+{% pin id="D" label="Conflicting clade" large2=[13.1, 78] small2=[12.7, 70.8] /%}
+{% pin id="E" label="Close comparison" large=[93.3, 21.1] large2=[93.3, 21.1] small=[92, 20.3] small2=[92, 20.3] /%}
+{% /screenshots %}
+
 ## Open a comparison
 
-1. Open the first tree in the [tree viewer](/docs/gui-usage/viewer-tree/) and select **Compare**.
+1. Open the first tree in the [tree viewer](/docs/gui-usage/viewer-tree/) and select **Compare**. On phones, open **View settings** and select **Compare with another tree**.
 2. Choose the second tree from **Open files**, **Recent**, or **From disk**. To compare two trees in the same file, select **This file** and choose a different number under **Tree in the file**.
 3. Leave **Tip links** empty to match identical names. For different names, select **Add tip links** and choose a [two-column file](#link-tips-with-different-names).
-4. Select **Compare** and choose **Side by side**. Check the link count before interpreting the results.
+4. Select **Compare** and choose **Side by side** {% ref id="A" /%}. Check the link count before interpreting the results. Select × {% ref id="E" /%} to return to the first tree.
 
 ## Read the comparison
 
@@ -61,16 +77,16 @@ With **Root both** off, rooting acts on the last tree you selected. The comparis
 
 ## Find conflicting clades
 
-Select **Conflicts** to inspect one tree at a time. The error color marks a grouping contradicted by the other tree. Gray marks an unresolved grouping, for example when the other tree has a polytomy. Connecting lines help locate clades placed elsewhere in the other tree.
+Select **Conflicts** {% ref id="A" /%} to inspect one tree at a time. The error color {% ref id="D" /%} marks a grouping contradicted by the other tree. Gray marks an unresolved grouping, for example when the other tree has a polytomy. Connecting lines help locate clades placed elsewhere in the other tree.
 
 For a numeric comparison across many trees, use [Tree Distance](/docs/gui-usage/tree-distance/).
 
 ## Style the lines and export
 
-In **Side by side**, use the comparison panel above the trees. On phones, select **Lines**.
+In **Side by side**, use the comparison panel above the trees {% ref id="B" /%}. On phones, select **Lines**.
 
 - Select a line, or hold `Ctrl` or `Cmd` to select several. Selecting a clade targets the links below it. With nothing selected, edits apply to all lines.
 - Change **Color** or **Width**. Use **Reset** to clear the styling.
-- Under **Color all by**, choose **One color**, **Clade marks**, or **Moved tips**. Individual color choices take precedence.
+- Under **Color all by**, choose **One color**, **Clade marks**, or **Moved tips** {% ref id="C" /%}. Individual color choices take precedence.
 
 Export the side-by-side view to keep both trees and the styled links together. Choose **Add to composer** to place the comparison in [Figure Composer](/docs/gui-usage/viewer-figures/) as one panel. Keep both source trees with the saved recipe.

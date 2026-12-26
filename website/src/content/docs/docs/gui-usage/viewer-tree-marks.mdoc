@@ -12,11 +12,15 @@ Use marks to identify clades in the [tree viewer](/docs/gui-usage/viewer-tree/) 
    large="gui/tree-silhouettes-large.webp"
    largeAlt="SEGUI tree viewer on a desktop with silhouettes beside tips, on a node, and next to a clade"
    small="gui/tree-silhouettes-small.webp"
-   smallAlt="SEGUI tree viewer on a phone with silhouettes beside tips and next to a clade" /%}
+   smallAlt="SEGUI tree viewer on a phone with silhouettes beside tips and next to a clade" %}
+{% pin id="A" label="Selection tools" large=[96.2, 9.3] small=[44.3, 14.2] /%}
+{% pin id="B" label="Every tip" large=[67.5, 47] small=[22, 54] /%}
+{% pin id="C" label="Beside names" large=[94, 66] small=[83.5, 71.5] /%}
+{% /screenshots %}
 
 ## Highlight and label clades
 
-Select one or more clades, then open `Highlight, box, and label` in the `Selection` group. On phones, the same actions are in the `Selection` sheet.
+Select one or more clades, then open `Highlight, box, and label` in the `Selection` group. If the settings are hidden, show them first {% ref id="A" /%}. On phones, the same actions are in the `Selection` sheet.
 
 - **Highlight branches**: colors the clade's branches.
 - **Add box**: shades a box behind each selected clade. `Reach` ends it at the clade's `Tip ends` or past the `Tip names`, and `Corners` rounds it from square to fully round.
@@ -44,9 +48,9 @@ You can also reuse a drawing or supply your own.
 
 | Place | Position | Draws |
 | --- | --- | --- |
-| `Beside names` | `Before names`, `After names` | One silhouette for the selection |
+| `Beside names` {% ref id="C" /%} | `Before names`, `After names` | One silhouette for the selection |
 | `At node` | `Above branch`, `Below branch`, `On node` | One at the node of each selected clade |
-| `Every tip` | `Before names`, `After names` | The same silhouette on each tip of the selection |
+| `Every tip` {% ref id="B" /%} | `Before names`, `After names` | The same silhouette on each tip of the selection |
 
 `At node` and `Every tip` need an inner branch. Drawings above a branch cover its support value; pick `Below branch` to keep it readable. A clade can have one of each. A silhouette at a node hides while its clade is folded inside another.
 

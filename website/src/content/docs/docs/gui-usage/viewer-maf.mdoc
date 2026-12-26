@@ -14,22 +14,28 @@ For the command-line equivalent, see [`segul view maf`](/docs/cli-usage/view-maf
    large="gui/viewer-maf-large.webp"
    largeAlt="SEGUI MAF viewer on a desktop with the overview, block list, and grid of one block"
    small="gui/viewer-maf-small.webp"
-   smallAlt="SEGUI MAF viewer on a phone" /%}
+   smallAlt="SEGUI MAF viewer on a phone" %}
+{% pin id="A" label="Overview" large=[50, 26] small=[50, 21.5] /%}
+{% pin id="B" label="Block list" large=[18.5, 39] small=[68, 14.2] /%}
+{% pin id="C" label="Grid" large=[65, 56] small=[50, 51] /%}
+{% pin id="D" label="Settings" large=[96.2, 9.3] small=[80, 14.2] /%}
+{% pin id="E" label="Step through blocks" large=[88.4, 9.3] small=[73, 92.7] /%}
+{% /screenshots %}
 
 ## Layout
 
-- **Overview** shows blocks along the reference, or in file order if they span several references. Choose score, sequence count, aligned bases, block density, insertion ratio, or reverse-strand blocks. **Species presence** shows a heatmap. Select a bar to open its block. **Add overview to composer** sends the graph to the [figure composer](/docs/gui-usage/viewer-figures/) with position and value axes.
-- **Block list**: each block's reference range, score, and how many sequences it holds.
-- **Grid**: the residues of the block, with the same colors and zoom as the alignment viewer. `Diff to first` compares each sequence with the reference. `Reference gaps` › `Hide` leaves out columns where the reference has a gap. On laptop-size windows, and while the settings are hidden, zoom sits under the grid.
+- **Overview** {% ref id="A" /%} shows blocks along the reference, or in file order if they span several references. Choose score, sequence count, aligned bases, block density, insertion ratio, or reverse-strand blocks. **Species presence** shows a heatmap. Select a bar to open its block. **Add overview to composer** sends the graph to the [figure composer](/docs/gui-usage/viewer-figures/) with position and value axes.
+- **Block list** {% ref id="B" /%}: each block's reference range, score, and how many sequences it holds.
+- **Grid** {% ref id="C" /%}: the residues of the block, with the same colors and zoom as the alignment viewer. `Diff to first` compares each sequence with the reference. `Reference gaps` › `Hide` leaves out columns where the reference has a gap. On laptop-size windows, and while the settings are hidden, zoom sits under the grid.
 - **Notes** under the grid: species missing from the block (`e` lines) and how sequences join the blocks around it (`i` lines).
 
 ## Move between blocks
 
-Use `↑` and `↓` to step through blocks. In **Go to**, enter a block number (`#12`) or a reference position (`chr22:16050000`). A position between blocks opens the next block. Point at a base to see its position in that sequence on the status bar.
+Use `↑` and `↓`, or the arrow buttons {% ref id="E" /%}, to step through blocks. In **Go to**, enter a block number (`#12`) or a reference position (`chr22:16050000`). A position between blocks opens the next block. Point at a base to see its position in that sequence on the status bar.
 
 ## On phones
 
-Only the grid scrolls. The blocks button opens the block list, and the settings button opens colors, reference gaps, overview, and **Go to**, each as a sheet. Step through blocks with the arrows at the bottom. Pinch to zoom, and tap a cell for details.
+Only the grid scrolls. The blocks button {% ref id="B" /%} opens the block list, and the settings button {% ref id="D" /%} opens colors, reference gaps, overview, and **Go to**, each as a sheet. Step through blocks with the arrows at the bottom. Pinch to zoom, and tap a cell for details.
 
 ## Gzipped files
 

@@ -12,17 +12,25 @@ Use a run report to check which files and settings produced a result. Select **R
    large="gui/viewer-run-report-large.webp"
    largeAlt="SEGUI run report on a desktop with the run, its parameters, and its files"
    small="gui/viewer-run-report-small.webp"
-   smallAlt="SEGUI run report on a phone" /%}
+   smallAlt="SEGUI run report on a phone" %}
+{% pin id="A" label="Check files" large=[70, 14] small=[59.5, 16.8] /%}
+{% pin id="B" label="Actions" large=[67.5, 21] small=[73.5, 27.7] /%}
+{% pin id="C" label="Run" large=[24.6, 27.5] small=[25.5, 40.7] /%}
+{% pin id="D" label="Parameters" large=[29, 67] small=[39.8, 81] /%}
+{% pin id="E" label="Copy as JSON" large=[77.7, 67] small=[80, 81] /%}
+{% /screenshots %}
 
 | Section | Shows |
 | --- | --- |
-| Status | Select **Check files** to compare file sizes and any recorded SHA-256 checksums with the files on disk. |
-| Run | Task, versions, start time, run time, platform, threads, checksum mode |
-| Parameters | Settings in words, with a button to copy them as JSON |
+| Status | Select **Check files** {% ref id="A" /%} to compare file sizes and any recorded SHA-256 checksums with the files on disk. |
+| Run {% ref id="C" /%} | Task, versions, start time, run time, platform, threads, checksum mode |
+| Parameters {% ref id="D" /%} | Settings in words, with a button to copy them as JSON {% ref id="E" /%} |
 | Inputs and outputs | File counts, sizes, and available checksums. Select a checksum to copy it. Files with problems appear first. |
 | Lineage | Select an earlier report to trace the steps that produced the inputs. |
 
 ## Actions
+
+The action buttons {% ref id="B" /%} sit above the report.
 
 - **Rerun** checks the recorded inputs and repeats the task in a folder you choose.
 - **Load into tool**: fills the tool form with the saved inputs and settings.

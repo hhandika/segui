@@ -10,10 +10,16 @@ Open a CSV, TSV, or TAB file to compare values across rows. SEGUI displays numbe
    large="gui/viewer-table-large.webp"
    largeAlt="SEGUI table viewer on a desktop with the summary of each taxon and bars behind the numbers"
    small="gui/viewer-table-small.webp"
-   smallAlt="SEGUI table viewer on a phone" /%}
+   smallAlt="SEGUI table viewer on a phone" %}
+{% pin id="A" label="Column heading" large=[47.5, 18.8] small=[24, 28.4] /%}
+{% pin id="B" label="Column edge" large=[52.5, 23.2] small=[85.5, 28.4] /%}
+{% pin id="C" label="Bars" large=[61.5, 29.4] small=[83, 39.4] /%}
+{% pin id="D" label="Rows per page" large=[62.8, 95] small=[5, 86.5] /%}
+{% pin id="E" label="Page controls" large=[91, 91.5] small=[83, 91] /%}
+{% /screenshots %}
 
-- Select a **column heading** to sort. Select it again to reverse the order. Names sort naturally, so `locus_2` comes before `locus_10`.
-- Drag the **right edge** of a heading to resize the column. Double-click or double-tap the grip to reset the width.
-- Choose 50, 100, 250, or 500 **Rows per page**. Sorting returns you to the first page.
-- Compare **bars** within a column. Each bar shows where a value falls between that column’s minimum and maximum.
-- Scroll sideways to see more columns. Headings and page controls stay visible.
+- Select a **column heading** {% ref id="A" /%} to sort. Select it again to reverse the order. Names sort naturally, so `locus_2` comes before `locus_10`.
+- Drag the **right edge** {% ref id="B" /%} of a heading to resize the column. Double-click or double-tap the grip to reset the width.
+- Choose 50, 100, 250, or 500 **Rows per page** {% ref id="D" /%}. Sorting returns you to the first page.
+- Compare **bars** {% ref id="C" /%} within a column. Each bar shows where a value falls between that column’s minimum and maximum.
+- Scroll sideways to see more columns. Headings and page controls {% ref id="E" /%} stay visible.

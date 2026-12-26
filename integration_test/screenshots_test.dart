@@ -65,6 +65,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:segui/screens/figure_composer/composer_page.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
+import 'package:segui/screens/viewers/tree/tree_compare_panel.dart';
 import 'package:segui/services/databases/client.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/figure_export.dart';
@@ -74,6 +75,7 @@ import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
+import 'package:segui/services/viewers/tree_compare.dart';
 import 'package:segui/services/databases/types.dart';
 import 'package:segui/src/rust/api/silhouette.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
@@ -134,6 +136,22 @@ const String _exampleTree =
     'Sundamys_infraluteus:1.2)100:0.6)88:0.4,'
     '((Bullimus_gamay:0.7,Bullimus_luzonicus:0.6)100:1.1,'
     '(Rattus_hoffmanni:0.5,Rattus_facetus:0.6)100:1.2)75:0.3);';
+
+/// Two made-up trees of the rats that place a few species differently.
+const Map<String, String> _tanglegramTrees = {
+  'nuclear.nwk': '((((Bunomys_andrewsi:0.8,Bunomys_penitus:0.9)99:0.3,'
+      '(Bunomys_fratrorum:0.7,Bunomys_chrysocomus:0.6)97:0.4)100:0.8,'
+      '((Sundamys_muelleri:0.9,Sundamys_maxi:0.8)100:0.5,'
+      'Sundamys_infraluteus:1.2)100:0.6)88:0.4,'
+      '((Bullimus_gamay:0.7,Bullimus_luzonicus:0.6)100:1.1,'
+      '(Rattus_hoffmanni:0.5,Rattus_facetus:0.6)100:1.2)75:0.3);',
+  'mitochondrial.nwk': '(((Rattus_facetus:0.6,Rattus_hoffmanni:0.6)100:1.0,'
+      '((Sundamys_infraluteus:0.8,Sundamys_maxi:0.9)92:0.4,'
+      'Sundamys_muelleri:1.1)100:0.7)64:0.3,'
+      '((Bullimus_luzonicus:0.7,Bullimus_gamay:0.6)100:1.2,'
+      '((Bunomys_chrysocomus:0.8,Bunomys_penitus:0.7)81:0.3,'
+      '(Bunomys_andrewsi:0.9,Bunomys_fratrorum:0.8)85:0.3)100:0.9)71:0.3);',
+};
 
 /// Whether to capture the screen called [name].
 bool _wants(String name) =>
@@ -545,6 +563,16 @@ void main() {
         (name) => File(p.join(output.path, '$name-$suffix.png')),
       );
     }
+    if (_wants('viewer-tanglegram')) {
+      await _captureTanglegram(
+        tester,
+        container,
+        boundaryKey,
+        dataDir,
+        isLarge: isLarge,
+        (name) => File(p.join(output.path, '$name-$suffix.png')),
+      );
+    }
     if (_wants('viewer') || _wants('viewer-alignment')) {
       await _captureViewer(
           tester,
@@ -836,6 +864,100 @@ Future<void> _captureTree(
   await _settle(tester);
 }
 
+/// Captures two trees side by side with their tips linked, then the clades
+/// that conflict.
+Future<void> _captureTanglegram(
+  WidgetTester tester,
+  ProviderContainer container,
+  GlobalKey boundaryKey,
+  Directory dir,
+  File Function(String name) target, {
+  required bool isLarge,
+}) async {
+  final Directory folder = Directory(p.join(dir.path, 'tanglegram'))
+    ..createSync();
+  final List<String> paths = [];
+  for (final MapEntry(key: name, value: tree) in _tanglegramTrees.entries) {
+    final File file = File(p.join(folder.path, name));
+    await file.writeAsString(tree);
+    paths.add(file.path);
+  }
+  // Listed under Open files in the compare sheet.
+  await container.read(viewerFilesProvider.notifier).addPaths(paths);
+  final NavigatorState navigator = tester.state<NavigatorState>(
+    find.byType(Navigator).first,
+  );
+  unawaited(openFileView(navigator.context, File(paths.first)));
+  await _settleUntil(tester, find.byType(TreeCanvas));
+  final TreeViewStyle original = container.read(treeViewStyleProvider);
+  // More room for the trees, without the overview.
+  container.read(treeViewStyleProvider.notifier).update(
+        original.copyWith(
+          showSettings: false,
+          tipSpaces: true,
+          rowHeight: isLarge ? 44 : 40,
+          // Short genus names, so species fit beside two trees on phones.
+          tipFontSize: isLarge ? null : () => 10,
+          tipFind: isLarge ? null : r'^([A-Z][a-z]{2})[a-z]*[_ ]',
+          tipReplace: isLarge ? null : r'$1. ',
+          tipRegex: !isLarge,
+        ),
+      );
+  await _settle(tester);
+
+  if (isLarge) {
+    container.read(treeViewStyleProvider.notifier).update(
+          container.read(treeViewStyleProvider).copyWith(showSettings: true),
+        );
+    await _settle(tester);
+    await tester.tap(find.byTooltip('Compare with another tree'));
+  } else {
+    await tester.tap(find.byTooltip('View settings'));
+    await _settle(tester);
+    final Finder compare = find.text('Compare with another tree');
+    await tester.ensureVisible(compare);
+    await _settle(tester);
+    await tester.tap(compare);
+  }
+  await _settle(tester);
+  await tester.tap(find.text(p.basename(paths.last)).last);
+  await _settle(tester);
+  await tester.tap(find.widgetWithText(FilledButton, 'Compare'));
+  await _settleUntil(tester, find.byType(TreeCompareToolbar));
+  final TreeCompareController compare = tester
+      .widget<TreeCompareToolbar>(find.byType(TreeCompareToolbar))
+      .compare;
+  for (int i = 0; i < 50 && compare.data == null; i++) {
+    await _settle(tester);
+  }
+  expect(compare.error, isNull);
+  container.read(treeViewStyleProvider.notifier).update(
+        container.read(treeViewStyleProvider).copyWith(showSettings: false),
+      );
+  compare
+    ..setLinkColorMode(TreeLinkColorMode.status)
+    ..styleLinks(width: 2);
+  await _settle(tester);
+  await _capture(tester, boundaryKey, target('viewer-tanglegram'));
+  compare.setView(TreeCompareView.conflicts);
+  // One tree has room for longer names.
+  container.read(treeViewStyleProvider.notifier).update(
+        container.read(treeViewStyleProvider).copyWith(
+              tipFontSize: () => original.tipFontSize,
+              tipFind: original.tipFind,
+              tipReplace: original.tipReplace,
+              tipRegex: original.tipRegex,
+            ),
+      );
+  await _settle(tester);
+  await _capture(tester, boundaryKey, target('viewer-tanglegram-conflicts'));
+
+  navigator.popUntil((route) => route.isFirst);
+  container.read(treeViewStyleProvider.notifier).update(original);
+  container.read(viewerFilesProvider.notifier).clear();
+  await _settle(tester);
+}
+
 /// The largest clade whose tips all belong to [genus].
 int? _cladeOf(TreeSource source, String genus) {
   int? clade;
@@ -943,6 +1065,14 @@ const Map<_Input, XTypeGroup> _typeGroups = {
   _Input.maf: mafTypeGroup,
   _Input.trees: treeTypeGroup,
 };
+
+/// Pumps frames until [finder] finds something, with a cap.
+Future<void> _settleUntil(WidgetTester tester, Finder finder) async {
+  for (int i = 0; i < 50; i++) {
+    await _settle(tester);
+    if (finder.evaluate().isNotEmpty) return;
+  }
+}
 
 /// Pumps frames until animations end, with a cap for looping animations.
 Future<void> _settle(WidgetTester tester) async {
