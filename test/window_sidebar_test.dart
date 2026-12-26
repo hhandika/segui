@@ -31,6 +31,8 @@ class _PagedResidues extends MemoryResidues {
           gapFraction: 0.25,
           variableFraction: 0.5,
           informativeFraction: 0.25,
+          meanEntropy: 0,
+          ambiguousFraction: 0,
         ),
     ];
   }

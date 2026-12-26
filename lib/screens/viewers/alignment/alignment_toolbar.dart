@@ -635,15 +635,12 @@ class AlignmentOverviewModeControl extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final AlignmentOverviewMode rawMode =
-        ref.watch(alignmentViewSettingsProvider.select((s) => s.overviewMode));
-    final AlignmentOverviewMode mode =
-        !isDna && rawMode == AlignmentOverviewMode.stops
-            ? AlignmentOverviewMode.residues
-            : rawMode;
+    final AlignmentOverviewMode mode = ref
+        .watch(alignmentViewSettingsProvider.select((s) => s.overviewMode))
+        .supported(isDna: isDna);
     final List<AlignmentOverviewMode> modes = [
       for (final AlignmentOverviewMode m in AlignmentOverviewMode.values)
-        if (isDna || m != AlignmentOverviewMode.stops) m,
+        if (isDna || !m.needsDna) m,
     ];
     final AlignmentViewSettingsNotifier notifier =
         ref.read(alignmentViewSettingsProvider.notifier);
@@ -1254,13 +1251,11 @@ class AlignmentSettingsSheet extends ConsumerWidget {
         ),
         Consumer(
           builder: (context, ref, _) {
-            final AlignmentOverviewMode rawMode = ref.watch(
-              alignmentViewSettingsProvider.select((s) => s.overviewMode),
-            );
-            final AlignmentOverviewMode overviewMode =
-                !data.isDna && rawMode == AlignmentOverviewMode.stops
-                    ? AlignmentOverviewMode.residues
-                    : rawMode;
+            final AlignmentOverviewMode overviewMode = ref
+                .watch(
+                  alignmentViewSettingsProvider.select((s) => s.overviewMode),
+                )
+                .supported(isDna: data.isDna);
             return SheetSection(
               label: 'Legend',
               child: AlignmentLegend(

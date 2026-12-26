@@ -14,13 +14,7 @@ const int alignmentOverviewFigureBins = 512;
 
 /// Whether [mode] draws a graph that can become a figure.
 bool isAlignmentOverviewGraph(AlignmentOverviewMode mode) {
-  return switch (mode) {
-    AlignmentOverviewMode.occupancy ||
-    AlignmentOverviewMode.variable ||
-    AlignmentOverviewMode.stops =>
-      true,
-    AlignmentOverviewMode.residues || AlignmentOverviewMode.missing => false,
-  };
+  return mode.isSiteGraph || mode == AlignmentOverviewMode.stops;
 }
 
 /// The overview graph of [data] in [mode] as a line chart titled [title],
@@ -40,12 +34,16 @@ Future<FigureChart?> alignmentOverviewFigure({
   switch (mode) {
     case AlignmentOverviewMode.occupancy:
     case AlignmentOverviewMode.variable:
+    case AlignmentOverviewMode.entropy:
+    case AlignmentOverviewMode.gc:
+    case AlignmentOverviewMode.ambiguous:
+      if (mode.needsDna && !data.isDna) return null;
       final List<AlignmentWindowStat> profile =
           await data.residues.siteProfile(bins);
       if (profile.isEmpty) return null;
       return siteProfileFigure(
         profile: profile,
-        isOccupancy: mode == AlignmentOverviewMode.occupancy,
+        mode: mode,
         title: title,
         colors: colors,
       );
@@ -66,51 +64,64 @@ Future<FigureChart?> alignmentOverviewFigure({
   }
 }
 
-/// Taxa with data, or variable and informative sites, per run of sites,
-/// as percentages at the middle site of each run.
+/// The statistic [mode] graphs, per run of sites at the middle site of each
+/// run. Entropy is in bits and the others are percentages. Variable sites
+/// come with a second line for the informative ones.
 FigureChart siteProfileFigure({
   required List<AlignmentWindowStat> profile,
-  required bool isOccupancy,
+  required AlignmentOverviewMode mode,
   required String title,
   required List<int> colors,
 }) {
-  final List<double> x = [
-    for (final AlignmentWindowStat s in profile) _middleSite(s.start, s.end),
-  ];
-  FigureLine line(String name, List<double> y, int color) => (
-        name: name,
-        x: x,
-        y: y,
-        color: color,
-        visible: true,
-        dashed: false,
-      );
+  final bool isEntropy = mode == AlignmentOverviewMode.entropy;
+  final bool isVariable = mode == AlignmentOverviewMode.variable;
+  final double unit = isEntropy ? 1 : 100;
+  FigureLine line(
+    String name,
+    double? Function(AlignmentWindowStat stat) valueOf,
+    int color,
+  ) {
+    // Runs without a value, such as GC content of gaps, are left out.
+    final List<(double, double)> points = [
+      for (final AlignmentWindowStat s in profile)
+        if (valueOf(s) case final double value)
+          (_middleSite(s.start, s.end), unit * value),
+    ];
+    return (
+      name: name,
+      x: [for (final (double x, _) in points) x],
+      y: [for (final (_, double y) in points) y],
+      color: color,
+      visible: true,
+      dashed: false,
+    );
+  }
+
+  final String name = switch (mode) {
+    AlignmentOverviewMode.occupancy => 'Taxa with data',
+    AlignmentOverviewMode.variable => 'Variable',
+    _ => mode.label,
+  };
   return lineChartFigure(
     title: title,
     xLabel: 'Site',
-    yLabel: isOccupancy ? 'Taxa with data (%)' : 'Sites (%)',
-    lines: isOccupancy
-        ? [
-            line(
-              'Taxa with data',
-              [for (final s in profile) 100 * (1 - s.gapFraction)],
-              colors.first,
-            ),
-          ]
-        : [
-            line(
-              'Variable',
-              [for (final s in profile) 100 * s.variableFraction],
-              colors.first,
-            ),
-            line(
-              'Informative',
-              [for (final s in profile) 100 * s.informativeFraction],
-              colors.length > 1 ? colors[1] : colors.first,
-            ),
-          ],
+    yLabel: isVariable
+        ? 'Sites (%)'
+        : isEntropy
+            ? 'Entropy (bits)'
+            : '$name (%)',
+    lines: [
+      line(name, mode.valueOf, colors.first),
+      if (isVariable)
+        line(
+          'Informative',
+          (s) => s.informativeFraction,
+          colors.length > 1 ? colors[1] : colors.first,
+        ),
+    ],
     minY: 0,
-    maxY: 100,
+    // Entropy and ambiguity codes are often far below their highest.
+    maxY: isEntropy || mode == AlignmentOverviewMode.ambiguous ? null : 100,
   );
 }
 

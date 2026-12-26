@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -20,8 +21,8 @@ import 'package:segui/styles/segui_icons.dart';
 const int _maxImageWidth = 2048;
 const int _maxImageHeight = 96;
 
-/// Minimap of the whole alignment: residues, site occupancy, variable
-/// sites, or missing data, by [mode]. The outlined box is the part in
+/// Minimap of the whole alignment: residues, a graph of the sites, missing
+/// data, or stop codons, by [mode]. The outlined box is the part in
 /// view; tap or drag to move it.
 class AlignmentOverview extends StatefulWidget {
   const AlignmentOverview({
@@ -68,7 +69,7 @@ class AlignmentOverview extends StatefulWidget {
 
 class _AlignmentOverviewState extends State<AlignmentOverview> {
   ui.Image? _image;
-  // Site statistics behind the occupancy and variable-site graphs.
+  // Site statistics behind the site graphs.
   List<AlignmentWindowStat> _profile = const [];
   // Stop codons per run of sites, for the stop codon graph.
   Uint32List _stops = Uint32List(0);
@@ -108,8 +109,7 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
     final List<Color> series = SeguiColors.of(context).series;
-    final bool isProfile = widget.mode == AlignmentOverviewMode.occupancy ||
-        widget.mode == AlignmentOverviewMode.variable;
+    final bool isProfile = widget.mode.isSiteGraph;
     final bool isGraph =
         isProfile || widget.mode == AlignmentOverviewMode.stops;
     return SizedBox(
@@ -171,6 +171,9 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
         await _buildMissingImage(generation);
       case AlignmentOverviewMode.occupancy:
       case AlignmentOverviewMode.variable:
+      case AlignmentOverviewMode.entropy:
+      case AlignmentOverviewMode.gc:
+      case AlignmentOverviewMode.ambiguous:
         await _buildProfile(generation);
       case AlignmentOverviewMode.stops:
         await _buildStops(generation);
@@ -373,15 +376,15 @@ class _OverviewPainter extends CustomPainter {
     canvas.drawRect(visible.deflate(SeguiStroke.thin), outline);
   }
 
-  // Occupancy bars, or variable-site bars with informative sites over
-  // them, scaled to the most variable run.
+  // Bars of the graphed statistic, with informative sites over variable
+  // ones. Occupancy and GC content fill the height at 100%; the others are
+  // scaled to the highest run.
   void _paintProfile(Canvas canvas, Size size) {
     if (profile.isEmpty) return;
-    final bool isOccupancy = mode == AlignmentOverviewMode.occupancy;
     double scale = 1;
-    if (!isOccupancy) {
-      scale = profile.fold(
-          0.0, (m, s) => s.variableFraction > m ? s.variableFraction : m);
+    if (mode != AlignmentOverviewMode.occupancy &&
+        mode != AlignmentOverviewMode.gc) {
+      scale = profile.fold(0.0, (m, s) => math.max(m, mode.valueOf(s) ?? 0));
       if (scale == 0) return;
     }
     final double barWidth = size.width / profile.length;
@@ -398,10 +401,8 @@ class _OverviewPainter extends CustomPainter {
         );
       }
 
-      if (isOccupancy) {
-        draw(1 - stat.gapFraction, bar);
-      } else {
-        draw(stat.variableFraction, bar);
+      draw(mode.valueOf(stat) ?? 0, bar);
+      if (mode == AlignmentOverviewMode.variable) {
         draw(stat.informativeFraction, accent);
       }
     }
@@ -482,10 +483,7 @@ class AlignmentLegend extends StatelessWidget {
     final SeguiColors seguiColors = SeguiColors.fromTheme(theme);
     final ResiduePalette palette =
         seguiColors.residues(isDna: isDna && !isTranslated);
-    final AlignmentOverviewMode overview =
-        !isDna && overviewMode == AlignmentOverviewMode.stops
-            ? AlignmentOverviewMode.residues
-            : overviewMode;
+    final AlignmentOverviewMode overview = overviewMode.supported(isDna: isDna);
     final Color stop = theme.colorScheme.error;
     final List<(String, Color)> overviewEntries = switch (overview) {
       AlignmentOverviewMode.residues ||
@@ -497,6 +495,13 @@ class AlignmentLegend extends StatelessWidget {
       AlignmentOverviewMode.variable => [
           ('Variable', seguiColors.series[0]),
           ('Informative', seguiColors.series[1]),
+        ],
+      AlignmentOverviewMode.entropy => [
+          ('Entropy (bits)', seguiColors.series[0]),
+        ],
+      AlignmentOverviewMode.gc => [('GC content', seguiColors.series[0])],
+      AlignmentOverviewMode.ambiguous => [
+          ('Ambiguous residues', seguiColors.series[0]),
         ],
       AlignmentOverviewMode.stops => [('Stop codons', stop)],
     };
@@ -524,6 +529,45 @@ class AlignmentLegend extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Statistics of the whole alignment, below the site graphs.
+class AlignmentTotalsLine extends ConsumerWidget {
+  const AlignmentTotalsLine({super.key, required this.data});
+
+  final AlignmentViewData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AlignmentTotals? totals =
+        ref.watch(alignmentTotalsProvider(data)).value;
+    if (totals == null) return const SizedBox.shrink();
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: SeguiSpacing.sm),
+      child: Text(
+        _describe(totals),
+        style: theme.textTheme.labelSmall!.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  String _describe(AlignmentTotals totals) {
+    final double? gc = totals.gcFraction;
+    return [
+      'Missing ${_percent(totals.gapFraction)}',
+      'Variable ${_percent(totals.variableFraction)}',
+      'Informative ${_percent(totals.informativeFraction)}',
+      'Complete ${_percent(totals.completeFraction)}',
+      if (gc != null) 'GC ${_percent(gc)}',
+      'Ambiguous ${_percent(totals.ambiguousFraction)}',
+      'Entropy ${totals.meanEntropy.toStringAsFixed(2)} bits',
+    ].join(' · ');
+  }
+
+  String _percent(double fraction) => '${(fraction * 100).toStringAsFixed(1)}%';
 }
 
 class _LegendItem extends StatelessWidget {

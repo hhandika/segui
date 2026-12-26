@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `codon_frame`, `edited`, `follow_edits`, `input_fmt`, `open_with`, `state`, `to_partitions`, `to_stat`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `codon_frame`, `edited`, `follow_edits`, `input_fmt`, `open_with`, `state`, `to_partitions`, `to_stat`, `to_totals`, `to_u32`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AlignmentHandle>>
 abstract class AlignmentHandle implements RustOpaqueInterface {
@@ -138,6 +138,10 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
       required int rowCount,
       required int siteStart,
       required int siteCount});
+
+  /// Statistics of the whole alignment. Counts are shared with
+  /// `site_profile`.
+  Future<AlignmentTotals> totals();
 
   /// Deletes sites that are gaps or missing data in every row.
   /// Editing and saving.
@@ -457,7 +461,59 @@ class AlignmentSummary {
           isDna == other.isDna;
 }
 
-/// Gap, variable-site, and informative-site share of a run of sites.
+/// Statistics of a whole alignment.
+class AlignmentTotals {
+  final double gapFraction;
+  final double variableFraction;
+  final double informativeFraction;
+
+  /// Share of sites where every taxon has data.
+  final double completeFraction;
+
+  /// Mean Shannon entropy of the sites, in bits.
+  final double meanEntropy;
+
+  /// Share of G and C among the bases. None for amino acids.
+  final double? gcFraction;
+
+  /// Share of residues that are ambiguity codes, such as N or X.
+  final double ambiguousFraction;
+
+  const AlignmentTotals({
+    required this.gapFraction,
+    required this.variableFraction,
+    required this.informativeFraction,
+    required this.completeFraction,
+    required this.meanEntropy,
+    this.gcFraction,
+    required this.ambiguousFraction,
+  });
+
+  @override
+  int get hashCode =>
+      gapFraction.hashCode ^
+      variableFraction.hashCode ^
+      informativeFraction.hashCode ^
+      completeFraction.hashCode ^
+      meanEntropy.hashCode ^
+      gcFraction.hashCode ^
+      ambiguousFraction.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlignmentTotals &&
+          runtimeType == other.runtimeType &&
+          gapFraction == other.gapFraction &&
+          variableFraction == other.variableFraction &&
+          informativeFraction == other.informativeFraction &&
+          completeFraction == other.completeFraction &&
+          meanEntropy == other.meanEntropy &&
+          gcFraction == other.gcFraction &&
+          ambiguousFraction == other.ambiguousFraction;
+}
+
+/// Statistics of a run of sites, such as a window or partition.
 class AlignmentWindowStat {
   /// Zero-based first site and exclusive last site.
   final int start;
@@ -466,11 +522,22 @@ class AlignmentWindowStat {
   /// Share of cells that are gaps, missing data, or past a sequence's end.
   final double gapFraction;
 
-  /// Share of sites with more than one residue, ignoring gaps and unknowns.
+  /// Share of sites with more than one residue, ignoring gaps and ambiguity
+  /// codes.
   final double variableFraction;
 
   /// Share of parsimony-informative sites.
   final double informativeFraction;
+
+  /// Mean Shannon entropy of the sites, in bits.
+  final double meanEntropy;
+
+  /// Share of G and C among the bases. None for amino acids and where there
+  /// are no bases.
+  final double? gcFraction;
+
+  /// Share of residues that are ambiguity codes, such as N or X.
+  final double ambiguousFraction;
 
   const AlignmentWindowStat({
     required this.start,
@@ -478,6 +545,9 @@ class AlignmentWindowStat {
     required this.gapFraction,
     required this.variableFraction,
     required this.informativeFraction,
+    required this.meanEntropy,
+    this.gcFraction,
+    required this.ambiguousFraction,
   });
 
   @override
@@ -486,7 +556,10 @@ class AlignmentWindowStat {
       end.hashCode ^
       gapFraction.hashCode ^
       variableFraction.hashCode ^
-      informativeFraction.hashCode;
+      informativeFraction.hashCode ^
+      meanEntropy.hashCode ^
+      gcFraction.hashCode ^
+      ambiguousFraction.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -497,5 +570,8 @@ class AlignmentWindowStat {
           end == other.end &&
           gapFraction == other.gapFraction &&
           variableFraction == other.variableFraction &&
-          informativeFraction == other.informativeFraction;
+          informativeFraction == other.informativeFraction &&
+          meanEntropy == other.meanEntropy &&
+          gcFraction == other.gcFraction &&
+          ambiguousFraction == other.ambiguousFraction;
 }

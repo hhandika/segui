@@ -14,6 +14,9 @@ void main() {
       gapFraction: 0.25,
       variableFraction: 0.5,
       informativeFraction: 0.2,
+      meanEntropy: 0.8,
+      gcFraction: 0.4,
+      ambiguousFraction: 0.05,
     ),
     AlignmentWindowStat(
       start: 10,
@@ -21,6 +24,8 @@ void main() {
       gapFraction: 0,
       variableFraction: 0.1,
       informativeFraction: 0,
+      meanEntropy: 0.1,
+      ambiguousFraction: 0,
     ),
   ];
 
@@ -35,7 +40,7 @@ void main() {
   test('Site occupancy plots taxa with data along the sites', () {
     final FigureChart chart = siteProfileFigure(
       profile: profile,
-      isOccupancy: true,
+      mode: AlignmentOverviewMode.occupancy,
       title: 'Site occupancy',
       colors: const [0xFF112233],
     );
@@ -53,7 +58,7 @@ void main() {
   test('Variable sites plot variable and informative lines', () {
     final FigureChart chart = siteProfileFigure(
       profile: profile,
-      isOccupancy: false,
+      mode: AlignmentOverviewMode.variable,
       title: 'Variable sites',
       colors: const [0xFF112233, 0xFF445566],
     );
@@ -62,6 +67,45 @@ void main() {
     expect(chart.series[0].y, [50, 10]);
     expect(chart.series[1].y, [20, 0]);
     expect(chart.series[1].color, 0xFF445566);
+  });
+
+  FigureChart figureOf(AlignmentOverviewMode mode) => siteProfileFigure(
+        profile: profile,
+        mode: mode,
+        title: mode.label,
+        colors: const [0xFF112233],
+      );
+
+  test('Entropy plots bits', () {
+    final FigureChart chart = figureOf(AlignmentOverviewMode.entropy);
+    expect(chart.yLabel, 'Entropy (bits)');
+    expect(chart.series.single.y, [0.8, 0.1]);
+  });
+
+  test('GC content leaves out runs without bases', () {
+    final FigureChart chart = figureOf(AlignmentOverviewMode.gc);
+    expect(chart.yLabel, 'GC content (%)');
+    expect(chart.yMax, 100);
+    expect(chart.series.single.x, [5.5]);
+    expect(chart.series.single.y, [40]);
+  });
+
+  test('Ambiguous residues plot percentages', () {
+    final FigureChart chart = figureOf(AlignmentOverviewMode.ambiguous);
+    expect(chart.yLabel, 'Ambiguous residues (%)');
+    expect(chart.series.single.y, [5, 0]);
+  });
+
+  test('Amino acids have no GC content or stop codons', () {
+    for (final AlignmentOverviewMode mode in AlignmentOverviewMode.values) {
+      final bool isDnaOnly = mode == AlignmentOverviewMode.gc ||
+          mode == AlignmentOverviewMode.stops;
+      expect(
+        mode.supported(isDna: false),
+        isDnaOnly ? AlignmentOverviewMode.residues : mode,
+      );
+      expect(mode.supported(isDna: true), mode);
+    }
   });
 
   test('Stop codons plot counts at the middle of each run', () {

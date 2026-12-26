@@ -238,6 +238,8 @@ void main() {
           gapFraction: gaps,
           variableFraction: informative,
           informativeFraction: informative,
+          meanEntropy: 0,
+          ambiguousFraction: 0,
         );
     final List<AlignmentWindowStat> stats = [
       stat(0.5, 0.1),
@@ -530,6 +532,8 @@ void main() {
       for (final (AlignmentOverviewMode mode, String key) in const [
         (AlignmentOverviewMode.occupancy, 'Taxa with data'),
         (AlignmentOverviewMode.variable, 'Informative'),
+        (AlignmentOverviewMode.entropy, 'Entropy (bits)'),
+        (AlignmentOverviewMode.ambiguous, 'Ambiguous residues'),
         (AlignmentOverviewMode.missing, '100%'),
         (AlignmentOverviewMode.residues, 'Gap'),
       ]) {
@@ -549,6 +553,36 @@ void main() {
         );
       }
     });
+  });
+
+  testWidgets('Totals describe the whole alignment', (tester) async {
+    final AlignmentViewData data = _data(['ACGT', 'AC-T']);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          alignmentTotalsProvider.overrideWith(
+            (ref, data) async => const AlignmentTotals(
+              gapFraction: 0.125,
+              variableFraction: 0.5,
+              informativeFraction: 0.25,
+              completeFraction: 0.75,
+              meanEntropy: 0.421,
+              ambiguousFraction: 0,
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(body: AlignmentTotalsLine(data: data)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // Without bases there is no GC content.
+    expect(
+      find.text('Missing 12.5% · Variable 50.0% · Informative 25.0% · '
+          'Complete 75.0% · Ambiguous 0.0% · Entropy 0.42 bits'),
+      findsOneWidget,
+    );
   });
 
   group('Loading a partition file', () {

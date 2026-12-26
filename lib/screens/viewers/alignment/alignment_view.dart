@@ -444,9 +444,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
             : SeguiAlignmentLayout.nameColumn);
     final bool isTranslated = data.isDna && settings.translation.isOn;
     final AlignmentOverviewMode overviewMode =
-        !data.isDna && settings.overviewMode == AlignmentOverviewMode.stops
-            ? AlignmentOverviewMode.residues
-            : settings.overviewMode;
+        settings.overviewMode.supported(isDna: data.isDna);
     final AlignmentCodonSettings codonSettings = settings.codonSettings;
     final List<int>? stopCounts = isTranslated && settings.stopsInNames
         ? ref
@@ -644,7 +642,14 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                             right: SeguiSpacing.sm,
                             bottom: SeguiSpacing.sm,
                           ),
-                          child: overview,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              overview,
+                              if (overviewMode.isSiteGraph)
+                                AlignmentTotalsLine(data: data),
+                            ],
+                          ),
                         )
                       : const SizedBox(width: double.infinity),
                 ),
@@ -762,6 +767,8 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                                 isTranslated: isTranslated,
                                 overviewMode: overviewMode,
                               ),
+                              if (overviewMode.isSiteGraph)
+                                AlignmentTotalsLine(data: data),
                             ],
                           )
                         // Selected sequences keep their tools with the

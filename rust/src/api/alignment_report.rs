@@ -62,6 +62,13 @@ pub struct AlignOverviewData {
     pub conserved: SiteTypeData,
     pub variable: SiteTypeData,
     pub informative: SiteTypeData,
+    /// The fields below are None in older reports.
+    pub complete: Option<f64>,
+    pub prop_complete: Option<f64>,
+    /// Mean Shannon entropy of the sites, in bits.
+    pub mean_entropy: Option<f64>,
+    pub ambiguous: Option<f64>,
+    pub prop_ambiguous: Option<f64>,
 }
 
 pub struct SiteTypeData {
@@ -88,6 +95,11 @@ pub struct AlignLociData {
     pub prop_missing: Vec<f64>,
     /// DNA only.
     pub gc: Option<Vec<f64>>,
+    /// The columns below are None in older reports.
+    pub prop_complete: Option<Vec<f64>>,
+    /// Mean Shannon entropy of the sites, in bits.
+    pub mean_entropy: Option<Vec<f64>>,
+    pub prop_ambiguous: Option<Vec<f64>>,
 }
 
 /// One value per taxon in each column, in the order of `names`.
@@ -99,6 +111,8 @@ pub struct AlignTaxaData {
     pub prop_missing: Vec<f64>,
     /// DNA only.
     pub gc: Option<Vec<f64>>,
+    /// None in older reports.
+    pub prop_ambiguous: Option<Vec<f64>>,
 }
 
 impl From<&AlignReport> for AlignReportData {
@@ -127,6 +141,11 @@ impl From<&AlignReport> for AlignReportData {
                 conserved: SiteTypeData::from(&s.conserved),
                 variable: SiteTypeData::from(&s.variable),
                 informative: SiteTypeData::from(&s.informative),
+                complete: s.complete.map(|c| c as f64),
+                prop_complete: s.prop_complete,
+                mean_entropy: s.mean_entropy,
+                ambiguous: s.ambiguous.map(|c| c as f64),
+                prop_ambiguous: s.prop_ambiguous,
             },
             completeness_percent: report
                 .completeness
@@ -148,6 +167,9 @@ impl From<&AlignReport> for AlignReportData {
                 missing: loci.iter().map(|l| l.missing as f64).collect(),
                 prop_missing: loci.iter().map(|l| l.prop_missing).collect(),
                 gc: is_dna.then(|| loci.iter().map(|l| l.gc.unwrap_or(0.0)).collect()),
+                prop_complete: loci.iter().map(|l| l.prop_complete).collect(),
+                mean_entropy: loci.iter().map(|l| l.mean_entropy).collect(),
+                prop_ambiguous: loci.iter().map(|l| l.prop_ambiguous).collect(),
             },
             taxa: AlignTaxaData {
                 names: taxa.iter().map(|t| t.name.clone()).collect(),
@@ -156,6 +178,7 @@ impl From<&AlignReport> for AlignReportData {
                 missing: taxa.iter().map(|t| t.missing as f64).collect(),
                 prop_missing: taxa.iter().map(|t| t.prop_missing).collect(),
                 gc: is_dna.then(|| taxa.iter().map(|t| t.gc.unwrap_or(0.0)).collect()),
+                prop_ambiguous: taxa.iter().map(|t| t.prop_ambiguous).collect(),
             },
         }
     }
@@ -188,6 +211,9 @@ mod test {
         assert_eq!(data.loci.names, vec!["l1", "l2"]);
         assert_eq!(data.loci.sites, vec![10.0, 20.0]);
         assert_eq!(data.loci.gc, Some(vec![0.5, 0.35]));
+        // A report from before these statistics.
+        assert_eq!(data.loci.mean_entropy, None);
+        assert_eq!(data.summary.complete, None);
         assert_eq!(data.taxa.loci, vec![2.0]);
         assert_eq!(data.completeness_percent, vec![100.0, 95.0]);
         assert_eq!(data.char_names, vec!["-", "A", "C"]);

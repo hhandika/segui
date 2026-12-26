@@ -9,7 +9,9 @@ use std::path::Path;
 
 use flutter_rust_bridge::frb;
 use rayon::prelude::*;
-use segul_core::core::align::view::{AlignmentView, CodonFrame, PartitionTrack, WindowStat};
+use segul_core::core::align::view::{
+    AlignmentTotals as Totals, AlignmentView, CodonFrame, PartitionTrack, WindowStat,
+};
 use segul_core::helper::partition::infer_partition_fmt;
 use segul_core::helper::types::{DataType, GeneticCodes, InputFmt, OutputFmt, PartitionFmt};
 use segul_core::parser::partition::PartitionParser;
@@ -27,17 +29,40 @@ pub struct AlignmentSummary {
     pub is_dna: bool,
 }
 
-/// Gap, variable-site, and informative-site share of a run of sites.
+/// Statistics of a run of sites, such as a window or partition.
 pub struct AlignmentWindowStat {
     /// Zero-based first site and exclusive last site.
     pub start: u32,
     pub end: u32,
     /// Share of cells that are gaps, missing data, or past a sequence's end.
     pub gap_fraction: f64,
-    /// Share of sites with more than one residue, ignoring gaps and unknowns.
+    /// Share of sites with more than one residue, ignoring gaps and ambiguity
+    /// codes.
     pub variable_fraction: f64,
     /// Share of parsimony-informative sites.
     pub informative_fraction: f64,
+    /// Mean Shannon entropy of the sites, in bits.
+    pub mean_entropy: f64,
+    /// Share of G and C among the bases. None for amino acids and where there
+    /// are no bases.
+    pub gc_fraction: Option<f64>,
+    /// Share of residues that are ambiguity codes, such as N or X.
+    pub ambiguous_fraction: f64,
+}
+
+/// Statistics of a whole alignment.
+pub struct AlignmentTotals {
+    pub gap_fraction: f64,
+    pub variable_fraction: f64,
+    pub informative_fraction: f64,
+    /// Share of sites where every taxon has data.
+    pub complete_fraction: f64,
+    /// Mean Shannon entropy of the sites, in bits.
+    pub mean_entropy: f64,
+    /// Share of G and C among the bases. None for amino acids.
+    pub gc_fraction: Option<f64>,
+    /// Share of residues that are ambiguity codes, such as N or X.
+    pub ambiguous_fraction: f64,
 }
 
 /// A band of sites in a concatenated alignment: one partition, or codon
@@ -274,6 +299,12 @@ impl AlignmentHandle {
             .into_iter()
             .map(to_stat)
             .collect()
+    }
+
+    /// Statistics of the whole alignment. Counts are shared with
+    /// `site_profile`.
+    pub fn totals(&self) -> AlignmentTotals {
+        to_totals(self.view.totals())
     }
 
     /// Share of cells with data in each taxon bin and site bin, bin row after
@@ -562,6 +593,21 @@ fn to_stat(stat: WindowStat) -> AlignmentWindowStat {
         gap_fraction: stat.gap_fraction,
         variable_fraction: stat.variable_fraction,
         informative_fraction: stat.informative_fraction,
+        mean_entropy: stat.mean_entropy,
+        gc_fraction: stat.gc_fraction,
+        ambiguous_fraction: stat.ambiguous_fraction,
+    }
+}
+
+fn to_totals(totals: Totals) -> AlignmentTotals {
+    AlignmentTotals {
+        gap_fraction: totals.gap_fraction,
+        variable_fraction: totals.variable_fraction,
+        informative_fraction: totals.informative_fraction,
+        complete_fraction: totals.complete_fraction,
+        mean_entropy: totals.mean_entropy,
+        gc_fraction: totals.gc_fraction,
+        ambiguous_fraction: totals.ambiguous_fraction,
     }
 }
 
@@ -668,6 +714,13 @@ mod test {
         // Site 2 holds A and C in two rows each.
         assert_eq!(profile[0].informative_fraction, 0.5);
         assert_eq!(profile[1].gap_fraction, 0.25);
+        // Site 1 is conserved and site 2 evenly split.
+        assert_eq!(profile[0].mean_entropy, 0.5);
+        assert_eq!(profile[0].gc_fraction, Some(0.25));
+        assert_eq!(profile[0].ambiguous_fraction, 0.0);
+        let totals = handle.totals();
+        assert_eq!(totals.complete_fraction, 0.5);
+        assert_eq!(totals.gap_fraction, 0.125);
         let grid = handle.occupancy_grid(2, 2);
         assert_eq!(grid, vec![1.0, 1.0, 1.0, 0.5]);
     }

@@ -125,6 +125,12 @@ final alignmentAllPartitionStatsProvider = FutureProvider.autoDispose
   (ref, data) => data.residues.partitionStats(),
 );
 
+/// Statistics of a whole alignment.
+final alignmentTotalsProvider =
+    FutureProvider.autoDispose.family<AlignmentTotals?, AlignmentViewData>(
+  (ref, data) => data.residues.totals(),
+);
+
 /// Windows summarized per request to Rust.
 const int windowPageSize = 64;
 

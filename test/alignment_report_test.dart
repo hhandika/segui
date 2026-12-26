@@ -107,6 +107,52 @@ void main() {
     expect(characterLabel('A'), 'A');
   });
 
+  testWidgets('Statistics missing from older reports are left out',
+      (tester) async {
+    await _pumpReport(tester, _report());
+    await tester.pumpAndSettle();
+    expect(find.text('Missing data'), findsWidgets);
+    expect(find.text('Mean entropy'), findsNothing);
+    expect(find.text('Complete sites'), findsNothing);
+  });
+
+  test('Loci columns include newer statistics when reported', () {
+    final AlignLociData older = AlignLociData(
+      names: const ['a'],
+      paths: const ['a.fas'],
+      ntax: _values([]),
+      chars: _values([]),
+      sites: _values([]),
+      conserved: _values([]),
+      variable: _values([]),
+      informative: _values([]),
+      missing: _values([]),
+      propMissing: _values([]),
+    );
+    List<String> labels(AlignLociData loci) =>
+        [for (final ReportMetric m in lociMetrics(loci)) m.label];
+    expect(labels(older), isNot(contains('Entropy')));
+    final AlignLociData newer = AlignLociData(
+      names: older.names,
+      paths: older.paths,
+      ntax: older.ntax,
+      chars: older.chars,
+      sites: older.sites,
+      conserved: older.conserved,
+      variable: older.variable,
+      informative: older.informative,
+      missing: older.missing,
+      propMissing: older.propMissing,
+      propComplete: _values([0.5]),
+      meanEntropy: _values([0.25]),
+      propAmbiguous: _values([0.01]),
+    );
+    expect(
+      labels(newer),
+      containsAll(['Ambiguous (%)', 'Complete (%)', 'Entropy']),
+    );
+  });
+
   group('Alignment report data', () {
     test('Reports are found by name', () {
       expect(isAlignmentReport(File('out/alignment-report.json')), isTrue);

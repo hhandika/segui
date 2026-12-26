@@ -24,6 +24,13 @@ class AlignLociData {
   /// DNA only.
   final Float64List? gc;
 
+  /// The columns below are None in older reports.
+  final Float64List? propComplete;
+
+  /// Mean Shannon entropy of the sites, in bits.
+  final Float64List? meanEntropy;
+  final Float64List? propAmbiguous;
+
   const AlignLociData({
     required this.names,
     required this.paths,
@@ -36,6 +43,9 @@ class AlignLociData {
     required this.missing,
     required this.propMissing,
     this.gc,
+    this.propComplete,
+    this.meanEntropy,
+    this.propAmbiguous,
   });
 
   @override
@@ -50,7 +60,10 @@ class AlignLociData {
       informative.hashCode ^
       missing.hashCode ^
       propMissing.hashCode ^
-      gc.hashCode;
+      gc.hashCode ^
+      propComplete.hashCode ^
+      meanEntropy.hashCode ^
+      propAmbiguous.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -67,7 +80,10 @@ class AlignLociData {
           informative == other.informative &&
           missing == other.missing &&
           propMissing == other.propMissing &&
-          gc == other.gc;
+          gc == other.gc &&
+          propComplete == other.propComplete &&
+          meanEntropy == other.meanEntropy &&
+          propAmbiguous == other.propAmbiguous;
 }
 
 class AlignOverviewData {
@@ -89,6 +105,15 @@ class AlignOverviewData {
   final SiteTypeData variable;
   final SiteTypeData informative;
 
+  /// The fields below are None in older reports.
+  final double? complete;
+  final double? propComplete;
+
+  /// Mean Shannon entropy of the sites, in bits.
+  final double? meanEntropy;
+  final double? ambiguous;
+  final double? propAmbiguous;
+
   const AlignOverviewData({
     required this.taxa,
     required this.loci,
@@ -107,6 +132,11 @@ class AlignOverviewData {
     required this.conserved,
     required this.variable,
     required this.informative,
+    this.complete,
+    this.propComplete,
+    this.meanEntropy,
+    this.ambiguous,
+    this.propAmbiguous,
   });
 
   @override
@@ -127,7 +157,12 @@ class AlignOverviewData {
       meanTaxa.hashCode ^
       conserved.hashCode ^
       variable.hashCode ^
-      informative.hashCode;
+      informative.hashCode ^
+      complete.hashCode ^
+      propComplete.hashCode ^
+      meanEntropy.hashCode ^
+      ambiguous.hashCode ^
+      propAmbiguous.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -150,7 +185,12 @@ class AlignOverviewData {
           meanTaxa == other.meanTaxa &&
           conserved == other.conserved &&
           variable == other.variable &&
-          informative == other.informative;
+          informative == other.informative &&
+          complete == other.complete &&
+          propComplete == other.propComplete &&
+          meanEntropy == other.meanEntropy &&
+          ambiguous == other.ambiguous &&
+          propAmbiguous == other.propAmbiguous;
 }
 
 class AlignReportData {
@@ -246,6 +286,9 @@ class AlignTaxaData {
   /// DNA only.
   final Float64List? gc;
 
+  /// None in older reports.
+  final Float64List? propAmbiguous;
+
   const AlignTaxaData({
     required this.names,
     required this.loci,
@@ -253,6 +296,7 @@ class AlignTaxaData {
     required this.missing,
     required this.propMissing,
     this.gc,
+    this.propAmbiguous,
   });
 
   @override
@@ -262,7 +306,8 @@ class AlignTaxaData {
       chars.hashCode ^
       missing.hashCode ^
       propMissing.hashCode ^
-      gc.hashCode;
+      gc.hashCode ^
+      propAmbiguous.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -274,7 +319,8 @@ class AlignTaxaData {
           chars == other.chars &&
           missing == other.missing &&
           propMissing == other.propMissing &&
-          gc == other.gc;
+          gc == other.gc &&
+          propAmbiguous == other.propAmbiguous;
 }
 
 class SiteTypeData {

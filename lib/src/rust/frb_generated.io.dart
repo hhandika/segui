@@ -296,6 +296,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlignmentSummary dco_decode_alignment_summary(dynamic raw);
 
   @protected
+  AlignmentTotals dco_decode_alignment_totals(dynamic raw);
+
+  @protected
   AlignmentTrimmingServices dco_decode_alignment_trimming_services(dynamic raw);
 
   @protected
@@ -1778,6 +1781,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AlignmentSummary sse_decode_alignment_summary(SseDeserializer deserializer);
+
+  @protected
+  AlignmentTotals sse_decode_alignment_totals(SseDeserializer deserializer);
 
   @protected
   AlignmentTrimmingServices sse_decode_alignment_trimming_services(
@@ -3457,6 +3463,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_alignment_summary(
       AlignmentSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_alignment_totals(
+      AlignmentTotals self, SseSerializer serializer);
 
   @protected
   void sse_encode_alignment_trimming_services(

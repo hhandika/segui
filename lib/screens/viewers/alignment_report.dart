@@ -198,6 +198,24 @@ class _AlignmentReportContentState extends State<AlignmentReportContent> {
             ),
             if (s.gc != null)
               StatTile(label: 'GC content', value: '${_percent(100 * s.gc!)}%'),
+            if (s.propAmbiguous case final double share)
+              StatTile(
+                label: 'Ambiguous residues',
+                value: '${_percent(100 * share)}%',
+                detail: '${_count(s.ambiguous ?? 0)} characters',
+              ),
+            if (s.propComplete case final double share)
+              StatTile(
+                label: 'Complete sites',
+                value: '${_percent(100 * share)}%',
+                detail: '${_count(s.complete ?? 0)} sites',
+              ),
+            if (s.meanEntropy case final double entropy)
+              StatTile(
+                label: 'Mean entropy',
+                value: _entropy(entropy),
+                detail: 'bits per site',
+              ),
             StatTile(
               label: 'Locus length',
               value: _count(s.meanSites.roundToDouble()),
@@ -308,9 +326,10 @@ class _AlignmentReportContentState extends State<AlignmentReportContent> {
       String xLabel,
       String unit,
       List<double> values,
-      String Function(double value) format,
-    ) {
-      final Histogram bins = Histogram.of(values);
+      String Function(double value) format, {
+      String Function(double value)? bound,
+    }) {
+      final Histogram bins = Histogram.of(values, format: bound);
       return ReportSection(
         title: title,
         description: 'Median ${format(medianOf(values))} across '
@@ -341,6 +360,16 @@ class _AlignmentReportContentState extends State<AlignmentReportContent> {
         loci.informative,
         _count,
       ),
+      if (loci.meanEntropy case final List<double> entropy
+          when entropy.isNotEmpty)
+        histogram(
+          'Mean entropy per locus',
+          'Entropy (bits)',
+          'loci',
+          entropy,
+          _entropy,
+          bound: _entropy,
+        ),
       histogram(
         'Missing data per locus',
         'Missing data (%)',
@@ -363,6 +392,9 @@ class _AlignmentReportContentState extends State<AlignmentReportContent> {
 /// Columns of the loci table, and the metrics their bars can show.
 List<ReportMetric> lociMetrics(AlignLociData loci) {
   final List<double>? gc = loci.gc;
+  final List<double>? ambiguous = loci.propAmbiguous;
+  final List<double>? complete = loci.propComplete;
+  final List<double>? entropy = loci.meanEntropy;
   return [
     ReportMetric(label: 'Taxa', values: loci.ntax, format: _count, width: 100),
     ReportMetric(label: 'Sites', values: loci.sites, format: _count),
@@ -385,12 +417,27 @@ List<ReportMetric> lociMetrics(AlignLociData loci) {
         format: _percent,
         width: 110,
       ),
+    if (ambiguous != null)
+      ReportMetric(
+        label: 'Ambiguous (%)',
+        values: [for (final double v in ambiguous) 100 * v],
+        format: _percent,
+      ),
+    if (complete != null)
+      ReportMetric(
+        label: 'Complete (%)',
+        values: [for (final double v in complete) 100 * v],
+        format: _percent,
+      ),
+    if (entropy != null)
+      ReportMetric(label: 'Entropy', values: entropy, format: _entropy),
   ];
 }
 
 /// Columns of the taxa table, and the metrics their bars can show.
 List<ReportMetric> taxaMetrics(AlignTaxaData taxa) {
   final List<double>? gc = taxa.gc;
+  final List<double>? ambiguous = taxa.propAmbiguous;
   return [
     ReportMetric(label: 'Loci', values: taxa.loci, format: _count, width: 100),
     ReportMetric(label: 'Characters', values: taxa.chars, format: _count),
@@ -407,8 +454,16 @@ List<ReportMetric> taxaMetrics(AlignTaxaData taxa) {
         format: _percent,
         width: 110,
       ),
+    if (ambiguous != null)
+      ReportMetric(
+        label: 'Ambiguous (%)',
+        values: [for (final double v in ambiguous) 100 * v],
+        format: _percent,
+      ),
   ];
 }
+
+String _entropy(double value) => value.toStringAsFixed(3);
 
 /// Stat tiles in rows: a fixed width on larger screens, and as many
 /// columns as fit, at least two, on phones.

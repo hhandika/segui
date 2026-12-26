@@ -102,12 +102,40 @@ enum AlignmentOverviewMode {
   residues('Residues'),
   occupancy('Site occupancy'),
   variable('Variable sites'),
+  entropy('Shannon entropy'),
+  gc('GC content'),
+  ambiguous('Ambiguous residues'),
   missing('Missing data'),
   stops('Stop codons');
 
   const AlignmentOverviewMode(this.label);
 
   final String label;
+
+  /// Whether the overview means nothing for amino acids.
+  bool get needsDna => this == gc || this == stops;
+
+  /// Whether the overview graphs statistics of the sites, which count the
+  /// whole alignment.
+  bool get isSiteGraph => switch (this) {
+        occupancy || variable || entropy || gc || ambiguous => true,
+        residues || missing || stops => false,
+      };
+
+  /// This overview, or residues when it needs DNA and there is none.
+  AlignmentOverviewMode supported({required bool isDna}) =>
+      needsDna && !isDna ? residues : this;
+
+  /// What the site graph draws for [stat], or null when there is nothing,
+  /// such as GC content where there are no bases.
+  double? valueOf(AlignmentWindowStat stat) => switch (this) {
+        occupancy => 1 - stat.gapFraction,
+        variable => stat.variableFraction,
+        entropy => stat.meanEntropy,
+        gc => stat.gcFraction,
+        ambiguous => stat.ambiguousFraction,
+        residues || missing || stops => null,
+      };
 }
 
 /// Opens the alignment at [path], in [format] or else the format its
@@ -308,6 +336,9 @@ abstract class AlignmentResidues extends ChangeNotifier {
   /// sites, for the overview graphs, computed in Rust.
   Future<List<AlignmentWindowStat>> siteProfile(int bins);
 
+  /// Statistics of the whole alignment, or null when not computed.
+  Future<AlignmentTotals?> totals();
+
   /// Share of cells with data in each taxon bin and site bin, bin row after
   /// bin row. Bins are capped at the taxa and sites there are.
   Future<Float32List> occupancyGrid(int rowBins, int siteBins);
@@ -447,6 +478,9 @@ class MemoryResidues extends AlignmentResidues {
 
   @override
   Future<List<AlignmentWindowStat>> siteProfile(int bins) async => const [];
+
+  @override
+  Future<AlignmentTotals?> totals() async => null;
 
   @override
   Future<Float32List> occupancyGrid(int rowBins, int siteBins) async {
@@ -836,6 +870,9 @@ class RustResidues extends AlignmentResidues {
   Future<List<AlignmentWindowStat>> siteProfile(int bins) {
     return _handle.siteProfile(bins: bins);
   }
+
+  @override
+  Future<AlignmentTotals?> totals() => _handle.totals();
 
   @override
   Future<Float32List> occupancyGrid(int rowBins, int siteBins) {
