@@ -4,6 +4,8 @@ sidebar:
   order: 5
 ---
 
+**How it works** · [Alignment Distance](/docs/features/alignments/#alignment-distance)
+
 {% screenshots
    large="gui/align-distance-large.webp"
    largeAlt="SEGUI Compute genetic distances page on a desktop with the tool form and file panel"
@@ -45,17 +47,7 @@ For samples named `Genus_species_ID`, such as `Rattus_rattus_FMNH1`:
 
 ## Parameters
 
-### Distance model
-
-| Model                    | Data type    |
-| ------------------------ | ------------ |
-| Uncorrected p-distance   | DNA and AA   |
-| Jukes-Cantor (JC69)      | DNA and AA   |
-| Kimura 2-parameter (K2P) | DNA only     |
-| Tamura-Nei (TN93)        | DNA only     |
-| Poisson                  | AA only      |
-
-The app shows an error if the model does not match the data type.
+Choose a [distance model](/docs/features/alignments/#distance-models) compatible with your data type.
 
 ### Matrix
 
@@ -86,11 +78,11 @@ Use **Group samples** to calculate the mean distance within each population or s
 
 Select **Preview groups** to check sample counts and identify unmatched samples. SEGUI excludes unmatched samples from group means.
 
-**Detect groups** chooses the delimiter and field count that yield the most groups while placing at least 80% of samples with another sample. Review the result under **Split sample names**. For `Genus_species_population_ID`, detection may group by population. Set **Fields to keep** to `2` to group by species. See the [detection rules](/docs/cli-usage/align-distance/#detecting-groups-from-sample-names).
+**Detect groups** chooses the delimiter and field count that yield the most groups while placing at least 80% of samples with another sample. Review the result under **Split sample names**. For `Genus_species_population_ID`, detection may group by population. Set **Fields to keep** to `2` to group by species. See the [detection rules](/docs/features/alignments/#detecting-groups-from-sample-names).
 
 ## Output
 
-Look in `per_locus` for one distance matrix per input alignment. `distance_summary.csv` contains one row per alignment, and `report.json` opens the [distance report](#distance-report). A custom prefix gives you `<prefix>_summary.csv` and `<prefix>_report.json`. See the [CLI guide](/docs/cli-usage/align-distance/) for column definitions.
+Look in `per_locus` for one distance matrix per input alignment. `distance_summary.csv` contains one row per alignment, and `report.json` opens the [distance report](#distance-report). A custom prefix gives you `<prefix>_summary.csv` and `<prefix>_report.json`. See the [distance summary](/docs/features/alignments/#distance-summary-columns) for column definitions.
 
 With groups, the app also writes:
 
@@ -105,11 +97,11 @@ With `Long-format tables` on, the app also writes:
 - `distance_pairwise_long.csv`: one row per sample pair per alignment, with the locus, the two samples, their groups (with groups only), the number of compared sites, and the distance.
 - `distance_group_long.csv` (with groups only): one row per pair of groups per alignment, with the number of pairs, mean, standard deviation, minimum, and maximum. Rows with `all` as the locus hold the pooled values.
 
-See the [CLI guide](/docs/cli-usage/align-distance/#long-format-tables) for all columns.
+See the [long-format tables](/docs/features/alignments/#long-format-tables) for all columns.
 
 ## Distance report
 
-Select **View report** on the **Workbench** tab or reopen the JSON report from **Output**. The following tabs use the standard [summary report controls](/docs/gui-usage/viewer-summary-reports/).
+Select **View report** on the **Workbench** tab or reopen the JSON report from **Output**. See [distance report statistics](/docs/features/alignments/#distance-report) for definitions. The tabs use the standard [summary report controls](/docs/gui-usage/viewer-summary-reports/).
 
 - **Overview**: the model, loci, samples, pairs, the mean and range of every pairwise distance, the median of the locus means, and the compared sites per pair, with a histogram of every pairwise distance across loci.
 - **Loci**: the distances within each alignment, as in `distance_summary.csv`.

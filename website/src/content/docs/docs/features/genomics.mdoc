@@ -1,0 +1,241 @@
+---
+title: Genomics
+description: Assess raw reads and assemblies, then explore or convert whole-genome alignment blocks.
+---
+
+Assess raw reads and assemblies, then explore or convert whole-genome alignment blocks.
+
+## Read Summary
+
+Computes summary statistics for raw sequence reads in FASTQ format, plain, gzip, or BGZF-compressed. The read summary uses every CPU core, even for a single large file. Its complete mode reports quality by read position, read length, quality, and GC distributions, duplication across every read, overrepresented sequences, and adapter content, which SEGUI shows as an interactive report.
+
+{% guides feature="read-summary" /%}
+
+{% fastqsummary /%}
+
+### Read statistics
+
+Minimal mode counts reads. Basic mode summarizes each file. Complete mode adds positional profiles and comparisons across samples.
+
+Basic statistics for raw reads:
+
+- Number of reads, empty reads, and bases
+- Read length min, max, mean, median, SD, N50, N90, L50, and auN
+- Base counts (A, C, G, T, N, other), GC/AT/N content, and strand skew (AT-skew, GC-skew)
+- Per-read GC shape (SD, divergence from normal, peak count)
+- Arithmetic mean, min, and max base quality, plus error-rate–aware effective mean quality and mean error rate
+- Base shares at Q10, Q15, Q20, Q30, and Q40, plus distinct Phred quality count
+- Per-read mean quality, low-quality reads (< Q20), expected errors per read and per 100 bp, expected error-free read share, reads with < 1 expected error, and read-level base survival at Q10, Q20, and Q30
+- Sequence complexity (dinucleotide entropy) and low-complexity read share
+- Homopolymer runs (≥ 6 bp), max run length, homopolymer vs non-homopolymer quality gap, and 3'-terminal poly-A/C/G/T tail shares
+- Header metadata: sequencing platform hint, Illumina chastity-failed (`:Y:`) reads, and distinct run/lane group count
+- Quality score offset (Phred+33 or Phred+64)
+
+Complete mode adds:
+
+- Quality quartiles, 10th and 90th percentiles, effective quality, read survival, and base composition at each read position (`read-pos-summary.zip`)
+- Relative-position (0–100%) quality and base profiles, read length × quality bins, expected-error and complexity distributions, plus read length, quality, and GC distributions (`read-dist-summary.zip`)
+- Summary positional scalars: 5'-to-3' quality drop, effective Q20/Q30 spans, and 5'-head composition bias span
+- Automatic R1/R2 paired-end consistency (`pairs.csv`) and cohort-level pooling balance and robust outliers (`cohort-outliers.csv`)
+- [Duplication](#duplication) across the reads in each file
+- Overrepresented sequences, above 0.1% of all reads, with the adapter they match. Reads longer than 75 bp are compared by their first 50 bp
+- Adapter content by position for Illumina Universal, Nextera, Illumina Small RNA, poly-A, and poly-G
+- Technology- and library-aware QC checks for short reads, amplicons, and long reads
+- All of the above in `report.json`, which SEGUI opens as an interactive report. Open it in the terminal with [`segul view summary`](/docs/cli-usage/view-summary/)
+
+For raw read quality assessments, we encourage you to cite FastQC alongside SEGUL. See the [example Methods wording](/about/#raw-read-quality).
+
+### Comparison with other tools
+
+Complete mode covers the core read quality checks of [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/), [fastp](https://github.com/OpenGene/fastp), [NanoPlot](https://github.com/wdecoster/NanoPlot), and [SeqKit](https://bioinf.shenwei.me/seqkit/) in a single pass, while adding error-probability–aware quality metrics, sequence complexity and homopolymer diagnostics, paired-end sync checks, and cohort-level balance and outlier detection. fastp also trims and filters reads, which SEGUL does not.
+
+| Feature | SEGUL | FastQC | fastp | NanoPlot | SeqKit (`stats`) |
+| --- | --- | --- | --- | --- | --- |
+| Read & base counts, GC content | ✓ | ✓ | ✓ | Read/base counts | ✓ |
+| Q10, Q15, Q20, Q30, Q40 base shares | ✓ (all 5 + read-level survival) | — | Q20, Q30 | Threshold counts | Q20, Q30 (`-a`) |
+| Effective mean Q (error-rate) & expected errors | ✓ (per-base & per-read EE, error-free %) | — | — | Error-rate mean Q | — |
+| Length metrics (N50, N90, L50, auN) | ✓ (all 4 + empty reads) | Min/max only | Mean only | N50 | N50 (`-a`) |
+| Quality by position | Quartiles, mean, effective Q, read survival | Quartiles | Mean | — | — |
+| Relative read-position profile (0–100%) | ✓ (quality & composition) | — | — | — | — |
+| Read length × quality relationship | ✓ (length-stratified Q & EE) | — | — | ✓ | — |
+| Base composition, strand skew, & 5'-head bias | ✓ (per-position, AT/GC skew, bias span) | Per-position only | Per-position only | — | — |
+| GC distribution & anomaly quantification | ✓ (curve + normal divergence & peak count) | Curve only | — | — | — |
+| Sequence complexity & homopolymer Q gap | ✓ (dinucleotide entropy, runs, 3' tails, Q gap) | — | Low-complexity / poly-X filter | — | — |
+| Header metadata (platform, chastity `:Y:`, runs) | ✓ | — | — | — | — |
+| Duplication | Every read, exact with a sample size of zero | First 100k distinct | Every read (hashed) | — | — |
+| Overrepresented sequences | Every read | First 100k distinct | Sampled reads | — | — |
+| Adapter content by position | ✓ | ✓ | Detected for trimming | — | — |
+| Pass, warn, and fail checks | ✓ (technology/library QC profiles) | ✓ (fixed short-read) | — | — | — |
+| R1/R2 pair sync & quality-drop check | ✓ (automatic across directory) | — | Single pair | — | — |
+| Cohort pooling balance & robust outliers | ✓ (CV, Gini, P90/P10, dropouts, MAD outliers) | — (needs MultiQC) | — (needs MultiQC) | — | — |
+| Per-tile quality, k-mer content | — | ✓ | k-mer counts | — | — |
+| Insert size & read trimming/filtering | — | — | ✓ | — | — |
+| Many samples in one report | ✓ | — | — | — | Table only |
+| Charts & viewers | PNG/SVG/PDF; SEGUI & terminal viewers | HTML report | HTML report | HTML/PNG/SVG | — |
+
+Choose a quality profile to match pass, warn, and fail thresholds to your sequencing platform and library type.
+
+### Duplication
+
+SEGUL compares the full sequence of every read in the file. FastQC follows only the first 100,000 distinct sequences, which can misjudge long or sorted files.
+
+Counting every distinct sequence exactly takes a lot of memory. By default, SEGUL keeps a uniform sample of 100,000 distinct sequences and counts their copies across all reads:
+
+- The duplicate share is estimated with an error of about 0.3% of the distinct sequences.
+- The levels chart uses the exact copy counts of the sample.
+- Files with fewer distinct sequences are counted exactly.
+- The sample uses about 30 bytes per sequence, about 3 MB per file by default.
+
+Duplication results are the same with any number of threads. Overrepresented sequences are found among all reads. In files with many distinct sequences, their counts can be short by up to 0.025% of reads, listed as `max_error_pct` in `report.json`.
+
+## Contig Summary
+
+Computes summary statistics for assembled contigs in FASTA format, such as contig counts, lengths, N50, N75, N90, and GC content.
+
+{% guides feature="contig-summary" /%}
+
+{% contigsummary /%}
+
+### Contig statistics
+
+| Measure | What to compare |
+| --- | --- |
+| Assembly size | Contig count, total bases, and cumulative length |
+| Composition | Base counts, other characters, GC and AT content |
+| Length | Minimum, maximum, mean, median, and standard deviation |
+| Continuity | N50, N75, and N90 |
+| Distribution | Counts above 750, 1,000, and 1,500 bp and counts by length range |
+
+For N50, sort contigs from longest to shortest and add lengths until they reach half the assembly size. With lengths of 6, 4, 3 and 1 kb, half is 7 kb. The second contig takes the total to 10 kb, so N50 is 4 kb.
+
+## MAF Conversion
+
+Whole-genome aligners, such as Progressive Cactus and LASTZ with MULTIZ, write Multiple Alignment Format (MAF) files: blocks that align a stretch of a reference genome to other genomes. MAF conversion turns the blocks into alignments that phylogenetic software can read. With a BED file of loci, each block is clipped to every locus it overlaps, and blocks of the same locus are joined across files. Without a BED file, each block, or each reference chromosome, becomes its own alignment.
+
+{% guides feature="maf-convert" /%}
+
+{% mafconversion /%}
+
+[Explore all seven MAF overview modes](/docs/features/viewers/maf/).
+
+### How SEGUL reads MAF blocks
+
+#### Reference and sample names
+
+MAF sources usually combine an assembly name and a chromosome, such as `hg38.chr1`. SEGUL names each sample after the text before the first dot (`hg38`), so a species is a single sample in every block, whichever chromosome it comes from. Sources without a dot, such as `baboon`, are used as they are.
+
+The reference is the species of the first sequence in the first block. You can select another reference species. Blocks without a sequence from the reference species are skipped and counted in the log. If a species appears more than once in a block, SEGUL keeps the first sequence and reports the number of dropped rows.
+
+Some assembly names contain dots, such as `GCF_000001405.40`. Supply a species list so SEGUL matches the full assembly name. To keep the full source names as sample names instead, enable full source names. Each chromosome then becomes a separate sample.
+
+#### Strand and coordinates
+
+SEGUL uses the forward strand of the reference for all positions. If the reference sequence of a block is on the minus strand, SEGUL reverse complements every sequence in the block first. Positions are zero-based and half-open, as in MAF and BED files: `chr1-100-110` covers bases 100 to 109.
+
+#### Compressed files
+
+SEGUL reads gzipped MAF (`.maf.gz`) and BED (`.bed.gz`) files directly. There is no need to decompress them first.
+
+### Clipping to the locus
+
+In the [worked example](/docs/cli-usage/maf-convert/#converting-with-a-bed-file), two blocks span chr1 positions 100–110 and 110–115. The BED intervals are geneA (100–115), exon1 (103–108) and exon2 (108–115, minus strand).
+
+SEGUL trims each block to the positions of the locus. Insertions in other species, where the reference has a gap, are kept when they fall inside the locus and dropped at its edges. `exon1` covers positions 103 to 107, so the insertion after position 103 is kept. `Maf-Convert/exon1-chr1-103-108.fas`:
+
+```plaintext
+>hg38
+T--ACGT
+>panTro6
+TTTACGT
+>mm10
+A--ACGT
+```
+
+Disable clipping to keep every block that overlaps a locus whole.
+
+### Joining blocks
+
+When several blocks overlap a locus, SEGUL joins them in reference order, across all input files. A species missing from a block is filled with gaps (`-`) for that part of the alignment. `geneA` spans both blocks, and `panTro6` is missing from the second one. `Maf-Convert/geneA-chr1-100-115.fas`:
+
+```plaintext
+>hg38
+ACGT--ACGTACGGCCA
+>panTro6
+ACGTTTACGTAC-----
+>mm10
+ACGA--ACGTACGGCTA
+```
+
+If two blocks cover the same reference positions in a locus, for example the same region in two MAF files, SEGUL keeps the first one by position and file name, then warns with the number of dropped blocks.
+
+### Minus-strand loci
+
+By default, loci are written in the orientation of the reference, which is what most phylogenetic analyses need. Enable strand-aware conversion to reverse complement loci whose BED strand is `-`, for example before translating coding sequences. With that setting, `exon2` becomes:
+
+```plaintext
+>hg38
+TGGCCGT
+>panTro6
+-----GT
+>mm10
+TAGCCGT
+```
+
+### BED file format
+
+SEGUL reads BED3 to BED12 files. Only the first three columns are required: chromosome, start, and end. The fourth column is the locus name, and the sixth column is the strand. Columns are separated by tabs or spaces. Comments (`#`), `track` and `browser` lines, and blank lines are skipped. Windows line endings work on every platform.
+
+## MAF Summary
+
+Reports the number of blocks, the alignment length, and how much of the reference genome each species covers, so you can check a whole-genome alignment before converting it.
+
+{% guides feature="maf-summary" /%}
+
+{% mafsummary /%}
+
+### Per-file summary
+
+`maf_summary_per_file.csv` has one row per MAF file:
+
+| Column                   | Description                                                                 |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `path`                   | MAF file                                                                    |
+| `ref_species`            | Reference species                                                           |
+| `blocks`                 | Blocks with a reference sequence                                            |
+| `blocks_no_ref`          | Blocks without a reference sequence (not included in other columns)         |
+| `species`                | Number of species                                                           |
+| `ref_chromosomes`        | Number of reference chromosomes                                             |
+| `ref_chrom_size_total`   | Total length of those chromosomes                                           |
+| `ref_bases`              | Reference bases in all blocks                                               |
+| `ref_genome_coverage`    | `ref_bases` divided by `ref_chrom_size_total`                               |
+| `aligned_columns`        | Total alignment length of all blocks                                        |
+| `mean_block_columns`     | Mean alignment length of a block                                            |
+| `min_block_columns`      | Shortest block alignment                                                    |
+| `max_block_columns`      | Longest block alignment                                                     |
+| `mean_block_ref_len`     | Mean reference bases in a block                                             |
+| `mean_species_per_block` | Mean number of species in a block                                           |
+| `mean_score`             | Mean score of blocks with a score. Empty if no block has a score            |
+| `gap_proportion`         | Gaps (`-`) divided by all characters                                        |
+| `duplicate_rows`         | Rows dropped because a species appeared more than once in a block           |
+
+Overlapping blocks are counted each time they appear, so `ref_genome_coverage` can be higher than the share of the genome that is covered. Very small values are written in scientific notation, such as `3.5952e-7`.
+
+### Per-species summary
+
+`maf_summary_per_species.csv` has one row per species in each file. The reference comes first, followed by the other species in alphabetical order.
+
+| Column              | Description                                                                 |
+| ------------------- | --------------------------------------------------------------------------- |
+| `path`              | MAF file, or `all` for every file combined                                  |
+| `name`              | Species                                                                     |
+| `blocks_present`    | Blocks with the species                                                     |
+| `block_proportion`  | `blocks_present` divided by the number of blocks                            |
+| `aligned_columns`   | Total alignment length of the blocks with the species                       |
+| `bases`             | Characters other than gaps                                                  |
+| `gaps`              | Gaps (`-`)                                                                  |
+| `gap_proportion`    | `gaps` divided by `aligned_columns`                                         |
+| `n_count`           | Unknown bases (`N` and `?`)                                                 |
+| `ref_bases_covered` | Reference bases aligned to a base of the species                            |
+| `ref_coverage`      | `ref_bases_covered` divided by the reference bases of all blocks            |
+
+With more than one input file, SEGUL adds rows with `path` set to `all` that combine every file.

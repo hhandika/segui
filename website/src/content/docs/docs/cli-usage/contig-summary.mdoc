@@ -4,6 +4,8 @@ sidebar:
   order: 11.1
 ---
 
+**How it works** · [Contig Summary](/docs/features/genomics/#contig-summary)
+
 **SEGUL v1.0.0 or later** expands the length statistics and adds support for opening the unified `report.json` with [`segul view summary`](/docs/cli-usage/view-summary/).
 
 {% commandanatomy
@@ -22,16 +24,6 @@ segul contig summary -d assemblies -o contig-results --prefix study
 ```
 
 For a single assembly, replace `-d assemblies` with `-i contigs.fa`.
-
-## Statistics
-
-| Measure | What to compare |
-| --- | --- |
-| Assembly size | Contig count, total bases, and cumulative length |
-| Composition | Base counts, other characters, GC and AT content |
-| Length | Minimum, maximum, mean, median, and standard deviation |
-| Continuity | N50, N75, and N90 |
-| Distribution | Counts above 750, 1,000, and 1,500 bp and counts by length range |
 
 ## Output
 

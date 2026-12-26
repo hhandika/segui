@@ -4,6 +4,8 @@ sidebar:
   order: 5
 ---
 
+**How it works** · [Alignment Filtering](/docs/features/alignments/#alignment-filtering)
+
 {% commandanatomy
    command="align"
    subcommand="filter"
@@ -39,7 +41,7 @@ Choose one filter per run. To combine criteria, use the retained alignments as i
 
 ### Filtering based on data matrix completeness
 
-The denominator is the number of distinct taxa across all files. SEGUL rounds the minimum count down. For 102 taxa, `--percent 0.75` gives a threshold of 76. Use `--min-ntax` if you need an exact count.
+Use `--percent` for a [relative threshold](/docs/features/alignments/#choosing-a-threshold) or `--min-ntax` for an exact count.
 
 #### Using multiple data matrix completeness values
 
@@ -51,7 +53,7 @@ segul align filter -d alignments --npercent 0.9 0.8 0.75
 
 ### Filtering based on parsimony informative sites
 
-If the most informative locus has 250 informative sites, `--percent-inf 0.8` sets the minimum to 200. Use `--min-pinf 200` to keep that threshold fixed across datasets.
+Use `--percent-inf 0.8` for 80% of the highest informative-site count. Use `--min-pinf 200` to keep that threshold fixed across datasets.
 
 ### Specifying output directories
 

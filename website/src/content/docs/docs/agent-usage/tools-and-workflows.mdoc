@@ -121,41 +121,41 @@ Look for `trial/convert` and `trial/summary` under `out`. The workflow reply inc
 
 ## Supported tasks (27)
 
-Pass the task name to `segul_describe_task` before choosing settings. The last column links to the equivalent GUI task where available.
+Pass the task name to `segul_describe_task` before choosing settings. The last column links to methods and examples for each task.
 
 ### Analysis tasks (`segul_analyze`)
 
-| `TaskKind` | Description | Auxiliary roles | SEGUI guide |
+| `TaskKind` | Description | Auxiliary roles | Feature |
 | --- | --- | --- | --- |
-| `align.summary` | Locus, taxon, and dataset alignment summary statistics | — | [Alignment summary](/docs/gui-usage/align-summary/) |
-| `align.distance` | Pairwise genetic distances (`p`, `jc69`, `k2p`, `tn93`, `poisson`) | `group_map` | [Genetic distance](/docs/gui-usage/align-distance/) |
-| `contig.summary` | Contig assembly statistics (N50, GC, length bins) | — | [Contig summary](/docs/gui-usage/contig-summary/) |
-| `read.summary` | FASTQ read QC (`minimal`, `basic`, `complete`) | — | [Read summary](/docs/gui-usage/read-summary/) |
-| `maf.summary` | Whole-genome MAF summary across files and species | — | [MAF summary](/docs/gui-usage/maf-summary/) |
-| `sequence.id` | Unique sequence IDs and optional sample distribution map | — | [Sequence ID](/docs/gui-usage/sequence-id/) |
-| `tree.summary` | Consensus and MCC summaries from posterior/bootstrap trees | — | [Tree summary](/docs/gui-usage/tree-summary/) |
-| `tree.distance` | Pairwise, target, or two-set tree distances (`rf`, `nrf`, `wrf`, `kf`) | `target`, `against` | [Tree distance](/docs/gui-usage/tree-distance/) |
+| `align.summary` | Locus, taxon, and dataset alignment summary statistics | — | [Alignment summary](/docs/features/alignments/#alignment-summary) |
+| `align.distance` | Pairwise genetic distances (`p`, `jc69`, `k2p`, `tn93`, `poisson`) | `group_map` | [Genetic distance](/docs/features/alignments/#alignment-distance) |
+| `contig.summary` | Contig assembly statistics (N50, GC, length bins) | — | [Contig summary](/docs/features/genomics/#contig-summary) |
+| `read.summary` | FASTQ read QC (`minimal`, `basic`, `complete`) | — | [Read summary](/docs/features/genomics/#read-summary) |
+| `maf.summary` | Whole-genome MAF summary across files and species | — | [MAF summary](/docs/features/genomics/#maf-summary) |
+| `sequence.id` | Unique sequence IDs and optional sample distribution map | — | [Sequence ID Extraction](/docs/features/sequences/#sequence-id-extraction) · [Sequence ID Mapping](/docs/features/sequences/#sequence-id-mapping) |
+| `tree.summary` | Consensus and MCC summaries from posterior/bootstrap trees | — | [Tree summary](/docs/features/trees/#tree-summary) |
+| `tree.distance` | Pairwise, target, or two-set tree distances (`rf`, `nrf`, `wrf`, `kf`) | `target`, `against` | [Tree distance](/docs/features/trees/#tree-distance) |
 
 ### Transform & inference tasks (`segul_transform`)
 
-| `TaskKind` | Description | Auxiliary roles | SEGUI guide |
+| `TaskKind` | Description | Auxiliary roles | Feature |
 | --- | --- | --- | --- |
-| `align.concat` | Concatenate alignments and write a partition file | — | [Concatenation](/docs/gui-usage/align-concat/) |
-| `align.convert` | Convert between FASTA, NEXUS, and PHYLIP | — | [Conversion](/docs/gui-usage/align-convert/) |
-| `align.filter` | Filter alignments by completeness, length, PIS, missing data, or taxa | — | [Filtering](/docs/gui-usage/align-filter/) |
-| `align.split` | Split a concatenated alignment into loci using a partition file | `partition` | [Splitting](/docs/gui-usage/align-split/) |
-| `align.trim` | Trim alignment columns by missing data or informative sites | — | [Trimming](/docs/gui-usage/align-trim/) |
-| `align.unalign` | Strip gaps to create unaligned sequence files | — | [Unalignment](/docs/gui-usage/align-unalign/) |
-| `partition.convert` | Convert partition files (`nexus`, `charset`, `raxml`, codon variants) | — | [Partition conversion](/docs/gui-usage/align-partition/) |
-| `maf.convert` | Extract and filter MAF blocks or BED loci into alignments | `bed` | [MAF conversion](/docs/gui-usage/maf-convert/) |
-| `sequence.add` | Add sequences from source files into destination files | `destination` | [Sequence addition](/docs/gui-usage/sequence-add/) |
-| `sequence.extract` | Extract sequences by IDs, regex, or file list | `id_file` | [Sequence extraction](/docs/gui-usage/sequence-extract/) |
-| `sequence.filter` | Filter individual sequences by length or gap proportion | — | [Sequence filtering](/docs/gui-usage/sequence-filter/) |
-| `sequence.remove` | Remove sequences by IDs, regex, or file list | `id_file` | [Sequence removal](/docs/gui-usage/sequence-remove/) |
-| `sequence.rename` | Rename sequence IDs via map file, string, or regex | `rename_map` | [Sequence renaming](/docs/gui-usage/sequence-rename/) |
-| `sequence.translate` | Translate DNA to amino acids using NCBI genetic codes | — | [Translation](/docs/gui-usage/sequence-translate/) |
-| `sequence.transpose` | Transpose per-locus files into per-taxon files | — | [Transposition](/docs/gui-usage/sequence-transpose/) |
-| [`tree.collapse`](/docs/cli-usage/tree-collapse/) | Collapse branches below a support cutoff | — | — |
-| `tree.convert` | Convert trees between Newick, NEXUS, PhyloXML, and NeXML | — | [Tree conversion](/docs/gui-usage/tree-convert/) |
-| `tree.infer` | Infer NJ, BioNJ, UPGMA, or maximum-parsimony trees | — | [Tree inference](/docs/gui-usage/tree-infer/) |
-| `tree.rename` | Rename tree tip labels via map file, string, or regex | `rename_map` | [Tree renaming](/docs/gui-usage/tree-rename/) |
+| `align.concat` | Concatenate alignments and write a partition file | — | [Concatenation](/docs/features/alignments/#alignment-concatenation) |
+| `align.convert` | Convert between FASTA, NEXUS, and PHYLIP | — | [Conversion](/docs/features/alignments/#alignment-conversion) |
+| `align.filter` | Filter alignments by completeness, length, PIS, missing data, or taxa | — | [Filtering](/docs/features/alignments/#alignment-filtering) |
+| `align.split` | Split a concatenated alignment into loci using a partition file | `partition` | [Splitting](/docs/features/alignments/#alignment-splitting) |
+| `align.trim` | Trim alignment columns by missing data or informative sites | — | [Trimming](/docs/features/alignments/#alignment-trimming) |
+| `align.unalign` | Strip gaps to create unaligned sequence files | — | [Unalignment](/docs/features/alignments/#alignment-unalignment) |
+| `partition.convert` | Convert partition files (`nexus`, `charset`, `raxml`, codon variants) | — | [Partition conversion](/docs/features/alignments/#alignment-partition-conversion) |
+| `maf.convert` | Extract and filter MAF blocks or BED loci into alignments | `bed` | [MAF conversion](/docs/features/genomics/#maf-conversion) |
+| `sequence.add` | Add sequences from source files into destination files | `destination` | [Sequence addition](/docs/features/sequences/#sequence-addition) |
+| `sequence.extract` | Extract sequences by IDs, regex, or file list | `id_file` | [Sequence extraction](/docs/features/sequences/#sequence-extraction) |
+| `sequence.filter` | Filter individual sequences by length or gap proportion | — | [Sequence filtering](/docs/features/sequences/#sequence-filtering) |
+| `sequence.remove` | Remove sequences by IDs, regex, or file list | `id_file` | [Sequence removal](/docs/features/sequences/#sequence-removal) |
+| `sequence.rename` | Rename sequence IDs via map file, string, or regex | `rename_map` | [Sequence renaming](/docs/features/sequences/#sequence-id-renaming) |
+| `sequence.translate` | Translate DNA to amino acids using NCBI genetic codes | — | [Translation](/docs/features/sequences/#sequence-translation) |
+| `sequence.transpose` | Transpose per-locus files into per-taxon files | — | [Transposition](/docs/features/sequences/#sequence-transposition) |
+| [`tree.collapse`](/docs/cli-usage/tree-collapse/) | Collapse branches below a support cutoff | — | [Tree Collapse](/docs/features/trees/#tree-collapse) |
+| `tree.convert` | Convert trees between Newick, NEXUS, PhyloXML, and NeXML | — | [Tree conversion](/docs/features/trees/#tree-conversion) |
+| `tree.infer` | Infer NJ, BioNJ, UPGMA, or maximum-parsimony trees | — | [Tree inference](/docs/features/trees/#tree-inference) |
+| `tree.rename` | Rename tree tip labels via map file, string, or regex | `rename_map` | [Tree renaming](/docs/features/trees/#tree-tip-renaming) |

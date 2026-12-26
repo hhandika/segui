@@ -1,14 +1,20 @@
 ---
 title: Features
-sidebar:
-  order: 4
+description: Choose a task by input type or learn to read a viewer.
 ---
 
-This page shows what each SEGUL feature does with your data. Each diagram uses a small example; the same rules apply to datasets with thousands of loci. Under each feature, the guide links open its step-by-step instructions for the GUI, CLI, and Python API, or say when an interface does not support it yet. The [Rust](/docs/advance-guides/develop-rust/) API uses the SEGUL library directly.
+Choose a group to compare methods and see worked examples. Each task links to its GUI, CLI, Python, and AI agent guides where available. For direct library access, see the [Rust guide](/docs/advance-guides/develop-rust/).
 
-## Task Group
+{% cardgrid %}
+{% linkcard title="Alignments" description="Combine, filter, and summarize alignments, compare samples, and work with partitions." href="/docs/features/alignments/" /%}
+{% linkcard title="Genomics" description="Assess raw reads and assemblies, then explore or convert whole-genome alignment blocks." href="/docs/features/genomics/" /%}
+{% linkcard title="Sequences" description="Manage sample names, select sequences, and translate or reorganize records." href="/docs/features/sequences/" /%}
+{% linkcard title="Trees" description="Convert, infer, summarize, and compare phylogenetic trees." href="/docs/features/trees/" /%}
+{% /cardgrid %}
 
-SEGUL groups its features by the kind of input they take. In the GUI, each group is a button in the navigation bar or rail. In the CLI, each group is a command.
+[Explore the file viewers](/docs/features/viewers/) to interpret an alignment, MAF blocks, trees, or a report.
+
+## Task groups
 
 {% taskgroups /%}
 
@@ -22,7 +28,7 @@ Sequence tasks take aligned or unaligned files and do not check lengths. The doc
 
 {% alignedvsunaligned /%}
 
-## File Input
+## File input
 
 SEGUL accepts many input files at once. Alignment Splitting is the exception: it takes one concatenated alignment.
 
@@ -50,252 +56,3 @@ genus_species_museumNo3    ATCGATCGATATCGATCGAT
 ```
 
 {% /aside %}
-
-## Alignment Task Groups
-
-### Alignment Concatenation
-
-Joins many alignments into one and writes a partition that records where each locus starts and ends. Sequences are matched by sample name, so a typo or inconsistent name leaves a sequence unmatched.
-
-{% guides feature="align-concat" /%}
-
-{% concatenation /%}
-
-{% aside type="tip" %}
-Use [Sequence ID Extraction](#sequence-id-extraction) to check names for typos before concatenating.
-{% /aside %}
-
-### Alignment Conversion
-
-Changes the file format of alignments.
-
-{% guides feature="align-convert" /%}
-
-{% conversion /%}
-
-### Alignment Distance
-
-Computes pairwise genetic distances between samples in each alignment. Optionally averages the distances within and between populations or species, using groups from sample names, a regular expression, or a group file, and writes all distances as long tables.
-
-{% guides feature="align-distance" /%}
-
-{% distance /%}
-
-### Alignment Filtering
-
-Keeps the alignments that meet a criterion and drops the rest.
-
-{% guides feature="align-filter" /%}
-
-{% filtering /%}
-
-### Alignment Partition Conversion
-
-Converts partitions between RAxML and NEXUS formats.
-
-{% guides feature="align-partition" /%}
-
-{% partitionconversion /%}
-
-### Alignment Splitting
-
-Splits a concatenated alignment back into separate loci using its partition.
-
-{% guides feature="align-split" /%}
-
-{% splitting /%}
-
-### Alignment Summary
-
-Computes summary statistics for a set of alignments at three levels: the whole dataset, each alignment, and each sample.
-
-{% guides feature="align-summary" /%}
-
-{% alignmentsummary /%}
-
-### Alignment Trimming
-
-Removes sites, not whole alignments, that have too much missing data or that fall below a count of parsimony-informative characters.
-
-{% guides feature="align-trim" /%}
-
-{% trimming /%}
-
-### Alignment Unalignment
-
-Removes the gaps from every aligned sequence, so you can align the sequences again with a different aligner or settings.
-
-{% guides feature="align-unalign" /%}
-
-{% unalignment /%}
-
-## Genomic Task Groups
-
-### Read Summary
-
-Computes summary statistics for raw sequence reads in FASTQ format, plain, gzip, or BGZF-compressed. The read summary uses every CPU core, even for a single large file. Its complete mode reports quality by read position, read length, quality, and GC distributions, duplication across every read, overrepresented sequences, and adapter content, which SEGUI shows as an interactive report.
-
-{% guides feature="read-summary" /%}
-
-{% fastqsummary /%}
-
-### Contig Summary
-
-Computes summary statistics for assembled contigs in FASTA format, such as contig counts, lengths, N50, N75, N90, and GC content.
-
-{% guides feature="contig-summary" /%}
-
-{% contigsummary /%}
-
-### MAF Conversion
-
-Whole-genome aligners, such as Progressive Cactus and LASTZ with MULTIZ, write Multiple Alignment Format (MAF) files: blocks that align a stretch of a reference genome to other genomes. MAF conversion turns the blocks into alignments that phylogenetic software can read. With a BED file of loci, each block is clipped to every locus it overlaps, and blocks of the same locus are joined across files. Without a BED file, each block, or each reference chromosome, becomes its own alignment.
-
-{% guides feature="maf-convert" /%}
-
-{% mafconversion /%}
-
-### MAF Summary
-
-Reports the number of blocks, the alignment length, and how much of the reference genome each species covers, so you can check a whole-genome alignment before converting it.
-
-{% guides feature="maf-summary" /%}
-
-{% mafsummary /%}
-
-## Sequence Task Groups
-
-### Sequence ID Extraction
-
-Lists every unique sample name across your files.
-
-{% guides feature="sequence-id" /%}
-
-{% sequenceids /%}
-
-### Sequence ID Mapping
-
-Shows which samples are present in each file.
-
-{% guides feature="sequence-map" /%}
-
-{% sequenceids map=true /%}
-
-### Sequence ID Renaming
-
-Replaces sample names across all files using a table of original and new names.
-
-{% guides feature="sequence-rename" /%}
-
-{% renaming /%}
-
-### Sequence Addition
-
-Adds sequences to existing files that share the same file name, such as new samples to a set of loci, or collects every sequence into one file. The output is unaligned, ready to realign.
-
-{% guides feature="sequence-add" /%}
-
-{% sequenceaddition /%}
-
-### Sequence Extraction
-
-Keeps only the sequences you select by ID, by a list in a text file, or by a regular expression.
-
-{% guides feature="sequence-extract" /%}
-
-{% rowselection
-   id="sequence-extract"
-   title="Sequence extraction"
-   caption="Extraction keeps the selected sequences. Removal is its opposite."
-   rule="Keep IDs: seq1; seq3"
-   verb="extract"
-   rows=["AGTCCCCATA", "AGTCCGCATA", "AGTACGCTT-", "GGTACGTTTA"]
-   keep=[0, 2] /%}
-
-### Sequence Filtering
-
-Drops single sequences that fail a criterion, such as too few non-gap sites or too many gaps, and keeps the rest of each file. To drop whole alignments instead, use [Alignment Filtering](#alignment-filtering).
-
-{% guides feature="sequence-filter" /%}
-
-{% rowselection
-   id="sequence-filter"
-   title="Sequence filtering"
-   caption="Each sequence is checked on its own, so a file keeps every sequence that passes."
-   rule="Minimum length: 6 non-gap sites"
-   verb="filter"
-   rows=["AGTCCCCATA", "AGTC------", "AGTACGCTT-", "GG--------"]
-   keep=[0, 2] /%}
-
-### Sequence Removal
-
-Deletes the sequences you select by ID or by a regular expression. Removing a few sequences is faster than extracting the rest.
-
-{% guides feature="sequence-remove" /%}
-
-{% rowselection
-   id="sequence-remove"
-   title="Sequence removal"
-   caption="Removal is the opposite of extraction."
-   rule="Remove IDs: seq2"
-   verb="remove"
-   rows=["AGTCCCCATA", "AGTCCGCATA", "AGTACGCTT-", "GGTACGTTTA"]
-   keep=[0, 2, 3] /%}
-
-### Sequence Translation
-
-Translates DNA sequences to amino acids.
-
-{% guides feature="sequence-translate" /%}
-
-{% translation /%}
-
-### Sequence Transposition
-
-Turns locus alignments into one file per sample. Each file holds one sequence for every locus where the sample is present, named after that locus, with gaps and missing data removed.
-
-{% guides feature="sequence-transpose" /%}
-
-{% transposition /%}
-
-## Tree Task Groups
-
-### Tree Conversion
-
-Converts phylogenetic trees between Newick, extended Newick, NEXUS, PhyloXML, and NeXML. Each input file becomes one output file that keeps every tree, branch length, and support value. Annotations, such as BEAST metadata, are kept unless you strip them.
-
-{% guides feature="tree-convert" /%}
-
-{% treeconversion /%}
-
-### Tree Tip Renaming
-
-Renames tip labels across tree files with a table of original and new names, or by removing or replacing text and regular expression matches, the same options as sequence ID renaming. Only tips change; branch lengths, support values, and annotations stay the same.
-
-{% guides feature="tree-rename" /%}
-
-{% treerenaming /%}
-
-### Tree Inference
-
-Infers one phylogenetic tree per DNA or amino acid alignment with Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony. Bootstrap replicates add support values, and trees can be rooted at the midpoint or on an outgroup. A summary table lists the taxa, sites, and parsimony score or tree length of each tree.
-
-{% guides feature="tree-infer" /%}
-
-{% treeinference /%}
-
-### Tree Summary
-
-Summarizes many trees, such as bootstrap replicates, posterior samples, or gene trees, into one tree. It picks the maximum clade credibility (MCC) or maximum a posteriori (MAP) tree, builds a majority-rule, extended majority-rule, or strict consensus, or labels a target tree you supply. Clade support, mean or median branch lengths, node heights with HPD intervals, and BEAST annotations are written onto the tree, with tables of clades and topologies. Burn-in drops the first trees of each file.
-
-{% guides feature="tree-summary" /%}
-
-{% treesummary /%}
-
-### Tree Distance
-
-Compares phylogenetic trees with the Robinson-Foulds (RF), normalized RF, weighted RF, or Kuhner-Felsenstein branch score distance. Trees are compared with each other, with a target tree such as a species tree, or with a second set of trees. Burn-in drops the first trees of each file, and pairs with different taxa can be pruned to the taxa they share. SEGUL writes a matrix or table per metric and a summary.
-
-{% guides feature="tree-distance" /%}
-
-{% treedistance /%}

@@ -4,6 +4,8 @@ sidebar:
   order: 8
 ---
 
+**How it works** · [Alignment Summary](/docs/features/alignments/#alignment-summary)
+
 {% commandanatomy
    command="align"
    subcommand="summary"
@@ -39,16 +41,6 @@ The completeness table shows how many loci contain at least a given share of the
 segul align summary -d alignments --interval 1 -o coverage
 ```
 
-For example, the [Oliveros et al. (2019)](https://www.pnas.org/content/116/16/7916.short) dataset has 4,060 loci. Lowering the threshold from 95% to 90% retains another 660 loci.
-
-| Taxon threshold | Loci retained |
-| --- | ---: |
-| 100% | 15 |
-| 95% | 3,069 |
-| 90% | 3,729 |
-| 85% | 3,961 |
-| 80% | 4,060 |
-
 Apply the chosen threshold with [`align filter`](/docs/cli-usage/align-filter/).
 
 ### Specifying the output directory and filenames
@@ -68,6 +60,15 @@ With **v1.0.0 or later**, request the combined summary, individual taxon tables,
 ```bash
 segul align summary -d alignments -o results --prefix shrews --per-locus --plot
 ```
+
+The locus and taxon tables of **v1.0.0 or later** include these columns:
+
+| Column | Meaning |
+| --- | --- |
+| `mean_entropy` | Mean Shannon entropy per site, in bits. Higher values mean more variable loci. Gaps and ambiguity codes are ignored. Loci only |
+| `complete_sites` | Sites where every taxon in the locus has data. Loci only |
+| `ambiguous` | Ambiguity codes, such as `N` or `X`. `prop_ambiguous` is their share of characters other than gaps and missing data |
+| `prop_gc`, `prop_at` | Shares of A, C, G, and T. Earlier versions divided by all characters, so gaps lowered both |
 
 Look for `results/shrews_report.json`, individual tables in `results/per_locus`, and charts in `results/plots`.
 

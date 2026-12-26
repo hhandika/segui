@@ -247,6 +247,17 @@ export default defineMarkdocConfig({
       render: component("./src/components/diagram/ComposerFlow.astro"),
       selfClosing: true,
     },
+    alignmentguide: {
+      render: component("./src/components/docs/AlignmentGuide.astro"),
+      selfClosing: true,
+    },
+    overviewguide: {
+      render: component("./src/components/docs/OverviewGuide.astro"),
+      selfClosing: true,
+      attributes: {
+        kind: { type: String, required: true, matches: ["maf", "tree", "summary"] },
+      },
+    },
     ecosystem: {
       render: component("./src/components/diagram/SegulEcosystem.astro"),
       selfClosing: true,

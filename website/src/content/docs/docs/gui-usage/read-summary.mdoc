@@ -4,6 +4,8 @@ sidebar:
   order: 8
 ---
 
+**How it works** · [Read Summary](/docs/features/genomics/#read-summary)
+
 {% screenshots
    large="gui/genomic-read-large.webp"
    largeAlt="SEGUI Summarize genomic reads page on a desktop with the tool form and file panel"
@@ -48,19 +50,13 @@ Choose the least detailed mode that answers your question. Each mode records the
 - **Basic** summarizes each file and its reads in `read-summary.csv`.
 - **Minimal** counts reads in each file and writes `minimal-read-summary.csv`.
 
-## Essential statistics for raw reads
+## Quality settings
 
-| Category | Statistics |
-| --- | --- |
-| Yield | Read and base counts |
-| Read length | Minimum, maximum, mean, median, standard deviation, and N50 |
-| Composition | Counts of A, C, G, T, and N, plus GC and AT counts and percentages |
-| Base quality | Minimum, maximum, and mean quality, low-quality base count, Q20 and Q30 bases |
-| Read quality | Mean quality per read and number of reads with a mean below 20 |
+[Compare basic and complete read statistics](/docs/features/genomics/#read-statistics).
 
 In **Complete** mode, **Duplication sketch size** controls how many distinct sequences SEGUI tracks. Choose **100k** (default), **500k**, or **1M**. Larger samples improve precision and use more memory. For an exact count, select **Custom** and enter `0`.
 
-The **Quality check profile** sets the thresholds for each check. Choose **Auto**, **Short (WGS)**, **Amplicon / Capture**, **Long (ONT)**, or **Long (HiFi)**. [Tutorial 2](/docs/tutorials/tutorial-2/) shows how to interpret a warning for a capture library. See [how SEGUL compares with other tools](/docs/cli-usage/read-summary/#comparison-with-other-tools).
+The **Quality check profile** sets the thresholds for each check. Choose **Auto**, **Short (WGS)**, **Amplicon / Capture**, **Long (ONT)**, or **Long (HiFi)**. [Tutorial 2](/docs/tutorials/tutorial-2/) shows how to interpret a warning for a capture library. See [how SEGUL compares with other tools](/docs/features/genomics/#comparison-with-other-tools).
 
 {% aside type="note" title="Citing raw read quality assessments" %}
 If you use SEGUL to assess raw read quality, we encourage you to cite FastQC alongside SEGUL. See the [example Methods wording](/about/#raw-read-quality).

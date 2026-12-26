@@ -4,6 +4,8 @@ sidebar:
   order: 20.6
 ---
 
+**How it works** · [Tree Inference](/docs/features/trees/#tree-inference)
+
 {% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
 Check your version with `segul --version`. [Update SEGUL](/docs/installation/update/#segul-cli) if you have an earlier release.
 {% /aside %}
@@ -71,30 +73,13 @@ segul tree infer --dir loci/ --datatype dna --single-file --prefix gene_trees
 
 For amino acid alignments, use `--datatype aa` with the `p`, `jc69`, or `poisson` model.
 
-## Methods
-
-| Method                   | Name                | Description                                              |
-| ------------------------ | ------------------- | -------------------------------------------------------- |
-| Neighbor-Joining         | `nj`                | Fast distance tree. Default                              |
-| BIONJ                    | `bionj`             | Neighbor-Joining that weighs distances by their variance |
-| UPGMA                    | `upgma`             | Ultrametric distance tree                                |
-| Maximum Parsimony        | `mp` or `parsimony` | Tree with the fewest changes                             |
-
-## Distance models
-
-| Model     | Name      | Data type   |
-| --------- | --------- | ----------- |
-| p-distance | `p`      | DNA and AA  |
-| JC69      | `jc69`    | DNA and AA. Default |
-| K2P       | `k2p`     | DNA         |
-| TN93      | `tn93`    | DNA         |
-| Poisson   | `poisson` | AA          |
+For NJ, BIONJ, and UPGMA, use `--model` to choose a [distance model](/docs/features/alignments/#distance-models). The default is `jc69`.
 
 ## Options
 
 | Option                       | Description                                                                 |
 | ---------------------------- | --------------------------------------------------------------------------- |
-| `--method` or `-m`           | Inference method. Default: `nj`                                             |
+| `--method` or `-m`           | [Inference method](/docs/features/trees/#inference-methods). Default: `nj`                                             |
 | `--model`                    | Distance model for NJ, BIONJ, and UPGMA. Default: `jc69`                    |
 | `--search`                   | Parsimony search: `auto`, `exact`, or `heuristic`. `auto` is exact up to 10 taxa. Default: `auto` |
 | `--swap`                     | Branch swapping for heuristic parsimony: `none`, `nni`, `spr`, or `tbr`. Default: `tbr` |

@@ -4,6 +4,8 @@ sidebar:
   order: 7
 ---
 
+**How it works** · [Alignment Summary](/docs/features/alignments/#alignment-summary)
+
 {% screenshots
    large="gui/align-summary-large.webp"
    largeAlt="SEGUI Summarize alignments page on a desktop with the tool form and file panel"
@@ -54,13 +56,16 @@ The CSV files open in the [table viewer](/docs/gui-usage/viewer-table/), where y
 Start with **Overview**, then use the other tabs to investigate individual loci or taxa. See [summary reports](/docs/gui-usage/viewer-summary-reports/) for shared controls.
 
 - **Overview**: the dataset at a glance.
-  - `Dataset`: taxa, loci, sites, missing data, and GC content for DNA, with the mean and range of locus length and taxa per locus.
+  - `Dataset`: taxa, loci, sites, missing data, GC content for DNA, ambiguous residues, complete sites, and mean entropy, with the mean and range of locus length and taxa per locus.
   - `Site types`: conserved, variable, and parsimony informative sites, with their count, range per locus, and share of all sites. The chart compares each type's share of sites with its share of loci: loci that are fully conserved, or have any variable or informative site.
   - **Matrix completeness** shows how many loci meet each taxon coverage threshold. For example, the 75% bar counts loci containing at least 75% of the dataset’s taxa.
   - `Characters`: the count of each character across all alignments, including gaps (`-`) and missing data (`?`).
 - **Loci** lets you compare alignments. Choose **Bars** and **Highest first** to find the longest loci or those with the most missing data. Use **Table** to sort all statistics or **Heatmap** to compare values within each column. Narrow the results with **Filter by name** and select a bar or row to inspect a locus.
-- **Taxa** shows the number of loci per taxon, character counts, missing data, and GC content. Sort by locus count to find sparsely sampled taxa.
-- **Distributions**: histograms across loci of locus length, taxa per locus, and parsimony informative sites, and of missing data per locus and per taxon. Each gives the median. Hover over or touch a bar to see its range and count.
+  - `Entropy` is the mean Shannon entropy per site, in bits. Higher values mean more variable loci.
+  - `Complete` is the share of sites where every taxon in the locus has data.
+  - `Ambiguous` is the share of residues that are ambiguity codes, such as `N` or `X`.
+- **Taxa** shows the number of loci per taxon, character counts, missing data, GC content, and ambiguous residues. Sort by locus count to find sparsely sampled taxa.
+- **Distributions**: histograms across loci of locus length, taxa per locus, parsimony informative sites, and mean entropy, and of missing data per locus and per taxon. Each gives the median. Hover over or touch a bar to see its range and count.
 
 ## Per-locus summary
 

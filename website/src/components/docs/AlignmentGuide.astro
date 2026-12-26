@@ -1,0 +1,175 @@
+---
+// Fixed teaching example. Each string is one site read down four rows.
+const sites = ["AAGG", "ACGT", "G---", "TA-T", "GGGG", "AN-C"];
+const modes = [
+  {
+    name: "Residues",
+    axis: "Sequences",
+    hint: "Read across for one sequence or down for one site. A dash marks a gap. N means the base is unknown.",
+    selected: 1,
+    details: ["Two A and two G.", "All four DNA bases occur.", "Only row 1 has a base.", "Row 3 has a gap.", "All four rows contain G.", "Row 2 has N. Row 3 has a gap."],
+  },
+  {
+    name: "Site occupancy",
+    axis: "Rows with data (%)",
+    hint: "A dip marks fewer sequences with data. Switch to Missing data to locate the gaps.",
+    values: [100, 100, 25, 75, 100, 75],
+    max: 100,
+    selected: 2,
+    details: ["4 of 4 rows have data.", "All bases differ, but every row has data.", "Only one of four rows has data.", "Three of four rows have data.", "Every row has G.", "N counts as data. The gap does not."],
+  },
+  {
+    name: "Variable sites",
+    axis: "Variable (V) above, parsimony-informative (I) below",
+    hint: "Variable sites have at least two distinct bases. A site is parsimony-informative when at least two distinct bases each occur twice or more. Ignore gaps and ambiguity codes.",
+    selected: 0,
+    details: ["Two A and two G make this site both variable and informative.", "Four different bases make this site variable. None repeats.", "Only G is observed.", "T repeats, but A appears just once. Variable only.", "All four bases match.", "A and C occur once each. N adds no new base."],
+  },
+  {
+    name: "Shannon entropy",
+    axis: "Entropy (bits)",
+    hint: "Entropy rises with the number of distinct bases and how evenly they occur. Gaps and ambiguity codes are excluded. Compare sites 3 and 5 before interpreting a zero.",
+    values: [1, 2, 0, 0.92, 0, 1],
+    max: 2,
+    selected: 1,
+    details: ["An even split between A and G gives 1 bit.", "Four equally frequent bases give the DNA maximum of 2 bits.", "Only G remains after excluding gaps. Zero bits with little data.", "Two T and one A give about 0.92 bits, less than an even split.", "All four rows agree. This fully occupied site is conserved.", "A and C split evenly after excluding N and the gap."],
+  },
+  {
+    name: "GC content",
+    axis: "G or C among A, C, G and T (%)",
+    hint: "Higher bars mean a larger share of G and C. Check occupancy too. A single G can give 100%.",
+    values: [50, 50, 100, 0, 100, 50],
+    max: 100,
+    selected: 5,
+    details: ["Two of four bases are G.", "One C and one G out of four bases.", "The only observed base is G.", "None of the three bases is G or C.", "All four bases are G.", "One C out of two known bases gives 50%. Exclude N and the gap."],
+  },
+  {
+    name: "Ambiguous residues",
+    axis: "Ambiguity codes among non-gap residues (%)",
+    hint: "Peaks mark uncertainty in base identity. N can stand for any DNA base. R means A or G.",
+    values: [0, 0, 0, 0, 0, 33],
+    max: 100,
+    selected: 5,
+    details: sites.map((_, i) => i === 5 ? "One N among three non-gap residues gives about 33%." : "No ambiguity codes. Gaps do not count toward this percentage."),
+  },
+  {
+    name: "Missing data",
+    axis: "Sequences",
+    hint: "Dark cells contain data. Pale dashes mark gaps. In larger views, intermediate shades show the share of data in a group of cells.",
+    selected: 2,
+    details: ["All four rows have data.", "No gaps in this column.", "Rows 2–4 have gaps.", "Only row 3 has a gap.", "All four rows have data.", "N counts as present. Only row 3 has a gap."],
+  },
+  {
+    name: "Stop codons",
+    axis: "Stops starting at each site",
+    hint: "Frame 1, standard genetic code. Read three bases across a row. Each stop counts at its first site. Check the frame and genetic code if stops are unexpected.",
+    values: [0, 0, 0, 1, 0, 0],
+    max: 1,
+    selected: 3,
+    details: ["AAG in row 1 is not a stop.", "Second base of the first codon.", "Last base of the first codon.", "Row 1 reads TGA across sites 4–6. One stop starts here.", "The G belongs to the stop at site 4.", "The A completes TGA. The stop is counted only once."],
+  },
+];
+---
+
+<figure class="alignment-guide">
+  <figcaption>Choose a mode, then select a site. Each row is one sequence.</figcaption>
+  <fieldset class="modes" aria-label="Alignment overview mode">
+    {modes.map(({ name, axis, hint, values, max, selected, details }, index) => (
+      <>
+        <label class="mode">
+          <input type="radio" name="alignment-mode" checked={index === 0} />
+          {name}
+        </label>
+        <fieldset class="panel" aria-label={name}>
+          <p>{hint}</p>
+          <div class="axis"><strong>Y-axis ↑</strong> {axis}</div>
+          <div class="sites">
+            {sites.map((site, i) => (
+              <>
+                <label class="site">
+                  <input type="radio" name={`site-${index}`} checked={selected === i}
+                    aria-label={`Site ${i + 1}, ${site}${values ? ", " + values[i] + " " + axis : ""}`}
+                    aria-describedby={`detail-${index}-${i}`} />
+                  {values && (
+                    <span class="track">
+                      <span class="bar" style={`height: ${100 * values[i] / max}%`}>
+                        <b>{values[i]}</b>
+                      </span>
+                    </span>
+                  )}
+                  {name === "Variable sites" && (
+                    <>
+                      <span class="flag">{[0, 1, 3, 5].includes(i) ? "V" : "·"}</span>
+                      <span class="flag">{i === 0 ? "I" : "·"}</span>
+                    </>
+                  )}
+                  {[...site].map((base, row) => (
+                    <span class="base" data-base={base}
+                      class:list={{ present: name === "Missing data" && base !== "-", stop: name === "Stop codons" && row === 0 && i >= 3 }}>
+                      {base}
+                    </span>
+                  ))}
+                  <b>{i + 1}</b>
+                </label>
+                <span class="detail" id={`detail-${index}-${i}`}>Site {i + 1} · {details[i]}</span>
+              </>
+            ))}
+            <span class="axis"><strong>X-axis →</strong> Site number</span>
+          </div>
+        </fieldset>
+      </>
+    ))}
+  </fieldset>
+</figure>
+
+<style>
+  .alignment-guide {
+    padding: clamp(.75rem, 3vw, 1.25rem);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+  }
+  .alignment-guide :is(fieldset, label, input, p, span, b) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .alignment-guide .modes { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; }
+  .alignment-guide label { position: relative; cursor: pointer; }
+  .alignment-guide input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .alignment-guide .mode {
+    border: 1px solid var(--sl-color-gray-4);
+    border-radius: 1rem;
+    padding: .3rem .65rem;
+    font-size: .875rem;
+  }
+  .mode:has(:checked), .site:has(:checked) .bar { background: var(--sl-color-text-accent); }
+  .mode:has(:checked) { color: var(--sl-color-black); }
+  label:has(:focus-visible) { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+  .panel { display: none; order: 1; flex-basis: 100%; }
+  .mode:has(:checked) + .panel { display: block; padding-top: .5rem; }
+  .alignment-guide .axis { margin: .65rem 0; font-size: .875rem; }
+  .sites { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); text-align: center; }
+  .sites .site { display: grid; grid-row: 1; padding: .15rem; gap: 2px; font-size: .875rem; }
+  .site:has(:checked) { box-shadow: inset 0 0 0 2px var(--sl-color-text-accent); border-radius: .3rem; }
+  .sites .track { display: flex; justify-content: center; align-items: end; height: 5rem; margin-top: 1.6rem; border-bottom: 1px solid var(--sl-color-gray-3); }
+  .sites .bar { width: 80%; background: var(--sl-color-gray-3); border-radius: .25rem .25rem 0 0; }
+  .bar b { display: block; transform: translateY(-100%); }
+  .sites .base { font-family: var(--sl-font-mono); color: #132c24; background: #e1e5e3; }
+  .sites [data-base="A"] { background: #86d5af; }
+  .sites [data-base="C"] { background: #9bc8ef; }
+  .sites [data-base="G"] { background: #ffcf60; }
+  .sites [data-base="T"] { background: #ffab93; }
+  .sites [data-base="N"] { background: #d5bbff; }
+  .sites .present { background: #12604a; color: white; }
+  .sites .stop { background: #a42a27; color: white; }
+  .sites .flag { font-weight: bold; background: var(--sl-color-gray-6); }
+  .sites .axis { grid-area: 2 / 1 / 3 / -1; }
+  .detail { display: none; grid-area: 3 / 1 / 4 / -1; text-align: left; }
+  .site:has(:checked) + .detail {
+    display: block;
+    padding: .65rem .8rem;
+    background: var(--sl-color-gray-6);
+    border-left: .25rem solid var(--sl-color-text-accent);
+  }
+</style>

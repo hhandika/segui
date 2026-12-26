@@ -4,6 +4,8 @@ sidebar:
   order: 10.5
 ---
 
+**How it works** · [MAF Conversion](/docs/features/genomics/#maf-conversion)
+
 {% commandanatomy
    command="maf"
    subcommand="convert"
@@ -48,23 +50,7 @@ ACGTTTACGTAC
 ACGA--ACGTAC
 ```
 
-## How SEGUL reads MAF blocks
-
-### Reference and sample names
-
-MAF sources usually combine an assembly name and a chromosome, such as `hg38.chr1`. SEGUL names each sample after the text before the first dot (`hg38`), so a species is a single sample in every block, whichever chromosome it comes from. Sources without a dot, such as `baboon`, are used as they are.
-
-The reference is the species of the first sequence in the first block. Use `--ref-species` to choose another species. Blocks without a sequence from the reference species are skipped and counted in the log. If a species appears more than once in a block, SEGUL keeps the first sequence and reports the number of dropped rows.
-
-Some assembly names contain dots, such as `GCF_000001405.40`. List those species with `--species` or `--species-file` (see [Filtering blocks](#filtering-blocks)) so SEGUL matches the full assembly name. To keep the full source names as sample names instead, use `--full-source-name`. Each chromosome then becomes a separate sample.
-
-### Strand and coordinates
-
-SEGUL uses the forward strand of the reference for all positions. If the reference sequence of a block is on the minus strand, SEGUL reverse complements every sequence in the block first. Positions are zero-based and half-open, as in MAF and BED files: `chr1-100-110` covers bases 100 to 109.
-
-### Compressed files
-
-SEGUL reads gzipped MAF (`.maf.gz`) and BED (`.bed.gz`) files directly. There is no need to decompress them first.
+Use `--ref-species` to set the reference. For assembly names with dots, provide `--species` or `--species-file`. Use `--full-source-name` to keep chromosome names.
 
 ## Converting with a BED file
 
@@ -85,52 +71,7 @@ For each block, SEGUL finds every BED locus it overlaps on the same chromosome. 
 
 Each locus is written to a file named `{name}-{chrom}-{start}-{end}`, such as `geneA-chr1-100-115.fas`. Without a name column, the file is named `{chrom}-{start}-{end}`. Dots and characters that are not allowed in file names become underscores.
 
-### Clipping to the locus
-
-SEGUL trims each block to the positions of the locus. Insertions in other species, where the reference has a gap, are kept when they fall inside the locus and dropped at its edges. `exon1` covers positions 103 to 107, so the insertion after position 103 is kept. `Maf-Convert/exon1-chr1-103-108.fas`:
-
-```plaintext
->hg38
-T--ACGT
->panTro6
-TTTACGT
->mm10
-A--ACGT
-```
-
-Use `--no-clip` to keep every block that overlaps a locus whole.
-
-### Joining blocks
-
-When several blocks overlap a locus, SEGUL joins them in reference order, across all input files. A species missing from a block is filled with gaps (`-`) for that part of the alignment. `geneA` spans both blocks, and `panTro6` is missing from the second one. `Maf-Convert/geneA-chr1-100-115.fas`:
-
-```plaintext
->hg38
-ACGT--ACGTACGGCCA
->panTro6
-ACGTTTACGTAC-----
->mm10
-ACGA--ACGTACGGCTA
-```
-
-If two blocks cover the same reference positions in a locus, for example the same region in two MAF files, SEGUL keeps the first one by position and file name, then warns with the number of dropped blocks.
-
-### Minus-strand loci
-
-By default, loci are written in the orientation of the reference, which is what most phylogenetic analyses need. Use `--strand-aware` to reverse complement loci whose BED strand is `-`, for example before translating coding sequences. With `--strand-aware`, `exon2` becomes:
-
-```plaintext
->hg38
-TGGCCGT
->panTro6
------GT
->mm10
-TAGCCGT
-```
-
-### BED file format
-
-SEGUL reads BED3 to BED12 files. Only the first three columns are required: chromosome, start, and end. The fourth column is the locus name, and the sixth column is the strand. Columns are separated by tabs or spaces. Comments (`#`), `track` and `browser` lines, and blank lines are skipped. Windows line endings work on every platform.
+See [how SEGUL clips and joins these blocks](/docs/features/genomics/#clipping-to-the-locus). Use `--no-clip` for whole blocks or `--strand-aware` to orient loci by BED strand.
 
 ### Locus report
 

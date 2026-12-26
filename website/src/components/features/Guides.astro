@@ -8,6 +8,13 @@ interface Props {
   feature: Feature;
 }
 
+const analysisTasks: Feature[] = [
+  "align-summary", "align-distance", "contig-summary", "read-summary", "maf-summary",
+  "sequence-id", "sequence-map", "tree-summary", "tree-distance",
+];
+const agentSection = analysisTasks.includes(Astro.props.feature)
+  ? "analysis-tasks-segul_analyze"
+  : "transform--inference-tasks-segul_transform";
 const guides: FeatureGuides = featureGuides[Astro.props.feature];
 ---
 
@@ -34,6 +41,9 @@ const guides: FeatureGuides = featureGuides[Astro.props.feature];
       ));
     })
   }
+  <a class="fx-guide" href={`/docs/agent-usage/tools-and-workflows/#${agentSection}`}>
+    AI agents <span aria-hidden="true">→</span>
+  </a>
 </div>
 
 <style is:global>

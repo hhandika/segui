@@ -4,6 +4,8 @@ sidebar:
   order: 8.2
 ---
 
+**How it works** · [Contig Summary](/docs/features/genomics/#contig-summary)
+
 {% screenshots
    large="gui/genomic-contig-large.webp"
    largeAlt="SEGUI Summarize genomic contigs page on a desktop with the tool form and file panel"
@@ -38,10 +40,4 @@ In **SEGUI v2.0.0 or later**, open **View report** to compare assemblies in [int
 
 Open `contig-summary.csv` from **Output** in the [table viewer](/docs/gui-usage/viewer-table/). Sort a column to compare assemblies. The **Report** card opens the run record, `report.json` or `<prefix>_report.json`.
 
-| Statistic | What to compare |
-| --- | --- |
-| Assembly size | Contig count, total bases, and cumulative length |
-| Length | Minimum, maximum, mean, and median contig length |
-| N50, N75, N90 | Contig lengths at which the longest contigs account for 50%, 75%, or 90% of the assembly |
-| Long contigs | Counts at the 750, 1,000, and 1,500 bp thresholds |
-| Composition | A, C, G, T, and N counts, GC content, and AT content |
+[Interpret N50 and other contig statistics](/docs/features/genomics/#contig-statistics).

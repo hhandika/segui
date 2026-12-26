@@ -45,6 +45,10 @@ Blocks are read one at a time, so large files use little memory. Late blocks of 
 | Notes | Species missing from the block (`e` lines) and how sequences join the blocks around it (`i` lines) |
 | Status bar | Sequence, position on its own strand, column, and base under the cursor |
 
+## Read the overview
+
+Press `F5` or `Ctrl+K` `O` to switch modes. Click a region to open its first block. [Explore all seven MAF plots](/docs/features/viewers/maf/).
+
 ## Move between blocks
 
 `[` and `]` open the previous and next block. `Ctrl+G` goes to:
@@ -54,7 +58,6 @@ Blocks are read one at a time, so large files use little memory. Late blocks of 
 
 ## Display
 
-- **Overview**: `F5` switches between the highest block score and the most sequences.
 - **Reference gaps**: `F6` hides columns where the reference has a gap, so the grid follows reference coordinates.
 - **Colors**: `F2` steps through `Base`, `Mono`, and `Diff to first`, which shows bases equal to the reference as dots. `F4` turns letters off. For light terminals and colorblind-safe colors, see [Colors](/docs/cli-usage/view-align/#colors).
 
@@ -74,7 +77,7 @@ On macOS, use Option for Alt and fn for Home, End, and the page keys.
 | `+` / `-` / `Ctrl+0`      | Zoom in / out / reset                          |
 | `F2` or `Ctrl+K` `C`      | Cycle color mode                               |
 | `F4` or `Ctrl+K` `L`      | Toggle letters                                 |
-| `F5` or `Ctrl+K` `O`      | Overview: block score or sequences             |
+| `F5` or `Ctrl+K` `O`      | Cycle overview modes             |
 | `F6` or `Ctrl+K` `H`      | Hide or show reference gaps                    |
 | `Ctrl+B`                  | Toggle the block list                          |
 | `<` / `>`                 | Narrow / widen names                           |

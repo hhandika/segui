@@ -1,4 +1,5 @@
 ---
+import PublicationHighlights from "../components/diagram/PublicationHighlights.astro";
 import InterfaceDiagram from "../components/diagram/InterfaceDiagram.astro";
 import Layout from "../layouts/Layout.astro";
 import FieldSketch from "../components/art/FieldSketch.astro";
@@ -67,6 +68,16 @@ const sources = [
     </div>
   </section>
 
+  <section id="since-publication" class="scroll-mt-24 px-6 pb-16 sm:pb-20">
+    <div class="mx-auto max-w-6xl border-t border-leaf-100 pt-12 dark:border-leaf-900">
+      <h2 class={sectionTitle}>What’s changed since the 2024 paper?</h2>
+      <p class={body}>
+        <a href={citation.doi} class={link}>Handika and Esselstyn (2024)</a> described how to prepare and summarize phylogenomic data on computers and mobile devices. Here are four changes since then, including work on SEGUL v1 and SEGUI v2.
+      </p>
+      <PublicationHighlights />
+    </div>
+  </section>
+
   <section class="bg-leaf-50/70 px-6 py-16 sm:py-20 dark:bg-leaf-950/40">
     <div class="mx-auto max-w-6xl">
       <p class={kicker}>Cite</p>
@@ -125,7 +136,7 @@ const sources = [
           {
             sources.map((source) => (
               <li>
-                <a href={source.href} class="sg-reveal flex h-full items-center rounded-2xl lg:min-h-[5.125rem] border border-leaf-100 p-4 font-semibold text-leaf-950 no-underline transition-colors hover:border-leaf-400 hover:bg-leaf-50 dark:border-leaf-900 dark:text-leaf-50 dark:hover:bg-leaf-950">
+                <a href={source.href} class="sg-reveal flex h-full items-center rounded-2xl lg:min-h-20.5 border border-leaf-100 p-4 font-semibold text-leaf-950 no-underline transition-colors hover:border-leaf-400 hover:bg-leaf-50 dark:border-leaf-900 dark:text-leaf-50 dark:hover:bg-leaf-950">
                   {source.label}&nbsp;→
                 </a>
               </li>

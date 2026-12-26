@@ -4,6 +4,8 @@ sidebar:
   order: 20.85
 ---
 
+**How it works** · [Tree Collapse](/docs/features/trees/#tree-collapse)
+
 {% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
 Check your version with `segul --version`. [Update SEGUL](/docs/installation/update/#segul-cli) if you have an earlier release.
 {% /aside %}
@@ -20,7 +22,7 @@ This example collapses branches with support below 70. A value equal to the cuto
 
 ## Choose a support value
 
-For a combined label such as `82.1/99`, SEGUL uses UFboot when available and otherwise the first value. To select SH-aLRT across a folder of trees, run the following command.
+To select SH-aLRT across a folder of trees, run the following command.
 
 ```bash
 segul tree collapse -d trees --support-value SH-aLRT --cutoff 80 -o collapsed-alrt
@@ -33,7 +35,7 @@ segul tree collapse -d trees --support-value SH-aLRT --cutoff 80 -o collapsed-al
 | `-i`, `--input` or `-d`, `--dir` | Supply tree files or a directory. |
 | `-c`, `--cutoff` | Required support threshold. |
 | `--support-value` | Choose the support field by name. |
-| `-f`, `--input-format` | Detect the format with `auto` or specify a [tree format](/docs/cli-usage/tree-convert/#formats). |
+| `-f`, `--input-format` | Detect the format with `auto` or specify a [tree format](/docs/features/trees/#formats). |
 | `-F`, `--output-format` | Choose `newick` (default), `enewick`, `nexus`, `phyloxml`, or `nexml`. |
 | `-o`, `--output` | Set the output directory. The default is `Tree-Collapse`. |
 | `--no-translate` | Write taxon names directly in NEXUS trees. |

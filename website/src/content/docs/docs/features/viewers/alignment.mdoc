@@ -1,0 +1,14 @@
+---
+title: Alignment viewer
+description: Compare occupancy, variation, entropy, and translation across the same sites.
+---
+
+[SEGUI controls](/docs/gui-usage/viewer-alignment/) · [CLI controls](/docs/cli-usage/view-align/)
+
+Read sites from left to right. A narrow strip can combine several sites per column. A dip in occupancy points to missing data. Check the corresponding rows to see which samples are affected.
+
+{% alignmentguide /%}
+
+GC content and stop codons require DNA. Entropy can reach 2 bits for DNA and about 4.32 bits for proteins. The viewer scales entropy and ambiguity bars to the highest observed value, so a full-height bar can fall below the theoretical maximum.
+
+See [alignment statistics](/docs/features/alignments/#site-statistics) and [genetic codes](/docs/features/sequences/#supported-translation-tables).

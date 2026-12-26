@@ -75,7 +75,30 @@ export default defineConfig({
         { label: "Introduction", slug: "docs/intro" },
         { label: "Quick Start", slug: "docs/quick_start" },
         { label: "CLI vs GUI vs Python", slug: "docs/cli_gui" },
-        { label: "Features", slug: "docs/features" },
+        {
+          label: "Features",
+          collapsed: true,
+          items: [
+            { label: "Overview", slug: "docs/features" },
+            "docs/features/alignments",
+            "docs/features/genomics",
+            "docs/features/sequences",
+            "docs/features/trees",
+            {
+              label: "File viewers",
+              collapsed: true,
+              items: [
+                { label: "Overview", slug: "docs/features/viewers" },
+                "docs/features/viewers/alignment",
+                "docs/features/viewers/maf",
+                "docs/features/viewers/tree",
+                "docs/features/viewers/tanglegram",
+                "docs/features/viewers/reports",
+                "docs/features/viewers/tables",
+              ],
+            },
+          ],
+        },
         {
           label: "Installation",
           collapsed: true,

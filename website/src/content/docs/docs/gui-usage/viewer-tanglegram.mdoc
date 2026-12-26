@@ -34,18 +34,7 @@ A tanglegram draws two trees facing each other and connects corresponding tips. 
 
 ## Read the comparison
 
-Try **Untangle** below. The two trees group A with B and C with D. Rotating branches changes the tip order while preserving those groups.
-
-{% tanglegram /%}
-
-| Indicator | How to read it |
-| --- | --- |
-| **Links** | Number of distinct matched tip pairs. A tip can have more than one link. |
-| **Crossings** | Pairs of lines that intersect in the current layout. A crossing alone does not establish a conflict. |
-| **RF** | Robinson–Foulds distance. The first number counts unrooted splits found in only one tree. The second counts the splits in both trees added together. |
-| **Moved** | In **Conflicts**, the number of links marking a change in clade placement. |
-
-In the example, each tree has the same single internal split, so **RF 0/2** stays unchanged. With very few linked groups, there may be no informative splits to compare.
+[Try the interactive tanglegram and interpret crossings, RF, and moved links](/docs/features/viewers/tanglegram/).
 
 ## Link tips with different names
 

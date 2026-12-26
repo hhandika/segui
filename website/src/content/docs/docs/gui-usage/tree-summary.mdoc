@@ -4,6 +4,8 @@ sidebar:
   order: 18.5
 ---
 
+**How it works** · [Tree Summary](/docs/features/trees/#tree-summary)
+
 **Requires SEGUI v2.0.0 or later.** [Check your version or update SEGUI](/docs/installation/install_gui/#check-your-version-and-update-segui).
 
 {% screenshots
@@ -37,7 +39,7 @@ Summarize bootstrap replicates, posterior samples, or gene trees. Choose a maxim
 | ----------------------- | --------------------------------------------------------------------------- |
 | Burn-in                 | Trees to drop from the start of each file: a count, or a share such as `10%` |
 | Read trees as           | Detect from the trees, or read them as rooted clades or unrooted splits     |
-| Method                  | MCC, majority-rule, extended majority-rule, strict consensus, MAP, or a target tree |
+| [Method](/docs/features/trees/#summary-methods) | MCC, majority-rule, extended majority-rule, strict consensus, MAP, or a target tree |
 | Target tree             | The tree to label with support, for `Annotate a target tree`                |
 | Minimum clade frequency | Clades to keep in a consensus tree. Empty uses `0.5` for majority rule, `0` for extended majority rule, and `1` for strict |
 | Clade credibility       | Score MCC and MAP trees by the product or sum of clade support               |

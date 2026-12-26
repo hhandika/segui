@@ -4,6 +4,8 @@ sidebar:
   order: 20.7
 ---
 
+**How it works** · [Tree Summary](/docs/features/trees/#tree-summary)
+
 {% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
 Check your version with `segul --version`. [Update SEGUL](/docs/installation/update/#segul-cli) if you have an earlier release.
 {% /aside %}
@@ -61,22 +63,11 @@ segul tree summary --dir gene_trees/ --method target --target species.nwk --allo
 
 `--allow-partial-taxa` lets the gene trees miss some taxa.
 
-## Methods
-
-| Method                            | Name     | Description                                                   |
-| --------------------------------- | -------- | ------------------------------------------------------------- |
-| Maximum clade credibility         | `mcc`    | The input tree whose clades have the highest support. Default |
-| Majority-rule consensus           | `mrc`    | Clades in more than half of the trees                         |
-| Extended majority-rule consensus  | `mre`    | Majority-rule clades, then the best compatible ones           |
-| Strict consensus                  | `strict` | Clades in every tree                                          |
-| Maximum a posteriori topology     | `map`    | A tree with the most common topology                          |
-| Target tree                       | `target` | Labels the tree given with `--target`                         |
-
 ## Options
 
 | Option                       | Description                                                                 |
 | ---------------------------- | --------------------------------------------------------------------------- |
-| `--method` or `-m`           | Summary method. Default: `mcc`                                              |
+| `--method` or `-m`           | [Summary method](/docs/features/trees/#summary-methods). Default: `mcc`                                              |
 | `--target`                   | Tree file to label with `--method target`                                   |
 | `--burnin`                   | Trees to drop from the start of each file: a count, a percentage like `10%`, or a fraction. Default: `0` |
 | `--min-clade-prob`           | Minimum clade frequency for consensus methods. Defaults: `0.5` for `mrc`, `0` for `mre`, `1` for `strict` |

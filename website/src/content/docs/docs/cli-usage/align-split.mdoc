@@ -4,6 +4,8 @@ sidebar:
   order: 7
 ---
 
+**How it works** · [Alignment Splitting](/docs/features/alignments/#alignment-splitting)
+
 {% commandanatomy
    command="align"
    subcommand="split"
@@ -37,83 +39,7 @@ Use the `--skip-checking` flag to skip coverage and overlap checks. This is help
 segul align split --input concat-alignment.nexus --input-partition concat-alignment-partition.nex --skip-checking
 ```
 
-## Supported partition formats for splitting alignment
-
-SEGUL supports standard, codon/strided (`\3`), merged multi-range, PartitionFinder, and IQ-TREE `charpartition` schemes in RAxML and NEXUS formats.
-
-RAxML with datatype or substitution model labels:
-
-```text
-DNA, locus_1 = 1-5
-DNA, locus_2 = 6-10
-```
-
-```text
-GTR+I+G, Subset1 = 1-100, 201-300
-HKY+G, Subset2 = 101-200
-```
-
-RAxML without datatype labels, or with codon strides:
-
-```text
-locus_1 = 1-5
-locus_2 = 6-10
-```
-
-```text
-DNA, locus_1_Subset1 = 1-300\3, 601-900\3
-DNA, locus_1_Subset2 = 2-300\3, 602-900\3
-```
-
-NEXUS `sets` / `assumptions` blocks, including merged ranges, `[comments]`, multi-line definitions, and `charpartition` blocks (such as IQ-TREE `best_scheme.nex`):
-
-```text
-#nexus
-begin sets;
-  charset locus1 = 1-100;
-  charset locus2 = 101-200;
-  charset locus3 = 201-300;
-  charpartition mymodels =
-    GTR+F+I+G4: locus1 locus3,
-    HKY+F+G4: locus2;
-end;
-```
-
-When splitting merged or strided partitions, SEGUL sorts the selected site positions in ascending order so each output alignment preserves the original alignment column order.
-
-The SEGUL partition parser tolerates extra spaces around numbers and separators, but forbids spaces inside locus names:
-
-```text
-#Nexus
-begin sets;
-  charset locus_1 = 1 - 5 ;
-  charset locus_2 = 6 - 10 ;
-end;
-```
-
-But this will not work (note the space inside the quotes between the locus and number):
-
-```text
-#Nexus
-begin sets;
-  charset 'locus 1' = 1-5;
-  charset 'locus 2' = 6-10;
-end;
-```
-
-Some programs write locus names with file extensions (which contain a dot). In that case, SEGUL replaces dots with underscores to avoid name conflicts when changing the file extension.
-
-For example:
-
-```text
-#Nexus
-begin sets;
-  charset locus_1.nex = 1 - 5 ;
-  charset locus_2.nex = 6 - 10 ;
-end;
-```
-
-In the above case, SEGUL writes `locus_1_nex.nex` and `locus_2_nex.nex` (if saved to NEXUS).
+See [partition formats](/docs/features/alignments/#partition-formats) for examples of ranges, codon strides, and locus names.
 
 ## All options
 

@@ -4,6 +4,8 @@ sidebar:
   order: 18.7
 ---
 
+**How it works** · [Tree Distance](/docs/features/trees/#tree-distance)
+
 **Requires SEGUI v2.0.0 or later.** [Check your version or update SEGUI](/docs/installation/install_gui/#check-your-version-and-update-segui).
 
 {% screenshots
@@ -27,7 +29,7 @@ Compare gene trees, bootstrap replicates, or trees inferred by different methods
 3. Add tree files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
 4. Select the input format, and set the burn-in for posterior samples. For large posterior samples, choose which trees to keep under **Keep**.
 5. Compare the input trees with one another, a target tree, or a second set of trees. See [Comparison options](#comparison-options).
-6. Turn on the metrics to compute. See [Metrics](#metrics).
+6. Turn on the metrics to compute.
 7. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
 8. Select the output options, then select **Compare** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
@@ -41,14 +43,7 @@ Compare gene trees, bootstrap replicates, or trees inferred by different methods
 | Compare trees with   | Each other, a target tree you choose, or another set of tree files           |
 | Allow different taxa | Compare each pair of trees on the taxa they share                            |
 
-## Metrics
-
-| Metric                            | Description                                                  |
-| --------------------------------- | ------------------------------------------------------------ |
-| Robinson-Foulds (RF)              | Number of splits found in only one of the two trees          |
-| Normalized Robinson-Foulds (nRF)  | RF scaled from 0 to 1                                        |
-| Weighted Robinson-Foulds (wRF)    | Sum of branch length differences. Needs branch lengths       |
-| Branch score (KF)                 | Kuhner-Felsenstein branch score distance. Needs branch lengths |
+Weighted RF and branch score require branch lengths. See the [distance metrics](/docs/features/trees/#distance-metrics).
 
 ## Output
 

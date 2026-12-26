@@ -1,0 +1,85 @@
+---
+const highlights = [
+  {
+    title: "Find the next tool",
+    description: "Search for a tool in SEGUI, then pass its results directly to a suggested next step on a phone, tablet, or computer.",
+    href: "/docs/gui-usage/intro/",
+  },
+  {
+    title: "Explore the data",
+    description: "Zoom into an alignment, spot differences between sequences, and compare read quality across samples in interactive reports.",
+    href: "/docs/features/viewers/",
+  },
+  {
+    title: "Compare trees",
+    description: "Build trees from alignments and view two trees side by side. Follow the lines between matching tips to see where the trees disagree.",
+    href: "/docs/features/viewers/tanglegram/",
+  },
+  {
+    title: "Repeat a workflow",
+    description: "Share a run report with a colleague who uses another interface, or save a series of steps and run it again on new samples.",
+    href: "/docs/advance-guides/reproducibility/",
+  },
+];
+
+const bases = ["ACTGAAC", "ACTGGAC", "ATTGGAC", "ACTGAAC"];
+const colors: Record<string, string> = { A: "#86d5af", C: "#9bc8ef", G: "#ffcf60", T: "#ffab93" };
+---
+
+<ul class="mt-8 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-4">
+  {highlights.map(({ title, description, href }, index) => (
+    <li>
+      <svg aria-hidden="true" viewBox="0 0 240 132" class="w-full rounded-2xl bg-leaf-50 text-leaf-800 dark:bg-leaf-950 dark:text-leaf-200"
+        fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        {index === 0 && (
+          <g>
+            <rect x="50" y="25" width="140" height="84" rx="9" />
+            <path d="M51 43h138M61 34h1m7 0h1m7 0h1M67 61h45M67 76h35M67 91h38" />
+            <circle cx="143" cy="72" r="19" fill="#ffcf60" stroke="#175339" />
+            <path d="m157 86 18 18" stroke-width="6" />
+            <path d="m135 72 6 6 11-13" stroke="#175339" />
+          </g>
+        )}
+        {index === 1 && (
+          <g>
+            {bases.map((row, y) => [...row].map((base, x) => (
+              <g transform={`translate(${41 + x * 23} ${37 + y * 19})`} stroke="none">
+                <rect width="20" height="17" rx="3" fill={colors[base]} />
+                <text x="10" y="13" text-anchor="middle" fill="#142f25" font-size="13" font-weight="bold">{base}</text>
+              </g>
+            )))}
+            <path d="M41 28h159M51 28l23-8 23 8h23l23-13 23 13" />
+            <rect x="130" y="34" width="26" height="80" rx="5" />
+          </g>
+        )}
+        {index === 2 && (
+          <g>
+            {[false, true].map((reverse) => (
+              <g transform={reverse ? "translate(240 0) scale(-1 1)" : undefined}>
+                <path d="M28 66h16M44 39v54M44 39h19M44 93h19M63 26v26M63 80v26M63 26h21M63 52h21M63 80h21M63 106h21" />
+                {[26,52,80,106].map(y => <circle cx="84" cy={y} r="4" fill="currentColor" />)}
+              </g>
+            ))}
+            <path d="M90 26h60M90 106h60" stroke-dasharray="3 5" />
+            <path d="M90 52C120 52 120 80 150 80M90 80C120 80 120 52 150 52" class="stroke-amber-600 dark:stroke-pollen-300" stroke-width="3.5" />
+          </g>
+        )}
+        {index === 3 && (
+          <g>
+            <path d="M43 65h154M60 42C81 10 159 10 180 42l-1-13m1 13-14-1M180 88C159 120 81 120 60 88l1 13m-1-13 14 1" />
+            {[60,120,180].map(x => (
+              <g transform={`translate(${x} 65)`} stroke="#175339">
+                <circle r="16" fill={x === 120 ? "#ffcf60" : "#86d5af"} />
+                <path d="m-7 0 5 5 9-10" />
+              </g>
+            ))}
+          </g>
+        )}
+      </svg>
+      <h3 class="mt-4 text-xl font-semibold tracking-tight text-leaf-950 dark:text-leaf-50">
+        <a href={href} class="hover:underline">{title} <span aria-hidden="true">→</span></a>
+      </h3>
+      <p class="mt-2 text-pretty leading-relaxed text-leaf-900/80 dark:text-leaf-100/75">{description}</p>
+    </li>
+  ))}
+</ul>

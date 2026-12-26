@@ -4,6 +4,8 @@ sidebar:
   order: 20.75
 ---
 
+**How it works** · [Tree Distance](/docs/features/trees/#tree-distance)
+
 {% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
 Check your version with `segul --version`. [Update SEGUL](/docs/installation/update/#segul-cli) if you have an earlier release.
 {% /aside %}
@@ -28,7 +30,7 @@ segul tree distance --input gene_trees.nwk
 
 SEGUL writes the matrix to `Tree-Distance/tree_distance_rf.csv` and a summary to `Tree-Distance/tree_distance_summary.csv`.
 
-To compute every metric, use `--metric all`, or list them separated by commas, such as `--metric rf,kf`.
+To compute every [distance metric](/docs/features/trees/#distance-metrics), use `--metric all`, or list them separated by commas, such as `--metric rf,kf`.
 
 ## Comparing with a target tree
 
@@ -49,15 +51,6 @@ segul tree distance --input nj_trees.nwk --against mp_trees.nwk --metric nrf
 ```
 
 `--against` takes a tree file or a directory of tree files.
-
-## Metrics
-
-| Metric                       | Name  | Description                                               |
-| ---------------------------- | ----- | --------------------------------------------------------- |
-| Robinson-Foulds              | `rf`  | Number of splits found in only one of the two trees. Default |
-| Normalized Robinson-Foulds   | `nrf` | RF scaled from 0 to 1                                     |
-| Weighted Robinson-Foulds     | `wrf` | Sum of branch length differences                          |
-| Branch score                 | `kf`  | Kuhner-Felsenstein branch score distance                  |
 
 ## Options
 

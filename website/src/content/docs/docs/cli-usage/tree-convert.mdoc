@@ -4,6 +4,8 @@ sidebar:
   order: 20.5
 ---
 
+**How it works** · [Tree Conversion](/docs/features/trees/#tree-conversion)
+
 {% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
 Check your version with `segul --version`. [Update SEGUL](/docs/installation/update/#segul-cli) if you have an earlier release.
 {% /aside %}
@@ -55,16 +57,6 @@ Use `--dir` or `-d` to convert every tree file in a directory:
 ```bash
 segul tree convert --dir trees/ --output-format phyloxml
 ```
-
-## Formats
-
-| Format           | Input name | Extensions                                     |
-| ---------------- | ---------- | ---------------------------------------------- |
-| Newick           | `newick`   | `.nwk`, `.newick`, `.tre`, `.tree`, `.treefile`, and IQ-TREE `.contree`, `.ufboot`, `.boottrees`, `.parstree`, `.bionj`, `.mltrees`, `.runtrees`, `.suptree`, `.treels`, `.treefiles` |
-| Extended Newick  | `enewick`  | `.enwk`, `.enewick`, `.net`                     |
-| NEXUS            | `nexus`    | `.nex`, `.nexus`, `.nxs`, `.trees`              |
-| PhyloXML         | `phyloxml` | `.phyloxml`, `.pxml`, `.xml`                    |
-| NeXML            | `nexml`    | `.nexml`, `.xml`                                |
 
 The input format defaults to `auto`, which detects the format of each file. Use `--input-format` or `-f` to set it. The output format defaults to `newick`. Gzipped input files (`.gz`) are read directly.
 

@@ -1,0 +1,92 @@
+---
+import { tree, maf, summary, presence } from "./overviewExamples";
+
+interface Props { kind: "tree" | "maf" | "summary" }
+const { kind } = Astro.props;
+const modes = { tree, maf, summary }[kind];
+---
+
+<figure class="overview-guide">
+  <figcaption>{modes.length > 1 ? "Choose a mode, then select a column." : "Select a threshold to see how to read it."}</figcaption>
+  <fieldset class="modes" aria-label="Overview mode">
+    {modes.map(({ title, hint, axis, measure, labels, values, details, shape, internal }, index) => {
+      const scale = shape === "log" ? Math.log1p : (n: number) => n;
+      const max = scale(Math.max(...values));
+      const heights = values.map(v => 100 * scale(v) / max);
+      const id = `${kind}-${index}`;
+      return (
+        <>
+          <label class="mode" hidden={modes.length === 1}>
+            <input type="radio" name={`${kind}-mode`} checked={index === 0} />
+            {title}
+          </label>
+          <fieldset class="panel" aria-label={title}>
+            <p>{modes.length === 1 && <strong>{title}. </strong>}{hint}</p>
+            <div class="axis"><strong>Y-axis ↑</strong> {measure}</div>
+            <div class="plot">
+              {(shape === "density" || shape === "log") && (
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"
+                    d={shape === "log"
+                      ? `M0 ${100-heights[0]} ` + heights.map((h,i) => `V${100-h} H${20*(i+1)}`).join(" ")
+                      : heights.map((h,i) => i === 0 ? `M10 ${100-h}` : `C${20*i} ${100-heights[i-1]} ${20*i} ${100-h} ${20*i+10} ${100-h}`).join(" ")} />
+                </svg>
+              )}
+              {labels.map((label, i) => (
+                <>
+                  <label class="column" style={`grid-column: ${i + 1}`}>
+                    <input type="radio" name={id} checked={i === 2}
+                      aria-label={`${axis} ${label}, ${measure}: ${shape === "presence" ? presence.map(row => Math.round(row[i]*100/values[i])+"%").join(", ") : values[i]}`}
+                      aria-describedby={`${id}-detail-${i}`} />
+                    {shape === "presence" ? presence.map(row => {
+                      const ratio = row[i] / values[i];
+                      return <span class="cell" style={`background:hsl(155 55% ${94-68*ratio}%);color:${ratio > .65 ? "white" : "#10261c"}`}>{Math.round(ratio*100)}</span>;
+                    }) : (
+                      <span class="track">
+                        <span class:list={["bar", { point: !!shape }]} style={`height:${heights[i]}%`}>
+                          <b>{values[i]}</b>
+                          {internal && <span class="internal" style={`height:${100*internal[i]/values[i]}%`} />}
+                        </span>
+                      </span>
+                    )}
+                    <b>{label}</b>
+                  </label>
+                  <span class="detail" id={`${id}-detail-${i}`}>{label} · {details[i]}</span>
+                </>
+              ))}
+              <span class="axis"><strong>X-axis →</strong> {axis}</span>
+            </div>
+          </fieldset>
+        </>
+      );
+    })}
+  </fieldset>
+</figure>
+
+<style>
+  .overview-guide { padding: clamp(.75rem, 3vw, 1.25rem); border: 1px solid var(--sl-color-gray-5); border-radius: 1rem; }
+  .overview-guide :is(fieldset, label, input, p, span, b, svg, .plot) { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .overview-guide .modes { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; }
+  .overview-guide label { position: relative; cursor: pointer; }
+  .overview-guide input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .overview-guide .mode { border: 1px solid var(--sl-color-gray-4); border-radius: 1rem; padding: .3rem .65rem; font-size: .875rem; }
+  .mode:has(:checked), .column:has(:checked) .bar:not(.point) { background: var(--sl-color-text-accent); }
+  .mode:has(:checked) { color: var(--sl-color-black); }
+  label:has(:focus-visible) { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+  .panel { display: none; order: 1; flex-basis: 100%; }
+  .mode:has(:checked) + .panel { display: block; padding-top: .5rem; }
+  .overview-guide .axis { margin: .65rem 0; font-size: .875rem; }
+  .plot { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); text-align: center; }
+  .plot .column { grid-row: 1; font-size: clamp(.75rem, 3.5vw, .875rem); padding: 0 .15rem; }
+  .column:has(:checked) { box-shadow: inset 0 0 0 2px var(--sl-color-text-accent); border-radius: .3rem; }
+  .plot .track { display: flex; justify-content: center; align-items: end; height: 7rem; margin-top: 2rem; border-bottom: 1px solid var(--sl-color-gray-3); }
+  .overview-guide .plot svg { grid-area: 1 / 1 / 2 / -1; width: 100%; height: calc(7rem - 1px); margin-top: 2rem; color: var(--sl-color-text-accent); }
+  .plot .cell { display: block; margin: 2px 0; }
+  .plot .bar { position: relative; width: 70%; background: var(--sl-color-gray-3); }
+  .plot .point { background: transparent; }
+  .plot .internal { position: absolute; inset: auto 0 0; background: repeating-linear-gradient(45deg,#15231b 0 3px,#ffcf60 3px 6px); }
+  .bar b { display: block; transform: translateY(-115%); }
+  .plot .axis { grid-area: 2 / 1 / 3 / -1; }
+  .detail { display: none; grid-area: 3 / 1 / 4 / -1; text-align: left; }
+  .column:has(:checked) + .detail { display: block; padding: .65rem .8rem; background: var(--sl-color-gray-6); border-left: .25rem solid var(--sl-color-text-accent); }
+</style>
