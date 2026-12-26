@@ -13656,6 +13656,8 @@ impl SseDecode for crate::api::alignment_report::AlignTaxaData {
         let mut var_propMissing = <Vec<f64>>::sse_decode(deserializer);
         let mut var_gc = <Option<Vec<f64>>>::sse_decode(deserializer);
         let mut var_propAmbiguous = <Option<Vec<f64>>>::sse_decode(deserializer);
+        let mut var_locusLength =
+            <Option<crate::api::alignment_report::LocusLengthData>>::sse_decode(deserializer);
         return crate::api::alignment_report::AlignTaxaData {
             names: var_names,
             loci: var_loci,
@@ -13664,6 +13666,7 @@ impl SseDecode for crate::api::alignment_report::AlignTaxaData {
             prop_missing: var_propMissing,
             gc: var_gc,
             prop_ambiguous: var_propAmbiguous,
+            locus_length: var_locusLength,
         };
     }
 }
@@ -16147,6 +16150,22 @@ impl SseDecode for Vec<crate::api::report::WorkflowStepEditDto> {
     }
 }
 
+impl SseDecode for crate::api::alignment_report::LocusLengthData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_min = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_max = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_mean = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_median = <Vec<f64>>::sse_decode(deserializer);
+        return crate::api::alignment_report::LocusLengthData {
+            min: var_min,
+            max: var_max,
+            mean: var_mean,
+            median: var_median,
+        };
+    }
+}
+
 impl SseDecode for crate::api::maf_view::MafBlock {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -16474,6 +16493,19 @@ impl SseDecode for Option<i64> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<i64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::alignment_report::LocusLengthData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::alignment_report::LocusLengthData>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
@@ -20716,6 +20748,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::alignment_report::AlignTaxaDa
             self.prop_missing.into_into_dart().into_dart(),
             self.gc.into_into_dart().into_dart(),
             self.prop_ambiguous.into_into_dart().into_dart(),
+            self.locus_length.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -22559,6 +22592,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::IDExtractionService
     for crate::api::sequence::IDExtractionServices
 {
     fn into_into_dart(self) -> crate::api::sequence::IDExtractionServices {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::alignment_report::LocusLengthData {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.min.into_into_dart().into_dart(),
+            self.max.into_into_dart().into_dart(),
+            self.mean.into_into_dart().into_dart(),
+            self.median.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::alignment_report::LocusLengthData
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::alignment_report::LocusLengthData>
+    for crate::api::alignment_report::LocusLengthData
+{
+    fn into_into_dart(self) -> crate::api::alignment_report::LocusLengthData {
         self
     }
 }
@@ -26809,6 +26865,10 @@ impl SseEncode for crate::api::alignment_report::AlignTaxaData {
         <Vec<f64>>::sse_encode(self.prop_missing, serializer);
         <Option<Vec<f64>>>::sse_encode(self.gc, serializer);
         <Option<Vec<f64>>>::sse_encode(self.prop_ambiguous, serializer);
+        <Option<crate::api::alignment_report::LocusLengthData>>::sse_encode(
+            self.locus_length,
+            serializer,
+        );
     }
 }
 
@@ -28657,6 +28717,16 @@ impl SseEncode for Vec<crate::api::report::WorkflowStepEditDto> {
     }
 }
 
+impl SseEncode for crate::api::alignment_report::LocusLengthData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<f64>>::sse_encode(self.min, serializer);
+        <Vec<f64>>::sse_encode(self.max, serializer);
+        <Vec<f64>>::sse_encode(self.mean, serializer);
+        <Vec<f64>>::sse_encode(self.median, serializer);
+    }
+}
+
 impl SseEncode for crate::api::maf_view::MafBlock {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -28874,6 +28944,16 @@ impl SseEncode for Option<i64> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <i64>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::alignment_report::LocusLengthData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::alignment_report::LocusLengthData>::sse_encode(value, serializer);
         }
     }
 }

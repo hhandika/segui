@@ -80,6 +80,12 @@ AlignReportData _report({int count = 3}) {
       missing: _values([10, 50, 30]),
       propMissing: _values([0.02, 0.1, 0.04]),
       gc: _values([0.4, 0.43, 0.44]),
+      locusLength: LocusLengthData(
+        min: _values([90, 200, 100]),
+        max: _values([1300, 250, 300]),
+        mean: _values([196.7, 225, 223.3]),
+        median: _values([200, 225, 270]),
+      ),
     ),
   );
 }
@@ -114,6 +120,81 @@ void main() {
     expect(find.text('Missing data'), findsWidgets);
     expect(find.text('Mean entropy'), findsNothing);
     expect(find.text('Complete sites'), findsNothing);
+  });
+
+  testWidgets('Taxa list their locus lengths', (tester) async {
+    await _pumpReport(tester, _report());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Taxa').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Min length: 90'), findsOneWidget);
+    expect(find.text('Max length: 1,300'), findsOneWidget);
+    expect(find.text('Mean length: 196.7'), findsOneWidget);
+    expect(find.text('Median length: 200.0'), findsOneWidget);
+
+    final AlignTaxaData older = AlignTaxaData(
+      names: const ['a'],
+      loci: _values([1]),
+      chars: _values([1]),
+      missing: _values([0]),
+      propMissing: _values([0]),
+    );
+    expect(
+      [for (final ReportMetric m in taxaMetrics(older)) m.label],
+      isNot(contains('Min length')),
+    );
+  });
+
+  testWidgets('Name widths last across views and tabs', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpReport(tester, _report());
+    await tester.pumpAndSettle();
+    Future<void> open(String label) async {
+      await tester.tap(find.text(label).first);
+      await tester.pumpAndSettle();
+    }
+
+    double bars() =>
+        tester.widget<MetricBar>(find.byType(MetricBar).first).labelWidth;
+    await open('Taxa');
+    final double before = bars();
+    await tester.drag(
+      find.bySemanticsLabel('Resize name column'),
+      const Offset(150, 0),
+    );
+    await tester.pumpAndSettle();
+    final double resized = bars();
+    expect(resized, greaterThan(before + 100));
+
+    // The table keeps its own name width.
+    await open('Table');
+    final Finder handle = find.bySemanticsLabel('Resize Taxon column');
+    await tester.drag(handle, const Offset(100, 0));
+    await tester.pumpAndSettle();
+    final double table = tester.getCenter(handle).dx;
+    await open('Bars');
+    expect(bars(), resized);
+    await open('Table');
+    expect(tester.getCenter(handle).dx, table);
+
+    // Loci have a width of their own, and taxa keep theirs.
+    await open('Loci');
+    expect(bars(), before);
+    await open('Overview');
+    await open('Taxa');
+    expect(bars(), resized);
+
+    // A reset lasts too.
+    final Finder name = find.bySemanticsLabel('Resize name column');
+    await tester.tap(name);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(name);
+    await tester.pumpAndSettle();
+    await open('Heatmap');
+    await open('Bars');
+    expect(bars(), before);
   });
 
   test('Loci columns include newer statistics when reported', () {
@@ -341,6 +422,72 @@ void main() {
       ]..sort();
       expect(names.map((n) => n.text), ['gene_1', 'Gene_2', 'gene_10']);
     });
+
+    for (final (Size size, TargetPlatform platform) in const [
+      (Size(1200, 900), TargetPlatform.linux),
+      (Size(390, 844), TargetPlatform.android),
+    ]) {
+      testWidgets('Bar names resize at ${size.width.toInt()} px wide',
+          (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        int? tapped;
+        await tester.pumpWidget(MaterialApp(
+          theme: SeguiTheme.lightTheme().copyWith(platform: platform),
+          home: Scaffold(
+            body: MetricBars(
+              nameLabel: 'Taxon',
+              view: [for (int i = 0; i < 60; i++) i],
+              open: 0,
+              name: (i) => 'Genus_species_subspecies_voucher_number_$i',
+              value: (i) => i.toDouble(),
+              label: 'Sites',
+              format: (v) => v.toStringAsFixed(0),
+              leading: (_) => const SizedBox(),
+              onSelected: (i) => tapped = i,
+            ),
+          ),
+        ));
+        final Finder handle = find.bySemanticsLabel('Resize name column');
+        double width() =>
+            tester.widget<MetricBar>(find.byType(MetricBar).first).labelWidth;
+        final double before = width();
+        // The grip sits in the gap between the names and the bars.
+        final Finder name =
+            find.text('Genus_species_subspecies_voucher_number_0');
+        expect(
+          tester.getCenter(handle).dx,
+          closeTo(
+            tester.getTopLeft(name).dx + before + SeguiSpacing.md / 2,
+            0.5,
+          ),
+        );
+
+        await tester.drag(handle, const Offset(2000, 0));
+        await tester.pumpAndSettle();
+        expect(width(), greaterThan(before + 30));
+        await tester.drag(handle, const Offset(-2000, 0));
+        await tester.pumpAndSettle();
+        expect(width(), SeguiChartLayout.barLabelMin);
+
+        await tester.tap(handle);
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tap(handle);
+        await tester.pumpAndSettle();
+        expect(width(), before);
+        expect(tapped, isNull);
+
+        // Rows under the handle still open and scroll.
+        await tester.tap(handle);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tapped, isNotNull);
+        await tester.drag(handle, const Offset(0, -300));
+        await tester.pumpAndSettle();
+        expect(name, findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('Name columns sort naturally and resize', (tester) async {
       tester.view.physicalSize = const Size(1200, 900);

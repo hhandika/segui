@@ -10173,8 +10173,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   AlignTaxaData dco_decode_align_taxa_data(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
     return AlignTaxaData(
       names: dco_decode_list_String(arr[0]),
       loci: dco_decode_list_prim_f_64_strict(arr[1]),
@@ -10183,6 +10183,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       propMissing: dco_decode_list_prim_f_64_strict(arr[4]),
       gc: dco_decode_opt_list_prim_f_64_strict(arr[5]),
       propAmbiguous: dco_decode_opt_list_prim_f_64_strict(arr[6]),
+      locusLength: dco_decode_opt_box_autoadd_locus_length_data(arr[7]),
     );
   }
 
@@ -10586,6 +10587,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_id_extraction_services(raw);
+  }
+
+  @protected
+  LocusLengthData dco_decode_box_autoadd_locus_length_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_locus_length_data(raw);
   }
 
   @protected
@@ -12244,6 +12251,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  LocusLengthData dco_decode_locus_length_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return LocusLengthData(
+      min: dco_decode_list_prim_f_64_strict(arr[0]),
+      max: dco_decode_list_prim_f_64_strict(arr[1]),
+      mean: dco_decode_list_prim_f_64_strict(arr[2]),
+      median: dco_decode_list_prim_f_64_strict(arr[3]),
+    );
+  }
+
+  @protected
   MafBlock dco_decode_maf_block(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -12475,6 +12496,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
+  }
+
+  @protected
+  LocusLengthData? dco_decode_opt_box_autoadd_locus_length_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_locus_length_data(raw);
   }
 
   @protected
@@ -15318,6 +15345,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_propMissing = sse_decode_list_prim_f_64_strict(deserializer);
     var var_gc = sse_decode_opt_list_prim_f_64_strict(deserializer);
     var var_propAmbiguous = sse_decode_opt_list_prim_f_64_strict(deserializer);
+    var var_locusLength =
+        sse_decode_opt_box_autoadd_locus_length_data(deserializer);
     return AlignTaxaData(
         names: var_names,
         loci: var_loci,
@@ -15325,7 +15354,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         missing: var_missing,
         propMissing: var_propMissing,
         gc: var_gc,
-        propAmbiguous: var_propAmbiguous);
+        propAmbiguous: var_propAmbiguous,
+        locusLength: var_locusLength);
   }
 
   @protected
@@ -15754,6 +15784,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_id_extraction_services(deserializer));
+  }
+
+  @protected
+  LocusLengthData sse_decode_box_autoadd_locus_length_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_locus_length_data(deserializer));
   }
 
   @protected
@@ -17988,6 +18025,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  LocusLengthData sse_decode_locus_length_data(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_min = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_max = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_mean = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_median = sse_decode_list_prim_f_64_strict(deserializer);
+    return LocusLengthData(
+        min: var_min, max: var_max, mean: var_mean, median: var_median);
+  }
+
+  @protected
   MafBlock sse_decode_maf_block(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_index = sse_decode_u_32(deserializer);
@@ -18291,6 +18339,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_i_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  LocusLengthData? sse_decode_opt_box_autoadd_locus_length_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_locus_length_data(deserializer));
     } else {
       return null;
     }
@@ -21662,6 +21722,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_prim_f_64_strict(self.propMissing, serializer);
     sse_encode_opt_list_prim_f_64_strict(self.gc, serializer);
     sse_encode_opt_list_prim_f_64_strict(self.propAmbiguous, serializer);
+    sse_encode_opt_box_autoadd_locus_length_data(self.locusLength, serializer);
   }
 
   @protected
@@ -22021,6 +22082,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       IDExtractionServices self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_id_extraction_services(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_locus_length_data(
+      LocusLengthData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_locus_length_data(self, serializer);
   }
 
   @protected
@@ -23803,6 +23871,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_locus_length_data(
+      LocusLengthData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_f_64_strict(self.min, serializer);
+    sse_encode_list_prim_f_64_strict(self.max, serializer);
+    sse_encode_list_prim_f_64_strict(self.mean, serializer);
+    sse_encode_list_prim_f_64_strict(self.median, serializer);
+  }
+
+  @protected
   void sse_encode_maf_block(MafBlock self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_32(self.index, serializer);
@@ -24022,6 +24100,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_i_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_locus_length_data(
+      LocusLengthData? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_locus_length_data(self, serializer);
     }
   }
 

@@ -514,7 +514,7 @@ class _StatusBanner extends StatelessWidget {
           colors.onPrimaryContainer,
           Icons.verified_outlined,
           'Files match',
-          '${r.ok} match, ${r.unchecked} size only$when',
+          '${r.ok} match, ${r.unchecked} without checksums$when',
         ),
       (final VerifyReportDto r, _) => (
           colors.errorContainer,
@@ -750,7 +750,7 @@ class _ManifestCard extends StatelessWidget {
   }
 }
 
-/// Counts of matching, size-only, and changed or missing files.
+/// Counts of matching, without checksums, and changed or missing files.
 class _CheckChips extends StatelessWidget {
   const _CheckChips({required this.counts});
 
@@ -777,7 +777,7 @@ class _CheckChips extends StatelessWidget {
           ),
         if (counts.unchecked > 0)
           _CountChip(
-            label: '${counts.unchecked} size only',
+            label: '${counts.unchecked} without checksums',
             icon: Icons.remove_circle_outline,
             color: colors.onSurfaceVariant,
           ),

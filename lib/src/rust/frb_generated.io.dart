@@ -398,6 +398,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  LocusLengthData dco_decode_box_autoadd_locus_length_data(dynamic raw);
+
+  @protected
   MafConversionServices dco_decode_box_autoadd_maf_conversion_services(
       dynamic raw);
 
@@ -990,6 +993,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WorkflowStepEditDto> dco_decode_list_workflow_step_edit_dto(dynamic raw);
 
   @protected
+  LocusLengthData dco_decode_locus_length_data(dynamic raw);
+
+  @protected
   MafBlock dco_decode_maf_block(dynamic raw);
 
   @protected
@@ -1048,6 +1054,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  LocusLengthData? dco_decode_opt_box_autoadd_locus_length_data(dynamic raw);
 
   @protected
   ReadCohortData? dco_decode_opt_box_autoadd_read_cohort_data(dynamic raw);
@@ -1905,6 +1914,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  LocusLengthData sse_decode_box_autoadd_locus_length_data(
+      SseDeserializer deserializer);
+
+  @protected
   MafConversionServices sse_decode_box_autoadd_maf_conversion_services(
       SseDeserializer deserializer);
 
@@ -2611,6 +2624,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  LocusLengthData sse_decode_locus_length_data(SseDeserializer deserializer);
+
+  @protected
   MafBlock sse_decode_maf_block(SseDeserializer deserializer);
 
   @protected
@@ -2674,6 +2690,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  LocusLengthData? sse_decode_opt_box_autoadd_locus_length_data(
+      SseDeserializer deserializer);
 
   @protected
   ReadCohortData? sse_decode_opt_box_autoadd_read_cohort_data(
@@ -3591,6 +3611,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       IDExtractionServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_locus_length_data(
+      LocusLengthData self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_maf_conversion_services(
       MafConversionServices self, SseSerializer serializer);
 
@@ -4331,6 +4355,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<WorkflowStepEditDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_locus_length_data(
+      LocusLengthData self, SseSerializer serializer);
+
+  @protected
   void sse_encode_maf_block(MafBlock self, SseSerializer serializer);
 
   @protected
@@ -4398,6 +4426,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_i_64(
       PlatformInt64? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_locus_length_data(
+      LocusLengthData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_read_cohort_data(

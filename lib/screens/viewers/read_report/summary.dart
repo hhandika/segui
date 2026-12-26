@@ -92,6 +92,7 @@ class _ReadSummaryPanelState extends State<ReadSummaryPanel> {
           )
         : switch (_mode) {
             SummaryView.bars => MetricBars(
+                nameLabel: 'Sample',
                 view: widget.view,
                 open: widget.index,
                 name: (i) => widget.samples[i].sample,
@@ -295,6 +296,7 @@ class ReadOverviewTable extends StatelessWidget {
         const SizedBox(height: SeguiSpacing.sm),
         Expanded(
           child: PagedTable<int>(
+            widthsId: 'read-samples',
             rows: view,
             selected: index,
             onTap: onSelected,

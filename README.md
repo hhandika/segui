@@ -60,27 +60,31 @@ App improvements:
 
 ## Quick Links
 
+[Feature guides](https://segul.app/docs/features/) · [Alignments](https://segul.app/docs/features/alignments/) · [Genomics](https://segul.app/docs/features/genomics/) · [Sequences](https://segul.app/docs/features/sequences/) · [Trees](https://segul.app/docs/features/trees/)
+
+[File viewers](https://segul.app/docs/features/viewers/) · [Alignment](https://segul.app/docs/features/viewers/alignment/) · [MAF](https://segul.app/docs/features/viewers/maf/) · [Trees and tanglegrams](https://segul.app/docs/features/viewers/tree/) · [Reports](https://segul.app/docs/features/viewers/reports/) · [Tables](https://segul.app/docs/features/viewers/tables/)
+
 | Feature                        | Quick Link                                                                                                                        |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Alignment concatenation        | [CLI](https://www.segul.app/docs/cli-usage/align-concat/) / [GUI](https://www.segul.app/docs/gui-usage/align-concat/)             |
-| Alignment conversion           | [CLI](https://www.segul.app/docs/cli-usage/align-convert/) / [GUI](https://www.segul.app/docs/gui-usage/align-convert/)           |
-| Alignment distance             | [CLI](https://www.segul.app/docs/cli-usage/align-distance/) / [GUI](https://www.segul.app/docs/gui-usage/align-distance/)         |
-| Alignment filtering            | [CLI](https://www.segul.app/docs/cli-usage/align-filter/) / [GUI](https://www.segul.app/docs/gui-usage/align-filter/)             |
-| Alignment splitting            | [CLI](https://www.segul.app/docs/cli-usage/align-split/) / [GUI](https://www.segul.app/docs/gui-usage/align-split/)               |
-| Alignment partition conversion | [CLI](https://www.segul.app/docs/cli-usage/align-partition/) / [GUI](https://www.segul.app/docs/gui-usage/align-partition/)       |
-| Alignment summary statistics   | [CLI](https://www.segul.app/docs/cli-usage/align-summary/) / [GUI](https://www.segul.app/docs/gui-usage/align-summary/)           |
-| Alignment trimming             | [CLI](https://www.segul.app/docs/cli-usage/align-trim/) / [GUI](https://www.segul.app/docs/gui-usage/align-trim/)                 |
-| Alignment unaligning           | [CLI](https://www.segul.app/docs/cli-usage/align-unalign/) / [GUI](https://www.segul.app/docs/gui-usage/align-unalign/)           |
-| Genomic read summary           | [CLI](https://www.segul.app/docs/cli-usage/read-summary/) / [GUI](https://www.segul.app/docs/gui-usage/read-summary/)             |
-| Genomic contig summary         | [CLI](https://www.segul.app/docs/cli-usage/contig-summary/) / [GUI](https://www.segul.app/docs/gui-usage/contig-summary/)         |
-| MAF conversion                 | [CLI](https://www.segul.app/docs/cli-usage/maf-convert/) / [GUI](https://www.segul.app/docs/gui-usage/maf-convert/)               |
-| MAF summary statistics         | [CLI](https://www.segul.app/docs/cli-usage/maf-summary/) / [GUI](https://www.segul.app/docs/gui-usage/maf-summary/)               |
-| Sequence addition              | [CLI](https://www.segul.app/docs/cli-usage/sequence-add/) / [GUI](https://www.segul.app/docs/gui-usage/sequence-add/)             |
-| Sequence extraction            | [CLI](https://www.segul.app/docs/cli-usage/sequence-extract/) / [GUI](https://www.segul.app/docs/gui-usage/sequence-extract/)     |
-| Sequence filtering             | [CLI](https://www.segul.app/docs/cli-usage/sequence-filter/) / [GUI](https://www.segul.app/docs/gui-usage/sequence-filter/)       |
-| Sequence ID extraction         | [CLI](https://www.segul.app/docs/cli-usage/sequence-id/) / [GUI](https://www.segul.app/docs/gui-usage/sequence-id/)               |
-| Sequence ID mapping            | [CLI](https://www.segul.app/docs/cli-usage/sequence-map/) / [GUI](https://www.segul.app/docs/gui-usage/sequence-id-map/)          |
-| Sequence ID renaming           | [CLI](https://www.segul.app/docs/cli-usage/sequence-rename/) / [GUI](https://www.segul.app/docs/gui-usage/sequence-rename/)       |
-| Sequence removal               | [CLI](https://www.segul.app/docs/cli-usage/sequence-remove/) / [GUI](https://www.segul.app/docs/gui-usage/sequence-remove/)       |
-| Sequence translation           | [CLI](https://www.segul.app/docs/cli-usage/sequence-translate/) / [GUI](https://www.segul.app/docs/gui-usage/sequence-translate/) |
-| Sequence transposition         | [CLI](https://www.segul.app/docs/cli-usage/sequence-transpose/) / [GUI](https://www.segul.app/docs/gui-usage/sequence-transpose/) |
+| [Alignment concatenation](https://segul.app/docs/features/alignments/#alignment-concatenation) | [CLI](https://segul.app/docs/cli-usage/align-concat/) / [GUI](https://segul.app/docs/gui-usage/align-concat/)             |
+| [Alignment conversion](https://segul.app/docs/features/alignments/#alignment-conversion) | [CLI](https://segul.app/docs/cli-usage/align-convert/) / [GUI](https://segul.app/docs/gui-usage/align-convert/)           |
+| [Alignment distance](https://segul.app/docs/features/alignments/#alignment-distance) | [CLI](https://segul.app/docs/cli-usage/align-distance/) / [GUI](https://segul.app/docs/gui-usage/align-distance/)         |
+| [Alignment filtering](https://segul.app/docs/features/alignments/#alignment-filtering) | [CLI](https://segul.app/docs/cli-usage/align-filter/) / [GUI](https://segul.app/docs/gui-usage/align-filter/)             |
+| [Alignment splitting](https://segul.app/docs/features/alignments/#alignment-splitting) | [CLI](https://segul.app/docs/cli-usage/align-split/) / [GUI](https://segul.app/docs/gui-usage/align-split/)               |
+| [Alignment partition conversion](https://segul.app/docs/features/alignments/#alignment-partition-conversion) | [CLI](https://segul.app/docs/cli-usage/align-partition/) / [GUI](https://segul.app/docs/gui-usage/align-partition/)       |
+| [Alignment summary statistics](https://segul.app/docs/features/alignments/#alignment-summary) | [CLI](https://segul.app/docs/cli-usage/align-summary/) / [GUI](https://segul.app/docs/gui-usage/align-summary/)           |
+| [Alignment trimming](https://segul.app/docs/features/alignments/#alignment-trimming) | [CLI](https://segul.app/docs/cli-usage/align-trim/) / [GUI](https://segul.app/docs/gui-usage/align-trim/)                 |
+| [Alignment unaligning](https://segul.app/docs/features/alignments/#alignment-unalignment) | [CLI](https://segul.app/docs/cli-usage/align-unalign/) / [GUI](https://segul.app/docs/gui-usage/align-unalign/)           |
+| [Genomic read summary](https://segul.app/docs/features/genomics/#read-summary) | [CLI](https://segul.app/docs/cli-usage/read-summary/) / [GUI](https://segul.app/docs/gui-usage/read-summary/)             |
+| [Genomic contig summary](https://segul.app/docs/features/genomics/#contig-summary) | [CLI](https://segul.app/docs/cli-usage/contig-summary/) / [GUI](https://segul.app/docs/gui-usage/contig-summary/)         |
+| [MAF conversion](https://segul.app/docs/features/genomics/#maf-conversion) | [CLI](https://segul.app/docs/cli-usage/maf-convert/) / [GUI](https://segul.app/docs/gui-usage/maf-convert/)               |
+| [MAF summary statistics](https://segul.app/docs/features/genomics/#maf-summary) | [CLI](https://segul.app/docs/cli-usage/maf-summary/) / [GUI](https://segul.app/docs/gui-usage/maf-summary/)               |
+| [Sequence addition](https://segul.app/docs/features/sequences/#sequence-addition) | [CLI](https://segul.app/docs/cli-usage/sequence-add/) / [GUI](https://segul.app/docs/gui-usage/sequence-add/)             |
+| [Sequence extraction](https://segul.app/docs/features/sequences/#sequence-extraction) | [CLI](https://segul.app/docs/cli-usage/sequence-extract/) / [GUI](https://segul.app/docs/gui-usage/sequence-extract/)     |
+| [Sequence filtering](https://segul.app/docs/features/sequences/#sequence-filtering) | [CLI](https://segul.app/docs/cli-usage/sequence-filter/) / [GUI](https://segul.app/docs/gui-usage/sequence-filter/)       |
+| [Sequence ID extraction](https://segul.app/docs/features/sequences/#sequence-id-extraction) | [CLI](https://segul.app/docs/cli-usage/sequence-id/) / [GUI](https://segul.app/docs/gui-usage/sequence-id/)               |
+| [Sequence ID mapping](https://segul.app/docs/features/sequences/#sequence-id-mapping) | [CLI](https://segul.app/docs/cli-usage/sequence-map/) / [GUI](https://segul.app/docs/gui-usage/sequence-id-map/)          |
+| [Sequence ID renaming](https://segul.app/docs/features/sequences/#sequence-id-renaming) | [CLI](https://segul.app/docs/cli-usage/sequence-rename/) / [GUI](https://segul.app/docs/gui-usage/sequence-rename/)       |
+| [Sequence removal](https://segul.app/docs/features/sequences/#sequence-removal) | [CLI](https://segul.app/docs/cli-usage/sequence-remove/) / [GUI](https://segul.app/docs/gui-usage/sequence-remove/)       |
+| [Sequence translation](https://segul.app/docs/features/sequences/#sequence-translation) | [CLI](https://segul.app/docs/cli-usage/sequence-translate/) / [GUI](https://segul.app/docs/gui-usage/sequence-translate/) |
+| [Sequence transposition](https://segul.app/docs/features/sequences/#sequence-transposition) | [CLI](https://segul.app/docs/cli-usage/sequence-transpose/) / [GUI](https://segul.app/docs/gui-usage/sequence-transpose/) |

@@ -6,6 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `locus_lengths`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`, `from`
 
 /// One value per locus in each column, in the order of `names`.
@@ -289,6 +290,10 @@ class AlignTaxaData {
   /// None in older reports.
   final Float64List? propAmbiguous;
 
+  /// Sequence length across each taxon's loci, without gaps and missing
+  /// data. None in older reports.
+  final LocusLengthData? locusLength;
+
   const AlignTaxaData({
     required this.names,
     required this.loci,
@@ -297,6 +302,7 @@ class AlignTaxaData {
     required this.propMissing,
     this.gc,
     this.propAmbiguous,
+    this.locusLength,
   });
 
   @override
@@ -307,7 +313,8 @@ class AlignTaxaData {
       missing.hashCode ^
       propMissing.hashCode ^
       gc.hashCode ^
-      propAmbiguous.hashCode;
+      propAmbiguous.hashCode ^
+      locusLength.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -320,7 +327,37 @@ class AlignTaxaData {
           missing == other.missing &&
           propMissing == other.propMissing &&
           gc == other.gc &&
-          propAmbiguous == other.propAmbiguous;
+          propAmbiguous == other.propAmbiguous &&
+          locusLength == other.locusLength;
+}
+
+/// One value per taxon in each column.
+class LocusLengthData {
+  final Float64List min;
+  final Float64List max;
+  final Float64List mean;
+  final Float64List median;
+
+  const LocusLengthData({
+    required this.min,
+    required this.max,
+    required this.mean,
+    required this.median,
+  });
+
+  @override
+  int get hashCode =>
+      min.hashCode ^ max.hashCode ^ mean.hashCode ^ median.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LocusLengthData &&
+          runtimeType == other.runtimeType &&
+          min == other.min &&
+          max == other.max &&
+          mean == other.mean &&
+          median == other.median;
 }
 
 class SiteTypeData {

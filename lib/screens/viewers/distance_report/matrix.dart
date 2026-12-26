@@ -89,6 +89,7 @@ class _DistanceMatrixPanelState extends State<DistanceMatrixPanel> {
     final Widget body = switch (mode) {
       MatrixView.nearest => _NearestBars(
           matrix: matrix,
+          itemLabel: widget.itemLabel,
           open: open,
           onSelected: (i) => setState(() => _open = i),
         ),
@@ -167,11 +168,13 @@ class _DistanceMatrixPanelState extends State<DistanceMatrixPanel> {
 class _NearestBars extends StatelessWidget {
   const _NearestBars({
     required this.matrix,
+    required this.itemLabel,
     required this.open,
     required this.onSelected,
   });
 
   final DistanceMatrixData matrix;
+  final String itemLabel;
   final int open;
   final ValueChanged<int> onSelected;
 
@@ -185,6 +188,7 @@ class _NearestBars extends StatelessWidget {
             .compareTo(matrixValue(matrix, open, b)),
       );
     return MetricBars(
+      nameLabel: itemLabel,
       view: view,
       open: open,
       name: (i) => matrix.names[i],
@@ -219,6 +223,7 @@ class _MatrixHeatmap extends StatelessWidget {
       children: [
         Expanded(
           child: PagedTable<int>(
+            widthsId: 'matrix-$itemLabel',
             rows: [for (int i = 0; i < names.length; i++) i],
             selected: open,
             onTap: onSelected,

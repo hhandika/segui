@@ -25,6 +25,7 @@ import 'package:segui/screens/viewers/viewer_actions.dart';
 import 'package:segui/services/utils.dart';
 
 final NumberFormat _countFormat = NumberFormat('#,##0');
+final NumberFormat _lengthFormat = NumberFormat('#,##0.0');
 
 String _count(double value) => _countFormat.format(value);
 
@@ -438,6 +439,7 @@ List<ReportMetric> lociMetrics(AlignLociData loci) {
 List<ReportMetric> taxaMetrics(AlignTaxaData taxa) {
   final List<double>? gc = taxa.gc;
   final List<double>? ambiguous = taxa.propAmbiguous;
+  final LocusLengthData? length = taxa.locusLength;
   return [
     ReportMetric(label: 'Loci', values: taxa.loci, format: _count, width: 100),
     ReportMetric(label: 'Characters', values: taxa.chars, format: _count),
@@ -460,8 +462,21 @@ List<ReportMetric> taxaMetrics(AlignTaxaData taxa) {
         values: [for (final double v in ambiguous) 100 * v],
         format: _percent,
       ),
+    if (length != null) ...[
+      ReportMetric(label: 'Min length', values: length.min, format: _count),
+      ReportMetric(label: 'Max length', values: length.max, format: _count),
+      ReportMetric(label: 'Mean length', values: length.mean, format: _length),
+      ReportMetric(
+        label: 'Median length',
+        values: length.median,
+        format: _length,
+        width: 150,
+      ),
+    ],
   ];
 }
+
+String _length(double value) => _lengthFormat.format(value);
 
 String _entropy(double value) => value.toStringAsFixed(3);
 

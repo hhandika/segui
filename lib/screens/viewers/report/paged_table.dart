@@ -49,12 +49,17 @@ class PagedTable<T> extends StatefulWidget {
     required this.columns,
     this.selected,
     this.onTap,
+    this.widthsId,
   });
 
   final List<T> rows;
   final List<PagedTableColumn<T>> columns;
   final T? selected;
   final ValueChanged<T>? onTap;
+
+  /// Keeps dragged column widths under this name while other views show.
+  /// Without one, they last as long as the table.
+  final String? widthsId;
 
   @override
   State<PagedTable<T>> createState() => _PagedTableState<T>();
@@ -69,12 +74,13 @@ class _PagedTableState<T> extends State<PagedTable<T>> {
   int _pageSize = SeguiTableLayout.pageSizes.first;
   late List<T> _order;
 
-  /// Widths set by dragging, by column position.
-  final Map<int, double> _widths = {};
+  /// Widths set by dragging, by column position and label.
+  Map<(int, String), double> _widths = const {};
 
   @override
   void initState() {
     super.initState();
+    _widths = _savedWidths() ?? const {};
     _sort();
     _showSelected();
   }
@@ -243,7 +249,7 @@ class _PagedTableState<T> extends State<PagedTable<T>> {
           child: ColumnResizeHandle(
             label: column.label,
             onResize: (delta) => _resize(i, delta),
-            onReset: () => setState(() => _widths.remove(i)),
+            onReset: () => _setWidth(i, null),
           ),
         ),
       );
@@ -252,13 +258,40 @@ class _PagedTableState<T> extends State<PagedTable<T>> {
   }
 
   void _resize(int column, double delta) {
-    setState(() {
-      _widths[column] = (_widthOf(column) + delta).clamp(
+    _setWidth(
+      column,
+      (_widthOf(column) + delta).clamp(
         SeguiTableLayout.minColumn,
         SeguiTableLayout.maxResizedColumn,
-      );
-    });
+      ),
+    );
   }
+
+  /// Sets the dragged [width] of a column. Null resets it.
+  void _setWidth(int column, double? width) {
+    final (int, String) id = _widthId(column);
+    setState(() {
+      _widths = {
+        for (final MapEntry(:key, :value) in _widths.entries)
+          if (key != id) key: value,
+        if (width != null) id: width,
+      };
+    });
+    if (widget.widthsId != null) {
+      PageStorage.maybeOf(context)
+          ?.writeState(context, _widths, identifier: _widthsKey);
+    }
+  }
+
+  Map<(int, String), double>? _savedWidths() {
+    if (widget.widthsId == null) return null;
+    return PageStorage.maybeOf(context)?.readState(context,
+        identifier: _widthsKey) as Map<(int, String), double>?;
+  }
+
+  (int, String) _widthId(int column) => (column, widget.columns[column].label);
+
+  Object get _widthsKey => ('paged-table', widget.widthsId);
 
   Widget _row(BuildContext context, T row) {
     final ColorScheme colors = Theme.of(context).colorScheme;
@@ -389,7 +422,7 @@ class _PagedTableState<T> extends State<PagedTable<T>> {
   bool _hasDivider(int column) => column < widget.columns.length - 1;
 
   double _widthOf(int column) =>
-      _widths[column] ?? widget.columns[column].width;
+      _widths[_widthId(column)] ?? widget.columns[column].width;
 
   void _sortBy(int column) {
     setState(() {

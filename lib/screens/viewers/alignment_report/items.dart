@@ -99,6 +99,7 @@ class _ReportItemPanelState extends State<ReportItemPanel> {
           )
         : switch (_mode) {
             ItemView.bars => MetricBars(
+                nameLabel: widget.nameLabel,
                 view: view,
                 open: widget.open,
                 name: (i) => widget.names[i],
@@ -257,6 +258,7 @@ class _ReportItemPanelState extends State<ReportItemPanel> {
         const SizedBox(height: SeguiSpacing.sm),
         Expanded(
           child: PagedTable<int>(
+            widthsId: widget.nameLabel,
             rows: view,
             selected: widget.open,
             onTap: widget.onSelected,

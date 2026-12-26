@@ -31,6 +31,7 @@ class _ColumnResizeHandleState extends State<ColumnResizeHandle> {
   Widget build(BuildContext context) {
     final ColorScheme colors = Theme.of(context).colorScheme;
     return Semantics(
+      container: true,
       label: 'Resize ${widget.label} column',
       child: MouseRegion(
         cursor: SystemMouseCursors.resizeColumn,

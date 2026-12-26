@@ -16,17 +16,22 @@
 ### Improvements
 
 - Partition tracks, navigation, and search suggestions in the alignment viewer.
+- Shannon entropy, GC content, and ambiguous residue graphs in the alignment overview, with totals for the whole alignment.
+- Mean entropy, complete sites, and ambiguous residues in alignment reports.
 - Reading frame and genetic code choice for the stop codon overview in the alignment viewer.
 - One-line toolbars on laptops in the alignment and MAF viewers, with simpler menus.
 - Tool search on the home screen stays in view while scrolling.
 - Geologic timescale settings for checking updates or choosing a custom chart.
 - Storage usage overview by data type with a searchable file tree and multi-select.
+- Resizable name column in report bar charts, kept when switching views.
+- Shortest, longest, mean, and median locus length of each taxon in alignment reports.
 - Resizable report table columns, cleaner adapter reporting in read summaries, and updated suggested workflows.
 
 ### Bug Fixes
 
 - Fix sequence ID renaming when using a CSV or TSV mapping file.
 - Fix the run button staying disabled after filling required fields.
+- Show the default summary interval of 5 when summarizing alignments.
 - Fix settings and navigation layout overflow on narrow screens.
 
 ## v1.2.1 - 2026-11-11

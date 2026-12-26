@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use segul_core::stats::align_report::{AlignReport, SiteTypeSummary};
+use segul_core::stats::align_report::{AlignReport, LocusLength, SiteTypeSummary, TaxonReport};
 
 /// Loads `alignment-report.json` for the interactive alignment report.
 pub struct AlignReportServices {
@@ -113,6 +113,17 @@ pub struct AlignTaxaData {
     pub gc: Option<Vec<f64>>,
     /// None in older reports.
     pub prop_ambiguous: Option<Vec<f64>>,
+    /// Sequence length across each taxon's loci, without gaps and missing
+    /// data. None in older reports.
+    pub locus_length: Option<LocusLengthData>,
+}
+
+/// One value per taxon in each column.
+pub struct LocusLengthData {
+    pub min: Vec<f64>,
+    pub max: Vec<f64>,
+    pub mean: Vec<f64>,
+    pub median: Vec<f64>,
 }
 
 impl From<&AlignReport> for AlignReportData {
@@ -179,6 +190,7 @@ impl From<&AlignReport> for AlignReportData {
                 prop_missing: taxa.iter().map(|t| t.prop_missing).collect(),
                 gc: is_dna.then(|| taxa.iter().map(|t| t.gc.unwrap_or(0.0)).collect()),
                 prop_ambiguous: taxa.iter().map(|t| t.prop_ambiguous).collect(),
+                locus_length: locus_lengths(taxa),
             },
         }
     }
@@ -198,6 +210,20 @@ impl From<&SiteTypeSummary> for SiteTypeData {
     }
 }
 
+// None unless every taxon has its lengths.
+fn locus_lengths(taxa: &[TaxonReport]) -> Option<LocusLengthData> {
+    let lengths: Vec<&LocusLength> = taxa
+        .iter()
+        .map(|t| t.locus_length.as_ref())
+        .collect::<Option<_>>()?;
+    Some(LocusLengthData {
+        min: lengths.iter().map(|l| l.min as f64).collect(),
+        max: lengths.iter().map(|l| l.max as f64).collect(),
+        mean: lengths.iter().map(|l| l.mean).collect(),
+        median: lengths.iter().map(|l| l.median).collect(),
+    })
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -215,8 +241,18 @@ mod test {
         assert_eq!(data.loci.mean_entropy, None);
         assert_eq!(data.summary.complete, None);
         assert_eq!(data.taxa.loci, vec![2.0]);
+        assert!(data.taxa.locus_length.is_none());
         assert_eq!(data.completeness_percent, vec![100.0, 95.0]);
         assert_eq!(data.char_names, vec!["-", "A", "C"]);
         assert_eq!(data.summary.informative.sites, 3.0);
+    }
+
+    #[test]
+    fn test_locus_length_columns() {
+        let mut report = AlignReport::from_json(REPORT).unwrap();
+        report.taxa[0].locus_length = LocusLength::of(&[10, 20, 60]);
+        let length = AlignReportData::from(&report).taxa.locus_length.unwrap();
+        assert_eq!((length.min, length.max), (vec![10.0], vec![60.0]));
+        assert_eq!((length.mean, length.median), (vec![30.0], vec![20.0]));
     }
 }

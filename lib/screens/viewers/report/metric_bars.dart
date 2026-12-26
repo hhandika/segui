@@ -11,6 +11,7 @@ import 'package:segui/styles/design_tokens.dart';
 class MetricBars extends StatefulWidget {
   const MetricBars({
     super.key,
+    required this.nameLabel,
     required this.view,
     required this.open,
     required this.name,
@@ -21,6 +22,10 @@ class MetricBars extends StatefulWidget {
     this.exact,
     this.leading,
   });
+
+  /// What the names are, such as "Taxon". Bars of the same kind of item
+  /// share the width of the name column.
+  final String nameLabel;
 
   /// Items in list order.
   final List<int> view;
@@ -61,8 +66,18 @@ class _MetricBarsState extends State<MetricBars> {
 
   final ScrollController _controller = ScrollController();
 
-  /// Dragged width of the name column. Null fits it to the screen.
-  double? _labelWidth;
+  /// Dragged width of the name column, kept while other views show. Null
+  /// fits it to the screen.
+  double? get _labelWidth =>
+      PageStorage.maybeOf(context)?.readState(context, identifier: _widthKey)
+          as double?;
+
+  set _labelWidth(double? width) => setState(() {
+        PageStorage.maybeOf(context)
+            ?.writeState(context, width, identifier: _widthKey);
+      });
+
+  Object get _widthKey => ('metric-bars', widget.nameLabel);
 
   @override
   void didUpdateWidget(covariant MetricBars oldWidget) {
@@ -144,11 +159,9 @@ class _MetricBarsState extends State<MetricBars> {
           child: ColumnResizeHandle(
             label: 'name',
             behavior: HitTestBehavior.translucent,
-            onResize: (delta) => setState(() {
-              _labelWidth = (labelWidth + delta)
-                  .clamp(SeguiChartLayout.barLabelMin, widest);
-            }),
-            onReset: () => setState(() => _labelWidth = null),
+            onResize: (delta) => _labelWidth = (labelWidth + delta)
+                .clamp(SeguiChartLayout.barLabelMin, widest),
+            onReset: () => _labelWidth = null,
           ),
         ),
       ]);
