@@ -3,10 +3,18 @@ title: MAF viewer
 description: Compare blocks, coverage, and species along a reference.
 ---
 
+A Multiple Alignment Format (MAF) file stores a whole-genome alignment in blocks. Each block aligns a stretch of the reference genome with sequences from other genomes. Use the viewer to check which species cover a region before extracting a locus.
+
 [SEGUI controls](/docs/gui-usage/viewer-maf/) · [CLI controls](/docs/cli-usage/view-maf/)
 
-Read left to right along the reference. With multiple references, blocks follow file order. A block can span multiple regions and a region can contain several blocks. The marker tracks the current block.
+## Read the block overview
+
+The strip follows reference positions from left to right. If the file spans multiple references, it follows file order. A long block can span several regions, and several blocks can overlap one region. The marker tracks the open block.
+
+Compare **Block density** and **Sequences** in region C. Then choose **Species presence** to check whether the same species appear throughout that region.
 
 {% overviewguide kind="maf" /%}
 
-The example uses five regions of one reference. Percentages are rounded. Selecting a region opens its first block, which may differ from the block with the highest score. See [how SEGUL reads MAF blocks](/docs/features/genomics/#how-segul-reads-maf-blocks).
+Region C contains three blocks. The largest has six sequences, but species 3 appears in only two blocks. Selecting the region opens its first block. Step through the others to see where a species drops out.
+
+See [how SEGUL reads MAF blocks](/docs/features/genomics/#how-segul-reads-maf-blocks) for reference coordinates and sample names.

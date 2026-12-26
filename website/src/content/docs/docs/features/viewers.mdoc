@@ -3,13 +3,24 @@ title: File viewers
 description: Choose a visual guide by file type or report.
 ---
 
-Choose a guide to interpret the data. For opening files and navigating, see [SEGUI](/docs/gui-usage/viewer/) or the [CLI](/docs/cli-usage/view/).
+Use a file viewer to inspect your data before an analysis or to understand a result afterward. For example, if a summary shows that a locus has many gaps, open its alignment to see whether the gaps affect one sample or the same region across many samples.
+
+The examples below use small datasets you can explore without opening your own files. To work with your data, follow the instructions for [SEGUI](/docs/gui-usage/viewer/) or the [command line](/docs/cli-usage/view/).
+
+## Inspect sequences
 
 {% cardgrid %}
-{% linkcard title="Alignment viewer" description="Compare occupancy, variation, entropy, and translation across the same sites." href="/docs/features/viewers/alignment/" /%}
-{% linkcard title="MAF viewer" description="Compare blocks, coverage, and species along a reference." href="/docs/features/viewers/maf/" /%}
-{% linkcard title="Tree viewer" description="Read tip depths, branching times, branch lengths, and support." href="/docs/features/viewers/tree/" /%}
-{% linkcard title="Tanglegrams" description="Separate crossings caused by tip order from conflicting relationships." href="/docs/features/viewers/tanglegram/" /%}
-{% linkcard title="Summary reports" description="Interpret thresholds, distributions, and sample comparisons." href="/docs/features/viewers/reports/" /%}
-{% linkcard title="Tables" description="Compare values within and across columns." href="/docs/features/viewers/tables/" /%}
+{% linkcard title="Alignment viewer" description="Which sites vary, and which samples have gaps? Explore aligned FASTA, NEXUS, or PHYLIP files." href="/docs/features/viewers/alignment/" /%}
+{% linkcard title="MAF viewer" description="Which species align to a region of the reference genome? Inspect blocks in a MAF file." href="/docs/features/viewers/maf/" /%}
+{% /cardgrid %}
+
+## Explore relationships
+
+Open the [tree viewer](/docs/features/viewers/tree/) to inspect branch lengths and support. To see whether two trees group the same samples differently, compare them in a [tanglegram](/docs/features/viewers/tree/#tanglegrams).
+
+## Review results
+
+{% cardgrid %}
+{% linkcard title="Summary reports" description="How many loci would a filter retain? Explore the charts in a SEGUL summary report." href="/docs/features/viewers/reports/" /%}
+{% linkcard title="Tables" description="Which rows stand out? Compare values in a CSV or TSV file in SEGUI." href="/docs/features/viewers/tables/" /%}
 {% /cardgrid %}

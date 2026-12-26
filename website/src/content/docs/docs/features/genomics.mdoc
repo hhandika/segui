@@ -3,11 +3,13 @@ title: Genomics
 description: Assess raw reads and assemblies, then explore or convert whole-genome alignment blocks.
 ---
 
-Assess raw reads and assemblies, then explore or convert whole-genome alignment blocks.
+Choose a tool based on the stage of your analysis. Check raw reads in FASTQ files before assembly, compare assembled stretches of DNA (contigs) in FASTA files, or use whole-genome alignments in Multiple Alignment Format (MAF) to study individual loci.
 
 ## Read Summary
 
-Computes summary statistics for raw sequence reads in FASTQ format, plain, gzip, or BGZF-compressed. The read summary uses every CPU core, even for a single large file. Its complete mode reports quality by read position, read length, quality, and GC distributions, duplication across every read, overrepresented sequences, and adapter content, which SEGUI shows as an interactive report.
+Check whether read quality drops toward the ends of reads or one sample stands out from the others. Use complete mode to explore quality by position, duplication, adapter content, and overrepresented sequences in an [interactive report](/docs/features/viewers/reports/).
+
+SEGUL reads plain, gzip, and BGZF-compressed FASTQ files and uses all CPU cores even for a single file.
 
 {% guides feature="read-summary" /%}
 
@@ -90,7 +92,7 @@ Duplication results are the same with any number of threads. Overrepresented seq
 
 ## Contig Summary
 
-Computes summary statistics for assembled contigs in FASTA format, such as contig counts, lengths, N50, N75, N90, and GC content.
+Compare assemblies of the same genome to see how fragmented they are. Look at contig counts and lengths alongside N50, N75, N90, and GC content. Two assemblies can have similar total lengths but differ in how many pieces they contain.
 
 {% guides feature="contig-summary" /%}
 
@@ -110,7 +112,9 @@ For N50, sort contigs from longest to shortest and add lengths until they reach 
 
 ## MAF Conversion
 
-Whole-genome aligners, such as Progressive Cactus and LASTZ with MULTIZ, write Multiple Alignment Format (MAF) files: blocks that align a stretch of a reference genome to other genomes. MAF conversion turns the blocks into alignments that phylogenetic software can read. With a BED file of loci, each block is clipped to every locus it overlaps, and blocks of the same locus are joined across files. Without a BED file, each block, or each reference chromosome, becomes its own alignment.
+Extract alignments for phylogenetic analysis from whole-genome aligners such as Progressive Cactus or LASTZ with MULTIZ. Each MAF block aligns a stretch of a reference genome to other genomes.
+
+If you know the coordinates of your loci, supply a BED file. SEGUL clips blocks to each overlapping locus and joins pieces of the same locus across files. Without a BED file, you can produce one alignment per block or per reference chromosome.
 
 {% guides feature="maf-convert" /%}
 
@@ -187,7 +191,7 @@ SEGUL reads BED3 to BED12 files. Only the first three columns are required: chro
 
 ## MAF Summary
 
-Reports the number of blocks, the alignment length, and how much of the reference genome each species covers, so you can check a whole-genome alignment before converting it.
+Before extracting loci, check how much of the reference genome each species covers. The summary also reports the block count and alignment length. Use the [MAF viewer](/docs/features/viewers/maf/) to check which species occur in a particular region.
 
 {% guides feature="maf-summary" /%}
 

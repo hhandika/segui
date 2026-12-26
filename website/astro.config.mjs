@@ -7,8 +7,11 @@ import markdoc from "@astrojs/markdoc";
 // https://astro.build/config
 export default defineConfig({
   site: "https://segul.app",
-  // Keep links from the former Docusaurus site working.
+  // Keep links to moved guides and the former Docusaurus site working.
   redirects: {
+    "/docs/cli-usage/view-tanglegram": "/docs/cli-usage/view-tree/#compare-two-trees",
+    "/docs/gui-usage/viewer-tanglegram": "/docs/gui-usage/viewer-tree/#compare-two-trees",
+    "/docs/features/viewers/tanglegram": "/docs/features/viewers/tree/#tanglegrams",
     "/docs": "/docs/intro/",
     "/blog": "/",
     "/blog/2023/07/08/updates": "/",
@@ -92,7 +95,6 @@ export default defineConfig({
                 "docs/features/viewers/alignment",
                 "docs/features/viewers/maf",
                 "docs/features/viewers/tree",
-                "docs/features/viewers/tanglegram",
                 "docs/features/viewers/reports",
                 "docs/features/viewers/tables",
               ],
@@ -145,7 +147,6 @@ export default defineConfig({
                 { label: "Alignments", slug: "docs/gui-usage/viewer-alignment" },
                 { label: "MAF", slug: "docs/gui-usage/viewer-maf" },
                 { label: "Trees", slug: "docs/gui-usage/viewer-tree" },
-                { label: "Tanglegrams", slug: "docs/gui-usage/viewer-tanglegram" },
                 { label: "Marks and Silhouettes", slug: "docs/gui-usage/viewer-tree-marks" },
                 { label: "Summary Reports", slug: "docs/gui-usage/viewer-summary-reports" },
                 { label: "Run Reports", slug: "docs/gui-usage/viewer-run-reports" },
@@ -199,7 +200,6 @@ export default defineConfig({
                 { label: "Alignments", slug: "docs/cli-usage/view-align" },
                 { label: "MAF", slug: "docs/cli-usage/view-maf" },
                 { label: "Trees", slug: "docs/cli-usage/view-tree" },
-                { label: "Tanglegrams", slug: "docs/cli-usage/view-tanglegram" },
                 { label: "Summary Reports", slug: "docs/cli-usage/view-summary" },
               ],
             },

@@ -3,12 +3,22 @@ title: Alignment viewer
 description: Compare occupancy, variation, entropy, and translation across the same sites.
 ---
 
+An alignment places one sequence per row and corresponding positions in the same column. Open an aligned FASTA, NEXUS, or PHYLIP file to see where samples differ and where data are missing.
+
 [SEGUI controls](/docs/gui-usage/viewer-alignment/) · [CLI controls](/docs/cli-usage/view-align/)
 
-Read sites from left to right. A narrow strip can combine several sites per column. A dip in occupancy points to missing data. Check the corresponding rows to see which samples are affected.
+## Find the source of a dip
+
+The strip above the grid summarizes the full alignment from left to right. Its outline marks the part you can see. On long alignments, one bar can cover several sites.
+
+Choose **Site occupancy** and look at site 3. Switch to **Missing data** to see which rows have gaps. Then compare sites 3 and 5 in **Shannon entropy**.
 
 {% alignmentguide /%}
 
-GC content and stop codons require DNA. Entropy can reach 2 bits for DNA and about 4.32 bits for proteins. The viewer scales entropy and ambiguity bars to the highest observed value, so a full-height bar can fall below the theoretical maximum.
+Both sites have zero entropy. Only one sequence has a base at site 3, while all four agree at site 5. Check occupancy before treating a low bar as evidence of conservation.
 
-See [alignment statistics](/docs/features/alignments/#site-statistics) and [genetic codes](/docs/features/sequences/#supported-translation-tables).
+## Check the scale
+
+Entropy can reach 2 bits for DNA or about 4.32 bits for proteins. The strip scales entropy and ambiguity bars to the highest observed value. A full-height bar can therefore fall below the theoretical maximum.
+
+GC content and stop codons require DNA. See [site statistics](/docs/features/alignments/#site-statistics) and [genetic codes](/docs/features/sequences/#supported-translation-tables).

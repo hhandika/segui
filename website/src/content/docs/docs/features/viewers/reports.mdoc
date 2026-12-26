@@ -3,12 +3,21 @@ title: Summary reports
 description: Interpret thresholds, distributions, and sample comparisons.
 ---
 
+Open the JSON report from a SEGUL summary task to explore results across files. Start with the dataset totals, then use the charts and tables to find individual loci or samples worth inspecting.
+
 [SEGUI controls](/docs/gui-usage/viewer-summary-reports/) · [CLI controls](/docs/cli-usage/view-summary/)
 
-An alignment report summarizes all loci. The completeness chart shows how many loci you would retain at each taxon threshold.
+## Choose a taxon threshold
+
+Suppose you have 20 loci from 10 taxa. You want to keep loci that include at least eight taxa. In the alignment report, select **80%** in the matrix completeness chart, then compare it with **90%**.
 
 {% overviewguide kind="summary" /%}
 
-For [raw reads](/docs/features/genomics/#read-summary), compare the distribution of quality scores across samples. For [genetic distances](/docs/features/alignments/#distance-report), look for pairs far from the main cluster, then check their shared sites.
+Raising the threshold from eight to nine taxa reduces the number of retained loci from 12 to 8. Those four excluded loci each contain exactly eight taxa. Use [alignment filtering](/docs/features/alignments/#alignment-filtering) to apply your chosen threshold.
 
-The [run report](/docs/gui-usage/viewer-run-reports/) records how the results were produced. Use the [figure composer](/docs/gui-usage/viewer-figures/) to export charts.
+## Explore other reports
+
+- **[Raw reads](/docs/features/genomics/#read-summary)**. Compare quality distributions across samples to find ones worth checking individually.
+- **[Genetic distances](/docs/features/alignments/#distance-report)**. Look for pairs far from the main cluster, then check how many sites contributed to each distance.
+
+To see which files and settings produced a result, open the [run report](/docs/gui-usage/viewer-run-reports/). Use the [figure composer](/docs/gui-usage/viewer-figures/) to export charts.

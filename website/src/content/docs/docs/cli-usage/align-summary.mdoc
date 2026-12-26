@@ -69,6 +69,7 @@ The locus and taxon tables of **v1.0.0 or later** include these columns:
 | `complete_sites` | Sites where every taxon in the locus has data. Loci only |
 | `ambiguous` | Ambiguity codes, such as `N` or `X`. `prop_ambiguous` is their share of characters other than gaps and missing data |
 | `prop_gc`, `prop_at` | Shares of A, C, G, and T. Earlier versions divided by all characters, so gaps lowered both |
+| `min_locus_length`, `max_locus_length`, `mean_locus_length`, `median_locus_length` | Sequence length across the taxon's loci, without gaps and missing data. Taxa only |
 
 Look for `results/shrews_report.json`, individual tables in `results/per_locus`, and charts in `results/plots`.
 

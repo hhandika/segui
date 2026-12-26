@@ -1,8 +1,46 @@
 ---
-title: File Viewer
+title: File viewers
+description: Choose a SEGUI viewer to inspect sequences, compare trees, or review reports and tables.
 sidebar:
   order: 98
 ---
+
+Open **Viewer** in SEGUI to inspect an input file before analysis or explore a result afterward. For example, if a summary flags a locus with many gaps, open its alignment to see whether one sample or a whole region is affected.
+
+[Try the visual guides](/docs/features/viewers/) with example data or [inspect files in the terminal](/docs/cli-usage/view/).
+
+## Inspect sequences
+
+{% cardgrid %}
+{% linkcard title="Alignment viewer" description="Which sites vary, and which samples have gaps? Compare sequences in FASTA, NEXUS, or PHYLIP files." href="/docs/gui-usage/viewer-alignment/" /%}
+{% linkcard title="MAF viewer" description="Which species align to a region of the reference genome? Browse the blocks of a plain or gzipped MAF file." href="/docs/gui-usage/viewer-maf/" /%}
+{% /cardgrid %}
+
+## Explore relationships
+
+Open the [tree viewer](/docs/gui-usage/viewer-tree/) to trace branches and check support for a group. To see whether two trees group the same samples differently, [compare them in a tanglegram](/docs/gui-usage/viewer-tree/#compare-two-trees).
+
+Open Newick, Extended Newick, NEXUS trees, PhyloXML, or NeXML files, plain or gzipped.
+
+## Review results
+
+{% cardgrid %}
+{% linkcard title="Summary reports" description="How many loci would a filter retain? Open a summary task’s report.json to explore charts and tables." href="/docs/gui-usage/viewer-summary-reports/" /%}
+{% linkcard title="Table viewer" description="Which rows stand out? Sort and compare individual values in a .csv, .tsv, or .tab file." href="/docs/gui-usage/viewer-table/" /%}
+{% /cardgrid %}
+
+To check which files and settings produced a result, open the [run report](/docs/gui-usage/viewer-run-reports/). Select **Run** in a summary report or open `report.json` from another task.
+
+To export a tree or chart alongside other results, combine them in [Figure Composer](/docs/gui-usage/viewer-figures/).
+
+{% aside type="note" title="Viewer availability" %}
+The tree and MAF viewers, run reports, and Figure Composer require **SEGUI v2.0.0 or later**. You can still open v1 summaries (`alignment-report.json`, `contig-report.json`, `distance-report.json`, and `read-report.json`).
+{% /aside %}
+
+## Open the Viewer
+
+- **Phones** — Open **More › Viewer**.
+- **Larger screens**: **Viewer** in the side menu, or the eye button at the bottom of the rail.
 
 {% screenshots
    large="gui/viewer-large.webp"
@@ -15,33 +53,50 @@ sidebar:
 {% pin id="D" label="Details" large=[85.9, 33.5] small=[79.7, 44.2] /%}
 {% /screenshots %}
 
-Open **Viewer** to inspect files without starting an analysis. For the command-line equivalent, see [`segul view`](/docs/cli-usage/view/).
-
 You can also open a file from a tool’s **Input** or **Output** tab, or from **Inspector** in **Workbench**. On desktop, use the menu (⋮) beside an output file to open it in another app.
 
-## Viewers
+## Open files
 
-The tree and MAF viewers, run reports, and Figure Composer require **SEGUI v2.0.0 or later**.
+Select `Open file` or `Open folder` {% ref id="A" /%}. A single file opens right away.
 
-[Visual guides to the file viewers](/docs/features/viewers/)
+- **Open folder** lists supported files directly inside that folder. It skips subfolders.
+- On desktop, drop files and folders onto the page.
+- Opening more files adds them to the list and skips ones already listed.
 
-| File | Opens in |
-| --- | --- |
-| FASTA, NEXUS, PHYLIP | [Alignment viewer](/docs/gui-usage/viewer-alignment/) |
-| Newick, Extended Newick, NEXUS trees, PhyloXML, NeXML, also gzipped | [Tree viewer](/docs/gui-usage/viewer-tree/) and [tanglegrams](/docs/gui-usage/viewer-tanglegram/) |
-| `.csv`, `.tsv`, `.tab` | [Table viewer](/docs/gui-usage/viewer-table/) |
-| MAF, also gzipped | [MAF viewer](/docs/gui-usage/viewer-maf/) |
-| `report.json` of summary tasks | [Summary reports](/docs/gui-usage/viewer-summary-reports/) |
-| `report.json` of other tasks | [Run reports](/docs/gui-usage/viewer-run-reports/) |
-| Partition files, FASTQ, BED, `.txt`, logs, also gzipped | Text |
+To check a partition, read a log, or preview FASTQ, BED, or `.txt` files, use the text viewer. It accepts gzipped files and displays the first 2 MB of large files. Archives do not appear in the file list.
 
-Legacy v1 summaries (`alignment-report.json`, `contig-report.json`, `distance-report.json`, `read-report.json`) also open. Archives are not listed.
+## Open with SEGUI
 
-Large text files show their first 2 MB.
+Files can open in SEGUI from outside the app:
+
+- **macOS**: right-click a file in Finder and choose `Open With › SEGUI`, or drop it on the Dock icon.
+- **Windows**: `Open with › SEGUI` in File Explorer.
+- **Linux**: `Open With › SEGUI` in the file manager.
+- **iPhone and iPad**: share the file to SEGUI or open it from the Files app.
+- **Android**: open the file from a file manager and choose SEGUI.
+
+A single file opens directly in its viewer. Multiple files or a folder open the **Viewer** page. Archives go to a tool for extraction. On Android, the home screen shows a banner for shared files. Select **View** to inspect them or choose a tool to process them.
+
+## File list
+
+The list {% ref id="B" /%} shows each file's name, format, and folder in natural order (`uce-2` before `uce-10`), 20 at a time.
+
+- **Open**: tap a file.
+- **Details** {% ref id="D" /%}: format, size, and counts.
+- **Filter**: lists of nine or more files show `Filter by name`.
+- **Remove**: × removes one file, `Clear` removes all. Files stay on your device.
 
 ## Multiple alignments
 
-Use **View all sequences** to step through multiple FASTA, NEXUS, or PHYLIP files. For a MAF file, the [MAF viewer](/docs/gui-usage/viewer-maf/) lists alignment blocks and shows their positions along the reference.
+Use **View all sequences** {% ref id="C" /%} to open the first alignment and step through the other FASTA, NEXUS, or PHYLIP files in the list.
+
+## Recent files
+
+The ten most recent files and folders appear newest first in the left panel on desktop or on the empty Viewer page on phones. Select an entry to reopen it or × to remove it from the list.
+
+{% aside type="note" title="Files that moved" %}
+Moved, deleted, or unreadable files drop off the list. Open them again with `Open file` or `Open folder`. On macOS, single files may need opening again after a restart.
+{% /aside %}
 
 ## Other extensions
 
@@ -51,8 +106,6 @@ If SEGUI does not recognize an extension, it checks the file contents for sequen
 2. SEGUI checks the file first. If it does not read as that format, the sheet says why and stays open, so you can pick another.
 
 **Open as** applies only in the viewer. To send a file to a tool, give it the [extension that matches its format](/docs/features/#supported-file-extensions).
-
-Trees and charts can be exported as figures, alone or composed with others. See [Figures](/docs/gui-usage/viewer-figures/).
 
 ## Viewer actions
 
@@ -76,46 +129,3 @@ Look in the upper-right corner for viewer actions. On narrow screens, **Home** a
 - **Share** sends the file to another app on supported platforms. On Linux, use [Export](/docs/gui-usage/intro/#exporting-output).
 - **Guide**: the viewer's page in this guide.
 - **File info**: the file's size, format, and contents.
-
-## Open the Viewer
-
-- **Phones** — Open **More › Viewer**.
-- **Larger screens**: **Viewer** in the side menu, or the eye button at the bottom of the rail.
-
-## Open files
-
-Select `Open file` or `Open folder` {% ref id="A" /%}. A single file opens right away.
-
-- **Open folder** lists supported files directly inside that folder. It skips subfolders.
-- On desktop, drop files and folders onto the page.
-- Opening more files adds them to the list and skips ones already listed.
-
-## Open with SEGUI
-
-Files can open in SEGUI from outside the app:
-
-- **macOS**: right-click a file in Finder and choose `Open With › SEGUI`, or drop it on the Dock icon.
-- **Windows**: `Open with › SEGUI` in File Explorer.
-- **Linux**: `Open With › SEGUI` in the file manager.
-- **iPhone and iPad**: share the file to SEGUI or open it from the Files app.
-- **Android**: open the file from a file manager and choose SEGUI.
-
-A single file opens directly in its viewer. Multiple files or a folder open the **Viewer** page. Archives go to a tool for extraction. On Android, the home screen shows a banner for shared files. Select **View** to inspect them or choose a tool to process them.
-
-## File list
-
-The list {% ref id="B" /%} shows each file's name, format, and folder in natural order (`uce-2` before `uce-10`), 20 at a time.
-
-- **Open**: tap a file. Alignments step through the others in the list.
-- **View all sequences** {% ref id="C" /%}: opens the first alignment.
-- **Details** {% ref id="D" /%}: format, size, and counts.
-- **Filter**: lists of nine or more files show `Filter by name`.
-- **Remove**: × removes one file, `Clear` removes all. Files stay on your device.
-
-## Recent files
-
-The ten most recent files and folders appear newest first in the left panel on desktop or on the empty Viewer page on phones. Select an entry to reopen it or × to remove it from the list.
-
-{% aside type="note" title="Files that moved" %}
-Moved, deleted, or unreadable files drop off the list. Open them again with `Open file` or `Open folder`. On macOS, single files may need opening again after a restart.
-{% /aside %}

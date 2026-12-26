@@ -3,10 +3,45 @@ title: Tree viewer
 description: Read tip depths, branching times, branch lengths, and support.
 ---
 
+A phylogenetic tree shows how samples are related. Each tip represents a sample or group. Follow two tips back to the node where their branches meet to find their most recent common ancestor in a rooted tree.
+
+Open a Newick, NEXUS, PhyloXML, or NeXML file to inspect a tree from [tree inference](/docs/features/trees/#tree-inference) or a consensus tree from a [tree summary](/docs/features/trees/#tree-summary).
+
 [SEGUI controls](/docs/gui-usage/viewer-tree/) · [CLI controls](/docs/cli-usage/view-tree/)
 
-Only the root-to-tip profile follows the visible rows. The other plots summarize the whole tree, including collapsed clades. Available plots depend on the data in the file.
+## Choose a plot
+
+Start with **Root-to-tip** to locate rows in a large tree. The strip runs from the top row on the left to the bottom row on the right. Its highlighted range follows the rows in view.
+
+The other plots summarize the whole tree, including collapsed clades. Each example below uses illustrative data. The plots available for your tree depend on the values in the file.
 
 {% overviewguide kind="tree" /%}
 
-Each mode uses an illustrative dataset. Density curves show where values cluster. Their heights depend on the units. Check the scale before comparing distances. Lengths measure distance along branches, heights use time, and a cladogram counts nodes. See [tree inference](/docs/features/trees/#tree-inference) and [tree summaries](/docs/features/trees/#tree-summary).
+## Interpret a peak
+
+In **Root-to-tip**, a peak identifies rows with longer paths from the root. In **Tip depth density**, a peak marks a distance shared by many tips, wherever they appear in the tree. Use **Support** to assess how strongly the data support the groupings.
+
+Check the tree scale before comparing paths. **Lengths** adds branch lengths, **Heights** uses time, and **Cladogram** counts nodes.
+
+## Tanglegrams
+
+A tanglegram places two trees side by side and connects matching tips. Use it to check whether two analyses group the same samples differently. Start by checking which tips match, especially if the trees use different names.
+
+[SEGUI controls](/docs/gui-usage/viewer-tree/#compare-two-trees) · [CLI controls](/docs/cli-usage/view-tree/#compare-two-trees)
+
+### Does a crossing mean the trees disagree?
+
+Try **Untangle** below. The two trees group A with B and C with D. Rotating branches changes the tip order while preserving those groups.
+
+{% tanglegram /%}
+
+| Indicator | How to read it |
+| --- | --- |
+| **Links** | Number of distinct matched tip pairs. A tip can have more than one link. |
+| **Crossings** | Pairs of lines that intersect in the current layout. A crossing alone does not establish a conflict. |
+| **RF** | Robinson–Foulds distance. The first number counts unrooted splits found in only one tree. The second counts the splits in both trees added together. |
+| **Moved** | In **Conflicts**, the number of links marking a change in clade placement. |
+
+In the example, each tree has the same single internal split, so **RF 0/2** stays unchanged. With very few linked groups, there may be no informative splits to compare.
+
+A conflict means that the other tree groups the same tips differently. An unresolved branch leaves more than one grouping possible. For a numerical comparison see [tree distance](/docs/features/trees/#tree-distance).

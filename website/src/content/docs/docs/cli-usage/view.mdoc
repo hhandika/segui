@@ -1,26 +1,57 @@
 ---
-title: File Viewer
+title: File viewers
+description: Choose a segul view command to inspect alignments, genome regions, trees, or summary reports in the terminal.
 sidebar:
   order: 20.9
 ---
 
-SEGUL v0.25.0 includes `view align` and `view summary`. **SEGUL v1.0.0 or later** adds `view tree` and `view maf`, alignment editing, and more report types.
+Use `segul view` to inspect files in your terminal. If your analysis runs on a remote server, you can review the results there without downloading the files. For example, find a locus with low coverage in a summary report, then open its alignment to see which samples have gaps.
 
-`segul view` opens files in interactive viewers in your terminal, handy on remote servers. They work like the [SEGUI viewers](/docs/gui-usage/viewer/).
+[Try the visual guides](/docs/features/viewers/) with example data or [open your files in SEGUI](/docs/gui-usage/viewer/).
 
-[Visual guides to the file viewers](/docs/features/viewers/)
+## Inspect sequences
 
-| Command | Opens |
-| --- | --- |
-| [`segul view align`](/docs/cli-usage/view-align/) | Alignments in FASTA, NEXUS, or PHYLIP |
-| [`segul view maf`](/docs/cli-usage/view-maf/) | Whole-genome alignment blocks in MAF, plain or gzipped |
-| [`segul view tree`](/docs/cli-usage/view-tree/) | [Tanglegrams](/docs/cli-usage/view-tanglegram/) and trees in Newick, Extended Newick, NEXUS, PhyloXML, or NeXML, plain or gzipped |
-| [`segul view summary`](/docs/cli-usage/view-summary/) | Alignment, read, distance, contig, and tree reports |
+{% cardgrid %}
+{% linkcard title="segul view align" description="Which sites vary across samples? Compare rows and columns in a FASTA, NEXUS, or PHYLIP alignment." href="/docs/cli-usage/view-align/" /%}
+{% linkcard title="segul view maf" description="Which species cover a region of the reference genome? Step through alignment blocks in a plain or gzipped MAF file." href="/docs/cli-usage/view-maf/" /%}
+{% /cardgrid %}
+
+```bash
+segul view align --input alignment.fasta
+```
 
 {% terminalshot
    src="cli/view-align.webp"
    alt="SEGUL alignment viewer in a terminal"
    caption="An alignment in the terminal." /%}
+
+For a whole-genome alignment, open the MAF file directly.
+
+```bash
+segul view maf --input chr22.maf
+```
+
+## Explore relationships
+
+Use [`segul view tree`](/docs/cli-usage/view-tree/) to trace branches and check support for a group. To see whether two trees group the same samples differently, [compare them in a tanglegram](/docs/cli-usage/view-tree/#compare-two-trees).
+
+Open Newick, Extended Newick, NEXUS, PhyloXML, or NeXML trees, plain or gzipped.
+
+```bash
+segul view tree --input left.nwk --compare right.nwk
+```
+
+## Review results
+
+Use [`segul view summary`](/docs/cli-usage/view-summary/) to explore alignment, read, distance, contig, or tree reports as tables and plots. For example, sort loci by length to find unusually short alignments worth inspecting.
+
+```bash
+segul view summary --input Align-Summary/report.json
+```
+
+{% aside type="note" title="Viewer availability" %}
+SEGUL v0.25.0 includes `view align` and `view summary`. **SEGUL v1.0.0 or later** adds `view tree` and `view maf`, alignment editing, and more report types.
+{% /aside %}
 
 ## Shared keys
 

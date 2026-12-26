@@ -3,11 +3,11 @@ title: Trees
 description: Convert, infer, summarize, and compare phylogenetic trees.
 ---
 
-Start with an alignment to infer a tree, or open existing trees to compare them. [Explore the tree viewer](/docs/features/viewers/tree/) to read branch lengths, support, and node ages.
+To explore how samples are related, [infer a tree](#tree-inference) from an alignment. If you already have several trees, [summarize](#tree-summary) the groups they share or [measure](#tree-distance) how much they differ. The [tree viewer](/docs/features/viewers/tree/) lets you inspect one tree or compare two side by side.
 
 ## Tree Conversion
 
-Converts phylogenetic trees between Newick, extended Newick, NEXUS, PhyloXML, and NeXML. Each input file becomes one output file that keeps every tree, branch length, and support value. Annotations, such as BEAST metadata, are kept unless you strip them.
+Convert a tree when the next program requires a different format. SEGUL supports Newick, extended Newick, NEXUS, PhyloXML, and NeXML. Each output file retains the trees, branch lengths, and support values from its input. You can keep or strip annotations such as BEAST metadata.
 
 {% guides feature="tree-convert" /%}
 
@@ -25,7 +25,7 @@ Converts phylogenetic trees between Newick, extended Newick, NEXUS, PhyloXML, an
 
 ## Tree Tip Renaming
 
-Renames tip labels across tree files with a table of original and new names, or by removing or replacing text and regular expression matches, the same options as sequence ID renaming. Only tips change; branch lengths, support values, and annotations stay the same.
+Match tip labels before comparing trees that use different names for the same samples. Supply a table of old and new names, or remove or replace text using literal matches or regular expressions. Branch lengths, support values, and annotations stay the same.
 
 {% guides feature="tree-rename" /%}
 
@@ -33,7 +33,7 @@ Renames tip labels across tree files with a table of original and new names, or 
 
 ## Tree Inference
 
-Infers one phylogenetic tree per DNA or amino acid alignment with Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony. Bootstrap replicates add support values, and trees can be rooted at the midpoint or on an outgroup. A summary table lists the taxa, sites, and parsimony score or tree length of each tree.
+Infer one tree per DNA or amino acid alignment to explore which samples group together at each locus. Choose Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony. Bootstrap replicates add support values, and you can root trees at the midpoint or on an outgroup. A summary table lists the taxa, sites, and parsimony score or tree length of each tree.
 
 {% guides feature="tree-infer" /%}
 
@@ -52,7 +52,9 @@ Neighbor-Joining, BIONJ and UPGMA use [pairwise distances](/docs/features/alignm
 
 ## Tree Summary
 
-Summarizes many trees, such as bootstrap replicates, posterior samples, or gene trees, into one tree. It picks the maximum clade credibility (MCC) or maximum a posteriori (MAP) tree, builds a majority-rule, extended majority-rule, or strict consensus, or labels a target tree you supply. Clade support, mean or median branch lengths, node heights with HPD intervals, and BEAST annotations are written onto the tree, with tables of clades and topologies. Burn-in drops the first trees of each file.
+If you have bootstrap replicates, posterior samples, or gene trees, summarize how often each group appears. You can annotate a tree you supply, select a representative tree, or build a consensus.
+
+SEGUL can select the maximum clade credibility (MCC) or maximum a posteriori (MAP) tree and build majority-rule, extended majority-rule, or strict consensus trees. Output includes clade and topology tables and can include clade support, mean or median branch lengths, node heights with HPD intervals, and BEAST annotations. Burn-in skips the first trees in each file.
 
 {% guides feature="tree-summary" /%}
 
@@ -71,7 +73,9 @@ Summarizes many trees, such as bootstrap replicates, posterior samples, or gene 
 
 ## Tree Distance
 
-Compares phylogenetic trees with the Robinson-Foulds (RF), normalized RF, weighted RF, or Kuhner-Felsenstein branch score distance. Trees are compared with each other, with a target tree such as a species tree, or with a second set of trees. Burn-in drops the first trees of each file, and pairs with different taxa can be pruned to the taxa they share. SEGUL writes a matrix or table per metric and a summary.
+To find which gene trees differ most from a species tree, use the species tree as a target. You can also compare all pairs within one set or compare two sets. Use Robinson–Foulds (RF) or normalized RF for branching patterns alone. Weighted RF and Kuhner–Felsenstein branch score also account for branch lengths.
+
+If the samples differ, SEGUL can prune each pair to the taxa they share. Burn-in skips the first trees in each file. SEGUL writes a matrix or table per metric and a summary.
 
 {% guides feature="tree-distance" /%}
 
@@ -79,7 +83,7 @@ Compares phylogenetic trees with the Robinson-Foulds (RF), normalized RF, weight
 
 ### Distance metrics
 
-Weighted RF and branch score require branch lengths. For a visual comparison, [try a tanglegram](/docs/features/viewers/tanglegram/).
+Weighted RF and branch score require branch lengths. For a visual comparison, [try a tanglegram](/docs/features/viewers/tree/#tanglegrams).
 
 | Metric                       | Name  | Description                                               |
 | ---------------------------- | ----- | --------------------------------------------------------- |
@@ -90,6 +94,6 @@ Weighted RF and branch score require branch lengths. For a visual comparison, [t
 
 ## Tree Collapse
 
-Collapse branches below a support threshold to leave uncertain relationships unresolved. A combined label such as `82.1/99` stores two measures. By default SEGUL uses UFboot when available and otherwise the first value. Choose a threshold on the same scale as the support values.
+When a branch has too little support to draw a conclusion, collapse it to show the relationship as unresolved. Choose a threshold on the same scale as your support values. A label such as `82.1/99` stores two measures. By default SEGUL uses UFboot when available and otherwise the first value.
 
 {% guides feature="tree-collapse" /%}

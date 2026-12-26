@@ -3,11 +3,11 @@ title: Alignments
 description: Combine, filter, and summarize alignments, compare samples, and work with partitions.
 ---
 
-Combine, filter, and summarize alignments, compare samples, and work with partitions.
+Use alignment tools when each column represents the same position across samples. Start with an [alignment summary](#alignment-summary) to see how much data each locus contains. If a locus has many gaps, open the [alignment viewer](/docs/features/viewers/alignment/) to decide whether to exclude the whole locus or trim a few columns.
 
 ## Alignment Concatenation
 
-Joins many alignments into one and writes a partition that records where each locus starts and ends. Sequences are matched by sample name, so a typo or inconsistent name leaves a sequence unmatched.
+Combine loci into one alignment when you want to infer a single tree from several genes. SEGUL matches sequences by sample name and writes a partition file recording where each locus starts and ends.
 
 {% guides feature="align-concat" /%}
 
@@ -19,7 +19,7 @@ Use [Sequence ID Extraction](/docs/features/sequences/#sequence-id-extraction) t
 
 ## Alignment Conversion
 
-Changes the file format of alignments.
+If your next program requires PHYLIP and your alignments are in FASTA, convert the files before importing them. Each locus stays in its own alignment.
 
 {% guides feature="align-convert" /%}
 
@@ -27,7 +27,7 @@ Changes the file format of alignments.
 
 ## Alignment Distance
 
-Computes pairwise genetic distances between samples in each alignment. Optionally averages the distances within and between populations or species, using groups from sample names, a regular expression, or a group file, and writes all distances as long tables.
+Compare pairs of samples to find unusually similar or divergent sequences in each locus. To compare distances within and between populations or species, define groups using sample names, a regular expression, or a group file. You can also export individual distances as long tables.
 
 {% guides feature="align-distance" /%}
 
@@ -119,7 +119,7 @@ With grouping, SEGUL also writes `<prefix>_group_long.csv`. It has one row for e
 
 ## Alignment Filtering
 
-Keeps the alignments that meet a criterion and drops the rest.
+Filter whole loci before combining them. For example, if your study requires broad sampling, keep only alignments that include at least 80% of your taxa.
 
 {% guides feature="align-filter" /%}
 
@@ -133,7 +133,7 @@ A relative informative-site filter uses the largest informative-site count in an
 
 ## Alignment Partition Conversion
 
-Converts partitions between RAxML and NEXUS formats.
+When a program accepts your combined alignment but expects a different partition format, convert the locus coordinates between RAxML and NEXUS. Keep the original alignment.
 
 {% guides feature="align-partition" /%}
 
@@ -141,7 +141,7 @@ Converts partitions between RAxML and NEXUS formats.
 
 ## Alignment Splitting
 
-Splits a concatenated alignment back into separate loci using its partition.
+To infer a separate tree for each gene from a combined alignment, split it using the matching partition file. SEGUL uses the recorded boundaries to write one alignment per locus.
 
 {% guides feature="align-split" /%}
 
@@ -227,7 +227,7 @@ In the above case, SEGUL writes `locus_1_nex.nex` and `locus_2_nex.nex` (if save
 
 ## Alignment Summary
 
-Computes summary statistics for a set of alignments at three levels: the whole dataset, each alignment, and each sample.
+Before choosing a filter, check how many taxa each locus contains and which samples lack data across many loci. SEGUL reports statistics for the dataset, each alignment, and each sample. [Explore a summary report](/docs/features/viewers/reports/) to see how a threshold changes the number of loci you keep.
 
 {% guides feature="align-summary" /%}
 
@@ -255,7 +255,7 @@ Occupancy measures the fraction of sequences with data. A variable site has at l
 
 ## Alignment Trimming
 
-Removes columns within each alignment according to missing data or informative character counts.
+When gaps cluster in a few columns, trim those sites while keeping the rest of the locus. Choose columns to remove by the amount of missing data or the number of informative characters.
 
 {% guides feature="align-trim" /%}
 
@@ -263,7 +263,7 @@ Removes columns within each alignment according to missing data or informative c
 
 ## Alignment Unalignment
 
-Removes the gaps from every aligned sequence, so you can align the sequences again with a different aligner or settings.
+To try a different aligner or change alignment settings, remove the gaps from each sequence first. The resulting sequences can differ in length.
 
 {% guides feature="align-unalign" /%}
 

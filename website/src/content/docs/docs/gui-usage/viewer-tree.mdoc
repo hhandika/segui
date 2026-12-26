@@ -6,7 +6,7 @@ sidebar:
 
 **Requires SEGUI v2.0.0 or later.** [Check your version or update SEGUI](/docs/installation/install_gui/#check-your-version-and-update-segui).
 
-Explore, compare, and edit trees in Newick, Extended Newick, NEXUS `trees` blocks, PhyloXML, or NeXML. Supported Newick extensions include `.nwk`, `.tre`, `.tree`, `.treefile`, and IQ-TREE’s `.contree`, `.ufboot`, and `.bionj`. For the command-line equivalent, see [`segul view tree`](/docs/cli-usage/view-tree/).
+Explore, [compare](#compare-two-trees), and edit trees in Newick, Extended Newick, NEXUS `trees` blocks, PhyloXML, or NeXML. Supported Newick extensions include `.nwk`, `.tre`, `.tree`, `.treefile`, and IQ-TREE’s `.contree`, `.ufboot`, and `.bionj`. For the command-line equivalent, see [`segul view tree`](/docs/cli-usage/view-tree/).
 
 {% screenshots
    large="gui/viewer-tree-large.webp"
@@ -161,7 +161,77 @@ To see where trees agree, open a file containing several trees with the same tip
 
 ## Compare two trees
 
-Select **Compare** to open a second tree. **Side by side** connects matching tips and **Conflicts** highlights differences in the groupings. See [Tanglegrams](/docs/gui-usage/viewer-tanglegram/) for tip links, line styling, rooting both trees, and export.
+A tanglegram draws two trees facing each other and connects corresponding tips. Use it to compare trees for the same taxa or to explore associations such as hosts and parasites. For terminal controls, see [CLI tanglegrams](/docs/cli-usage/view-tree/#compare-two-trees).
+
+{% screenshots
+   figureId="comparison-screenshots"
+   large="gui/viewer-tanglegram-large.webp"
+   largeAlt="SEGUI on a desktop with two rodent trees side by side, moved tips linked in red, and line settings above the trees"
+   large2="gui/viewer-tanglegram-conflicts-large.webp"
+   large2Alt="SEGUI Conflicts view on a desktop with conflicting clades in red and lines to their place in the other tree"
+   small="gui/viewer-tanglegram-small.webp"
+   smallAlt="SEGUI on a phone with two rodent trees side by side and moved tips linked in red"
+   small2="gui/viewer-tanglegram-conflicts-small.webp"
+   small2Alt="SEGUI Conflicts view on a phone with conflicting clades in red" %}
+{% pin id="H" label="Comparison view" large=[18.8, 21.1] large2=[18.8, 21.1] small=[53, 20.8] small2=[53, 20.8] /%}
+{% pin id="I" label="Line settings" large=[12.2, 27.4] small=[83.5, 20.8] /%}
+{% pin id="J" label="Moved tips" large=[50, 51.3] small=[50, 43.3] /%}
+{% pin id="K" label="Conflicting clade" large2=[13.1, 78] small2=[12.7, 70.8] /%}
+{% pin id="L" label="Close comparison" large=[93.3, 21.1] large2=[93.3, 21.1] small=[92, 20.3] small2=[92, 20.3] /%}
+{% /screenshots %}
+
+### Open a comparison
+
+1. Open the first tree and select **Compare**. On phones, open **View settings** and select **Compare with another tree**.
+2. Choose the second tree from **Open files**, **Recent**, or **From disk**. To compare two trees in the same file, select **This file** and choose a different number under **Tree in the file**.
+3. Leave **Tip links** empty to match identical names. For different names, select **Add tip links** and choose a [two-column file](#link-tips-with-different-names).
+4. Select **Compare** and choose **Side by side** {% ref id="H" /%}. Check the link count before interpreting the results. Select × {% ref id="L" /%} to return to the first tree.
+
+[Try the interactive tanglegram and interpret crossings, RF, and moved links](/docs/features/viewers/tree/#tanglegrams).
+
+### Link tips with different names
+
+Save a `.csv` or `.tsv` with a header and exactly two columns. Put names from the first tree on the left and names from the second tree on the right. Use one row per pair.
+
+```csv
+host,parasite
+H1,P1
+H1,P2
+H2,P3
+H3,P4
+H4,P5
+```
+
+This example gives five links if all names match. For split comparisons, connected tips count as a single unit. H1, P1, and P2 form one unit, leaving four units overall.
+
+The table supplies the links for the comparison. Include any same-name pairs you also want to keep. Duplicate pairs count once. Rows with an unknown tip do not create a link. If no tips link, check the header, column order, spelling, and selected tree numbers.
+
+### Explore both trees
+
+| Control | Effect |
+| --- | --- |
+| **Untangle** | Rotate clades to reduce crossings. Turn it off to inspect the order before untangling. |
+| **Swap sides** | Exchange the two trees. |
+| **Scroll together** | Keep the trees moving together as you scroll. |
+| **Root both** | Apply midpoint or original rooting to both trees. Rooting on a branch requires a matching clade in the other tree. If none exists, both roots stay unchanged. |
+
+With **Root both** off, rooting acts on the last tree you selected. The comparison uses unrooted splits, so changing the root alone does not change RF.
+
+### Find conflicting clades
+
+Select **Conflicts** {% ref id="H" /%} to inspect one tree at a time. The error color {% ref id="K" /%} marks a grouping contradicted by the other tree. Gray marks an unresolved grouping, for example when the other tree has a polytomy. Connecting lines help locate clades placed elsewhere in the other tree.
+
+For a numeric comparison across many trees, use [Tree Distance](/docs/gui-usage/tree-distance/).
+
+### Style the lines and export
+
+In **Side by side**, use the comparison panel above the trees {% ref id="I" /%}. On phones, select **Lines**.
+
+- Select a line, or hold `Ctrl` or `Cmd` to select several. Selecting a clade targets the links below it. With nothing selected, edits apply to all lines.
+- Change **Color** or **Width**. Use **Reset** to clear the styling.
+- Under **Color all by**, choose **One color**, **Clade marks**, or **Moved tips** {% ref id="J" /%}. Individual color choices take precedence.
+
+Export the side-by-side view to keep both trees and the styled links together. Choose **Add to composer** to place the comparison in [Figure Composer](/docs/gui-usage/viewer-figures/) as one panel. Keep both source trees with the saved recipe.
 
 ## Edit and save
 

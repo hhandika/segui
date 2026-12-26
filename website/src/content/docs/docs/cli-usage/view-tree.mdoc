@@ -16,7 +16,7 @@ Check your version with `segul --version`. [Update SEGUL](/docs/installation/upd
    option="--theme light"
    optionSub="optional" /%}
 
-View phylogenetic trees in your terminal, one tree, several, or two side by side. It works like the SEGUI [tree viewer](/docs/gui-usage/viewer-tree/).
+View one or more phylogenetic trees in your terminal or [compare two trees side by side](#compare-two-trees). It works like the SEGUI [tree viewer](/docs/gui-usage/viewer-tree/).
 
 ## Quick example
 
@@ -78,11 +78,59 @@ segul view tree --dir trees/
 
 ## Compare two trees
 
+Use `--compare` to display a tanglegram with lines between matching tips. To export the comparison as a figure, use [SEGUI](/docs/gui-usage/viewer-tree/#compare-two-trees).
+
 ```bash
-segul view tree -i left.nwk --compare right.nwk
+segul view tree --input left.nwk --compare right.nwk
 ```
 
-Use `Tab` to switch trees and `x` to cycle through comparison views. See [Tanglegrams](/docs/cli-usage/view-tanglegram/) for custom tip links, conflict highlighting, and the comparison keys.
+By default, SEGUL connects tips with identical names and rotates clades to reduce line crossings. Press `Tab` to switch trees and `x` to cycle through side-by-side, conflict, and single-tree views. See [key bindings](#key-bindings) for scrolling, rooting, and line colors.
+
+{% terminalshot
+   src="cli/view-tanglegram.webp"
+   alt="SEGUL tree viewer showing two trees of 11 rodents facing each other, with lines between matching tips"
+   caption="Two example trees side by side. Press k to color the lines of moved tips, as shown here." /%}
+
+### Untangle
+
+To try the example below, save `((A,B),(C,D));` in `left.nwk` and `((B,A),(C,D));` in `right.nwk`. Start with the order in the files.
+
+```bash
+segul view tree --input left.nwk --compare right.nwk --keep-order
+```
+
+Press `u` to untangle the links. [Try the interactive example and interpret the comparison](/docs/features/viewers/tree/#tanglegrams).
+
+### Supply a tip map
+
+To link tips with different names, pass `--associations` a CSV or TSV file. Include a header and exactly two columns. The first column names tips in `--input` and the second names tips in `--compare`.
+
+```csv
+host,parasite
+H1,P1
+H1,P2
+H2,P3
+H3,P4
+H4,P5
+```
+
+Save the table as `links.csv`. To try it, save `((H1,H2),(H3,H4));` as `hosts.nwk` and `(((P1,P2),P3),(P4,P5));` as `parasites.nwk`.
+
+```bash
+segul view tree --input hosts.nwk --compare parasites.nwk --associations links.csv
+```
+
+A repeated name can link one tip to several others. H1, P1, and P2 count as one unit in the split comparison. The file replaces automatic name matching. If no links appear, check that the first row is a header and that the columns follow the tree order.
+
+### Inspect conflicts
+
+```bash
+segul view tree --input left.nwk --compare right.nwk --compare-view conflict
+```
+
+The default `tangle` view shows links between tips. In `conflict` view, orange indicates a contradicted clade and gray indicates a clade the other tree leaves unresolved. Lines mark changes in clade placement.
+
+**RF** compares unrooted splits across linked groups. The first number counts splits unique to either tree and the second is the sum of both split counts. For distance matrices or comparisons with a target, use [`segul tree distance`](/docs/cli-usage/tree-distance/).
 
 ## Values and support
 
@@ -185,7 +233,7 @@ Press `F1` or `?` in the viewer to see them.
 | `[` / `]`                 | `[` / `]`                 | Previous / next tree in the file     |
 | `Tab` / `w`               | `Tab` / `w`               | Two trees: other tree / swap sides   |
 | `x` / `u`                 | `x` / `u`                 | Two trees: view / untangle           |
-| `b` / `l` / `k`           | `b` / `l` / `k`           | Two trees: root both / scroll together / line colors |
+| `b` / `l` / `k`           | `b` / `l` / `k`           | Two trees: root both / scroll together / highlight moved tips |
 | `Ctrl+F`, `F3`            | `Ctrl+F`, `fn+F3`         | Find a tip, next match               |
 | `1` to `9`                | `1` to `9`                | Show or hide a value                 |
 | `F2` or `Ctrl+K` `C`      | `Ctrl+K` `C`              | Color branches by a value            |

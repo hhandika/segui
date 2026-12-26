@@ -3,11 +3,11 @@ title: Sequences
 description: Manage sample names, select sequences, and translate or reorganize records.
 ---
 
-Manage sample names, select sequences, and translate or reorganize records.
+Use sequence tools to work with individual records in aligned or unaligned files. Each record has a name (its ID) and a sequence. If you have one file per gene, start by [mapping IDs](#sequence-id-mapping) to see which samples occur in each gene.
 
 ## Sequence ID Extraction
 
-Lists every unique sample name across your files.
+List the unique IDs across all files to check for spelling differences before combining loci. For example, `sample1` and `sample_1` will appear as separate entries.
 
 {% guides feature="sequence-id" /%}
 
@@ -15,7 +15,7 @@ Lists every unique sample name across your files.
 
 ## Sequence ID Mapping
 
-Shows which samples are present in each file.
+If a sample is missing from your analysis, check which files contain its ID. The map shows where each sample appears so you can identify the missing loci.
 
 {% guides feature="sequence-map" /%}
 
@@ -23,7 +23,7 @@ Shows which samples are present in each file.
 
 ## Sequence ID Renaming
 
-Replaces sample names across all files using a table of original and new names.
+Standardize names when different files use different labels for the same sample. Supply a table of original and new IDs to apply the changes across files.
 
 {% guides feature="sequence-rename" /%}
 
@@ -31,7 +31,7 @@ Replaces sample names across all files using a table of original and new names.
 
 ## Sequence Addition
 
-Adds sequences to existing files that share the same file name, such as new samples to a set of loci, or collects every sequence into one file. The output is unaligned, ready to realign.
+When you sequence new samples for existing loci, give the corresponding files matching names so SEGUL can add the records locus by locus. You can also collect all records in one file. Realign the resulting sequences before comparing sites.
 
 {% guides feature="sequence-add" /%}
 
@@ -39,7 +39,7 @@ Adds sequences to existing files that share the same file name, such as new samp
 
 ## Sequence Extraction
 
-Keeps only the sequences you select by ID, by a list in a text file, or by a regular expression.
+To study a subset of samples, keep only records that match an ID, a list of IDs in a text file, or a regular expression.
 
 {% guides feature="sequence-extract" /%}
 
@@ -54,7 +54,7 @@ Keeps only the sequences you select by ID, by a list in a text file, or by a reg
 
 ## Sequence Filtering
 
-Drops single sequences that fail a criterion, such as too few non-gap sites or too many gaps, and keeps the rest of each file. To drop whole alignments instead, use [Alignment Filtering](/docs/features/alignments/#alignment-filtering).
+If one sample has too few bases or too many gaps at a locus, filter that sequence and keep the other samples that pass. Use [alignment filtering](/docs/features/alignments/#alignment-filtering) when you want to exclude entire loci.
 
 {% guides feature="sequence-filter" /%}
 
@@ -71,7 +71,7 @@ Length counts non-gap positions. The gap fraction counts `-` and `?` relative to
 
 ## Sequence Removal
 
-Deletes the sequences you select by ID or by a regular expression. Removing a few sequences is faster than extracting the rest.
+If you know which samples to exclude, such as duplicate records, specify their IDs or a regular expression. SEGUL keeps the remaining records.
 
 {% guides feature="sequence-remove" /%}
 
@@ -86,7 +86,7 @@ Deletes the sequences you select by ID or by a regular expression. Removing a fe
 
 ## Sequence Translation
 
-Translates DNA sequences to amino acids.
+Translate protein-coding DNA into amino acids to compare proteins or check for unexpected stop codons. Choose the reading frame and genetic code for your sequences.
 
 {% guides feature="sequence-translate" /%}
 
@@ -125,7 +125,7 @@ Sources: [NCBI Genetic Code Tables](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/
 
 ## Sequence Transposition
 
-Turns locus alignments into one file per sample. Each file holds one sequence for every locus where the sample is present, named after that locus, with gaps and missing data removed.
+Use transposition when your files are organized by locus and the next analysis needs one file per sample. Each output contains the loci available for that sample, with records named by locus and gaps and missing data removed.
 
 {% guides feature="sequence-transpose" /%}
 

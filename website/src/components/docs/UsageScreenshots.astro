@@ -18,6 +18,7 @@ interface Pin {
 }
 
 interface Props {
+  figureId?: string;
   /// Path under `src/assets/screenshots/`, such as `gui/align-concat-large.webp`.
   large: string;
   largeAlt: string;
@@ -104,7 +105,7 @@ const panels = (["large", "small"] as const).map((screen) => ({
 }));
 ---
 
-<div class="sg-shots not-content" id="usage-screenshots">
+<div class="sg-shots not-content" id={props.figureId ?? "usage-screenshots"}>
   <div class="sg-shots__switch" role="group" aria-label={labels.switch} hidden>
     {
       panels.map(({ screen }) => (
@@ -367,14 +368,14 @@ const panels = (["large", "small"] as const).map((screen) => ({
 </style>
 
 <script>
-  const figure = document.getElementById("usage-screenshots");
+  const figures = document.querySelectorAll<HTMLElement>(".sg-shots");
   const refs = [...document.querySelectorAll<HTMLElement>(".sg-shot-ref[data-shot-ref]")];
   const smooth = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   const storageKey = "segul-docs:screenshot-size";
 
   // Show one screen size at a time. The choice follows the reader across pages; the first
   // visit starts from the size that matches their viewport.
-  if (figure) {
+  for (const figure of figures) {
     const switcher = figure.querySelector<HTMLElement>(".sg-shots__switch");
     const buttons = [...figure.querySelectorAll<HTMLButtonElement>(".sg-shots__switch button")];
     const panels = [...figure.querySelectorAll<HTMLElement>(".sg-shots__panel")];
@@ -421,6 +422,8 @@ const panels = (["large", "small"] as const).map((screen) => ({
   for (const ref of refs) {
     const target = `shot-ref-${ref.dataset.shotRef}`;
     if (!document.getElementById(target)) ref.id = target;
+    const figure = document.querySelector(`.sg-shots__pin[data-shot-ref="${ref.dataset.shotRef}"]`)?.closest(".sg-shots");
+    if (figure) ref.setAttribute("href", `#${figure.id}`);
   }
 
   const highlightTargets = (id: string) =>
@@ -436,7 +439,7 @@ const panels = (["large", "small"] as const).map((screen) => ({
     setTimeout(() => setActive(id, false), 1600);
   };
 
-  const linked = document.querySelectorAll<HTMLElement>("[data-shot-ref]");
+  const linked = document.querySelectorAll<HTMLAnchorElement>("a[data-shot-ref]");
   for (const el of linked) {
     const id = el.dataset.shotRef;
     if (!id) continue;
@@ -447,7 +450,7 @@ const panels = (["large", "small"] as const).map((screen) => ({
     el.addEventListener("click", (event) => {
       event.preventDefault();
       const toFigure = el.classList.contains("sg-shot-ref");
-      const destination = toFigure ? figure : document.getElementById(`shot-ref-${id}`);
+      const destination = document.getElementById(el.hash.slice(1));
       destination?.scrollIntoView({ behavior: smooth, block: toFigure ? "start" : "center" });
       flash(id);
     });

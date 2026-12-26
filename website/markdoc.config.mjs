@@ -24,6 +24,7 @@ export default defineMarkdocConfig({
       render: component("./src/components/docs/UsageScreenshots.astro"),
       children: ["tag"],
       attributes: {
+        figureId: { type: String },
         large: { type: String, required: true },
         largeAlt: { type: String, required: true },
         large2: { type: String },
