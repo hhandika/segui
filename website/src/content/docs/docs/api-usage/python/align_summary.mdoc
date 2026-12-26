@@ -56,7 +56,7 @@ Both methods return paths under `locus`, `taxon`, `text`, and `report`, plus a l
 
 ### Per-locus tables
 
-**Requires PySEGUL v1.0.0 or later.** The `per_locus_dir` key points to the individual tables when enabled and is `None` otherwise. The JSON statistics include the per-locus taxon data.
+**Requires PySEGUL v1.0.0 or later.** The `per_locus_dir` key points to the individual tables when enabled and is `None` otherwise. The JSON statistics include the characters, missing data, ambiguous residues, and GC and AT counts of each taxon per locus. The tables add proportions and counts of each character.
 
 ```python
 import pysegul

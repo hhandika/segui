@@ -32,6 +32,10 @@
 - Fix sequence ID renaming when using a CSV or TSV mapping file.
 - Fix the run button staying disabled after filling required fields.
 - Show the default summary interval of 5 when summarizing alignments.
+- Open large reports faster without freezing the app, and mention a download only when a file is still arriving from cloud storage.
+- Open the output folder picker in the chosen output folder or next to the input files.
+- Keep subfolders in shared archives, so files with the same name no longer clash, and stop saving the archive beside the output folder.
+- Stop per-locus outputs from sharing a file when names contain dots, and report alignments with the same name before writing.
 - Fix settings and navigation layout overflow on narrow screens.
 
 ## v1.2.1 - 2026-11-11

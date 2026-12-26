@@ -1,14 +1,17 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/services/viewers/file_open.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// How long a file loads before the indicator says why it may be slow.
 const Duration fileLoadingHintDelay = Duration(seconds: 2);
 
 /// Spinner shown while a file opens. If it takes longer than
-/// [fileLoadingHintDelay], it adds how long it has waited and that the file
-/// may still be downloading, so a slow open does not look frozen.
+/// [fileLoadingHintDelay], it adds how long it has waited, so a slow open
+/// does not look frozen. It mentions a download only while the file's
+/// content is not on the device yet, as with cloud storage.
 /// With a [fraction], a progress bar replaces the spinner.
 class FileLoadingIndicator extends StatefulWidget {
   const FileLoadingIndicator({
@@ -16,7 +19,8 @@ class FileLoadingIndicator extends StatefulWidget {
     this.label,
     this.detail,
     this.fraction,
-    this.isWaiting = true,
+    this.file,
+    this.isWaiting = false,
     this.onCancel,
   });
 
@@ -29,8 +33,11 @@ class FileLoadingIndicator extends StatefulWidget {
   /// Share done, from 0 to 1; null shows a spinner.
   final double? fraction;
 
-  /// Whether nothing has arrived yet. Only then does the hint say the file
-  /// may still be downloading, since a file being read has arrived.
+  /// The file being opened, checked for whether its content has arrived.
+  final File? file;
+
+  /// Whether the caller knows nothing has arrived yet. Only then, or when
+  /// [file] cannot be read yet, does the hint mention a download.
   final bool isWaiting;
 
   /// Shows a cancel button once the hint appears.
@@ -42,11 +49,13 @@ class FileLoadingIndicator extends StatefulWidget {
 
 class _FileLoadingIndicatorState extends State<FileLoadingIndicator> {
   int _seconds = 0;
+  bool _isFileWaiting = false;
   late final Timer _ticker;
 
   @override
   void initState() {
     super.initState();
+    _checkFile();
     _ticker = Timer.periodic(
       const Duration(seconds: 1),
       (_) => setState(() => _seconds++),
@@ -95,7 +104,7 @@ class _FileLoadingIndicatorState extends State<FileLoadingIndicator> {
                 ),
               ],
               if (showHint) ...[
-                if (widget.isWaiting) ...[
+                if (widget.isWaiting || _isFileWaiting) ...[
                   const SizedBox(height: SeguiSpacing.xs),
                   Text(
                     'The file may still be downloading',
@@ -116,6 +125,14 @@ class _FileLoadingIndicatorState extends State<FileLoadingIndicator> {
         ),
       ),
     );
+  }
+
+  Future<void> _checkFile() async {
+    final File? file = widget.file;
+    if (file == null) return;
+    _isFileWaiting = true;
+    await waitForFileContent(file);
+    if (mounted) setState(() => _isFileWaiting = false);
   }
 
   /// The label, with the time waited once the hint shows.

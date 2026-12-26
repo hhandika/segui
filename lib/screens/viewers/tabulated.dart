@@ -124,7 +124,7 @@ class _TabulatedFileViewBodyState extends State<TabulatedFileViewBody> {
             );
           }
           if (!snapshot.hasData) {
-            return const FileLoadingIndicator();
+            return FileLoadingIndicator(file: widget.file);
           }
           final List<List<dynamic>> content = snapshot.data!;
           if (content.length < 2) {

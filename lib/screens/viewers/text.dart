@@ -99,7 +99,7 @@ class _PlainTextViewBodyState extends State<PlainTextViewBody> {
                   future: _content,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState != ConnectionState.done) {
-                      return const FileLoadingIndicator();
+                      return FileLoadingIndicator(file: file);
                     }
                     if (snapshot.hasError) {
                       return FileErrorView(

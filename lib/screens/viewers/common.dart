@@ -195,6 +195,7 @@ class _FileOpenPageState extends ConsumerState<FileOpenPage> {
       body: SafeArea(
         child: error == null
             ? FileLoadingIndicator(
+                file: widget.file,
                 onCancel: () => Navigator.of(context).maybePop(),
               )
             : FileErrorView(

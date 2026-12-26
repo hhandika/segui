@@ -285,7 +285,7 @@ class AlignmentSummaryPageState extends ConsumerState<AlignmentSummaryPage>
   }
 
   /// [reportPath] is the alignment report, which the workbench offers to
-  /// open. Per-locus summaries write none.
+  /// open.
   void _setSuccess(String? reportPath) {
     ref.read(lastRunProvider.notifier).record(
           _parameters,

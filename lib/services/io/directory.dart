@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/folder_access.dart';
+import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 
 const Map<SupportedTask, String> defaultOutputDir = {
@@ -45,7 +46,12 @@ class DirectorySelectionServices {
   final WidgetRef ref;
 
   Future<void> addOutputDir() async {
-    final result = await selectDirectoryAdaptive();
+    final result = await pickDirectory(
+      initialDirectory: outputStartFolder(
+        ref.read(fileOutputProvider).value?.directory,
+        ref.read(fileInputProvider).value ?? const [],
+      ),
+    );
     if (result != null) {
       ref.read(fileOutputProvider.notifier).add(result);
     }
@@ -68,18 +74,27 @@ class DirectorySelectionServices {
   Future<Directory?> selectDirectoryAdaptive() => pickDirectory();
 }
 
-/// Lets the user pick a folder. On macOS, the folder is remembered so it
-/// opens without asking after a restart.
-Future<Directory?> pickDirectory() async {
-  final String? path = await _pickDirectoryPath();
+/// Folder the output picker opens in: the chosen output folder, or the one
+/// with the input files. Without it, Linux may open the folder SEGUI was
+/// started from.
+String? outputStartFolder(Directory? output, List<SegulInputFile> inputs) {
+  if (output != null && output.existsSync()) return output.path;
+  return inputs.isEmpty ? null : p.dirname(inputs.first.file.path);
+}
+
+/// Lets the user pick a folder, starting in [initialDirectory]. On macOS,
+/// the folder is remembered so it opens without asking after a restart.
+Future<Directory?> pickDirectory({String? initialDirectory}) async {
+  final String? path = await _pickDirectoryPath(initialDirectory);
   if (path == null) return null;
   await FolderAccessChannel.instance.remember([path]);
   return Directory(path);
 }
 
-Future<String?> _pickDirectoryPath() async {
+Future<String?> _pickDirectoryPath(String? initialDirectory) async {
   if (Platform.isMacOS) {
-    final Uri? uri = await FilePicker.pickDirectory();
+    final Uri? uri =
+        await FilePicker.pickDirectory(initialDirectory: initialDirectory);
     return uri?.toFilePath();
   }
   if (Platform.isAndroid) {
@@ -88,7 +103,7 @@ Future<String?> _pickDirectoryPath() async {
     // ignore: deprecated_member_use
     return FilePicker.getDirectoryPath();
   }
-  return getDirectoryPath();
+  return getDirectoryPath(initialDirectory: initialDirectory);
 }
 
 class DirectoryCrawler extends FileUtils {

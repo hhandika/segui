@@ -204,6 +204,39 @@ void main() {
       await report.delete();
       expect(readRunReportHeader(report), isNull);
     });
+
+    test('Header stops at the statistics, wherever they start', () async {
+      final Directory dir =
+          await Directory.systemTemp.createTemp('segui-report-head-');
+      addTearDown(() => dir.delete(recursive: true));
+      // Shifts the start of the statistics across the end of a 64 KiB read.
+      for (int shift = 0; shift < 40; shift++) {
+        final Map<String, dynamic> body = {
+          'schema_version': 3,
+          'kind': 'align.summary',
+          'run': {'checksum_mode': 'none', 'note': ''},
+          'inputs': {
+            'primary': [
+              {'path': 'é.fas', 'size_bytes': 1},
+            ],
+          },
+          'outputs': {'files': <dynamic>[]},
+          'statistics': {'loci': 1},
+        };
+        const JsonEncoder encoder = JsonEncoder.withIndent('  ');
+        final int start =
+            utf8.encode(encoder.convert(body).split(',\n  "stat').first).length;
+        (body['run'] as Map<String, dynamic>)['note'] =
+            'x' * (64 * 1024 - start - shift);
+        final File report = File(p.join(dir.path, '$shift.json'));
+        // Cut off after the statistics start, so reading on would fail.
+        final String text = encoder.convert(body);
+        await report.writeAsString(text.substring(0, text.length - 4));
+        final RunReportHeader? header = readRunReportHeader(report);
+        expect(header?.inputCount, 1, reason: 'shift $shift');
+        expect(header?.hasStatistics, isTrue);
+      }
+    });
   });
 
   group('WorkbenchRunHistory', () {

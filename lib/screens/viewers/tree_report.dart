@@ -92,7 +92,10 @@ class TreeReportBody extends ConsumerWidget {
               runReport: runReport,
             ),
           ),
-          loading: () => const FileLoadingIndicator(),
+          loading: () => FileLoadingIndicator(
+            label: 'Opening report',
+            file: File(path),
+          ),
           error: (error, _) => FileErrorView(
             file: File(path),
             error: error,

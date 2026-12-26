@@ -108,6 +108,43 @@ void main() {
     });
   });
 
+  group('Loading indicator', () {
+    testWidgets('Does not mention a download for a file on disk',
+        (tester) async {
+      final Directory dir =
+          Directory.systemTemp.createTempSync('segui-loading-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final File file = File(p.join(dir.path, 'report.json'))
+        ..writeAsStringSync('{}');
+      await tester.pumpWidget(MaterialApp(
+        home: FileLoadingIndicator(label: 'Opening report', file: file),
+      ));
+      // Opening, reading, and closing the file each need real time.
+      for (int i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pump(fileLoadingHintDelay);
+      expect(find.textContaining('Opening report ('), findsOneWidget);
+      expect(find.text('The file may still be downloading'), findsNothing);
+    });
+
+    testWidgets('Does not mention a download without a file', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: FileLoadingIndicator(label: 'Opening folder')),
+      );
+      await tester.pump(fileLoadingHintDelay);
+      expect(find.text('Opening folder (2 s)'), findsOneWidget);
+      expect(find.text('The file may still be downloading'), findsNothing);
+    });
+
+    test('A missing file does not hold up the check', () async {
+      await waitForFileContent(_file('missing.json'));
+    });
+  });
+
   group('Opening page', () {
     testWidgets('Opens at once and explains a slow file', (tester) async {
       final Completer<FileOpening?> pending = Completer();
@@ -115,6 +152,7 @@ void main() {
         return Navigator.of(context).push(MaterialPageRoute(
           builder: (context) => FileOpenPage(
             title: 'slow.fas',
+            file: _file('slow.fas'),
             open: () => pending.future,
           ),
         ));

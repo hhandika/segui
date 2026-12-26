@@ -30,6 +30,22 @@ class FileOpening {
   final ViewerFormatCheck? failedCheck;
 }
 
+/// Completes once the first byte of [file] can be read. Files in cloud
+/// storage hold the read until they are downloaded. Files that fail to open
+/// complete at once, since the viewer explains the error.
+Future<void> waitForFileContent(File file) async {
+  try {
+    final RandomAccessFile reader = await file.open();
+    try {
+      await reader.readByte();
+    } finally {
+      await reader.close();
+    }
+  } on FileSystemException {
+    return;
+  }
+}
+
 /// Finds which viewer shows [file]. Siblings are checked separately with
 /// [siblingsFor], so the viewer can open before they are ready.
 ///

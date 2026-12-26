@@ -567,7 +567,8 @@ class FileInspector {
         ];
       case FileContentKind.treeReport:
         final RunReportHeader? header = readRunReportHeader(file);
-        final Map<String, dynamic>? stats = header?.statistics;
+        final Map<String, dynamic>? stats =
+            await readReportStatisticsOrLegacy(file);
         final num? trees = (stats?['trees_summarized'] ??
             stats?['trees_written'] ??
             stats?['trees_a']) as num?;

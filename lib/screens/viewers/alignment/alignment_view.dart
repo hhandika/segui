@@ -305,7 +305,7 @@ class AlignmentViewBody extends ConsumerWidget {
         children: [
           // Keeps the file switcher in place while the file loads.
           if (leading != null) _LeadingHeader(child: leading),
-          const Expanded(child: FileLoadingIndicator()),
+          Expanded(child: FileLoadingIndicator(file: File(path))),
         ],
       ),
       error: (error, _) => Column(

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:segui/services/io/export.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/logging.dart';
 import 'package:segui/services/io/output.dart';
@@ -40,6 +41,8 @@ enum SupportedTask {
   treeDistance,
 }
 
+/// Bundles the output files of a run into one archive to share. Files keep
+/// their subfolders, so files with the same name do not clash.
 class ArchiveRunner {
   const ArchiveRunner({
     required this.outputDir,
@@ -49,16 +52,15 @@ class ArchiveRunner {
   final Directory outputDir;
   final List<File> outputFiles;
 
+  /// Writes the archive to a temporary folder, named after the output
+  /// folder, so sharing adds no files to the user's folders.
   Future<File> write() async {
-    String outputFilename = '${outputDir.path}.zip';
-    String outputPath = p.join(outputDir.path, outputFilename);
-    List<String> inputFiles = outputFiles.map((e) => e.path).toList();
-    await ArchiveServices(
-      inputFiles: inputFiles,
-      outputPath: outputPath,
-    ).zip();
-
-    return File(outputPath);
+    final Directory dir =
+        await Directory.systemTemp.createTemp('segui-export-');
+    return FileExportServices(
+      files: outputFiles,
+      format: ExportFormat.zip,
+    ).writeTo(p.join(dir.path, '${p.basename(outputDir.path)}.zip'));
   }
 }
 

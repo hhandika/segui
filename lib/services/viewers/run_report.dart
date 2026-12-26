@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:segui/src/rust/api/report.dart';
 
@@ -29,7 +31,6 @@ class RunReportHeader {
     required this.inputCount,
     required this.outputCount,
     required this.hasStatistics,
-    this.statistics,
     this.timestampUtc,
   });
 
@@ -42,7 +43,6 @@ class RunReportHeader {
   final int inputCount;
   final int outputCount;
   final bool hasStatistics;
-  final Map<String, dynamic>? statistics;
 
   /// When the run finished, if recorded.
   final DateTime? timestampUtc;
@@ -58,8 +58,9 @@ final Map<String, ({int size, DateTime modified, RunReportHeader? header})>
 /// Inspect [file] synchronously and return its [RunReportHeader] if it is a
 /// valid unified `report.json` (schema v2 or later), or null otherwise.
 ///
-/// Results are cached until the file changes, since widgets call this on
-/// every build and large runs write multi-megabyte reports.
+/// Reads no further than the start of the statistics, since large runs write
+/// multi-megabyte reports. Results are cached until the file changes, as
+/// widgets call this on every build.
 RunReportHeader? readRunReportHeader(File file) {
   if (!file.path.toLowerCase().endsWith('.json')) {
     return null;
@@ -85,9 +86,56 @@ RunReportHeader? readRunReportHeader(File file) {
   return header;
 }
 
+/// How SEGUL starts the statistics, the last section of a report. Line
+/// breaks and indentation make this match only the section itself.
+final List<int> _statisticsMarker = ascii.encode(',\n  "statistics": {');
+
+/// The report in [file] with empty statistics, or null when [file] is laid
+/// out differently and has to be read whole.
+String? _readBeforeStatistics(File file) {
+  const int chunkSize = 64 * 1024;
+  final RandomAccessFile reader = file.openSync();
+  try {
+    final BytesBuilder read = BytesBuilder(copy: false);
+    // End of the last chunk, where a marker may be cut in two.
+    Uint8List tail = Uint8List(0);
+    while (true) {
+      final Uint8List chunk = reader.readSync(chunkSize);
+      if (chunk.isEmpty) return null;
+      final Uint8List window = Uint8List.fromList([...tail, ...chunk]);
+      final int start = read.length - tail.length;
+      read.add(chunk);
+      final int found = _indexOf(window, _statisticsMarker);
+      if (found >= 0) {
+        final Uint8List head =
+            Uint8List.sublistView(read.takeBytes(), 0, start + found);
+        return '${utf8.decode(head)},"statistics":{}}';
+      }
+      final int keep = _statisticsMarker.length - 1;
+      tail = window.length <= keep
+          ? window
+          : Uint8List.sublistView(window, window.length - keep);
+    }
+  } finally {
+    reader.closeSync();
+  }
+}
+
+int _indexOf(Uint8List bytes, List<int> pattern) {
+  for (int i = 0; i <= bytes.length - pattern.length; i++) {
+    int j = 0;
+    while (j < pattern.length && bytes[i + j] == pattern[j]) {
+      j++;
+    }
+    if (j == pattern.length) return i;
+  }
+  return -1;
+}
+
 RunReportHeader? _parseRunReportHeader(File file) {
   try {
-    final Object? decoded = jsonDecode(file.readAsStringSync());
+    final Object? decoded =
+        jsonDecode(_readBeforeStatistics(file) ?? file.readAsStringSync());
     if (decoded is! Map<String, dynamic>) {
       return null;
     }
@@ -110,9 +158,6 @@ RunReportHeader? _parseRunReportHeader(File file) {
         inputs['primary'] as List<dynamic>? ?? const [];
     final List<dynamic> outFiles =
         outputs['files'] as List<dynamic>? ?? const [];
-    final Object? statsRaw = decoded['statistics'];
-    final Map<String, dynamic>? stats =
-        statsRaw is Map<String, dynamic> ? statsRaw : null;
 
     final RunReportSummaryKind summaryKind = switch (kind) {
       'align.summary' => RunReportSummaryKind.alignSummary,
@@ -134,8 +179,7 @@ RunReportHeader? _parseRunReportHeader(File file) {
       checksumMode: run['checksum_mode'] as String? ?? 'none',
       inputCount: primary.length,
       outputCount: outFiles.length,
-      hasStatistics: stats != null,
-      statistics: stats,
+      hasStatistics: decoded['statistics'] is Map<String, dynamic>,
       timestampUtc: DateTime.tryParse(run['timestamp_utc'] as String? ?? ''),
     );
   } catch (_) {
@@ -185,9 +229,15 @@ bool isWorkflowFile(File file) => readWorkflowHeader(file) != null;
 
 /// Reads a JSON report and returns its statistics map, unwrapping unified
 /// envelopes when present and falling back to the root object for legacy v1
-/// `*-report.json` files.
-Future<Map<String, dynamic>?> readReportStatisticsOrLegacy(File file) async {
-  final Object? decoded = jsonDecode(await file.readAsString());
+/// `*-report.json` files. Parses on another isolate, so a large report does
+/// not freeze the app.
+Future<Map<String, dynamic>?> readReportStatisticsOrLegacy(File file) {
+  final String path = file.path;
+  return Isolate.run(() => _readStatistics(path));
+}
+
+Map<String, dynamic>? _readStatistics(String path) {
+  final Object? decoded = jsonDecode(File(path).readAsStringSync());
   if (decoded is! Map<String, dynamic>) {
     return null;
   }

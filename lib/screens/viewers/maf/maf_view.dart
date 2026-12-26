@@ -83,7 +83,10 @@ class MafViewBody extends ConsumerWidget {
     final AsyncValue<MafViewFile> file = ref.watch(mafFileProvider(path));
     return file.when(
       data: (file) => MafExplorer(file: file),
-      loading: () => const FileLoadingIndicator(label: 'Indexing blocks…'),
+      loading: () => FileLoadingIndicator(
+        label: 'Indexing blocks…',
+        file: File(path),
+      ),
       error: (error, _) => FileErrorView(
         file: File(path),
         error: error,
@@ -245,7 +248,7 @@ class _MafExplorerState extends ConsumerState<MafExplorer> {
                 hover: _hover,
                 selection: _selection,
               ),
-              loading: () => const FileLoadingIndicator(isWaiting: false),
+              loading: () => const FileLoadingIndicator(),
               error: (error, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(SeguiSpacing.lg),

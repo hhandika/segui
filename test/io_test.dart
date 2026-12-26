@@ -1,8 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:segui/services/io/directory.dart';
 import 'package:segui/services/io/file.dart';
+import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 
 void main() {
@@ -14,6 +16,22 @@ void main() {
         DirectoryCrawler(dir).crawl(recursive: false);
 
     expect(files.length, 2);
+  });
+
+  test('Output picker starts at the output or input folder', () {
+    final Directory dir =
+        Directory.systemTemp.createTempSync('segui-output-start-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final SegulInputFile input = SegulInputFile(
+      file: File(p.join('data', 'loci', 'a.nex')),
+      type: SegulType.standardSequence,
+    );
+    expect(outputStartFolder(null, []), isNull);
+    expect(outputStartFolder(null, [input]), p.join('data', 'loci'));
+    expect(outputStartFolder(dir, [input]), dir.path);
+    // A folder deleted since it was chosen.
+    final Directory gone = Directory(p.join(dir.path, 'gone'));
+    expect(outputStartFolder(gone, [input]), p.join('data', 'loci'));
   });
 
   test('Supported file test', () {
