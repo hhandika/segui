@@ -1,12 +1,13 @@
 ---
+import InterfaceDiagram from "../components/diagram/InterfaceDiagram.astro";
 import Layout from "../layouts/Layout.astro";
 import FieldSketch from "../components/art/FieldSketch.astro";
 import Gull from "../components/art/Gull.astro";
 import { citation, githubUrl } from "../data/site";
 
 const kicker = "text-xs font-semibold uppercase tracking-[0.2em] text-olive-600 dark:text-olive-300";
-const sectionTitle = "mt-3 text-3xl font-bold tracking-tight text-leaf-950 sm:text-4xl dark:text-leaf-50";
-const body = "mt-4 leading-relaxed text-leaf-900/80 dark:text-leaf-100/75";
+const sectionTitle = "mt-3 text-balance text-3xl font-bold tracking-tight text-leaf-950 sm:text-4xl dark:text-leaf-50";
+const body = "mt-4 text-pretty xl:text-lg leading-relaxed text-leaf-900/80 dark:text-leaf-100/75";
 const link = "font-semibold text-leaf-700 underline underline-offset-2 dark:text-leaf-300";
 
 const authors = [
@@ -18,53 +19,51 @@ const sources = [
   { label: "SEGUI app (Flutter)", href: "https://github.com/hhandika/segui" },
   { label: "SEGUL CLI and Rust API", href: githubUrl },
   { label: "pysegul Python API", href: "https://github.com/hhandika/pysegul" },
-  { label: "API reference on docs.rs", href: "https://docs.rs/segul/latest/segul/" },
-];
-
-const inspirations = [
-  { label: "Phyluce", href: "https://phyluce.readthedocs.io/en/latest/" },
-  { label: "AMAS", href: "https://github.com/marekborowiec/AMAS" },
-  { label: "goalign", href: "https://github.com/evolbioinfo/goalign" },
-  { label: "FrogCap", href: "https://github.com/chutter/FrogCap-Sequence-Capture" },
+  { label: "Rust API docs", href: "https://docs.rs/segul/latest/segul/" },
 ];
 ---
 
 <Layout title="About | SEGUL" description="Why we build SEGUL, who builds it, and how to cite it.">
   <section class="sg-leaf-field relative isolate overflow-hidden px-6 pt-16 pb-20 text-white sm:pt-24">
-    <Gull scene class="pointer-events-none absolute -right-16 -bottom-10 -z-10 w-72 opacity-25 lg:right-[2%] lg:top-1/2 lg:bottom-auto lg:w-80 lg:-translate-y-1/2 lg:opacity-100 xl:right-[6%]" />
-    <div class="mx-auto max-w-6xl">
+    <div class="mx-auto max-w-6xl lg:relative">
+      <Gull scene class="pointer-events-none absolute -right-16 -bottom-10 -z-10 w-72 opacity-25 lg:right-0 lg:top-1/2 lg:bottom-auto lg:-translate-y-1/2 lg:w-80 lg:opacity-100" />
       <p class="text-xs font-semibold uppercase tracking-[0.25em] text-pollen-300">About</p>
-      <h1 class="mt-4 max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl">
+      <h1 class="mt-4 max-w-xl xl:max-w-2xl text-balance text-4xl font-bold tracking-tight sm:text-5xl">
         Genomic analyses for everyone, on any device.
       </h1>
-      <p class="mt-6 max-w-2xl text-lg leading-relaxed text-leaf-50/85">
+      <p class="mt-6 max-w-xl xl:max-w-2xl text-balance text-lg leading-relaxed text-leaf-50/85">
         SEGUL, short for <strong>SEquence and Genomic UtiLities</strong>, is a genomic toolkit that scales from smartphones to high-performance computing clusters.
       </p>
     </div>
   </section>
 
   <section class="px-6 py-16 sm:py-20">
-    <div class="mx-auto grid grid-cols-1 max-w-6xl gap-12 lg:grid-cols-2">
-      <div class="sg-reveal">
-        <p class={kicker}>Why</p>
-        <h2 class={sectionTitle}>Accessible, fast genomics</h2>
-        <p class={body}>
-          Genomic projects routinely involve thousands of loci and hundreds of samples. Preparing those datasets often requires a powerful computer, a stack of dependencies, and command-line experience. We build SEGUL to improve equity in evolutionary biology by removing those barriers.
-        </p>
-        <p class={body}>
-          SEGUL is a practical solution to typical genomic data analyses, and a proof of concept for genomic software that runs anywhere, from a phone in the field to a cluster in the lab. It handles small Sanger datasets just as well.
-        </p>
-      </div>
-      <div class="sg-reveal">
-        <p class={kicker}>How</p>
-        <h2 class={sectionTitle}>One Rust core, four interfaces</h2>
-        <p class={body}>
-          The core library is written in Rust for speed, memory safety, and parallelism. The command line wraps the library directly, the SEGUI app is built with Flutter, pysegul brings the same functions to Python, and the CLI's built-in MCP server lets AI agents run them.
-        </p>
-        <p class={body}>
-          Read the <a href="/docs/advance-guides/architecture/" class={link}>architecture guide</a>, or the independent review by <a href="https://onlinelibrary.wiley.com/doi/full/10.1111/1755-0998.13993" class={link}>Chan (2024)</a>.
-        </p>
-      </div>
+    <div class="sg-reveal mx-auto max-w-6xl">
+      <p class={kicker}>Why</p>
+      <h2 class={sectionTitle}>Accessible, fast genomics</h2>
+      <p class={body}>
+        Genomic projects routinely involve thousands of loci and hundreds of samples. Preparing those datasets often requires a powerful computer, a stack of dependencies, and command-line experience. We build SEGUL to improve equity in evolutionary biology by removing those barriers.
+      </p>
+      <p class={body}>
+        SEGUL scales from small Sanger datasets to large phylogenomic datasets. You can run it on whichever device you have access to, including a phone, tablet, laptop, desktop computer, or computing cluster.
+      </p>
+    </div>
+  </section>
+
+  <section class="px-6 pb-16 sm:pb-20">
+    <div class="mx-auto max-w-6xl border-t border-leaf-100 pt-12 dark:border-leaf-900">
+      <p class={kicker}>How</p>
+      <h2 class={sectionTitle}>Reproducible analyses across interfaces</h2>
+      <p class={body}>
+        You can run an analysis in the SEGUI app, at the command line, in Python, or through an AI assistant. All four use the same SEGUL tools. Anyone with your input files and run report can repeat the analysis in any interface that supports the task.
+      </p>
+      <InterfaceDiagram />
+      <p class={body}>
+        For example, suppose you use SEGUI to filter alignments on a phone or tablet. SEGUI automatically saves a report listing the files you used and the settings you chose. Share that report and the original files with a colleague, and they can rerun the analysis in Python or at the command line without retracing your clicks. It works the other way, too. You can open their report in SEGUI and repeat the analysis without writing code.
+      </p>
+      <p class={body}>
+        Learn how to <a href="/docs/advance-guides/reproducibility/" class={link}>share and rerun an analysis</a> or explore the <a href="/docs/advance-guides/architecture/" class={link}>architecture guide</a>.
+      </p>
     </div>
   </section>
 
@@ -72,17 +71,30 @@ const inspirations = [
     <div class="mx-auto max-w-6xl">
       <p class={kicker}>Cite</p>
       <h2 class={sectionTitle}>How to cite SEGUL</h2>
-      <blockquote class="sg-reveal mt-8 rounded-2xl border-l-4 border-pollen-300 bg-white p-6 leading-relaxed text-leaf-950 shadow-sm dark:bg-[#141a16] dark:text-leaf-50">
+      <blockquote class="sg-reveal mt-8 rounded-2xl border-l-4 border-pollen-300 bg-white p-6 wrap-anywhere leading-relaxed text-leaf-950 shadow-sm dark:bg-[#141a16] dark:text-leaf-50">
         {citation.text} <a href={citation.doi} class={link}>{citation.doi}</a>
       </blockquote>
       <p class="mt-4 text-sm text-leaf-900/70 dark:text-leaf-100/65">
         Can't access the article? Request a copy on <a href="https://www.researchgate.net/publication/380125709_SEGUL_Ultrafast_memory-efficient_and_mobile-friendly_software_for_manipulating_and_summarizing_phylogenomic_datasets" class={link}>ResearchGate</a>.
       </p>
+      <p class={body}>
+        <a href="https://onlinelibrary.wiley.com/doi/full/10.1111/1755-0998.13993" class={link}>Chan (2024)</a> published an independent review of the original SEGUL paper.
+      </p>
+      <p class={body}>
+        We are preparing a manuscript on SEGUL v1 and SEGUI v2 that describes improvements in accessibility and reproducibility, along with new methods for exploring genomic data.
+      </p>
+      <h3 id="raw-read-quality" class="mt-8 scroll-mt-24 text-xl font-semibold text-leaf-950 dark:text-leaf-50">Citing raw read quality assessments</h3>
+      <p class={body}>
+        If you use SEGUL to assess raw read quality, we encourage you to cite <a href="https://www.bioinformatics.babraham.ac.uk/projects/fastqc/" class={link}>FastQC</a> alongside SEGUL. FastQC inspired several of our quality checks. Adapt this Methods example to the software version and checks you used.
+      </p>
+      <blockquote class="mt-4 border-l-4 border-pollen-300 pl-5 leading-relaxed text-leaf-950 dark:text-leaf-50">
+        We assessed raw read quality with SEGUL v1.0.0 (Handika and Esselstyn, 2024). We examined the distribution of quality scores at each base position using plots modeled on those in FastQC (Andrews, 2010).
+      </blockquote>
     </div>
   </section>
 
   <section class="px-6 py-16 sm:py-20">
-    <div class="mx-auto grid grid-cols-1 max-w-6xl gap-12 lg:grid-cols-2">
+    <div class="mx-auto grid max-w-6xl grid-cols-1 gap-12 lg:grid-cols-2">
       <div>
         <p class={kicker}>People</p>
         <h2 class={sectionTitle}>Authors</h2>
@@ -90,7 +102,7 @@ const inspirations = [
           {
             authors.map((author) => (
               <li class="sg-reveal flex items-center gap-4 rounded-2xl border border-leaf-100 p-4 dark:border-leaf-900">
-                <span class="flex h-12 w-12 items-center justify-center rounded-full bg-leaf-600 text-lg font-bold text-white">
+                <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-leaf-600 text-lg font-bold text-white">
                   {author.name.split(" ").map((part) => part[0]).filter((c) => /[A-Z]/.test(c)).slice(0, 2).join("")}
                 </span>
                 <div>
@@ -109,12 +121,12 @@ const inspirations = [
       <div>
         <p class={kicker}>Open source</p>
         <h2 class={sectionTitle}>Source code</h2>
-        <ul class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <ul class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {
             sources.map((source) => (
               <li>
-                <a href={source.href} class="sg-reveal block rounded-2xl border border-leaf-100 p-4 font-semibold text-leaf-950 no-underline transition-colors hover:border-leaf-400 hover:bg-leaf-50 dark:border-leaf-900 dark:text-leaf-50 dark:hover:bg-leaf-950">
-                  {source.label} →
+                <a href={source.href} class="sg-reveal flex h-full items-center rounded-2xl lg:min-h-[5.125rem] border border-leaf-100 p-4 font-semibold text-leaf-950 no-underline transition-colors hover:border-leaf-400 hover:bg-leaf-50 dark:border-leaf-900 dark:text-leaf-50 dark:hover:bg-leaf-950">
+                  {source.label}&nbsp;→
                 </a>
               </li>
             ))
@@ -125,7 +137,7 @@ const inspirations = [
   </section>
 
   <section class="bg-leaf-50/70 px-6 pt-16 dark:bg-leaf-950/40">
-    <div class="mx-auto max-w-4xl">
+    <div class="mx-auto max-w-6xl">
       <h2 class={sectionTitle}>Acknowledgments</h2>
       <p class={body}>
         We thank Andre E. Moncrieff, Austin S. Chipps, Carl R. Hutter, Darwin Morales-Martínez, Diego J. Elias, Giovani Hernández-Canchola, Glaucia C. Del-Rio, Roberta C. Canton, Samantha L. Rutledge, Sarin Tiatragul, and Spenser J. Babb-Biernacki for their valuable feedback on the application and its documentation. We are grateful to Spenser J. Babb-Biernacki for suggesting the expansion of the SEGUL acronym.
@@ -134,29 +146,31 @@ const inspirations = [
         Financial support was provided by the National Science Foundation (<a href="https://www.nsf.gov/awardsearch/showAward?AWD_ID=1754393" class={link}>DEB-1754393</a> and <a href="https://www.nsf.gov/awardsearch/showAward?AWD_ID=2244754" class={link}>DEB-2244754</a>) and the Alfred L. Gardner and Mark S. Hafner Mammalogy Fund.
       </p>
       <p class={body}>
-        Several SEGUL features are inspired by {
-          inspirations.map((item, index) => (
-            <>
-              {index > 0 && (index === inspirations.length - 1 ? ", and " : ", ")}
-              <a href={item.href} class={link}>{item.label}</a>
-            </>
-          ))
-        }. SEGUL also benefits greatly from open-source libraries in the Rust and Flutter communities.
+        Several SEGUL features draw inspiration from <a href="https://phyluce.readthedocs.io/en/latest/" class={link}>Phyluce</a>, <a href="https://github.com/marekborowiec/AMAS" class={link}>AMAS</a>, <a href="https://github.com/evolbioinfo/goalign" class={link}>goalign</a>, <a href="https://github.com/chutter/FrogCap-Sequence-Capture" class={link}>FrogCap</a>, <a href="https://github.com/OpenGene/fastp" class={link}>fastp</a>, and <a href="https://www.bioinformatics.babraham.ac.uk/projects/fastqc/" class={link}>FastQC</a>. The keyboard shortcuts in <a href="https://code.visualstudio.com/docs/configure/keybindings" class={link}>Visual Studio Code</a> inspired those in our command-line viewers.
+      </p>
+      <p class={body}>
+        We thank the Flutter, Python, and Rust communities for the tools that make SEGUL possible. <a href="https://flutter.dev/" class={link}>Flutter</a> is the main framework we use to build SEGUI. We build this website with <a href="https://astro.build/" class={link}>Astro</a>.
+      </p>
+      <p class={body}>
+        We also thank the maintainers of essential libraries and tools such as <a href="https://github.com/rayon-rs/rayon" class={link}>Rayon</a> for parallel processing, <a href="https://ratatui.rs/" class={link}>Ratatui</a> for terminal viewers, <a href="https://cjycode.com/flutter_rust_bridge/" class={link}>Flutter Rust Bridge</a> for connecting SEGUI to Rust, <a href="https://pyo3.rs/" class={link}>PyO3</a> for Python bindings, and <a href="https://www.maturin.rs/" class={link}>maturin</a> for building and packaging pysegul.
+      </p>
+      <p class={body}>
+        For full dependency lists, see the manifests for <a href={`${githubUrl}/blob/main/Cargo.toml`} class={link}>SEGUL</a>, SEGUI (<a href="https://github.com/hhandika/segui/blob/main/pubspec.yaml" class={link}>Flutter</a> and <a href="https://github.com/hhandika/segui/blob/main/rust/Cargo.toml" class={link}>Rust</a>), and pysegul (<a href="https://github.com/hhandika/pysegul/blob/main/pyproject.toml" class={link}>Python</a> and <a href="https://github.com/hhandika/pysegul/blob/main/Cargo.toml" class={link}>Rust</a>).
       </p>
     </div>
-    <div class="mx-auto mt-12 max-w-4xl">
+    <div class="mx-auto mt-12 max-w-6xl">
       <h2 id="ai-disclosure" class={sectionTitle}>AI disclosure</h2>
       <p class={body}>
-        We began using AI during development of SEGUL v0.24.0, pysegul v0.5.0, and SEGUI v1.2.0. We follow the same approach as in <a href="https://nahpu.app/about/" class={link}>NAHPU</a>. We use AI agents to help write code, draft documentation, and create graphics. We decide which features to build, which algorithms and libraries to use, how to structure the software, and how to test it.
+        We began using AI during development of SEGUL v0.24.0, pysegul v0.5.0, and SEGUI v1.2.0. We follow the same approach as in <a href="https://nahpu.app/about/" class={link}>NAHPU</a>. AI agents help us write code, draft documentation, and create graphics directly in SVG. We use <a href="https://github.com/nahpu/sika" class={link}>SIKA</a> to build SEGUI’s icon font from SVG files and turn app screenshots into artwork for store listings. We decide which features to build, which algorithms and libraries to use, how to structure the software, and how to test it.
       </p>
       <p class={body}>
-        We lead the design of all SEGUL interfaces. SEGUI follows Material Design. For the CLI, we adapt SEGUL’s design to the constraints of the terminal. The <a href="https://code.visualstudio.com/docs/configure/keybindings" class={link}>keyboard shortcuts in Visual Studio Code</a> inspired many of the shortcuts in our command-line viewers.
+        We lead the design of all SEGUL interfaces. SEGUI follows Material Design. For the CLI, we adapt SEGUL’s design to the constraints of the terminal.
       </p>
       <p class={body}>
         We review and refine AI-generated code for correctness and consistency with our design principles and coding conventions. We also check and revise the documentation and graphics. Heru Handika, the lead developer, remains responsible for the quality of SEGUL, its supporting tools, and the published documentation and graphics.
       </p>
       <p class={body}>
-        We welcome feedback on any aspect of the project, including the software, documentation, and our use of AI. Please share suggestions or report issues on GitHub for <a href={`${githubUrl}/issues`} class={link}>SEGUL</a>, <a href="https://github.com/hhandika/pysegul/issues" class={link}>pysegul</a>, or <a href="https://github.com/hhandika/segui/issues" class={link}>SEGUI and the documentation</a>.
+        We welcome feedback on any aspect of the project, including the software, documentation, and our use of AI. Please share suggestions or report issues on GitHub for <a href={`${githubUrl}/issues`} class={link}>SEGUL</a>, <a href="https://github.com/hhandika/pysegul/issues" class={link}>pysegul</a>, or <a href="https://github.com/hhandika/segui/issues" class={link}>SEGUI and the documentation</a>. You can also email Heru Handika directly using the email link on <a href="https://hhandika.com/" class={link}>his homepage</a>.
       </p>
     </div>
     <FieldSketch class="mx-auto mt-12 block w-full max-w-6xl" />

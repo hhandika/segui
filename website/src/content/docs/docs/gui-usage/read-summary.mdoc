@@ -62,6 +62,10 @@ In **Complete** mode, **Duplication sketch size** controls how many distinct seq
 
 The **Quality check profile** sets the thresholds for each check. Choose **Auto**, **Short (WGS)**, **Amplicon / Capture**, **Long (ONT)**, or **Long (HiFi)**. [Tutorial 2](/docs/tutorials/tutorial-2/) shows how to interpret a warning for a capture library. See [how SEGUL compares with other tools](/docs/cli-usage/read-summary/#comparison-with-other-tools).
 
+{% aside type="note" title="Citing raw read quality assessments" %}
+If you use SEGUL to assess raw read quality, we encourage you to cite FastQC alongside SEGUL. See the [example Methods wording](/about/#raw-read-quality).
+{% /aside %}
+
 ## Read report
 
 Start with **Summary** to compare files, then select a sample to inspect its charts. SEGUI treats each FASTQ file as one sample, so a paired-end run has separate entries for R1 and R2. See [summary reports](/docs/gui-usage/viewer-summary-reports/) for shared controls.

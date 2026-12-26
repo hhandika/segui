@@ -72,6 +72,10 @@ Complete mode adds:
 - Technology- and library-aware QC checks (`--qc-profile auto|short-wgs|amplicon|long-ont|long-hifi`)
 - All of the above in `report.json` (`<PREFIX>_report.json` with `--prefix`), which SEGUI opens as an interactive report. Open it in the terminal with [`segul view summary`](/docs/cli-usage/view-summary/)
 
+{% aside type="note" title="Citing raw read quality assessments" %}
+If you use SEGUL to assess raw read quality, we encourage you to cite FastQC alongside SEGUL. See the [example Methods wording](/about/#raw-read-quality).
+{% /aside %}
+
 ## Comparison with other tools
 
 Complete mode covers the core read quality checks of [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/), [fastp](https://github.com/OpenGene/fastp), [NanoPlot](https://github.com/wdecoster/NanoPlot), and [SeqKit](https://bioinf.shenwei.me/seqkit/) in a single pass, while adding error-probability–aware quality metrics, sequence complexity and homopolymer diagnostics, paired-end sync checks, and cohort-level balance and outlier detection. fastp also trims and filters reads, which SEGUL does not.
