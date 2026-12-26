@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/alignment/entry_page.dart';
+import 'package:segui/screens/alignment/summary.dart';
 import 'package:segui/screens/genomics/entry_page.dart';
 import 'package:segui/screens/sequence/entry_page.dart';
 import 'package:segui/screens/shared/buttons.dart';
+import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/illustrations.dart';
 import 'package:segui/screens/tree/entry_page.dart';
 import 'package:segui/services/home_features.dart';
@@ -63,4 +65,31 @@ void main() {
       }
     });
   }
+
+  testWidgets('Summarize alignments starts with an interval of 5',
+      (tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [settingProvider.overrideWithValue(preferences)],
+      child: MaterialApp(
+        theme: SeguiTheme.lightTheme(),
+        home: const Scaffold(body: AlignmentSummaryPage()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    Finder field() => find.byWidgetPredicate(
+          (w) => w is SegmentedField && w.label == 'Summary Interval',
+          skipOffstage: false,
+        );
+    expect(tester.widget<SegmentedField>(field()).value, '5');
+
+    final Finder ten = find.descendant(of: field(), matching: find.text('10'));
+    await tester.ensureVisible(ten);
+    await tester.tap(ten);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SegmentedField>(field()).value, '10');
+  });
 }

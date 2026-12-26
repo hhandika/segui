@@ -19,6 +19,9 @@ import 'package:segui/services/utils.dart';
 
 const SupportedTask task = SupportedTask.alignmentSummary;
 
+// Step between data matrix completeness levels, in percent.
+const String _defaultInterval = '5';
+
 class AlignmentSummaryView extends StatelessWidget {
   const AlignmentSummaryView({super.key});
 
@@ -40,7 +43,7 @@ class AlignmentSummaryPage extends ConsumerStatefulWidget {
 class AlignmentSummaryPageState extends ConsumerState<AlignmentSummaryPage>
     with AutomaticKeepAliveClientMixin {
   final IOController _ctr = IOController.empty();
-  String? _interval;
+  String _interval = _defaultInterval;
   bool _isPerLocus = false;
 
   @override
@@ -170,7 +173,7 @@ class AlignmentSummaryPageState extends ConsumerState<AlignmentSummaryPage>
           'Also summarize each locus',
           _isPerLocus ? 'Yes' : 'No',
         ),
-        RunParameter('Summary interval', _interval ?? '5'),
+        RunParameter('Summary interval', _interval),
       ];
 
   void _applyPendingRerun() {
@@ -221,7 +224,7 @@ class AlignmentSummaryPageState extends ConsumerState<AlignmentSummaryPage>
         datatype: _ctr.dataTypeController,
         outputDir: outputDir,
         outputPrefix: _ctr.prefixController.text,
-        interval: BigInt.parse(_interval ?? '5'),
+        interval: BigInt.parse(_interval),
         isPerLocus: _isPerLocus,
       ).run();
       _setSuccess(report);
@@ -273,7 +276,7 @@ class AlignmentSummaryPageState extends ConsumerState<AlignmentSummaryPage>
   void _setNewRun() {
     setState(() {
       _ctr.reset();
-      _interval = null;
+      _interval = _defaultInterval;
       _isPerLocus = false;
       _ctr.isSuccess = false;
       ref.invalidate(fileInputProvider);
