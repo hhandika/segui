@@ -1,0 +1,45 @@
+---
+title: Tree Conversion
+sidebar:
+  order: 20.4
+---
+
+**How it works** · [Tree Conversion](/docs/features/trees/#tree-conversion)
+
+{% aside type="note" title="Requires PySEGUL v1.0.0 or later" %}
+[Check your version](/docs/api-usage/python/intro/#install-and-check-your-version) before you start.
+{% /aside %}
+
+Convert trees between Newick, extended Newick, NEXUS, PhyloXML, and NeXML.
+
+## Example
+
+```python
+import pysegul
+
+convert = pysegul.TreeConversion(
+    input_fmt='auto',
+    output_path='tests/output',
+    output_fmt='nexus',
+)
+convert.from_dir('tests/tree-data')
+```
+
+## Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `input_fmt` | Required | `'auto'`, `'newick'`, `'enewick'`, `'nexus'`, `'phyloxml'`, `'nexml'` |
+| `output_path` | Required | Output directory |
+| `output_fmt` | `'newick'` | `'newick'`, `'enewick'`, `'nexus'`, `'phyloxml'`, `'nexml'` |
+| `translate` | `True` | Write a TRANSLATE block in NEXUS trees |
+| `strip_annotations` | `False` | Leave out annotations and comments |
+| `gzip` | `False` | Compress the output trees |
+| `checksum` | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report |
+
+## Methods
+
+| Method | Description |
+| --- | --- |
+| `from_dir(input_dir)` | Convert the trees in a directory |
+| `from_files(input_files)` | Convert the trees in a list of files |

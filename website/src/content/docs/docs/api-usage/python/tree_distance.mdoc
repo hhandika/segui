@@ -1,0 +1,59 @@
+---
+title: Tree Distance
+sidebar:
+  order: 20.3
+---
+
+**How it works** · [Tree Distance](/docs/features/trees/#tree-distance)
+
+{% aside type="note" title="Requires PySEGUL v1.0.0 or later" %}
+[Check your version](/docs/api-usage/python/intro/#install-and-check-your-version) before you start.
+{% /aside %}
+
+Compute distances between trees. Compare trees with each other, with a target tree, or with a second set of trees.
+
+## Example
+
+```python
+import pysegul
+
+distance = pysegul.TreeDistance(
+    input_fmt='newick',
+    output_path='tests/output',
+    metric='rf,kf',
+)
+outputs = distance.from_files(['tests/tree-data/bootstrap_unrooted.nwk'])
+print(outputs['matrices']['rf'])
+```
+
+## Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `input_fmt` | Required | `'auto'`, `'newick'`, `'enewick'`, `'nexus'`, `'phyloxml'`, `'nexml'` |
+| `output_path` | Required | Output directory |
+| `metric` | `'rf'` | [Distance metric](/docs/features/trees/#distance-metrics): `'rf'`, `'nrf'`, `'wrf'`, `'kf'`, `'all'`, or a comma-separated list |
+| `target` | `None` | Compare every input tree with the first tree in this file |
+| `against` | `None` | Compare the input trees with the trees in this file or directory |
+| `burnin` | `None` | Trees to drop from the start of each file: a count, a fraction, or a percentage like `'10%'` |
+| `thin` | `None` | Keep every Nth tree after burn-in |
+| `sample` | `None` | Sample N trees after burn-in |
+| `rooted` | `None` | `True` for rooted trees, `False` for unrooted. Detected by default |
+| `allow_partial_taxa` | `False` | Compare each pair of trees on the taxa they share |
+| `triangle` | `'full'` | Part of the matrix to write: `'full'`, `'lower'`, `'upper'` |
+| `diagonal` | `'zero'` | Diagonal values: `'zero'`, `'blank'`, `'na'` |
+| `long_format` | `False` | Also write a table with one row per pair |
+| `output_prefix` | `None` | Prefix for output filenames |
+| `plot` | `None` | [Chart options](/docs/api-usage/python/plots_reports/#charts) |
+| `checksum` | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report |
+
+Use either `target` or `against`, and either `thin` or `sample`.
+
+## Methods
+
+| Method | Description |
+| --- | --- |
+| `from_dir(input_dir)` | Compare the trees in a directory |
+| `from_files(input_files)` | Compare the trees in a list of files |
+
+Both return a dictionary of output paths: `matrices` (one path per metric), `summary`, `target`, `pairwise_long`, `report`, and `plots`. With `target`, `matrices` is empty and `target` holds the path to the distance table.

@@ -1,0 +1,66 @@
+---
+title: Tree Summary
+sidebar:
+  order: 20.2
+---
+
+**How it works** · [Tree Summary](/docs/features/trees/#tree-summary)
+
+{% aside type="note" title="Requires PySEGUL v1.0.0 or later" %}
+[Check your version](/docs/api-usage/python/intro/#install-and-check-your-version) before you start.
+{% /aside %}
+
+Summarize many trees, such as bootstrap replicates, posterior samples, or gene trees, into one tree.
+
+## Example
+
+```python
+import pysegul
+
+summary = pysegul.TreeSummary(
+    input_fmt='newick',
+    output_path='tests/output',
+    method='mrc',
+    burnin='10%',
+)
+outputs = summary.from_files(['tests/tree-data/bootstrap_unrooted.nwk'])
+print(outputs['tree'])
+```
+
+To label your own tree with clade support, set `method='target'` and pass its path as `target`.
+
+## Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `input_fmt` | Required | `'auto'`, `'newick'`, `'enewick'`, `'nexus'`, `'phyloxml'`, `'nexml'` |
+| `output_path` | Required | Output directory |
+| `method` | `'mcc'` | [Summary method](/docs/features/trees/#summary-methods): `'mcc'`, `'mrc'`, `'mre'`, `'strict'`, `'map'`, `'target'` |
+| `target` | `None` | Tree file to label with `method='target'` |
+| `burnin` | `None` | Trees to drop from the start of each file: a count, a fraction, or a percentage like `'10%'` |
+| `min_clade_prob` | `None` | Minimum clade frequency for consensus trees. Defaults to `0.5` for `'mrc'` and `0` for `'mre'` |
+| `rooted` | `None` | `True` for rooted trees, `False` for unrooted. Detected by default |
+| `mcc_scoring` | `'log-product'` | Score trees by the `'log-product'` or `'sum'` of clade support |
+| `branch_lengths` | `'mean'` | `'mean'`, `'median'`, `'ca'` (common ancestor heights, rooted trees only), `'keep'`, `'none'` |
+| `support_format` | `'proportion'` | `'proportion'` or `'percent'` |
+| `support_placement` | `'auto'` | `'auto'`, `'annotation'`, `'label'`, `'both'` |
+| `hpd` | `0.95` | HPD interval level, or `0` to skip it |
+| `summarize_annotations` | `True` | Summarize the annotations of the input trees |
+| `allow_partial_taxa` | `False` | Summarize trees with different taxa |
+| `outgroup` | `None` | List of taxa to root the summary tree on |
+| `midpoint` | `False` | Root the summary tree at the midpoint |
+| `output_fmt` | `'newick'` | `'newick'`, `'enewick'`, `'nexus'`, `'phyloxml'`, `'nexml'` |
+| `translate` | `True` | Write a TRANSLATE block in NEXUS trees |
+| `strip_annotations` | `False` | Leave out annotations and comments |
+| `gzip` | `False` | Compress the output tree |
+| `output_prefix` | `None` | Prefix for output filenames |
+| `checksum` | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report |
+
+## Methods
+
+| Method | Description |
+| --- | --- |
+| `from_dir(input_dir)` | Summarize the trees in a directory |
+| `from_files(input_files)` | Summarize the trees in a list of files |
+
+Both return a dictionary of output paths: `tree`, `clades`, `topologies`, and `report`.

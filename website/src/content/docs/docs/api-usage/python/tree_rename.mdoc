@@ -1,0 +1,63 @@
+---
+title: Tree Tip Renaming
+sidebar:
+  order: 20.5
+---
+
+**How it works** · [Tree Tip Renaming](/docs/features/trees/#tree-tip-renaming)
+
+{% aside type="note" title="Requires PySEGUL v1.0.0 or later" %}
+[Check your version](/docs/api-usage/python/intro/#install-and-check-your-version) before you start.
+{% /aside %}
+
+Rename tip labels across many tree files. Support values, branch lengths, and annotations stay the same.
+
+## Example
+
+Set the input with `input_dir` or `input_files`, then call a renaming method.
+
+```python
+import pysegul
+
+rename = pysegul.TreeRenaming(
+    input_fmt='newick',
+    output_path='tests/output',
+)
+rename.input_files = ['tests/tree-data/simple.nwk']
+rename.replace_id([('Taxon_A', 'Rattus_rattus'), ('Taxon_B', 'Mus_musculus')])
+```
+
+To check the new names first, set `dry_run=True`. The renaming methods then return `(old name, new name)` pairs without writing files.
+
+## Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `input_fmt` | Required | `'auto'`, `'newick'`, `'enewick'`, `'nexus'`, `'phyloxml'`, `'nexml'` |
+| `output_path` | Required | Output directory |
+| `output_fmt` | `'newick'` | `'newick'`, `'enewick'`, `'nexus'`, `'phyloxml'`, `'nexml'` |
+| `dry_run` | `False` | Return the new names without writing any files |
+| `translate` | `True` | Write a TRANSLATE block in NEXUS trees |
+| `strip_annotations` | `False` | Leave out annotations and comments |
+| `gzip` | `False` | Compress the output trees |
+| `checksum` | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report |
+
+## Input
+
+| Attribute | Description |
+| --- | --- |
+| `input_dir` | Directory of input tree files |
+| `input_files` | List of input tree files |
+
+## Methods
+
+Regular expressions follow the [Rust regex syntax](https://docs.rs/regex/latest/regex/).
+
+| Method | Description |
+| --- | --- |
+| `replace_id(names)` | Replace names using a list of `(old name, new name)` pairs |
+| `replace_id_from_file(path)` | Replace names using a CSV or TSV file with a header row and two columns: old name and new name |
+| `remove_string(input_str)` | Remove a string from the names |
+| `remove_regex(regex, all=False)` | Remove the first regex match, or every match with `all=True` |
+| `replace_string(from_, to)` | Replace a string in the names |
+| `replace_regex(regex, to, all=False)` | Replace the first regex match, or every match with `all=True` |

@@ -4,7 +4,7 @@ sidebar:
   order: 1
 ---
 
-Use PySEGUL to process alignments, sequences, reads, contigs, and MAF files from Python. Start with a summary, inspect the results as a dictionary, then use them to choose your next step.
+Use PySEGUL to process alignments, sequences, reads, contigs, MAF files, and trees from Python. Start with a summary, inspect the results as a dictionary, then use them to choose your next step.
 
 [Explore methods and examples by feature](/docs/features/).
 
@@ -18,7 +18,7 @@ python -m pip show pysegul
 | Version | Python | What to expect |
 | --- | --- | --- |
 | PySEGUL v0.5.0 | 3.9 or later | Task classes, summary charts, and task-specific JSON loaders |
-| PySEGUL v1.0.0 | 3.10 or later | Combined and per-locus summaries, run reports, checksums, reruns, workflows, and read quality profiles |
+| PySEGUL v1.0.0 | 3.10 or later | Tree analyses, combined and per-locus summaries, run reports, checksums, reruns, workflows, and read quality profiles |
 
 Examples marked **v1.0.0+** require PySEGUL v1.0.0 or later. Use the commands above to update from [PyPI](https://pypi.org/project/pysegul/) and check the installed version. See the [changelog](https://github.com/hhandika/pysegul/blob/main/CHANGELOG.md) for details.
 
@@ -43,6 +43,7 @@ The task writes files and returns their paths. Use `outputs['report']` to load t
 
 The following changes require **PySEGUL v1.0.0 or later**.
 
+- Tree classes [infer](/docs/api-usage/python/tree_infer/), [summarize](/docs/api-usage/python/tree_summary/), [compare](/docs/api-usage/python/tree_distance/), [convert](/docs/api-usage/python/tree_convert/), [rename](/docs/api-usage/python/tree_rename/), and [collapse](/docs/api-usage/python/tree_collapse/) trees.
 - [AlignmentSummary](/docs/api-usage/python/align_summary/) returns combined outputs with `per_locus=True`. Tables move into `per_locus`, and you can request charts in the same run.
 - [AlignmentConcatenation](/docs/api-usage/python/align_concat/) adds `sort_sequence=True` to order taxa by ID.
 - [ReadSummary](/docs/api-usage/python/read_summary/) calls the previous `'default'` mode `'basic'`. The old name remains an alias. Complete reports add paired-end and cohort statistics.
@@ -50,7 +51,7 @@ The following changes require **PySEGUL v1.0.0 or later**.
 
 ## Common options
 
-Most classes share these options. Each page lists the options of its class.
+Most classes share these options. Each page lists the options of its class. Tree classes use [tree formats](/docs/features/trees/#formats).
 
 | Option | Values |
 | --- | --- |
@@ -71,7 +72,7 @@ Choose the input method listed on the class page. `AlignmentSplitting` takes `in
 
 ## Available features
 
-Use this table to find a class by its CLI equivalent. Tree analysis and interactive terminal viewers are available through the [SEGUL CLI](/docs/cli-usage/intro/).
+Use this table to find a class by its CLI equivalent. Interactive terminal viewers are available through the [SEGUL CLI](/docs/cli-usage/intro/).
 
 | SEGUL command | PySEGUL class |
 | --- | --- |
@@ -96,6 +97,12 @@ Use this table to find a class by its CLI equivalent. Tree analysis and interact
 | `segul sequence rename` | [`SequenceRenaming`](/docs/api-usage/python/sequence_rename/) |
 | `segul sequence translate` | [`SequenceTranslation`](/docs/api-usage/python/sequence_translation/) |
 | `segul sequence transpose` | [`SequenceTranspose`](/docs/api-usage/python/sequence_transpose/) |
+| `segul tree collapse` (v1.0.0+) | [`TreeCollapse`](/docs/api-usage/python/tree_collapse/) |
+| `segul tree convert` (v1.0.0+) | [`TreeConversion`](/docs/api-usage/python/tree_convert/) |
+| `segul tree distance` (v1.0.0+) | [`TreeDistance`](/docs/api-usage/python/tree_distance/) |
+| `segul tree infer` (v1.0.0+) | [`TreeInference`](/docs/api-usage/python/tree_infer/) |
+| `segul tree rename` (v1.0.0+) | [`TreeRenaming`](/docs/api-usage/python/tree_rename/) |
+| `segul tree summary` (v1.0.0+) | [`TreeSummary`](/docs/api-usage/python/tree_summary/) |
 | `--plot` and report viewers | [`PlotOptions` and report loaders](/docs/api-usage/python/plots_reports/) |
 | `segul run` and `segul report` (v1.0.0+) | [`load_report`, `verify_report`, `run_report`, `run_workflow`, `export_workflow`, `export_methods`](/docs/api-usage/python/plots_reports/#reproducibility) |
 

@@ -1,0 +1,73 @@
+---
+title: Tree Inference
+sidebar:
+  order: 20.1
+---
+
+**How it works** · [Tree Inference](/docs/features/trees/#tree-inference)
+
+{% aside type="note" title="Requires PySEGUL v1.0.0 or later" %}
+[Check your version](/docs/api-usage/python/intro/#install-and-check-your-version) before you start.
+{% /aside %}
+
+Infer one tree per DNA or amino acid alignment. Each alignment needs at least three samples.
+
+## Example
+
+```python
+import pysegul
+
+infer = pysegul.TreeInference(
+    input_fmt='nexus',
+    datatype='dna',
+    output_path='tests/output',
+    method='nj',
+    model='k2p',
+    bootstrap=100,
+)
+outputs = infer.from_files(['tests/split-data/split-data.nex'])
+print(outputs['trees'])
+```
+
+For maximum parsimony, set `method='mp'`.
+
+## Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `input_fmt` | Required | `'auto'`, `'fasta'`, `'nexus'`, `'phylip'` |
+| `datatype` | Required | `'dna'` or `'aa'` |
+| `output_path` | Required | Output directory |
+| `method` | `'nj'` | [Inference method](/docs/features/trees/#inference-methods): `'nj'`, `'bionj'`, `'upgma'`, `'mp'` |
+| `model` | `'jc69'` | Distance model, not used by `'mp'`. DNA: `'p'`, `'jc69'`, `'k2p'`, `'tn93'`. Amino acid: `'p'`, `'jc69'`, `'poisson'` |
+| `output_fmt` | `'newick'` | `'newick'`, `'nexus'`, `'phyloxml'`, `'nexml'` |
+| `bootstrap` | `0` | Bootstrap replicates |
+| `seed` | `42` | Random seed for bootstrapping and parsimony search |
+| `outgroup` | `None` | List of taxa to root the trees on |
+| `midpoint` | `False` | Root the trees at the midpoint |
+| `single_file` | `False` | Write all trees to one file |
+| `translate` | `True` | Write a TRANSLATE block in NEXUS trees |
+| `gzip` | `False` | Compress the output trees |
+| `output_prefix` | `None` | Prefix for the summary, report, and single tree file |
+| `checksum` | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report |
+
+Use either `outgroup` or `midpoint`. A model that does not match the data type raises a `ValueError`.
+
+These options apply to `method='mp'`:
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `search` | `'auto'` | `'auto'`, `'exact'`, `'heuristic'`. `'auto'` is exact up to 10 taxa |
+| `swap` | `'tbr'` | Branch swapping in heuristic search: `'none'`, `'nni'`, `'spr'`, `'tbr'` |
+| `replicates` | `10` | Random addition replicates in heuristic search |
+| `gap_mode` | `'missing'` | Treat gaps as `'missing'` data or a `'fifth'` state |
+| `mp_branch_lengths` | `'acctran'` | `'acctran'`, `'deltran'`, `'none'` |
+
+## Methods
+
+| Method | Description |
+| --- | --- |
+| `from_dir(input_dir)` | Infer a tree for each alignment in a directory |
+| `from_files(input_files)` | Infer a tree for each alignment in a list of files |
+
+Both return a dictionary of output paths: `trees` (a list), `summary`, and `report`.

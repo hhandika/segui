@@ -17,6 +17,7 @@ Pass `PlotOptions` as `plot` to any of these classes:
 - [`ReadSummary`](/docs/api-usage/python/read_summary/)
 - [`ContigSummary`](/docs/api-usage/python/contig_summary/)
 - [`MafSummary`](/docs/api-usage/python/maf/)
+- [`TreeDistance`](/docs/api-usage/python/tree_distance/) (v1.0.0+)
 
 Charts are written to the `plots` folder inside the output directory.
 
@@ -78,6 +79,9 @@ Use the dictionary returned by `from_dir` or `from_files` to locate the results.
 | `ReadSummary` | `summary`, `positions`, `distributions`, `report` (`positions` and `distributions` are written in `complete` mode only) |
 | `ContigSummary` | `summary`, `report` |
 | `MafSummary` | `per_file`, `per_species`, `report` (v1.0.0+) |
+| `TreeDistance` (v1.0.0+) | `matrices`, `summary`, `target`, `pairwise_long`, `report` |
+| `TreeInference` (v1.0.0+) | `trees`, `summary`, `report` |
+| `TreeSummary` (v1.0.0+) | `tree`, `clades`, `topologies`, `report` |
 
 `MafConversion` returns block and locus counts instead, such as `blocks_read` and `loci_written`; use `converter.report_path` for the run report in v1.0.0 and later.
 

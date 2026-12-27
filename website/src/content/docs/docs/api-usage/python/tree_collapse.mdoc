@@ -1,0 +1,50 @@
+---
+title: Collapse Weak Branches
+sidebar:
+  order: 20.6
+---
+
+**How it works** · [Tree Collapse](/docs/features/trees/#tree-collapse)
+
+{% aside type="note" title="Requires PySEGUL v1.0.0 or later" %}
+[Check your version](/docs/api-usage/python/intro/#install-and-check-your-version) before you start.
+{% /aside %}
+
+Replace weakly supported branches with polytomies.
+
+## Example
+
+```python
+import pysegul
+
+collapse = pysegul.TreeCollapse(
+    input_fmt='newick',
+    output_path='tests/output',
+    cutoff=90,
+    support_value='UFboot',
+)
+collapse.from_files(['tests/tree-data/support.nwk'])
+```
+
+This example collapses branches with UFboot support below 90. Match `cutoff` to the scale in your trees, such as `70` for percentages or `0.95` for posterior probabilities.
+
+## Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `input_fmt` | Required | `'auto'`, `'newick'`, `'enewick'`, `'nexus'`, `'phyloxml'`, `'nexml'` |
+| `output_path` | Required | Output directory |
+| `cutoff` | Required | Collapse branches with support below this value |
+| `output_fmt` | `'newick'` | `'newick'`, `'enewick'`, `'nexus'`, `'phyloxml'`, `'nexml'` |
+| `support_value` | `None` | Support to use in labels such as `82.1/99`, e.g. `'SH-aLRT'`. Defaults to UFboot, or the first value |
+| `translate` | `True` | Write a TRANSLATE block in NEXUS trees |
+| `strip_annotations` | `False` | Leave out annotations and comments |
+| `gzip` | `False` | Compress the output trees |
+| `checksum` | `None` | [Record file checksums](/docs/api-usage/python/plots_reports/#reproducibility) in the run report |
+
+## Methods
+
+| Method | Description |
+| --- | --- |
+| `from_dir(input_dir)` | Collapse branches in the trees in a directory |
+| `from_files(input_files)` | Collapse branches in the trees in a list of files |
