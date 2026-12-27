@@ -76,13 +76,6 @@ bool isArchiveUrl(Uri url) {
       url.host.endsWith('.ebi.ac.uk');
 }
 
-/// [address] from an archive as HTTPS. ENA omits the scheme and NCBI lists
-/// FTP, and both serve the same paths over HTTPS.
-Uri archiveFileUrl(String address) {
-  final String path = address.trim().replaceFirst(RegExp(r'^\w+://'), '');
-  return Uri.parse('https://$path');
-}
-
 class HttpDatabaseClient implements DatabaseClient {
   HttpDatabaseClient({
     this.isAllowed = isArchiveUrl,

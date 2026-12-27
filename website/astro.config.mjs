@@ -164,6 +164,7 @@ export default defineConfig({
           items: [
             "docs/cli-usage/intro",
             "docs/cli-usage/command_options",
+            "docs/cli-usage/download",
             "docs/cli-usage/align-concat",
             "docs/cli-usage/align-convert",
             "docs/cli-usage/align-distance",

@@ -1,0 +1,99 @@
+---
+title: GenBank and ENA Downloads
+sidebar:
+  order: 3
+---
+
+{% aside type="note" title="Requires SEGUL v1.0.0 or later" %}
+Check your version with `segul --version`. [Update SEGUL](/docs/installation/update/#segul-cli) if you have an earlier release.
+{% /aside %}
+
+{% commandanatomy
+   command="download"
+   subcommand="reads"
+   input="SRR6053059"
+   inputSub="accessions"
+   option="--output raw_reads"
+   optionSub="optional" /%}
+
+Download reads, genome assemblies, and sequences by accession from GenBank or the European Nucleotide Archive (ENA).
+
+| Command | GenBank | ENA | Files |
+| --- | --- | --- | --- |
+| `segul download reads` | Not available | Runs, including SRA | `.fastq.gz` |
+| `segul download assembly` | `GCA_` and `GCF_` | `GCA_`, latest version only | `.fna` |
+| `segul download sequence` | Records, coding sequences, proteins | Records, coding sequences | `.fasta` |
+
+GenBank is the default for assemblies and sequences. Use `--source ena` to switch.
+
+## Reads
+
+```bash
+segul download reads SRR6053059 --output raw_reads
+```
+
+Enter a study, sample, or experiment accession to download all its runs. SEGUL checks the size and MD5 checksum of each file.
+
+## Assemblies
+
+```bash
+segul download assembly GCF_000146045.2 --output genomes
+```
+
+## Sequences
+
+SEGUL writes one FASTA file and names each sequence by species and accession, such as `Mus_musculus_NC_005089.1`.
+
+```bash
+segul download sequence NC_005089.1 NC_012920.1 --output mitogenomes
+```
+
+To download one gene as coding sequences that are ready to translate, run:
+
+```bash
+segul download sequence NC_005089.1 NC_012920.1 --type coding --gene CYTB --trim
+```
+
+`--trim` removes the bases before the first complete codon. Use GenBank with `--gene`, because ENA reports the other genes of a record as failed.
+
+## Many accessions
+
+List accessions in a text file, separated by lines, spaces, or commas. Text after `#` is ignored.
+
+```bash
+segul download sequence --input accessions.txt
+```
+
+## Options
+
+| Option | Description |
+| --- | --- |
+| `--input` or `-i` | Text file with accessions |
+| `--output` or `-o` | Output directory. Default: `Download-Reads`, `Download-Assembly`, or `Download-Sequence` |
+| `--connections` or `-c` | Maximum connections per server |
+| `--force` | Overwrite the output directory |
+| `--source` | `genbank` or `ena`, for assemblies and sequences |
+
+Options for sequences:
+
+| Option | Description |
+| --- | --- |
+| `--type` or `-t` | `nucleotide`, `coding`, or `protein`. Default: `nucleotide` |
+| `--gene` | Keep only coding sequences of this gene |
+| `--trim` | Start coding sequences at the first complete codon |
+| `--split` | Write a file per record |
+| `--naming` | `species` or `accession`. Default: `species` |
+
+## Output
+
+Each output directory includes `sources.tsv` with accessions, versions, original headers, source URLs, and dates.
+
+SEGUL keeps the records that arrive, lists the ones that fail, and exits with an error if any did. Press **Ctrl+C** to stop. A stopped download leaves no files.
+
+## NCBI API key
+
+GenBank limits how often you can send requests. With many accessions, get a free [NCBI API key](https://support.nlm.nih.gov/kbArticle/?pn=KA-05317) to raise the limit, and set it before you run SEGUL.
+
+```bash
+export NCBI_API_KEY=your_key
+```

@@ -26,6 +26,7 @@ Open `first-summary/alignment_summary.txt` for the dataset totals. Use `locus_su
 
 | Goal | Command |
 | --- | --- |
+| Download reads, assemblies, or sequences (v1.0.0+) | [`download`](/docs/cli-usage/download/) |
 | Keep or discard whole loci | [`align filter`](/docs/cli-usage/align-filter/) |
 | Trim columns within loci | [`align trim`](/docs/cli-usage/align-trim/) |
 | Remove individual sequences by length or gaps | [`sequence filter`](/docs/cli-usage/sequence-filter/) |
@@ -41,6 +42,7 @@ The following features require **SEGUL v1.0.0 or later**.
 
 | Area | What changes |
 | --- | --- |
+| [Downloads](/docs/cli-usage/download/) | Download reads, assemblies, and sequences from GenBank and ENA. |
 | [Run reports](/docs/cli-usage/reproducibility/) | Record files and settings, check files, rerun a workflow, process a batch, or draft Methods text. |
 | [Read summaries](/docs/cli-usage/read-summary/#summary-modes) | `complete` becomes the default. Use `--mode basic` for the earlier behavior. Update scripts that read `default-read-summary.csv` to use `read-summary.csv`. |
 | [Alignment summaries](/docs/cli-usage/align-summary/) | Check CSV column names. Per-locus tables move into `per_locus` and can accompany combined results and charts. |

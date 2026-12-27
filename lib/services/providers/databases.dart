@@ -8,8 +8,7 @@ import 'package:segui/services/databases/archive.dart';
 import 'package:segui/services/databases/client.dart';
 import 'package:segui/services/databases/compatibility.dart';
 import 'package:segui/services/databases/download.dart';
-import 'package:segui/services/databases/ena.dart';
-import 'package:segui/services/databases/genbank.dart';
+import 'package:segui/services/databases/rust_archive.dart';
 import 'package:segui/services/databases/rust_download.dart';
 import 'package:segui/services/databases/types.dart';
 import 'package:segui/services/io/directory.dart';
@@ -18,25 +17,18 @@ import 'package:segui/services/io/mobile_io.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/src/rust/api/common.dart';
+import 'package:segui/src/rust/api/download.dart' show DatabaseFinder;
 
-final databaseClientProvider = Provider<DatabaseClient>((ref) {
-  final String apiKey = ref.watch(ncbiApiKeyProvider).trim();
-  final HttpDatabaseClient client = HttpDatabaseClient(
-    ncbiInterval: apiKey.isEmpty
-        ? HttpDatabaseClient.defaultNcbiInterval
-        : HttpDatabaseClient.keyedNcbiInterval,
-  );
-  ref.onDispose(client.close);
-  return client;
-});
-
+/// The archives by source; overridden in tests to avoid loading the native
+/// Rust library.
 final databaseArchivesProvider =
     Provider<Map<DatabaseSource, SequenceArchive>>((ref) {
-  final DatabaseClient client = ref.watch(databaseClientProvider);
   final String apiKey = ref.watch(ncbiApiKeyProvider).trim();
+  final finder = DatabaseFinder(ncbiApiKey: apiKey.isEmpty ? null : apiKey);
+  ref.onDispose(finder.dispose);
   return {
-    DatabaseSource.genBank: GenBankArchive(client, apiKey: apiKey),
-    DatabaseSource.ena: EnaArchive(client),
+    for (final source in DatabaseSource.values)
+      source: RustArchive(finder, source),
   };
 });
 
@@ -303,21 +295,11 @@ class DatabaseSession extends Notifier<DatabaseState> {
   }
 
   Future<void> lookUp(String text) async {
-    final parsed = parseAccessions(text);
-    if (parsed.accessions.isEmpty) {
-      state = state.copyWith(error: () => 'Enter one or more accessions.');
-      return;
-    }
     final DownloadContent content = state.content;
-    await _load((archive, token) async {
-      final page =
-          await archive.lookUp(parsed.accessions, content, cancel: token);
-      return DatabasePage(
-        records: page.records,
-        total: page.total,
-        missing: [...page.missing, ...parsed.invalid],
-      );
-    }, selectsAll: true);
+    await _load(
+      (archive, token) => archive.lookUp(text, content, cancel: token),
+      selectsAll: true,
+    );
   }
 
   Future<void> loadMore() async {
