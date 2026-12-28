@@ -6,9 +6,9 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `reporter`, `runtime`
+// These functions are ignored because they are not marked as `pub`: `mark_cancelled`, `reporter`, `runtime`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `MonitorInner`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `is_cancelled`, `on_progress`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `is_cancelled`, `on_progress`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DatabaseDownloadJob>>
 abstract class DatabaseDownloadJob implements RustOpaqueInterface {
@@ -24,6 +24,32 @@ abstract class DatabaseDownloadJob implements RustOpaqueInterface {
 
   /// Runs or retries pending downloads and streams progress through `monitor`.
   Future<FrbDownloadReport> run({required DownloadMonitor monitor});
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DatabaseFinder>>
+abstract class DatabaseFinder implements RustOpaqueInterface {
+  /// Finds the accessions in pasted `text`.
+  Future<FrbRecordPage> lookUp(
+      {required FrbDatabaseSource source,
+      required FrbDownloadContent content,
+      required String text,
+      required SearchToken token});
+
+  factory DatabaseFinder({String? ncbiApiKey}) => RustLib.instance.api
+      .crateApiDownloadDatabaseFinderNew(ncbiApiKey: ncbiApiKey);
+
+  /// Finds one page of records.
+  Future<FrbRecordPage> search(
+      {required FrbDatabaseSource source,
+      required FrbRecordQuery query,
+      FrbPageCursor? after,
+      required SearchToken token});
+
+  /// Scientific names that start like `name`.
+  Future<List<String>> suggestOrganisms(
+      {required FrbDatabaseSource source,
+      required String name,
+      required SearchToken token});
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DownloadMonitor>>
@@ -44,6 +70,17 @@ abstract class DownloadMonitor implements RustOpaqueInterface {
 
   /// Subscribes `sink` to live progress updates, replaying the latest snapshot if present.
   Stream<FrbDownloadProgress> subscribe();
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<SearchToken>>
+abstract class SearchToken implements RustOpaqueInterface {
+  void cancel();
+
+  static Future<SearchToken> default_() =>
+      RustLib.instance.api.crateApiDownloadSearchTokenDefault();
+
+  factory SearchToken() =>
+      RustLib.instance.api.crateApiDownloadSearchTokenNew();
 }
 
 /// Committed output files and inferred SEGUL data type.
@@ -330,6 +367,115 @@ enum FrbDownloadStage {
   decompressing,
   preparing,
   ;
+}
+
+/// Position of the next page of a search.
+class FrbPageCursor {
+  final PlatformInt64 offset;
+  final PlatformInt64 total;
+  final String? webEnv;
+  final String? queryKey;
+  final PlatformInt64? taxId;
+
+  const FrbPageCursor({
+    required this.offset,
+    required this.total,
+    this.webEnv,
+    this.queryKey,
+    this.taxId,
+  });
+
+  @override
+  int get hashCode =>
+      offset.hashCode ^
+      total.hashCode ^
+      webEnv.hashCode ^
+      queryKey.hashCode ^
+      taxId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FrbPageCursor &&
+          runtimeType == other.runtimeType &&
+          offset == other.offset &&
+          total == other.total &&
+          webEnv == other.webEnv &&
+          queryKey == other.queryKey &&
+          taxId == other.taxId;
+}
+
+/// Records found by a search or a lookup.
+class FrbRecordPage {
+  final List<FrbDownloadRecord> records;
+  final PlatformInt64 total;
+  final List<String> missing;
+  final FrbPageCursor? next;
+
+  const FrbRecordPage({
+    required this.records,
+    required this.total,
+    required this.missing,
+    this.next,
+  });
+
+  @override
+  int get hashCode =>
+      records.hashCode ^ total.hashCode ^ missing.hashCode ^ next.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FrbRecordPage &&
+          runtimeType == other.runtimeType &&
+          records == other.records &&
+          total == other.total &&
+          missing == other.missing &&
+          next == other.next;
+}
+
+/// Terms of a record search. Empty terms are left out.
+class FrbRecordQuery {
+  final FrbDownloadContent content;
+  final String organism;
+  final String gene;
+  final String keyword;
+  final int? minLength;
+  final int? maxLength;
+  final bool refSeqOnly;
+
+  const FrbRecordQuery({
+    required this.content,
+    required this.organism,
+    required this.gene,
+    required this.keyword,
+    this.minLength,
+    this.maxLength,
+    required this.refSeqOnly,
+  });
+
+  @override
+  int get hashCode =>
+      content.hashCode ^
+      organism.hashCode ^
+      gene.hashCode ^
+      keyword.hashCode ^
+      minLength.hashCode ^
+      maxLength.hashCode ^
+      refSeqOnly.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FrbRecordQuery &&
+          runtimeType == other.runtimeType &&
+          content == other.content &&
+          organism == other.organism &&
+          gene == other.gene &&
+          keyword == other.keyword &&
+          minLength == other.minLength &&
+          maxLength == other.maxLength &&
+          refSeqOnly == other.refSeqOnly;
 }
 
 /// Per-record download state.

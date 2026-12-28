@@ -18,7 +18,7 @@ python -m pip show pysegul
 | Version | Python | What to expect |
 | --- | --- | --- |
 | PySEGUL v0.5.0 | 3.9 or later | Task classes, summary charts, and task-specific JSON loaders |
-| PySEGUL v1.0.0 | 3.10 or later | Tree analyses, combined and per-locus summaries, run reports, checksums, reruns, workflows, and read quality profiles |
+| PySEGUL v1.0.0 | 3.10 or later | Downloads, tree analyses, combined and per-locus summaries, run reports, checksums, reruns, workflows, and read quality profiles |
 
 Examples marked **v1.0.0+** require PySEGUL v1.0.0 or later. Use the commands above to update from [PyPI](https://pypi.org/project/pysegul/) and check the installed version. See the [changelog](https://github.com/hhandika/pysegul/blob/main/CHANGELOG.md) for details.
 
@@ -43,6 +43,7 @@ The task writes files and returns their paths. Use `outputs['report']` to load t
 
 The following changes require **PySEGUL v1.0.0 or later**.
 
+- [Download classes](/docs/api-usage/python/download/) fetch reads, assemblies, and sequences from GenBank and ENA.
 - Tree classes [infer](/docs/api-usage/python/tree_infer/), [summarize](/docs/api-usage/python/tree_summary/), [compare](/docs/api-usage/python/tree_distance/), [convert](/docs/api-usage/python/tree_convert/), [rename](/docs/api-usage/python/tree_rename/), and [collapse](/docs/api-usage/python/tree_collapse/) trees.
 - [AlignmentSummary](/docs/api-usage/python/align_summary/) returns combined outputs with `per_locus=True`. Tables move into `per_locus`, and you can request charts in the same run.
 - [AlignmentConcatenation](/docs/api-usage/python/align_concat/) adds `sort_sequence=True` to order taxa by ID.
@@ -84,6 +85,9 @@ Use this table to find a class by its CLI equivalent. Interactive terminal viewe
 | `segul align summary` | [`AlignmentSummary`](/docs/api-usage/python/align_summary/) |
 | `segul align trim` | [`AlignmentTrimming`](/docs/api-usage/python/align_trim/) |
 | `segul align unalign` | [`AlignmentUnalignment`](/docs/api-usage/python/align_unalign/) |
+| `segul download assembly` (v1.0.0+) | [`AssemblyDownload`](/docs/api-usage/python/download/) |
+| `segul download reads` (v1.0.0+) | [`ReadDownload`](/docs/api-usage/python/download/) |
+| `segul download sequence` (v1.0.0+) | [`SequenceDownload`](/docs/api-usage/python/download/) |
 | `segul partition convert` | [`PartitionConversion`](/docs/api-usage/python/align_partition/) |
 | `segul read summary` | [`ReadSummary`](/docs/api-usage/python/read_summary/) |
 | `segul contig summary` | [`ContigSummary`](/docs/api-usage/python/contig_summary/) |

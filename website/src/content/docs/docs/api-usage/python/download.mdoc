@@ -1,0 +1,67 @@
+---
+title: GenBank and ENA Downloads
+sidebar:
+  order: 1.5
+---
+
+{% aside type="note" title="Requires PySEGUL v1.0.0 or later" %}
+[Check your version](/docs/api-usage/python/intro/#install-and-check-your-version) before you start.
+{% /aside %}
+
+Download reads, genome assemblies, and sequences by accession from GenBank or the European Nucleotide Archive (ENA). See [what each archive offers](/docs/cli-usage/download/).
+
+## Example
+
+```python
+import pysegul
+
+reads = pysegul.ReadDownload('raw_reads').from_accessions(['SRR6053059'])
+print(reads['files'])
+
+genomes = pysegul.AssemblyDownload('genomes').from_accessions(['GCF_000146045.2'])
+
+cytb = pysegul.SequenceDownload('cytb', content='coding', gene='CYTB', trim=True)
+outcome = cytb.from_accessions(['NC_005089.1', 'NC_012920.1'])
+print(outcome['failures'])
+```
+
+## Classes
+
+| Class | Downloads |
+| --- | --- |
+| `ReadDownload` | FASTQ files from ENA, for runs, experiments, samples, or studies |
+| `AssemblyDownload` | Genome assemblies |
+| `SequenceDownload` | Sequences in FASTA |
+
+## Options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `output_path` | Required | Output directory. Must be new or empty |
+| `connections` | `None` | Maximum connections per server |
+
+`AssemblyDownload` and `SequenceDownload` also take these options.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `source` | `'genbank'` | `'genbank'` or `'ena'` |
+| `ncbi_api_key` | `None` | [Raises the GenBank request limit](/docs/cli-usage/download/#ncbi-api-key). Uses `NCBI_API_KEY` by default |
+
+`SequenceDownload` has more options.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `content` | `'nucleotide'` | `'nucleotide'`, `'coding'`, or `'protein'` |
+| `gene` | `None` | Keep only coding sequences of this gene |
+| `trim` | `False` | Start coding sequences at the first complete codon |
+| `split` | `False` | Write a file per record |
+| `naming` | `'species'` | Name sequences by `'species'` and accession, or by `'accession'` |
+
+## Methods
+
+| Method | Description |
+| --- | --- |
+| `from_accessions(accessions)` | Download a list of accessions |
+| `from_file(path)` | Download the accessions listed in a text file |
+
+Both return a dictionary with `files`, the number of `completed` records, and `failures`, which maps each failed accession to the reason. Each output directory includes `sources.tsv` with the origin of every file.

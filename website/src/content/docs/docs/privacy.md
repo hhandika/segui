@@ -14,7 +14,7 @@ SEGUL and SEGUI do all their analyses on your device. The sequence files, alignm
 
 ## Information We Collect
 
-We do not collect any personal information. The SEGUI app, the SEGUL command-line tool, and the SEGUL libraries do not include analytics, advertising, tracking, or crash reporting. The SEGUL command-line tool does not connect to the internet. SEGUI and the optional `download` feature of `segul-core` connect only when you search or download from public databases, described below.
+We do not collect any personal information. The SEGUI app, the SEGUL command-line tool, and the SEGUL libraries do not include analytics, advertising, tracking, or crash reporting. SEGUI, the SEGUL command-line tool, and the SEGUL libraries connect to the internet only when you search or download from public databases, or check for a new geologic timescale, described below.
 
 SEGUI keeps your settings, such as the theme and an optional NCBI API key, on your device. SEGUL writes a log file (`segul.log` by default) next to your output. Neither is sent to us.
 
@@ -22,13 +22,15 @@ SEGUI opens links, such as the documentation, in your web browser, and shares ou
 
 ## Database Searches and Downloads
 
-When you use **Search databases** in SEGUI, the app connects directly over HTTPS to the [National Center for Biotechnology Information (NCBI)](https://www.ncbi.nlm.nih.gov/home/about/policies/) for GenBank and to [EMBL-EBI](https://www.ebi.ac.uk/about/terms-of-use/) for the European Nucleotide Archive, whichever you choose.
+When you use **Search databases** in SEGUI, `segul download`, or the PySEGUL download classes, the software connects directly over HTTPS to the [National Center for Biotechnology Information (NCBI)](https://www.ncbi.nlm.nih.gov/home/about/policies/) for GenBank and to [EMBL-EBI](https://www.ebi.ac.uk/about/terms-of-use/) for the European Nucleotide Archive, whichever you choose.
 
-They receive your search terms, including organism names as you type them for suggestions, the accessions you look up or download, and your IP address, as with any internet request. Requests to NCBI also include the app name and a developer contact address as requested by NCBI policy, never your own email address. Both archives handle requests under their own policies. SEGUI does not send this information to us and never uploads your files.
+They receive your search terms, including organism names as you type them for suggestions, the accessions you look up or download, and your IP address, as with any internet request. Requests to NCBI also include the software name and a developer contact address as requested by NCBI policy, never your own email address. Both archives handle requests under their own policies. We do not receive this information, and your files are never uploaded.
 
 When you search for a silhouette in the tree viewer or figure composer, SEGUI connects directly over HTTPS to [PhyloPic](https://www.phylopic.org). It receives the names you search for, including the name of the clade or tip you selected, which starts the search, and your IP address. When you match silhouettes to tip names, it receives the species and genus names of the tips you selected. It never receives your files.
 
-If you add an optional NCBI API key in **Settings › Databases**, SEGUI stores it only on your device and sends it over HTTPS only to NCBI (`eutils.ncbi.nlm.nih.gov`) to raise the GenBank rate limit. It is never sent to us or to EMBL-EBI, and it is not written to `sources.tsv` or log files. You can remove the key at any time in **Settings › Databases** (**Clear**), and you can delete downloaded files in **Settings › Data usage**.
+If you add an optional NCBI API key in **Settings › Databases**, SEGUI stores it only on your device and sends it over HTTPS only to NCBI (`eutils.ncbi.nlm.nih.gov`) to raise the GenBank rate limit. It is never sent to us or to EMBL-EBI, and it is not written to `sources.tsv` or log files. You can remove the key at any time in **Settings › Databases** (**Clear**), and you can delete downloaded files in **Settings › Data usage**. The command-line tool and PySEGUL read the key from `NCBI_API_KEY`, or from the option you set in Python, and do not store it.
+
+When you update the geologic timescale, or the software checks for a newer chart as you view dated trees, it connects over HTTPS to [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), which hosts the chart data and receives your IP address.
 
 ## Crash Reports from App Stores
 

@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:segui/services/databases/client.dart';
 import 'package:segui/services/databases/download.dart';
+import 'package:segui/services/databases/rust_records.dart';
 import 'package:segui/services/databases/types.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/src/rust/api/download.dart';
@@ -55,12 +56,10 @@ class RustDownloadHandle implements DownloadHandle {
       }
       return _mapReport(report);
     } on AnyhowException catch (e) {
-      if (monitor.isCancelled() ||
-          (cancel?.isCancelled ?? false) ||
-          e.message.contains('CANCELLED')) {
-        throw const DatabaseCancelled();
-      }
-      throw DatabaseException(_cleanRustError(e.message));
+      throw databaseError(
+        e,
+        isCancelled: monitor.isCancelled() || (cancel?.isCancelled ?? false),
+      );
     } finally {
       removeCancel?.call();
       monitor.close();
@@ -81,7 +80,7 @@ class RustDownloadHandle implements DownloadHandle {
         dataType: completed.dataType,
       );
     } on AnyhowException catch (e) {
-      throw DatabaseException(_cleanRustError(e.message));
+      throw databaseError(e);
     }
   }
 
@@ -102,7 +101,7 @@ class RustDownloadHandle implements DownloadHandle {
     final String key = ncbiApiKey.trim();
     return _job = DatabaseDownloadJob(
       request: FrbDownloadRequest(
-        records: [for (final record in records) _toFrbRecord(record)],
+        records: [for (final record in records) record.toRust()],
         options: FrbDownloadOptions(
           grouping: switch (options.grouping) {
             SequenceGrouping.singleFile => FrbSequenceGrouping.singleFile,
@@ -128,36 +127,6 @@ class RustDownloadHandle implements DownloadHandle {
         rootDir: root.path,
         takenNames: takenNames.toList(),
       ),
-    );
-  }
-
-  FrbDownloadRecord _toFrbRecord(DatabaseRecord record) {
-    return FrbDownloadRecord(
-      source: switch (record.source) {
-        DatabaseSource.genBank => FrbDatabaseSource.genBank,
-        DatabaseSource.ena => FrbDatabaseSource.ena,
-      },
-      content: switch (record.content) {
-        DownloadContent.nucleotide => FrbDownloadContent.nucleotide,
-        DownloadContent.coding => FrbDownloadContent.coding,
-        DownloadContent.protein => FrbDownloadContent.protein,
-        DownloadContent.reads => FrbDownloadContent.reads,
-        DownloadContent.assembly => FrbDownloadContent.assembly,
-      },
-      accession: record.accession,
-      organism: record.organism,
-      title: record.title,
-      length: record.length == null ? null : BigInt.from(record.length!),
-      codonStart: record.codonStart,
-      gene: record.gene,
-      files: [
-        for (final file in record.files)
-          FrbRemoteFile(
-            url: file.url.toString(),
-            bytes: file.bytes == null ? null : BigInt.from(file.bytes!),
-            md5: file.md5,
-          ),
-      ],
     );
   }
 
@@ -208,11 +177,5 @@ class RustDownloadHandle implements DownloadHandle {
           ),
       ],
     );
-  }
-
-  String _cleanRustError(String raw) {
-    final String firstLine = raw.split('\n').first.trim();
-    if (firstLine.isEmpty) return 'Something went wrong. Try again.';
-    return firstLine;
   }
 }

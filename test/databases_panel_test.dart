@@ -1,16 +1,18 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/io/database/download_status.dart';
 import 'package:segui/screens/shared/io/database/footer.dart';
 import 'package:segui/screens/shared/io/database/panel.dart';
 import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/services/controllers.dart';
+import 'package:segui/services/databases/archive.dart';
+import 'package:segui/services/databases/client.dart';
 import 'package:segui/services/databases/download.dart';
 import 'package:segui/services/databases/types.dart';
 import 'package:segui/services/io/file.dart';
@@ -22,38 +24,74 @@ import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'databases_fake.dart';
-
 const Size desktop = Size(1400, 1000);
 const Size phone = Size(390, 844);
 
-FakeDatabaseClient proteinClient() {
-  return FakeDatabaseClient((url, form) {
-    if (url.path.endsWith('esearch.fcgi')) {
-      return ok(jsonEncode({
-        'esearchresult': {
-          'count': '1',
-          'webenv': 'W',
-          'querykey': '1',
-          'idlist': ['34538610'],
-        },
-      }));
+const DatabaseRecord protein = DatabaseRecord(
+  source: DatabaseSource.genBank,
+  content: DownloadContent.protein,
+  accession: 'NP_904340.1',
+  organism: 'Mus musculus',
+  title: 'cytochrome b (mitochondrion) [Mus musculus]',
+  length: 381,
+);
+
+/// Finds one protein for any request, without a network.
+class FakeArchive implements SequenceArchive {
+  const FakeArchive();
+
+  static const DatabasePage _page = DatabasePage(records: [protein], total: 1);
+
+  @override
+  Future<DatabasePage> search(
+    DatabaseQuery query, {
+    PageCursor? after,
+    CancelToken? cancel,
+  }) async {
+    if (query.organism.isEmpty) {
+      throw const DatabaseException('Enter an organism, gene, or keyword.');
     }
-    if (url.path.endsWith('esummary.fcgi')) {
-      return ok(jsonEncode({
-        'result': {
-          'uids': ['34538610'],
-          '34538610': {
-            'accessionversion': 'NP_904340.1',
-            'organism': 'Mus musculus',
-            'title': 'cytochrome b (mitochondrion) [Mus musculus]',
-            'slen': 381,
-          },
-        },
-      }));
-    }
-    return ok('>NP_904340.1 cytochrome b [Mus musculus]\nMTNMRKTHPL\n');
-  });
+    return _page;
+  }
+
+  @override
+  Future<DatabasePage> lookUp(
+    String text,
+    DownloadContent content, {
+    CancelToken? cancel,
+  }) async =>
+      _page;
+
+  @override
+  Future<List<String>> suggestOrganisms(
+    String text, {
+    CancelToken? cancel,
+  }) async =>
+      const [];
+}
+
+/// Writes a protein in place of a download.
+class FakeDownload implements DownloadHandle {
+  const FakeDownload(this.root);
+
+  final Directory root;
+
+  @override
+  Future<DownloadReport> run({
+    CancelToken? cancel,
+    void Function(DownloadProgress progress)? onProgress,
+  }) async =>
+      const DownloadReport(completed: 1, failures: []);
+
+  @override
+  Future<CompletedDownload> commit() async {
+    final File file = File(p.join(root.path, 'sequences.fasta'))
+      ..writeAsStringSync('>Mus_musculus_NP_904340.1\nMTNMRKTHPL\n');
+    return CompletedDownload(files: [file], dataType: 'AA');
+  }
+
+  @override
+  Future<void> discard() async {}
 }
 
 void main() {
@@ -70,7 +108,6 @@ void main() {
     required Size size,
     required SupportedTask task,
     XTypeGroup group = sequenceTypeGroup,
-    FakeDatabaseClient? client,
     IOController? controller,
     Brightness brightness = Brightness.light,
   }) async {
@@ -81,7 +118,9 @@ void main() {
     final SharedPreferences preferences = await SharedPreferences.getInstance();
     final container = ProviderContainer(overrides: [
       settingProvider.overrideWithValue(preferences),
-      databaseClientProvider.overrideWithValue(client ?? proteinClient()),
+      databaseArchivesProvider.overrideWithValue({
+        for (final source in DatabaseSource.values) source: const FakeArchive(),
+      }),
       downloadHandleFactoryProvider.overrideWith((ref) {
         return ({
           required records,
@@ -90,15 +129,7 @@ void main() {
           required root,
           takenNames = const {},
         }) =>
-            DownloadJob(
-              client: ref.read(databaseClientProvider),
-              archives: ref.read(databaseArchivesProvider),
-              records: records,
-              options: options,
-              trimsToFrame: trimsToFrame,
-              root: root,
-              takenNames: takenNames,
-            );
+            FakeDownload(root);
       }),
       downloadsDirProvider.overrideWithValue(() async => root),
       // The Rust library that reads free space is not loaded in tests.

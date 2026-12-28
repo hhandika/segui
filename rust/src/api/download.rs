@@ -5,9 +5,10 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use flutter_rust_bridge::frb;
 use segul_core::core::download::{
-    CompletedDownload, ConcurrencyProfile, DatabaseSource, DownloadCancelled, DownloadConfig,
-    DownloadContent, DownloadJob, DownloadOptions, DownloadProgress, DownloadProgressReporter,
-    DownloadRecord, DownloadReport, DownloadStage, RecordDownloadStatus, RemoteFile,
+    parse_accessions, CancelSignal, CompletedDownload, ConcurrencyProfile, DatabaseSource,
+    DownloadCancelled, DownloadConfig, DownloadContent, DownloadJob, DownloadOptions,
+    DownloadProgress, DownloadProgressReporter, DownloadRecord, DownloadReport, DownloadStage,
+    PageCursor, RecordDownloadStatus, RecordFinder, RecordPage, RecordQuery, RemoteFile,
     SequenceGrouping, SequenceNaming,
 };
 
@@ -172,6 +173,137 @@ pub struct FrbCompletedDownload {
     pub data_type: Option<String>,
 }
 
+/// Terms of a record search. Empty terms are left out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrbRecordQuery {
+    pub content: FrbDownloadContent,
+    pub organism: String,
+    pub gene: String,
+    pub keyword: String,
+    pub min_length: Option<u32>,
+    pub max_length: Option<u32>,
+    pub ref_seq_only: bool,
+}
+
+/// Position of the next page of a search.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrbPageCursor {
+    pub offset: i64,
+    pub total: i64,
+    pub web_env: Option<String>,
+    pub query_key: Option<String>,
+    pub tax_id: Option<i64>,
+}
+
+/// Records found by a search or a lookup.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrbRecordPage {
+    pub records: Vec<FrbDownloadRecord>,
+    pub total: i64,
+    pub missing: Vec<String>,
+    pub next: Option<FrbPageCursor>,
+}
+
+/// Stops the requests of one search.
+pub struct SearchToken {
+    signal: CancelSignal,
+}
+
+impl SearchToken {
+    #[frb(sync)]
+    pub fn new() -> SearchToken {
+        SearchToken {
+            signal: CancelSignal::new(),
+        }
+    }
+
+    #[frb(sync)]
+    pub fn cancel(&self) {
+        self.signal.cancel();
+    }
+}
+
+impl Default for SearchToken {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Searches GenBank and ENA with `segul-core`.
+pub struct DatabaseFinder {
+    inner: RecordFinder,
+}
+
+impl DatabaseFinder {
+    #[frb(sync)]
+    pub fn new(ncbi_api_key: Option<String>) -> anyhow::Result<DatabaseFinder> {
+        let config = DownloadConfig {
+            ncbi_api_key,
+            ..Default::default()
+        };
+        Ok(DatabaseFinder {
+            inner: RecordFinder::new(config)?,
+        })
+    }
+
+    /// Finds one page of records.
+    pub fn search(
+        &self,
+        source: FrbDatabaseSource,
+        query: FrbRecordQuery,
+        after: Option<FrbPageCursor>,
+        token: &SearchToken,
+    ) -> anyhow::Result<FrbRecordPage> {
+        let after = after.map(PageCursor::from);
+        let finder = self.inner.with_cancel(token.signal.clone());
+        let page = runtime()?.block_on(finder.search(
+            source.into(),
+            &RecordQuery::from(query),
+            after.as_ref(),
+        ));
+        page.map(FrbRecordPage::from).map_err(mark_cancelled)
+    }
+
+    /// Finds the accessions in pasted `text`.
+    pub fn look_up(
+        &self,
+        source: FrbDatabaseSource,
+        content: FrbDownloadContent,
+        text: String,
+        token: &SearchToken,
+    ) -> anyhow::Result<FrbRecordPage> {
+        let accessions = parse_accessions(&text);
+        if accessions.is_empty() {
+            anyhow::bail!("Enter one or more accessions.");
+        }
+        let finder = self.inner.with_cancel(token.signal.clone());
+        let page = runtime()?.block_on(finder.look_up(source.into(), content.into(), &accessions));
+        page.map(FrbRecordPage::from).map_err(mark_cancelled)
+    }
+
+    /// Scientific names that start like `name`.
+    pub fn suggest_organisms(
+        &self,
+        source: FrbDatabaseSource,
+        name: String,
+        token: &SearchToken,
+    ) -> anyhow::Result<Vec<String>> {
+        let finder = self.inner.with_cancel(token.signal.clone());
+        runtime()?
+            .block_on(finder.suggest_organisms(source.into(), &name))
+            .map_err(mark_cancelled)
+    }
+}
+
+/// Lets Dart tell a stopped request from a failed one.
+fn mark_cancelled(err: anyhow::Error) -> anyhow::Error {
+    if err.downcast_ref::<DownloadCancelled>().is_some() {
+        anyhow::anyhow!("CANCELLED")
+    } else {
+        err
+    }
+}
+
 struct MonitorInner {
     sink: Mutex<Option<StreamSink<FrbDownloadProgress>>>,
     snapshot: Mutex<Option<FrbDownloadProgress>>,
@@ -314,12 +446,7 @@ impl DatabaseDownloadJob {
         let reporter = monitor.reporter();
         match rt.block_on(job.run(Some(reporter))) {
             Ok(report) => Ok(FrbDownloadReport::from(report)),
-            Err(err) => {
-                if err.downcast_ref::<DownloadCancelled>().is_some() {
-                    anyhow::bail!("CANCELLED")
-                }
-                Err(err)
-            }
+            Err(err) => Err(mark_cancelled(err)),
         }
     }
 
@@ -528,5 +655,103 @@ mod tests {
         monitor.cancel();
         assert!(monitor.is_cancelled());
         monitor.close();
+    }
+}
+
+impl From<DatabaseSource> for FrbDatabaseSource {
+    fn from(value: DatabaseSource) -> Self {
+        match value {
+            DatabaseSource::GenBank => Self::GenBank,
+            DatabaseSource::Ena => Self::Ena,
+        }
+    }
+}
+
+impl From<DownloadContent> for FrbDownloadContent {
+    fn from(value: DownloadContent) -> Self {
+        match value {
+            DownloadContent::Nucleotide => Self::Nucleotide,
+            DownloadContent::Coding => Self::Coding,
+            DownloadContent::Protein => Self::Protein,
+            DownloadContent::Reads => Self::Reads,
+            DownloadContent::Assembly => Self::Assembly,
+        }
+    }
+}
+
+impl From<DownloadRecord> for FrbDownloadRecord {
+    fn from(value: DownloadRecord) -> Self {
+        Self {
+            source: value.source.into(),
+            content: value.content.into(),
+            accession: value.accession,
+            organism: value.organism,
+            title: value.title,
+            length: value.length,
+            codon_start: value.codon_start,
+            gene: value.gene,
+            files: value
+                .files
+                .into_iter()
+                .map(|file| FrbRemoteFile {
+                    url: file.url,
+                    bytes: file.bytes,
+                    md5: file.md5,
+                })
+                .collect(),
+        }
+    }
+}
+
+impl From<FrbRecordQuery> for RecordQuery {
+    fn from(value: FrbRecordQuery) -> Self {
+        Self {
+            content: value.content.into(),
+            organism: value.organism,
+            gene: value.gene,
+            keyword: value.keyword,
+            min_length: value.min_length.map(u64::from),
+            max_length: value.max_length.map(u64::from),
+            refseq_only: value.ref_seq_only,
+        }
+    }
+}
+
+impl From<FrbPageCursor> for PageCursor {
+    fn from(value: FrbPageCursor) -> Self {
+        Self {
+            offset: value.offset.max(0) as u64,
+            total: value.total.max(0) as u64,
+            web_env: value.web_env,
+            query_key: value.query_key,
+            tax_id: value.tax_id.map(|id| id.max(0) as u64),
+        }
+    }
+}
+
+impl From<PageCursor> for FrbPageCursor {
+    fn from(value: PageCursor) -> Self {
+        Self {
+            offset: value.offset as i64,
+            total: value.total as i64,
+            web_env: value.web_env,
+            query_key: value.query_key,
+            tax_id: value.tax_id.map(|id| id as i64),
+        }
+    }
+}
+
+impl From<RecordPage> for FrbRecordPage {
+    fn from(value: RecordPage) -> Self {
+        Self {
+            records: value
+                .records
+                .into_iter()
+                .map(FrbDownloadRecord::from)
+                .collect(),
+            total: value.total as i64,
+            missing: value.missing,
+            next: value.next.map(FrbPageCursor::from),
+        }
     }
 }

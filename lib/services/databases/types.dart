@@ -134,20 +134,6 @@ class DatabaseRecord {
   /// Files to download, for reads and assemblies.
   final List<RemoteFile> files;
 
-  DatabaseRecord withOrganism(String name) {
-    return DatabaseRecord(
-      source: source,
-      content: content,
-      accession: accession,
-      organism: name,
-      title: title,
-      length: length,
-      codonStart: codonStart,
-      gene: gene,
-      files: files,
-    );
-  }
-
   /// Identifies the record in a selection, whichever archive listed it.
   String get key => '${content.name}:${baseAccession(accession)}';
 
@@ -182,11 +168,6 @@ class DatabaseQuery {
   final int? minLength;
   final int? maxLength;
   final bool refSeqOnly;
-
-  bool get hasTerms =>
-      organism.trim().isNotEmpty ||
-      gene.trim().isNotEmpty ||
-      keyword.trim().isNotEmpty;
 }
 
 class DatabasePage {
@@ -254,44 +235,4 @@ class DatabaseCancelled implements Exception {
 /// [accession] without its version, in upper case.
 String baseAccession(String accession) {
   return accession.trim().toUpperCase().replaceFirst(RegExp(r'\.\d+$'), '');
-}
-
-/// Version of [accession], or null when it has none.
-int? accessionVersion(String accession) {
-  final match = RegExp(r'\.(\d+)$').firstMatch(accession.trim());
-  return match == null ? null : int.parse(match.group(1)!);
-}
-
-/// Whether [found] answers a request for [requested]. A request without a
-/// version takes any version.
-bool accessionMatches(String requested, String found) {
-  if (baseAccession(requested) != baseAccession(found)) return false;
-  final int? version = accessionVersion(requested);
-  return version == null || version == accessionVersion(found);
-}
-
-/// Splits pasted accessions on commas, semicolons, and white space, and
-/// drops repeats and anything that cannot be an accession.
-({List<String> accessions, List<String> invalid}) parseAccessions(
-  String text,
-) {
-  final Set<String> accessions = {};
-  final Set<String> invalid = {};
-  for (final String token in text.split(RegExp(r'[\s,;]+'))) {
-    if (token.isEmpty) continue;
-    if (RegExp(r'^[A-Za-z0-9_]{3,30}(\.\d{1,4})?$').hasMatch(token) &&
-        token.contains(RegExp(r'\d'))) {
-      accessions.add(token.toUpperCase());
-    } else {
-      invalid.add(token);
-    }
-  }
-  return (accessions: accessions.toList(), invalid: invalid.toList());
-}
-
-/// [items] in lists of at most [size].
-Iterable<List<T>> batches<T>(List<T> items, int size) sync* {
-  for (int i = 0; i < items.length; i += size) {
-    yield items.sublist(i, i + size > items.length ? items.length : i + size);
-  }
 }
