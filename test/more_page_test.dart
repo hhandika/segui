@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/home/more_page.dart';
 import 'package:segui/screens/run/run_page.dart';
 import 'package:segui/screens/settings/reproducibility.dart';
+import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/viewer.dart';
@@ -38,43 +39,53 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('More shows shortcuts, quick settings, and settings pages',
-      (tester) async {
+  Future<void> openSettings(WidgetTester tester) async {
     await pump(tester);
-    for (final String title in ['Viewer', 'Run', 'Colors', 'Logs', 'Guide']) {
-      expect(find.text(title), findsOneWidget);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingMenu), findsOneWidget);
+  }
+
+  testWidgets('More lists its tiles in the order of the rail', (tester) async {
+    await pump(tester);
+    Rect tile(String title) =>
+        tester.getRect(find.widgetWithText(MoreShortcutTile, title));
+    double above = tile('Trees').bottom;
+    for (final (String left, String right) in [
+      ('Viewer', 'Run'),
+      ('Composer', 'Download'),
+      ('Colors', 'Logs'),
+      ('Settings', 'Guide'),
+    ]) {
+      expect(tile(left).top, greaterThan(above));
+      expect(tile(right).top, tile(left).top);
+      expect(tile(right).left, greaterThan(tile(left).right));
+      expect(tile(right).width, tile(left).width);
+      above = tile(left).bottom;
     }
     expect(find.text('Open files to view'), findsOneWidget);
-    expect(find.byType(ReduceMotionTile), findsOneWidget);
-    // Viewer sits under Trees, beside Download, with Composer below both.
-    expect(
-      tester.getTopLeft(find.text('Viewer')).dy,
-      greaterThan(tester.getTopLeft(find.text('Trees')).dy),
-    );
-    final Rect viewer = tester.getRect(find.byType(ViewerShortcutTile));
-    final Rect composer =
-        tester.getRect(find.byKey(const ValueKey('more-figures-tile')));
-    final Rect download = tester.getRect(find.byType(DownloadShortcutTile));
-    expect(download.top, viewer.top);
-    expect(download.left, greaterThan(viewer.right));
-    expect(composer.top, greaterThan(viewer.bottom));
-    expect(composer.left, viewer.left);
-    expect(composer.right, download.right);
-    // Grid rows: Run beside Colors, then Logs beside Guide.
-    final double runRow = tester.getTopLeft(find.text('Run')).dy;
-    expect(runRow, greaterThan(tester.getTopLeft(find.text('Viewer')).dy));
-    expect(tester.getTopLeft(find.text('Colors')).dy, runRow);
-    expect(
-      tester.getTopLeft(find.text('Logs')).dy,
-      tester.getTopLeft(find.text('Guide')).dy,
-    );
-    expect(tester.getTopLeft(find.text('Logs')).dy, greaterThan(runRow));
-    // The settings list starts below the fold.
-    for (final String title in ['Data usage', 'Reproducibility', 'About']) {
+    // Settings have their own page.
+    expect(find.byType(ReduceMotionTile), findsNothing);
+    expect(find.text('Data usage'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Settings opens every settings page', (tester) async {
+    await openSettings(tester);
+    // More has its own tiles for these.
+    expect(find.text('Colors'), findsNothing);
+    expect(find.text('Logs'), findsNothing);
+    for (final String title in [
+      'Timescale',
+      'Data usage',
+      'Databases',
+      'Reproducibility',
+      'About',
+    ]) {
       await tester.scrollUntilVisible(
         find.text(title),
         100,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find.byType(Scrollable).last,
       );
       expect(find.text(title), findsOneWidget);
     }
@@ -99,11 +110,11 @@ void main() {
   });
 
   testWidgets('Reproducibility opens its settings', (tester) async {
-    await pump(tester);
+    await openSettings(tester);
     await tester.scrollUntilVisible(
       find.text('Reproducibility'),
       100,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).last,
     );
     await tester.ensureVisible(find.text('Reproducibility'));
     await tester.pumpAndSettle();
@@ -114,14 +125,14 @@ void main() {
   });
 
   testWidgets('Theme changes in place', (tester) async {
-    await pump(tester);
+    await openSettings(tester);
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(container.read(themeSettingProvider).value, ThemeMode.dark);
   });
 
   testWidgets('Reduce motion switches in place', (tester) async {
-    await pump(tester);
+    await openSettings(tester);
     await tester.tap(find.text('Reduce motion'));
     await tester.pumpAndSettle();
     expect(container.read(reduceMotionProvider), isTrue);

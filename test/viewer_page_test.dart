@@ -272,7 +272,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(container.read(tabSelectionProvider), moreTab);
       expect(find.byType(MorePage), findsOneWidget);
-      expect(find.text('Quick settings'), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
       expect(find.text('Colors'), findsOneWidget);
 
       await tester.tap(find.text('Viewer'));
@@ -309,7 +309,7 @@ void main() {
       final Finder run = find.widgetWithText(MoreShortcutTile, 'Run');
       expect(tester.getSize(trees).width,
           greaterThan(tester.getSize(run).width * 1.5));
-      // Viewer shares its row with Composer.
+      // Viewer shares its row with Run.
       expect(
           tester.getSize(viewer).width, lessThan(tester.getSize(trees).width));
       expect(tester.getBottomLeft(trees).dy,

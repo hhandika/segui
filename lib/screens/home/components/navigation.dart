@@ -127,7 +127,7 @@ class MediumScreenRail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Tools, Viewer, Run, Composer, and Download scroll in short windows; Settings and
+    // Tools and their neighbors scroll in short windows; Settings and
     // About stay pinned below them.
     return Container(
       color: getSEGULBackgroundColor(context),

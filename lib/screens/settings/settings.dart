@@ -225,53 +225,58 @@ class LargeScreenSettingsState extends ConsumerState<LargeScreenSettings> {
   }
 }
 
-class SmallScreenSettings extends ConsumerWidget {
+/// Settings as a list of pages. Phones change the theme and motion here.
+class SmallScreenSettings extends StatelessWidget {
   const SmallScreenSettings({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Padding(
-      padding: const EdgeInsets.all(SeguiSpacing.xl),
-      child: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: SeguiContentWidth.form),
-          height: MediaQuery.of(context).size.height,
-          child: ListView(
-            children: [
+  Widget build(BuildContext context) {
+    final bool isPhone = isPhoneScreen(context);
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: SeguiContentWidth.form),
+        child: ListView(
+          padding: EdgeInsets.all(
+            isPhone ? SeguiPageMargin.compact : SeguiPageMargin.regular,
+          ),
+          children: [
+            if (isPhone) ...[
+              const SettingTitle(title: 'Appearance'),
+              const OutlinedPanel(
+                child: Column(
+                  children: [
+                    ThemeModeTile(),
+                    CommonDivider(),
+                    ReduceMotionTile(isOutlined: false),
+                  ],
+                ),
+              ),
+            ] else
+              // Phones open logs from More.
               OutlinedPanel(
                 child: SettingTile(
                   title: 'Logs',
                   subtitle: 'View logs from previous tasks',
                   icon: Icons.list_alt_outlined,
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const LogScreen(),
-                      ),
-                    );
-                  },
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const LogScreen()),
+                  ),
                 ),
               ),
-              const SettingTitle(title: 'App Settings'),
-              const MainSettings(),
-              const SettingTitle(title: 'General'),
-              OutlinedPanel(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SettingTile(
-                      title: 'About',
-                      subtitle: 'View app information',
-                      icon: Icons.info_outline,
-                      onTap: () => showAppAbout(context),
-                    ),
-                  ],
-                ),
+            const SettingTitle(title: 'App Settings'),
+            MainSettings(hasAppearance: !isPhone),
+            const SettingTitle(title: 'General'),
+            OutlinedPanel(
+              child: SettingTile(
+                title: 'About',
+                subtitle: 'Version, authors, and licenses',
+                icon: Icons.info_outline,
+                onTap: () => showAppAbout(context),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -301,7 +306,11 @@ class SettingTitle extends StatelessWidget {
 }
 
 class MainSettings extends ConsumerWidget {
-  const MainSettings({super.key});
+  const MainSettings({super.key, this.hasAppearance = true});
+
+  /// Whether to list the theme and colors. Phones set the theme in place and
+  /// open colors from More.
+  final bool hasAppearance;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -310,34 +319,36 @@ class MainSettings extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SettingTile(
-            title: 'Theme',
-            subtitle: 'Change app theme and motion',
-            icon: Icons.brightness_6_outlined,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ThemeSettings(),
-                ),
-              );
-            },
-          ),
-          const CommonDivider(),
-          SettingTile(
-            title: 'Colors',
-            subtitle: 'Chart, table, and alignment colors',
-            icon: Icons.palette_outlined,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const ColorSettings(),
-                ),
-              );
-            },
-          ),
-          const CommonDivider(),
+          if (hasAppearance) ...[
+            SettingTile(
+              title: 'Theme',
+              subtitle: 'Change app theme and motion',
+              icon: Icons.brightness_6_outlined,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ThemeSettings(),
+                  ),
+                );
+              },
+            ),
+            const CommonDivider(),
+            SettingTile(
+              title: 'Colors',
+              subtitle: 'Chart, table, and alignment colors',
+              icon: Icons.palette_outlined,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const ColorSettings(),
+                  ),
+                );
+              },
+            ),
+            const CommonDivider(),
+          ],
           SettingTile(
             title: 'Timescale',
             subtitle: 'Geologic chart version and citation',
@@ -379,6 +390,7 @@ class MainSettings extends ConsumerWidget {
               );
             },
           ),
+          const CommonDivider(),
           SettingTile(
             title: 'Reproducibility',
             subtitle: 'Report SHA-256 checksums for verification',

@@ -105,7 +105,7 @@ void main() {
       );
     });
 
-    testWidgets('More shows Figures below Viewer', (tester) async {
+    testWidgets('More shows Figures beside Download', (tester) async {
       const Size phone = Size(390, 844);
       await pump(tester, const Scaffold(body: MorePage()), size: phone);
       expect(find.text('Composer'), findsOneWidget);
@@ -116,10 +116,10 @@ void main() {
       expect(figures, findsOneWidget);
       expect(find.text('Composer'), findsOneWidget);
       expect(find.text('1 in tray'), findsOneWidget);
-      final Rect viewer = tester.getRect(find.byType(ViewerShortcutTile));
+      final Rect download = tester.getRect(find.byType(DownloadShortcutTile));
       final Rect tile = tester.getRect(figures);
-      expect(tile.top, greaterThan(viewer.bottom));
-      expect(tile.width, greaterThan(viewer.width * 2));
+      expect(tile.top, download.top);
+      expect(tile.right, lessThan(download.left));
     });
   });
 

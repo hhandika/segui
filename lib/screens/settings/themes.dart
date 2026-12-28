@@ -371,3 +371,30 @@ class ReduceMotionTile extends ConsumerWidget {
     return isOutlined ? OutlinedPanel(child: tile) : tile;
   }
 }
+
+/// Light, system, or dark theme, chosen in place.
+class ThemeModeTile extends ConsumerWidget {
+  const ThemeModeTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeMode mode =
+        ref.watch(themeSettingProvider).value ?? ThemeMode.system;
+    return ListTile(
+      leading: Icon(Icons.brightness_6_outlined, color: getIconColor(context)),
+      title: const Text('Theme'),
+      trailing: SegmentedButton<ThemeMode>(
+        showSelectedIcon: false,
+        style: const ButtonStyle(visualDensity: VisualDensity.compact),
+        segments: const [
+          ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+          ButtonSegment(value: ThemeMode.system, label: Text('Auto')),
+          ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+        ],
+        selected: {mode},
+        onSelectionChanged: (modes) =>
+            ref.read(themeSettingProvider.notifier).setTheme(modes.first),
+      ),
+    );
+  }
+}
