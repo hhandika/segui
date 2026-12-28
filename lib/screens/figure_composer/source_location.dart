@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/shared/open_folder.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
@@ -65,7 +66,8 @@ class FigureFileLocation extends StatelessWidget {
               TextButton.icon(
                 icon: const Icon(Icons.folder_open_rounded),
                 label: const Text('Open folder'),
-                onPressed: () => _openFolder(context),
+                onPressed: () =>
+                    openFolder(context, Directory(p.dirname(path))),
               ),
           ],
         ),
@@ -78,24 +80,5 @@ class FigureFileLocation extends StatelessWidget {
         ScaffoldMessenger.maybeOf(context);
     await Clipboard.setData(ClipboardData(text: path));
     messenger?.showSnackBar(const SnackBar(content: Text('Path copied')));
-  }
-
-  Future<void> _openFolder(BuildContext context) async {
-    final ScaffoldMessengerState? messenger =
-        ScaffoldMessenger.maybeOf(context);
-    bool isOpened = false;
-    try {
-      final Directory folder = Directory(p.dirname(path));
-      isOpened = await folder.exists() &&
-          await UrlLauncherServices(file: File(folder.path))
-              .launchExternalApp();
-    } on Object {
-      // Shown below like a folder that is gone.
-    }
-    if (!isOpened) {
-      messenger?.showSnackBar(
-        const SnackBar(content: Text('Could not open the folder')),
-      );
-    }
   }
 }

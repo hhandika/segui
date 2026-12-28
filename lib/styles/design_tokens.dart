@@ -187,6 +187,12 @@ abstract final class SeguiContentWidth {
   /// Narrowest tool search suggestions view on larger screens.
   static const double searchViewMin = 360;
 
+  /// Narrowest list of database records shown as a table.
+  static const double recordTable = 480;
+
+  /// Narrowest table of database records with room for titles.
+  static const double recordTableTitles = 760;
+
   /// Side panel that searches the sequence databases.
   static const double databasePanel = 520;
 }

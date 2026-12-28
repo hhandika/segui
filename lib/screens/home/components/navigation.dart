@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/styles/segui_icons.dart';
 import 'package:segui/services/providers/navigation.dart';
+import 'package:segui/screens/download/download_page.dart';
 import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/home/components/pages.dart';
@@ -112,6 +113,7 @@ class ExpandedScreenDrawer extends ConsumerWidget {
         const ViewerMenuTile(),
         const RunMenuTile(),
         const FigureComposerMenuTile(),
+        const DownloadMenuTile(),
       ],
       onDestinationSelected: (int index) {
         ref.read(tabSelectionProvider.notifier).setTab(index);
@@ -125,7 +127,7 @@ class MediumScreenRail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Tools, Viewer, Run, and Composer scroll in short windows; Settings and
+    // Tools, Viewer, Run, Composer, and Download scroll in short windows; Settings and
     // About stay pinned below them.
     return Container(
       color: getSEGULBackgroundColor(context),
@@ -156,6 +158,7 @@ class MediumScreenRail extends ConsumerWidget {
                   const ViewerButton(),
                   const RunButton(),
                   const FigureComposerButton(),
+                  const DownloadButton(),
                 ],
               ),
             ),
@@ -293,6 +296,38 @@ class FigureComposerButton extends StatelessWidget {
       label: 'Composer',
       icon: SeguiIcons.composerOutlined,
       onPressed: () => openFigureComposer(Navigator.of(context)),
+    );
+  }
+}
+
+/// Drawer entry that opens the Download page.
+class DownloadMenuTile extends StatelessWidget {
+  const DownloadMenuTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SecondaryMenuTile(
+      text: 'Download',
+      icon: Icons.download_outlined,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (context) => const DownloadPage()),
+      ),
+    );
+  }
+}
+
+/// Rail item that opens the Download page.
+class DownloadButton extends StatelessWidget {
+  const DownloadButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return RailLinkButton(
+      label: 'Download',
+      icon: Icons.download_outlined,
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (context) => const DownloadPage()),
+      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/download/download_page.dart';
 import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/home/components/pages.dart';
 import 'package:segui/screens/run/run_page.dart';
@@ -14,6 +15,7 @@ import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/viewers/viewer_page.dart';
 import 'package:segui/services/io/folder_access.dart';
+import 'package:segui/services/providers/databases.dart';
 import 'package:segui/services/providers/figure_tray.dart';
 import 'package:segui/services/providers/navigation.dart';
 import 'package:segui/services/providers/settings.dart';
@@ -27,8 +29,8 @@ import 'package:url_launcher/url_launcher.dart';
 /// GUI guide on the documentation website.
 const String _guideUrl = '${segulDocUrl}docs/gui-usage/intro/';
 
-/// Phone tab with the Trees tools, viewer, and figure composer, shortcuts to rerun, colors,
-/// logs, and guide, then settings: common ones change here, the rest open
+/// Phone tab with the Trees tools, viewer, downloads, and figure composer,
+/// shortcuts to rerun, colors, logs, and guide, then settings: common ones change here, the rest open
 /// their pages.
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
@@ -45,6 +47,8 @@ class MorePage extends StatelessWidget {
             TreesShortcutTile(),
             SizedBox(height: SeguiSpacing.md),
             ViewerShortcutRow(),
+            SizedBox(height: SeguiSpacing.md),
+            ComposerShortcutTile(),
             SizedBox(height: SeguiSpacing.md),
             MoreShortcutGrid(),
             SettingTitle(title: 'Quick settings'),
@@ -83,13 +87,12 @@ class TreesShortcutTile extends ConsumerWidget {
   }
 }
 
-/// The viewer tile beside the Composer tile.
-class ViewerShortcutRow extends ConsumerWidget {
+/// The viewer tile beside the Download tile.
+class ViewerShortcutRow extends StatelessWidget {
   const ViewerShortcutRow({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final int trayCount = ref.watch(figureTrayProvider).length;
+  Widget build(BuildContext context) {
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -97,18 +100,47 @@ class ViewerShortcutRow extends ConsumerWidget {
       mainAxisSpacing: SeguiSpacing.md,
       crossAxisSpacing: SeguiSpacing.md,
       childAspectRatio: SeguiControlSize.moreTileAspect,
-      children: [
-        const ViewerShortcutTile(),
-        MoreShortcutTile(
-          key: const ValueKey('more-figures-tile'),
-          shortcut: MoreShortcut(
-            icon: SeguiIcons.composerOutlined,
-            title: 'Composer',
-            subtitle: trayCount == 0 ? 'Compose figures' : '$trayCount in tray',
-            onTap: () => openFigureComposer(Navigator.of(context)),
-          ),
-        ),
-      ],
+      children: const [ViewerShortcutTile(), DownloadShortcutTile()],
+    );
+  }
+}
+
+/// Tile that opens the Download page.
+class DownloadShortcutTile extends ConsumerWidget {
+  const DownloadShortcutTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool isDownloading = ref.watch(
+      databaseSessionProvider(standaloneTarget)
+          .select((state) => state.isDownloading),
+    );
+    return MoreShortcutTile(
+      shortcut: MoreShortcut(
+        icon: Icons.download_outlined,
+        title: 'Download',
+        subtitle: isDownloading ? 'Downloading…' : 'GenBank and ENA',
+        onTap: () => _push(context, const DownloadPage()),
+      ),
+    );
+  }
+}
+
+/// Full-width tile that opens the figure composer.
+class ComposerShortcutTile extends ConsumerWidget {
+  const ComposerShortcutTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final int trayCount = ref.watch(figureTrayProvider).length;
+    return MoreShortcutTile(
+      key: const ValueKey('more-figures-tile'),
+      shortcut: MoreShortcut(
+        icon: SeguiIcons.composerOutlined,
+        title: 'Composer',
+        subtitle: trayCount == 0 ? 'Compose figures' : '$trayCount in tray',
+        onTap: () => openFigureComposer(Navigator.of(context)),
+      ),
     );
   }
 }

@@ -16,9 +16,17 @@ class DatabasePanelFooter extends ConsumerWidget {
     required this.onDownload,
     required this.onRetry,
     required this.onAddRest,
+    this.downloadLabel = 'Download and add',
+    this.restLabel = 'Add the rest',
+    this.onReview,
   });
 
   final DatabaseTarget target;
+  final String downloadLabel;
+  final String restLabel;
+
+  /// Shows the selection, for pages that do not list it.
+  final VoidCallback? onReview;
   final VoidCallback onDownload;
   final VoidCallback onRetry;
   final VoidCallback onAddRest;
@@ -49,11 +57,14 @@ class DatabasePanelFooter extends ConsumerWidget {
               onBack: session.dismissReport,
               onRetry: onRetry,
               onAddRest: onAddRest,
+              restLabel: restLabel,
             ),
           _ => SelectionActions(
               state: state,
               onClear: session.clearSelection,
               onDownload: onDownload,
+              downloadLabel: downloadLabel,
+              onReview: onReview,
             ),
         },
       ),
@@ -196,11 +207,15 @@ class SelectionActions extends StatelessWidget {
     required this.state,
     required this.onClear,
     required this.onDownload,
+    this.downloadLabel = 'Download and add',
+    this.onReview,
   });
 
   final DatabaseState state;
   final VoidCallback onClear;
   final VoidCallback onDownload;
+  final String downloadLabel;
+  final VoidCallback? onReview;
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +235,9 @@ class SelectionActions extends StatelessWidget {
             ].join(' · '),
           ),
         ),
-        if (count > 0)
+        if (count > 0 && onReview != null)
+          TextButton(onPressed: onReview, child: const Text('Review'))
+        else if (count > 0)
           IconButton(
             tooltip: 'Clear selection',
             onPressed: onClear,
@@ -229,7 +246,7 @@ class SelectionActions extends StatelessWidget {
         const SizedBox(width: SeguiSpacing.md),
         FilledButton(
           onPressed: count == 0 ? null : onDownload,
-          child: const Text('Download and add'),
+          child: Text(downloadLabel),
         ),
       ],
     );
@@ -243,12 +260,14 @@ class DownloadFailureActions extends StatelessWidget {
     required this.onBack,
     required this.onRetry,
     required this.onAddRest,
+    this.restLabel = 'Add the rest',
   });
 
   final DownloadReport report;
   final VoidCallback onBack;
   final VoidCallback onRetry;
   final VoidCallback onAddRest;
+  final String restLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -261,7 +280,7 @@ class DownloadFailureActions extends StatelessWidget {
         if (report.completed > 0)
           OutlinedButton(
             onPressed: onAddRest,
-            child: const Text('Add the rest'),
+            child: Text(restLabel),
           ),
         FilledButton(onPressed: onRetry, child: const Text('Retry')),
       ],

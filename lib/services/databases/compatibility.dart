@@ -39,6 +39,10 @@ const DatabaseAvailable _anySequence = DatabaseAvailable([
   DownloadContent.protein,
 ]);
 
+/// Everything the archives serve, for downloads made outside a tool.
+const DatabaseAvailable allDatabaseContents =
+    DatabaseAvailable(DownloadContent.values);
+
 const DatabaseAvailable _translation = DatabaseAvailable(
   [DownloadContent.coding],
   trimsToFrame: true,

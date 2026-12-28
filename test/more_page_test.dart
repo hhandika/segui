@@ -46,10 +46,7 @@ void main() {
     }
     expect(find.text('Open files to view'), findsOneWidget);
     expect(find.byType(ReduceMotionTile), findsOneWidget);
-    expect(find.text('Data usage'), findsOneWidget);
-    expect(find.text('Reproducibility'), findsOneWidget);
-    expect(find.text('About'), findsOneWidget);
-    // Viewer sits under Trees, beside Composer.
+    // Viewer sits under Trees, beside Download, with Composer below both.
     expect(
       tester.getTopLeft(find.text('Viewer')).dy,
       greaterThan(tester.getTopLeft(find.text('Trees')).dy),
@@ -57,8 +54,12 @@ void main() {
     final Rect viewer = tester.getRect(find.byType(ViewerShortcutTile));
     final Rect composer =
         tester.getRect(find.byKey(const ValueKey('more-figures-tile')));
-    expect(composer.top, viewer.top);
-    expect(composer.left, greaterThan(viewer.right));
+    final Rect download = tester.getRect(find.byType(DownloadShortcutTile));
+    expect(download.top, viewer.top);
+    expect(download.left, greaterThan(viewer.right));
+    expect(composer.top, greaterThan(viewer.bottom));
+    expect(composer.left, viewer.left);
+    expect(composer.right, download.right);
     // Grid rows: Run beside Colors, then Logs beside Guide.
     final double runRow = tester.getTopLeft(find.text('Run')).dy;
     expect(runRow, greaterThan(tester.getTopLeft(find.text('Viewer')).dy));
@@ -68,6 +69,15 @@ void main() {
       tester.getTopLeft(find.text('Guide')).dy,
     );
     expect(tester.getTopLeft(find.text('Logs')).dy, greaterThan(runRow));
+    // The settings list starts below the fold.
+    for (final String title in ['Data usage', 'Reproducibility', 'About']) {
+      await tester.scrollUntilVisible(
+        find.text(title),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(title), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -90,6 +100,11 @@ void main() {
 
   testWidgets('Reproducibility opens its settings', (tester) async {
     await pump(tester);
+    await tester.scrollUntilVisible(
+      find.text('Reproducibility'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(find.text('Reproducibility'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reproducibility'));

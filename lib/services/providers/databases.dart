@@ -8,6 +8,7 @@ import 'package:segui/services/databases/archive.dart';
 import 'package:segui/services/databases/client.dart';
 import 'package:segui/services/databases/compatibility.dart';
 import 'package:segui/services/databases/download.dart';
+import 'package:segui/services/databases/history.dart';
 import 'package:segui/services/databases/rust_archive.dart';
 import 'package:segui/services/databases/rust_download.dart';
 import 'package:segui/services/databases/types.dart';
@@ -131,8 +132,27 @@ final downloadSpaceProvider = FutureProvider.autoDispose<int?>((ref) async {
   }
 });
 
-/// The picker a database search adds to.
-typedef DatabaseTarget = ({SupportedTask task, XTypeGroup group});
+/// Downloads in the current downloads folder, newest first.
+final savedDownloadsProvider =
+    FutureProvider.autoDispose<List<SavedDownload>>((ref) async {
+  ref.watch(downloadFolderProvider);
+  return readSavedDownloads(await ref.read(downloadsDirProvider)());
+});
+
+/// The picker a database search adds to, or [standaloneTarget].
+typedef DatabaseTarget = ({SupportedTask? task, XTypeGroup? group});
+
+/// The Download page, whose downloads go to no tool.
+const DatabaseTarget standaloneTarget = (task: null, group: null);
+
+/// What [target] can take from the archives.
+DatabaseAvailable databaseSupportOf(DatabaseTarget target) {
+  return switch (target) {
+    (task: final task?, group: final group?) =>
+      databaseSupportFor(task, group) as DatabaseAvailable,
+    _ => allDatabaseContents,
+  };
+}
 
 enum DatabaseEntryMode {
   search('Search'),
@@ -157,6 +177,7 @@ class DatabaseState {
     this.page = DatabasePage.empty,
     this.error,
     this.selected = const {},
+    this.downloading = const [],
     this.progress,
     this.report,
   });
@@ -172,6 +193,9 @@ class DatabaseState {
 
   /// Every record selected since the panel opened, by key.
   final Map<String, DatabaseRecord> selected;
+
+  /// Records of the running download, which the selection can outgrow.
+  final List<DatabaseRecord> downloading;
 
   /// Set while downloading.
   final DownloadProgress? progress;
@@ -206,6 +230,7 @@ class DatabaseState {
     DatabasePage? page,
     String? Function()? error,
     Map<String, DatabaseRecord>? selected,
+    List<DatabaseRecord>? downloading,
     DownloadProgress? Function()? progress,
     DownloadReport? Function()? report,
   }) {
@@ -219,6 +244,7 @@ class DatabaseState {
       page: page ?? this.page,
       error: error == null ? this.error : error(),
       selected: selected ?? this.selected,
+      downloading: downloading ?? this.downloading,
       progress: progress == null ? this.progress : progress(),
       report: report == null ? this.report : report(),
     );
@@ -227,6 +253,7 @@ class DatabaseState {
 
 /// The search, selection, and download of one open database panel. Closing
 /// the panel disposes it, which stops requests and deletes unfinished files.
+/// The [standaloneTarget] session lasts, so downloads continue on other pages.
 final databaseSessionProvider = NotifierProvider.autoDispose
     .family<DatabaseSession, DatabaseState, DatabaseTarget>(
         DatabaseSession.new);
@@ -247,12 +274,14 @@ class DatabaseSession extends Notifier<DatabaseState> {
   DatabaseQuery? _query;
   bool _isRunning = false;
 
-  DatabaseAvailable get support =>
-      databaseSupportFor(target.task, target.group) as DatabaseAvailable;
+  DatabaseAvailable get support => databaseSupportOf(target);
+
+  bool get _isStandalone => target == standaloneTarget;
 
   @override
   DatabaseState build() {
     ref.onDispose(_dispose);
+    if (_isStandalone) ref.keepAlive();
     final DatabaseSource source = support.sources.first;
     return DatabaseState(
       source: source,
@@ -382,6 +411,7 @@ class DatabaseSession extends Notifier<DatabaseState> {
     state = state.copyWith(
       isSearching: false,
       error: () => null,
+      downloading: records,
       progress: () => DownloadProgress(done: 0, total: records.length),
     );
     try {
@@ -426,9 +456,10 @@ class DatabaseSession extends Notifier<DatabaseState> {
     final DownloadHandle? job = _job;
     if (job == null || state.report == null) return null;
     try {
-      final completed = await job.commit();
-      _job = null;
-      return completed;
+      final Set<String> failed = {
+        for (final failure in state.report!.failures) failure.record.key,
+      };
+      return await _commit(job, failed: failed);
     } on Exception catch (e) {
       _endDownload(e);
       return null;
@@ -523,12 +554,36 @@ class DatabaseSession extends Notifier<DatabaseState> {
       return null;
     }
     if (report.isComplete) {
-      final CompletedDownload completed = await job.commit();
-      _job = null;
-      return completed;
+      return await _commit(job);
     }
     state = state.copyWith(progress: () => null, report: () => report);
     return null;
+  }
+
+  /// Moves the files into place. A panel closes afterward, while the
+  /// Download page goes on without the records that arrived.
+  Future<CompletedDownload> _commit(
+    DownloadHandle job, {
+    Set<String> failed = const {},
+  }) async {
+    final CompletedDownload completed = await job.commit();
+    _job = null;
+    if (!_isStandalone || !ref.mounted) return completed;
+    final Set<String> arrived = {
+      for (final record in state.downloading)
+        if (!failed.contains(record.key)) record.key,
+    };
+    state = state.copyWith(
+      selected: {
+        for (final MapEntry(:key, :value) in state.selected.entries)
+          if (!arrived.contains(key)) key: value,
+      },
+      downloading: const [],
+      progress: () => null,
+      report: () => null,
+    );
+    ref.invalidate(savedDownloadsProvider);
+    return completed;
   }
 
   void _endDownload(Exception error) {

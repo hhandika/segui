@@ -54,6 +54,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Rail and drawer show Download below Composer', (tester) async {
+    await pumpAt(tester, 1000);
+    expect(
+      tester.getCenter(find.byType(DownloadButton)).dy,
+      greaterThan(tester.getCenter(find.byType(FigureComposerButton)).dy),
+    );
+    await pumpAt(tester, 1600);
+    expect(
+      tester.getCenter(find.byType(DownloadMenuTile)).dy,
+      greaterThan(tester.getCenter(find.byType(FigureComposerMenuTile)).dy),
+    );
+  });
+
   testWidgets('Rail keeps Settings and About below Run', (tester) async {
     await pumpAt(tester, 1000);
     expect(find.text('Viewer'), findsOneWidget);

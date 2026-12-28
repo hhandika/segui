@@ -6,7 +6,23 @@ sidebar:
 
 **Requires SEGUI v2.0.0 or later.**
 
-Use **Search databases** to add records from GenBank or the European Nucleotide Archive (ENA) directly to a tool. You’ll need an internet connection. You can also download from the [command line](/docs/cli-usage/download/) or [Python](/docs/api-usage/python/download/).
+Use the **Download** page to save records from GenBank or the European Nucleotide Archive (ENA), or **Search databases** to add them directly to a tool. You’ll need an internet connection. You can also download from the [command line](/docs/cli-usage/download/) or [Python](/docs/api-usage/python/download/).
+
+## Download page
+
+{% steps %}
+
+1. Open **Download** from the navigation rail below **Composer**, or from **More** on phones.
+2. Choose a database and the type of data from the buttons under the search bar.
+3. Enter an organism and select **Search**. Use **Gene**, **Keyword**, **Length**, and **RefSeq only** to narrow the results. To find records by accession, change **By organism** to **By accession**.
+4. Select the records you want. On phones, tap **Review** to check them and set the download options.
+5. Select **Download**. You can use other pages while SEGUI downloads.
+
+{% /steps %}
+
+**Downloads** lists the files saved in the current download folder, including those added to tools. Select **Open in tool** to use them, **Open folder** on desktop, or **Share** on phones and tablets.
+
+If some records fail, select **Retry**, or **Keep the rest** to save the others. Failed records stay selected.
 
 ## What each tool can download
 
@@ -19,7 +35,7 @@ Use **Search databases** to add records from GenBank or the European Nucleotide 
 
 Tools that need aligned sequences, partition tools, MAF tools, and tree tools have no database search.
 
-## Steps
+## Add records to a tool
 
 {% steps %}
 
@@ -58,6 +74,8 @@ Removing a file from the input list leaves the download on your device. To free 
 For **Translate sequences**, SEGUI removes the bases before the first full codon of partial coding
 sequences, sets reading frame 1, and turns off automatic frame detection, which does not accept
 the stop codon at the end of a complete coding sequence.
+
+Files from the **Download** page are not trimmed. To translate partial coding sequences, search from **Translate sequences** instead.
 
 {% aside type="caution" title="Check the translation table" %}
 SEGUI does not choose the genetic code. For example, use the Vertebrate Mitochondrial Code for

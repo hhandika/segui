@@ -15,12 +15,16 @@ class PanelPage extends StatelessWidget {
     required this.title,
     required this.sidePanel,
     required this.body,
+    this.isPanelAtEnd = false,
   });
 
   /// App bar title.
   final String title;
   final Widget sidePanel;
   final Widget body;
+
+  /// Whether [sidePanel] sits on the right of [body].
+  final bool isPanelAtEnd;
 
   @override
   Widget build(BuildContext context) {
@@ -46,8 +50,9 @@ class PanelPage extends StatelessWidget {
                 child: OutlinedPanel(
                   child: Row(
                     children: [
-                      sidePanel,
+                      if (!isPanelAtEnd) sidePanel,
                       Expanded(child: body),
+                      if (isPanelAtEnd) sidePanel,
                     ],
                   ),
                 ),

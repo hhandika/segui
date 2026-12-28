@@ -5,7 +5,9 @@ import 'package:segui/services/controllers.dart';
 import 'package:segui/services/databases/download.dart';
 import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/services/io/io.dart';
+import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/types.dart';
+import 'package:segui/services/viewers/send_to_tool.dart';
 import 'package:segui/styles/design_tokens.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:segui/screens/shared/badges.dart';
@@ -49,6 +51,16 @@ class SharedSequenceInputForm extends ConsumerStatefulWidget {
 class SharedSequenceInputFormState
     extends ConsumerState<SharedSequenceInputForm> {
   @override
+  void initState() {
+    super.initState();
+    ref.listenManual(
+      sentDataTypeProvider,
+      (_, sent) => _setSentDataType(sent),
+      fireImmediately: true,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     return FormCard(
       children: [
@@ -89,6 +101,22 @@ class SharedSequenceInputFormState
         ),
       ],
     );
+  }
+
+  /// Takes the data type of the files another page sent to this form.
+  void _setSentDataType(SentDataType? sent) {
+    if (sent == null) return;
+    // Forms that open later must not read a type meant for other files.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || ref.read(sentDataTypeProvider) != sent) return;
+      final bool isInput = (ref.read(fileInputProvider).value ?? const [])
+          .any((input) => input.file.path == sent.path);
+      if (isInput) {
+        setState(() => widget.ctr.dataTypeController = sent.dataType);
+      }
+      ref.read(sentDataTypeProvider.notifier).send(null);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   void _setDownloaded(CompletedDownload download) {

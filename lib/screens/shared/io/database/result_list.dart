@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/shared/io/database/record_table.dart';
 import 'package:segui/screens/shared/pages.dart';
 import 'package:segui/services/databases/types.dart';
 import 'package:segui/services/io/io.dart';
@@ -9,9 +10,20 @@ import 'package:segui/styles/design_tokens.dart';
 
 /// The records found, as a sliver so long lists build only what shows.
 class DatabaseResults extends ConsumerWidget {
-  const DatabaseResults({super.key, required this.target});
+  const DatabaseResults({
+    super.key,
+    required this.target,
+    this.hasTable = false,
+    this.hasTitles = false,
+  });
 
   final DatabaseTarget target;
+
+  /// Lists records as table rows, for wide pages.
+  final bool hasTable;
+
+  /// Whether the table has room for record titles.
+  final bool hasTitles;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,11 +67,27 @@ class DatabaseResults extends ConsumerWidget {
           SliverToBoxAdapter(
             child: DatabaseResultsHeader(target: target),
           ),
+          if (hasTable)
+            PinnedHeaderSliver(
+              child: DatabaseTableHeader(
+                content: state.content,
+                hasTitles: hasTitles,
+              ),
+            ),
           SliverList.builder(
             itemCount: records.length,
             itemBuilder: (context, index) {
               final DatabaseRecord record = records[index];
               final bool canSelect = session.canSelect(record);
+              if (hasTable) {
+                return DatabaseRecordRow(
+                  key: ValueKey(record.key),
+                  record: record,
+                  isSelected: state.selected.containsKey(record.key),
+                  hasTitles: hasTitles,
+                  onToggle: canSelect ? () => session.toggle(record) : null,
+                );
+              }
               return DatabaseRecordTile(
                 key: ValueKey(record.key),
                 record: record,
@@ -174,7 +202,7 @@ class DatabaseRecordTile extends StatelessWidget {
           [
             [
               if (hasOrganism) record.accession,
-              _size,
+              recordSizeLabel(record, canSelect: onToggle != null),
             ].where((part) => part.isNotEmpty).join(' · '),
             if (record.title.isNotEmpty) record.title,
           ].join('\n'),
@@ -187,25 +215,26 @@ class DatabaseRecordTile extends StatelessWidget {
       ),
     );
   }
+}
 
-  String get _size {
-    if (onToggle == null) return 'No files to download';
-    if (record.content == DownloadContent.reads) {
-      final int? bytes = record.estimatedBytes;
-      final int count = record.files.length;
-      return [
-        count == 1 ? '1 file' : '$count files',
-        if (bytes != null) FileUtils().formatSize(bytes),
-      ].join(' · ');
-    }
-    final int? length = record.length;
-    if (length == null) return '';
-    final String unit = record.content == DownloadContent.protein ? 'aa' : 'bp';
-    // GenBank lists the whole record, whose coding sequences are cut later.
-    final bool isWholeRecord = record.content == DownloadContent.coding &&
-        record.source == DatabaseSource.genBank;
-    return '${formatCount(length)} $unit${isWholeRecord ? ' record' : ''}';
+/// Files and size of reads, or the length of other records.
+String recordSizeLabel(DatabaseRecord record, {required bool canSelect}) {
+  if (!canSelect) return 'No files to download';
+  if (record.content == DownloadContent.reads) {
+    final int? bytes = record.estimatedBytes;
+    final int count = record.files.length;
+    return [
+      count == 1 ? '1 file' : '$count files',
+      if (bytes != null) FileUtils().formatSize(bytes),
+    ].join(' · ');
   }
+  final int? length = record.length;
+  if (length == null) return '';
+  final String unit = record.content == DownloadContent.protein ? 'aa' : 'bp';
+  // GenBank lists the whole record, whose coding sequences are cut later.
+  final bool isWholeRecord = record.content == DownloadContent.coding &&
+      record.source == DatabaseSource.genBank;
+  return '${formatCount(length)} $unit${isWholeRecord ? ' record' : ''}';
 }
 
 /// A short message above or below the results.

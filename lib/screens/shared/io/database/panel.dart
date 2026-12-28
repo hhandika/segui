@@ -111,7 +111,7 @@ class DatabasePanelState extends ConsumerState<DatabasePanel> {
                       Expanded(
                         child: switch (state) {
                           DatabaseState(isDownloading: true) => DownloadingList(
-                              records: state.selection,
+                              records: state.downloading,
                               statuses: state.progress?.statuses ?? const {},
                             ),
                           DatabaseState(:final report?) =>
@@ -145,6 +145,9 @@ class DatabasePanelState extends ConsumerState<DatabasePanel> {
 
   DatabaseSession get _session => ref.read(_provider.notifier);
 
+  // Panels always open from a picker.
+  XTypeGroup get _group => widget.target.group!;
+
   Future<void> _download() async {
     final DatabaseState state = ref.read(_provider);
     final int? bytes = state.selectionBytes;
@@ -175,14 +178,14 @@ class DatabasePanelState extends ConsumerState<DatabasePanel> {
     // Added here, as the picker below can rebuild when the window resizes.
     await FileInputServices(
       ref,
-      allowedExtension: widget.target.group,
+      allowedExtension: _group,
       allowMultiple: widget.allowMultiple,
     ).addDownloaded(completed.files, _currentFiles);
     if (mounted) Navigator.of(context).pop(completed);
   }
 
   List<File> get _currentFiles {
-    final SegulType type = matchTypeByXTypeGroup(widget.target.group);
+    final SegulType type = matchTypeByXTypeGroup(_group);
     return [
       for (final input
           in ref.read(fileInputProvider).value ?? const <SegulInputFile>[])
@@ -278,8 +281,7 @@ class DatabaseBrowserState extends ConsumerState<DatabaseBrowser> {
     final bool allowMultiple = widget.allowMultiple;
     final DatabaseState state = ref.watch(databaseSessionProvider(target));
     ref.listen(databaseSessionProvider(target), _revealResults);
-    final support =
-        databaseSupportFor(target.task, target.group) as DatabaseAvailable;
+    final DatabaseAvailable support = databaseSupportOf(target);
     final bool hasRecords =
         state.page.records.isNotEmpty || state.selection.isNotEmpty;
     final bool hasOptions = state.content.isSequence && hasRecords;

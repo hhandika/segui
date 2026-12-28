@@ -105,7 +105,7 @@ void main() {
       );
     });
 
-    testWidgets('More shows Figures beside Viewer', (tester) async {
+    testWidgets('More shows Figures below Viewer', (tester) async {
       const Size phone = Size(390, 844);
       await pump(tester, const Scaffold(body: MorePage()), size: phone);
       expect(find.text('Composer'), findsOneWidget);
@@ -118,8 +118,8 @@ void main() {
       expect(find.text('1 in tray'), findsOneWidget);
       final Rect viewer = tester.getRect(find.byType(ViewerShortcutTile));
       final Rect tile = tester.getRect(figures);
-      expect(tile.top, viewer.top);
-      expect(tile.left, greaterThan(viewer.right));
+      expect(tile.top, greaterThan(viewer.bottom));
+      expect(tile.width, greaterThan(viewer.width * 2));
     });
   });
 

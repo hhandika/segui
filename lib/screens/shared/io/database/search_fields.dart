@@ -17,6 +17,21 @@ class DatabaseSearchInput {
   final TextEditingController accessions = TextEditingController();
   final TextEditingController fileName = TextEditingController();
   final FocusNode organismFocus = FocusNode();
+  final ValueNotifier<bool> isRefSeqOnly = ValueNotifier(false);
+
+  /// The search as typed. Hidden fields must not narrow it.
+  DatabaseQuery queryFor(DatabaseState state) {
+    final bool hasLength = hasLengthFilter(state);
+    return DatabaseQuery(
+      content: state.content,
+      organism: organism.text,
+      gene: state.content.isSequence ? gene.text : '',
+      keyword: keyword.text,
+      minLength: hasLength ? int.tryParse(minLength.text) : null,
+      maxLength: hasLength ? int.tryParse(maxLength.text) : null,
+      refSeqOnly: hasRefSeqFilter(state) && isRefSeqOnly.value,
+    );
+  }
 
   void dispose() {
     for (final controller in [
@@ -31,7 +46,37 @@ class DatabaseSearchInput {
       controller.dispose();
     }
     organismFocus.dispose();
+    isRefSeqOnly.dispose();
   }
+}
+
+/// Whether a search can filter by length. NCBI cannot filter assemblies by
+/// length, and runs have none.
+bool hasLengthFilter(DatabaseState state) {
+  return state.content.isSequence ||
+      (state.content == DownloadContent.assembly &&
+          state.source == DatabaseSource.ena);
+}
+
+bool hasRefSeqFilter(DatabaseState state) =>
+    state.source == DatabaseSource.genBank;
+
+String keywordHint(DownloadContent content) {
+  return switch (content) {
+    DownloadContent.reads => 'amplicon',
+    DownloadContent.assembly => 'strain or project',
+    _ => 'cytochrome b',
+  };
+}
+
+String accessionHint(DownloadContent content) {
+  return switch (content) {
+    DownloadContent.nucleotide => 'U49845.1',
+    DownloadContent.coding => 'U49845.1',
+    DownloadContent.protein => 'NP_904340.1',
+    DownloadContent.reads => 'SRR, ERR, DRR, or a study',
+    DownloadContent.assembly => 'GCA_000146045.2',
+  };
 }
 
 /// Where and what to search, and the button that starts it.
@@ -53,8 +98,6 @@ class DatabaseSearchFields extends ConsumerStatefulWidget {
 }
 
 class DatabaseSearchFieldsState extends ConsumerState<DatabaseSearchFields> {
-  bool _isRefSeqOnly = false;
-
   @override
   Widget build(BuildContext context) {
     final DatabaseState state =
@@ -112,10 +155,10 @@ class DatabaseSearchFieldsState extends ConsumerState<DatabaseSearchFields> {
           DatabaseTextField(
             controller: widget.input.keyword,
             label: 'Keyword',
-            hint: _keywordHint(content),
+            hint: keywordHint(content),
             onSubmitted: _submit,
           ),
-          if (_hasLength(state))
+          if (hasLengthFilter(state))
             Row(
               spacing: SeguiSpacing.lg,
               children: [
@@ -139,11 +182,12 @@ class DatabaseSearchFieldsState extends ConsumerState<DatabaseSearchFields> {
                 ),
               ],
             ),
-          if (state.source == DatabaseSource.genBank)
+          if (hasRefSeqFilter(state))
             SwitchForm(
               label: 'RefSeq only',
-              value: _isRefSeqOnly,
-              onPressed: (value) => setState(() => _isRefSeqOnly = value),
+              value: widget.input.isRefSeqOnly.value,
+              onPressed: (value) =>
+                  setState(() => widget.input.isRefSeqOnly.value = value),
             ),
         ] else
           TextField(
@@ -154,7 +198,7 @@ class DatabaseSearchFieldsState extends ConsumerState<DatabaseSearchFields> {
             enableSuggestions: false,
             decoration: InputDecoration(
               labelText: 'Accessions',
-              hintText: _accessionHint(content),
+              hintText: accessionHint(content),
               helperText: 'Separate with commas, spaces, or lines.',
             ),
           ),
@@ -188,42 +232,7 @@ class DatabaseSearchFieldsState extends ConsumerState<DatabaseSearchFields> {
       _session.lookUp(input.accessions.text);
       return;
     }
-    // Hidden fields must not narrow the search.
-    final bool hasLength = _hasLength(state);
-    _session.search(DatabaseQuery(
-      content: state.content,
-      organism: input.organism.text,
-      gene: state.content.isSequence ? input.gene.text : '',
-      keyword: input.keyword.text,
-      minLength: hasLength ? int.tryParse(input.minLength.text) : null,
-      maxLength: hasLength ? int.tryParse(input.maxLength.text) : null,
-      refSeqOnly: state.source == DatabaseSource.genBank && _isRefSeqOnly,
-    ));
-  }
-
-  // NCBI cannot filter assemblies by length, and runs have none.
-  bool _hasLength(DatabaseState state) {
-    return state.content.isSequence ||
-        (state.content == DownloadContent.assembly &&
-            state.source == DatabaseSource.ena);
-  }
-
-  String _keywordHint(DownloadContent content) {
-    return switch (content) {
-      DownloadContent.reads => 'amplicon',
-      DownloadContent.assembly => 'strain or project',
-      _ => 'cytochrome b',
-    };
-  }
-
-  String _accessionHint(DownloadContent content) {
-    return switch (content) {
-      DownloadContent.nucleotide => 'U49845.1',
-      DownloadContent.coding => 'U49845.1',
-      DownloadContent.protein => 'NP_904340.1',
-      DownloadContent.reads => 'SRR, ERR, DRR, or a study',
-      DownloadContent.assembly => 'GCA_000146045.2',
-    };
+    _session.search(input.queryFor(state));
   }
 }
 
@@ -267,11 +276,16 @@ class OrganismField extends ConsumerWidget {
     required this.target,
     required this.input,
     required this.onSubmitted,
+    this.decoration = const InputDecoration(
+      labelText: 'Organism',
+      hintText: 'Rattus norvegicus',
+    ),
   });
 
   final DatabaseTarget target;
   final DatabaseSearchInput input;
   final VoidCallback onSubmitted;
+  final InputDecoration decoration;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -291,10 +305,7 @@ class OrganismField extends ConsumerWidget {
           textInputAction: TextInputAction.search,
           // Enter searches what was typed, not the first suggestion.
           onSubmitted: (_) => onSubmitted(),
-          decoration: const InputDecoration(
-            labelText: 'Organism',
-            hintText: 'Rattus norvegicus',
-          ),
+          decoration: decoration,
         );
       },
     );

@@ -38,6 +38,9 @@ const String runReportGuideUrl =
 /// The guide to exporting and composing figures on the SEGUL website.
 const String figureGuideUrl = '${segulDocUrl}docs/gui-usage/viewer-figures/';
 
+/// The guide to downloading from GenBank and ENA on the SEGUL website.
+const String downloadGuideUrl = '${segulDocUrl}docs/gui-usage/databases/';
+
 /// The guide to rerunning an analysis on the SEGUL website.
 const String rerunGuideUrl =
     '${segulDocUrl}docs/gui-usage/reproducibility/#rerun-an-analysis';

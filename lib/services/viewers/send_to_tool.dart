@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/services/io/file.dart';
@@ -272,14 +273,57 @@ List<ToolTarget> _genomicTextTargets(File file) {
   return const [];
 }
 
+/// Tools that downloaded [files] can go to, by tab. Archives serve unaligned
+/// records, so alignment tools are left out, except for conversion.
+List<ToolTargetGroup> downloadToolTargetsFor(List<File> files) {
+  bool isAccepted(ToolTarget target) =>
+      files.isNotEmpty &&
+      files.every((file) => matchesTypeGroup(file, target.inputType));
+  if (_readTargets.any(isAccepted)) {
+    return const [ToolTargetGroup('Genomic tools', _readTargets)];
+  }
+  return [
+    for (final ToolTargetGroup group in const [
+      ToolTargetGroup('Sequence tools', sequenceToolTargets),
+      ToolTargetGroup('Alignment tools', [
+        ToolTarget.alignment(AlignmentOperationType.conversion),
+      ]),
+      ToolTargetGroup('Genomic tools', _contigTargets),
+    ])
+      if (group.targets.where(isAccepted).toList()
+          case final List<ToolTarget> targets when targets.isNotEmpty)
+        ToolTargetGroup(group.title, targets),
+  ];
+}
+
+/// Data type of files sent to a tool, for its form to pick up.
+typedef SentDataType = ({String path, String dataType});
+
+final sentDataTypeProvider =
+    NotifierProvider<SentDataTypeNotifier, SentDataType?>(
+        SentDataTypeNotifier.new);
+
+class SentDataTypeNotifier extends Notifier<SentDataType?> {
+  @override
+  SentDataType? build() => null;
+
+  void send(SentDataType? value) => state = value;
+}
+
 /// Opens [target]'s tool with [file] as its only input.
+Future<void> sendToTool(ProviderReader read, File file, ToolTarget target) =>
+    sendFilesToTool(read, [file], target);
+
+/// Opens [target]'s tool with [sent] as its only inputs, and sets the form to
+/// [dataType] when given.
 ///
 /// The tab changes first, as changing tabs clears the inputs.
-Future<void> sendToTool(
+Future<void> sendFilesToTool(
   ProviderReader read,
-  File file,
-  ToolTarget target,
-) async {
+  List<File> sent,
+  ToolTarget target, {
+  String? dataType,
+}) async {
   read(tabSelectionProvider.notifier).setTab(target.tab);
   if (target.genomic case final GenomicOperationType op) {
     read(genomicOperationSelectionProvider.notifier).setOperation(op);
@@ -293,7 +337,7 @@ Future<void> sendToTool(
   if (target.tree case final TreeOperationType op) {
     read(treeOperationSelectionProvider.notifier).setOperation(op);
   }
-  final List<XFile> files = [XFile(file.path)];
+  final List<XFile> files = [for (final file in sent) XFile(file.path)];
   final FileInput input = read(fileInputProvider.notifier);
   switch (target.role) {
     case ToolInputRole.main:
@@ -302,4 +346,9 @@ Future<void> sendToTool(
       // Kept beside any main input the tool has.
       await input.replaceType(files, target.inputType);
   }
+  read(sentDataTypeProvider.notifier).send(
+    dataType == null || sent.isEmpty
+        ? null
+        : (path: sent.first.path, dataType: dataType),
+  );
 }

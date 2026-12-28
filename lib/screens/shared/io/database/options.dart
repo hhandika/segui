@@ -54,6 +54,7 @@ class DatabaseDownloadOptions extends ConsumerWidget {
     required this.target,
     required this.input,
     required this.allowMultiple,
+    this.initiallyExpanded = false,
   });
 
   final DatabaseTarget target;
@@ -61,6 +62,7 @@ class DatabaseDownloadOptions extends ConsumerWidget {
 
   /// Whether the picker takes more than one file.
   final bool allowMultiple;
+  final bool initiallyExpanded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -70,6 +72,7 @@ class DatabaseDownloadOptions extends ConsumerWidget {
     final DownloadOptions options = state.options;
     final bool isSingle = options.grouping == SequenceGrouping.singleFile;
     return ExpansionTile(
+      initiallyExpanded: initiallyExpanded,
       tilePadding: const EdgeInsets.symmetric(horizontal: SeguiSpacing.xs),
       childrenPadding: const EdgeInsets.only(bottom: SeguiSpacing.md),
       shape: const Border(),
