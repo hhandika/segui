@@ -1110,6 +1110,15 @@ class OverrepresentedTable extends StatelessWidget {
           cell: (seq) => Text(seq.source, overflow: TextOverflow.ellipsis),
         ),
         PagedTableColumn(
+          label: 'Match',
+          width: 220,
+          sortValue: (seq) => seq.matched?.overlap ?? 0,
+          cell: (seq) => Text(
+            sequenceMatchText(seq.matched),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        PagedTableColumn(
           label: '',
           width: 72,
           cell: (seq) => CopySequenceButton(sequence: seq.sequence),

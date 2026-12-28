@@ -132,6 +132,15 @@ const XTypeGroup genomicContigTypeGroup = XTypeGroup(
   ],
 );
 
+/// FASTA files that list adapters or contaminants.
+const XTypeGroup sequenceListTypeGroup = XTypeGroup(
+  label: 'FASTA',
+  extensions: fastaExtensions,
+  uniformTypeIdentifiers: [
+    'com.segui.fasta',
+  ],
+);
+
 const List<String> fastaExtensions = [
   'fasta',
   'fa',

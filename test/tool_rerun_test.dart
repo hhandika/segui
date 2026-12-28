@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/alignment/convert.dart';
 import 'package:segui/screens/alignment/trim.dart';
+import 'package:path/path.dart' as p;
+import 'package:segui/screens/genomics/read_summary.dart';
+import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/forms.dart';
+import 'package:segui/screens/shared/sequence_list_field.dart';
 import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/styles/themes.dart';
@@ -17,12 +21,16 @@ void main() {
     preferences = await SharedPreferences.getInstance();
   });
 
-  PendingRerun rerunFor(String kind, Map<String, dynamic> parameters) {
+  PendingRerun rerunFor(
+    String kind,
+    Map<String, dynamic> parameters, {
+    Map<String, List<String>> auxiliaryInputs = const {},
+  }) {
     return PendingRerun(
       taskKind: kind,
       reportPath: 'report.json',
       inputFiles: const <String>[],
-      auxiliaryInputs: const <String, List<String>>{},
+      auxiliaryInputs: auxiliaryInputs,
       outputDir: '',
       prefix: null,
       parameters: parameters,
@@ -112,5 +120,68 @@ void main() {
     expect(find.text('12'), findsOneWidget);
     expect(find.text('Parsimony informative sites'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('read.summary lists', () {
+    final String adapters = p.join('lists', 'kit.fasta');
+    final String contaminants = p.join('lists', 'primers.fasta');
+
+    Future<void> pumpLists(WidgetTester tester, String mode) async {
+      await pumpWithRerun(
+        tester,
+        const ReadSummaryPage(),
+        rerunFor(
+          'read.summary',
+          {'mode': mode},
+          auxiliaryInputs: {
+            'adapters': [adapters],
+            'contaminants': [contaminants],
+          },
+        ),
+      );
+    }
+
+    testWidgets('are restored and can be removed', (tester) async {
+      await pumpLists(tester, 'complete');
+      expect(find.text('kit.fasta'), findsOneWidget);
+      expect(find.text('primers.fasta'), findsOneWidget);
+
+      await tester.ensureVisible(find.byTooltip('Remove custom adapters'));
+      await tester.tap(find.byTooltip('Remove custom adapters'));
+      await tester.pumpAndSettle();
+      expect(find.text('kit.fasta'), findsNothing);
+      expect(find.text('Custom adapters'), findsOneWidget);
+      expect(find.text('primers.fasta'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('are cleared by a new run', (tester) async {
+      await pumpLists(tester, 'complete');
+      tester.widget<ExecutionButton>(find.byType(ExecutionButton)).onNewRun();
+      await tester.pumpAndSettle();
+      final fields =
+          tester.widgetList<SequenceListField>(find.byType(SequenceListField));
+      expect(fields.map((field) => field.path), [null, null]);
+    });
+
+    testWidgets('are hidden outside complete mode', (tester) async {
+      await pumpLists(tester, 'basic');
+      expect(find.byType(SequenceListField), findsNothing);
+    });
+  });
+
+  test('Rerun warns about files that are gone', () {
+    expect(rerunWarning(isInputMissing: false, missingFiles: const []), isNull);
+    expect(
+      rerunWarning(
+        isInputMissing: false,
+        missingFiles: [p.join('lists', 'kit.fasta')],
+      ),
+      contains('kit.fasta'),
+    );
+    expect(
+      rerunWarning(isInputMissing: true, missingFiles: const []),
+      contains('input files'),
+    );
   });
 }

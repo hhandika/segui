@@ -40,8 +40,8 @@ Complete mode adds:
 - Summary positional scalars: 5'-to-3' quality drop, effective Q20/Q30 spans, and 5'-head composition bias span
 - Automatic R1/R2 paired-end consistency (`pairs.csv`) and cohort-level pooling balance and robust outliers (`cohort-outliers.csv`)
 - [Duplication](#duplication) across the reads in each file
-- Overrepresented sequences, above 0.1% of all reads, with the adapter they match. Reads longer than 75 bp are compared by their first 50 bp
-- Adapter content by position for Illumina Universal, Nextera, Illumina Small RNA, poly-A, and poly-G
+- Overrepresented sequences, above 0.1% of all reads, with the [adapter or contaminant](#adapters-and-contaminants) they match. Reads longer than 75 bp are compared by their first 50 bp
+- Adapter content by position for Illumina Universal, Nextera, Illumina Small RNA, poly-A, and poly-G, plus your own adapters
 - Technology- and library-aware QC checks for short reads, amplicons, and long reads
 - All of the above in `report.json`, which SEGUI opens as an interactive report. Open it in the terminal with [`segul view summary`](/docs/cli-usage/view-summary/)
 
@@ -89,6 +89,25 @@ Counting every distinct sequence exactly takes a lot of memory. By default, SEGU
 - The sample uses about 30 bytes per sequence, about 3 MB per file by default.
 
 Duplication results are the same with any number of threads. Overrepresented sequences are found among all reads. In files with many distinct sequences, their counts can be short by up to 0.025% of reads, listed as `max_error_pct` in `report.json`.
+
+### Adapters and contaminants
+
+Add your own FASTA files when your library uses other adapters or primers. SEGUL matches the two lists differently:
+
+| | Adapters | Contaminants |
+| --- | --- | --- |
+| Searched in | Every read | Overrepresented sequences |
+| Match | First 12 bases, exact | At least 20 bp on either strand, with at most one mismatch |
+| Result | Share of reads by position | Name, strand, overlap, and mismatches |
+
+Contaminants of 12 to 19 bp must match in full. Custom adapters also name overrepresented sequences.
+
+Keep these limits in mind:
+
+- List each adapter from the base where reads run into it. Primers and reverse complements, found in some trimming files, may not match as adapters.
+- Adapters that start with the same 12 bases are counted as one.
+- Adapters cut short at the end of a read are missed, and sequencing errors lower the counts in long reads.
+- Contaminants only name repeated sequences. They do not screen for PhiX or bacterial genomes.
 
 ## Contig Summary
 

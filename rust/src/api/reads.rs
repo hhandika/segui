@@ -49,7 +49,10 @@ impl RawReadServices {
     /// `dup_sketch_size` is the number of distinct sequences kept to estimate
     /// duplication in Complete mode, zero to count all, or SEGUL's default.
     /// `qc_profile` is "auto", "short-wgs", "amplicon", "long-ont", or "long-hifi".
+    /// `adapters` and `contaminants` are FASTA files added to SEGUL's lists,
+    /// for Complete mode.
     /// `monitor` reports progress and can cancel the run.
+    #[allow(clippy::too_many_arguments)]
     pub fn summarize(
         &self,
         mode: String,
@@ -57,6 +60,8 @@ impl RawReadServices {
         phred: Option<String>,
         dup_sketch_size: Option<u32>,
         qc_profile: Option<String>,
+        adapters: Option<String>,
+        contaminants: Option<String>,
         monitor: &RunMonitor,
     ) -> anyhow::Result<ReadSummaryOutput> {
         let time = Instant::now();
@@ -76,6 +81,8 @@ impl RawReadServices {
         )
         .with_phred(phred)
         .with_dup_sketch_size(dup_sketch_size.map_or(DEFAULT_DUP_SKETCH_SIZE, |size| size as usize))
+        .with_adapters(adapters.map(PathBuf::from))
+        .with_contaminants(contaminants.map(PathBuf::from))
         .with_qc_profile(qc_profile)
         .with_progress(monitor)
         .with_report_context(current_report_context())
@@ -401,6 +408,16 @@ pub struct OverrepresentedData {
     /// Largest amount `percent` can be short by.
     pub max_error_pct: f64,
     pub source: String,
+    /// How it matches `source`, when more than an adapter start was found.
+    pub matched: Option<SequenceMatchData>,
+}
+
+pub struct SequenceMatchData {
+    /// "forward" or "reverse".
+    pub strand: String,
+    /// Aligned bases, including mismatches.
+    pub overlap: u32,
+    pub mismatches: u32,
 }
 
 pub struct AdapterContentData {
@@ -529,6 +546,11 @@ impl ReadSampleData {
                     percent: o.percent,
                     max_error_pct: o.max_error_pct,
                     source: o.source.clone(),
+                    matched: o.matched.as_ref().map(|m| SequenceMatchData {
+                        strand: m.strand.to_string(),
+                        overlap: m.overlap as u32,
+                        mismatches: m.mismatches as u32,
+                    }),
                 })
                 .collect(),
             adapters: report
@@ -754,5 +776,51 @@ mod test {
         assert_eq!(q30.ranges.len(), 3);
         assert_eq!(q30.ranges[0].range, "80% or higher");
         assert!(matches!(q30.ranges[2].status, ReadQcStatus::Fail));
+    }
+
+    #[test]
+    fn test_summarize_with_lists() {
+        let dir = std::env::temp_dir().join(format!("segui-read-lists-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let write = |name: &str, text: &str| {
+            let path = dir.join(name);
+            std::fs::write(&path, text).unwrap();
+            path.display().to_string()
+        };
+        let sequence = "ACGTTGCAAGCTTGACCATGCAGTC";
+        let record = format!("{sequence}\n+\n{}\n", "I".repeat(sequence.len()));
+        let reads = write("reads.fastq", &format!("@a\n{record}@b\n{record}"));
+        let adapters = write("adapters.fasta", ">Kit\nTTGCAAGCTTGACC\n");
+        let contaminants = write("primers.fasta", &format!(">Primer\n{sequence}\n"));
+        let output = dir.join("output");
+        let output = RawReadServices {
+            files: vec![reads],
+            file_fmt: String::from("auto"),
+            output_dir: output.display().to_string(),
+        }
+        .summarize(
+            String::from("complete"),
+            None,
+            None,
+            None,
+            None,
+            Some(adapters),
+            Some(contaminants),
+            &RunMonitor::new(),
+        )
+        .unwrap();
+        let report = ReadReportServices {
+            path: output.report_path.unwrap(),
+        }
+        .load()
+        .unwrap();
+        let sample = &report.samples[0];
+        assert_eq!(sample.adapters.last().unwrap().name, "Kit");
+        assert_eq!(sample.metrics.adapter_reads_pct, Some(100.0));
+        assert_eq!(sample.overrepresented[0].source, "Primer");
+        let matched = sample.overrepresented[0].matched.as_ref().unwrap();
+        assert_eq!(matched.strand, "forward");
+        assert_eq!((matched.overlap, matched.mismatches), (25, 0));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

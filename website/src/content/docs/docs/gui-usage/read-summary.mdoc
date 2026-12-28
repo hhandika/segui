@@ -58,6 +58,15 @@ In **Complete** mode, **Duplication sketch size** controls how many distinct seq
 
 The **Quality check profile** sets the thresholds for each check. Choose **Auto**, **Short (WGS)**, **Amplicon / Capture**, **Long (ONT)**, or **Long (HiFi)**. [Tutorial 2](/docs/tutorials/tutorial-2/) shows how to interpret a warning for a capture library. See [how SEGUL compares with other tools](/docs/features/genomics/#comparison-with-other-tools).
 
+### Custom adapters and contaminants
+
+In **Complete** mode, choose a FASTA file for either list. SEGUI adds it to the built-in sequences:
+
+- **Custom adapters** are searched in every read and added to the **Adapters** tab.
+- **Known contaminants**, such as primers, name the sequences in the **Overrepresented** tab.
+
+See [how sequences are matched](/docs/features/genomics/#adapters-and-contaminants) and the [file format](/docs/cli-usage/read-summary/#add-adapters-and-contaminants).
+
 {% aside type="note" title="Citing raw read quality assessments" %}
 If you use SEGUL to assess raw read quality, we encourage you to cite FastQC alongside SEGUL. See the [example Methods wording](/about/#raw-read-quality).
 {% /aside %}
@@ -79,7 +88,7 @@ The tabs are:
 - **Quality**: per-base quality of the open sample (with an `Absolute (bp)` / `Relative (%)` toggle and effective quality line), per-read quality across samples, and expected errors per read.
 - **Composition**: GC content with the theoretical distribution, base composition (with `Absolute (bp)` / `Relative (%)` toggle), and N content across samples.
 - **Length**: read length across samples and quality stratified by read-length range.
-- **Duplication**, **Adapters**, and **Overrepresented**: the open sample. Overrepresented sequences are listed in a sortable table, and each has a button to copy it.
+- **Duplication**, **Adapters**, and **Overrepresented**: the open sample. Overrepresented sequences are listed in a sortable table with their possible source and how they match it. Each has a button to copy it.
 - **Cohort** compares read counts across files, checks R1 and R2 for differences in read counts and Q30 percentages, and flags unusual values relative to the other files. See [Compare a cohort](/docs/tutorials/tutorial-2/#4-compare-a-cohort) for a worked example.
 
 ### Comparing samples

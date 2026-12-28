@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/screens/shared/buttons.dart';
@@ -11,6 +12,7 @@ import 'package:segui/services/tasks/progress.dart';
 import 'package:segui/src/rust/api/progress.dart';
 import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
+import 'package:segui/screens/shared/sequence_list_field.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/screens/shared/io/io.dart';
 import 'package:segui/services/types.dart';
@@ -44,6 +46,10 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
   String mode = sequenceReadSummaryMode.first;
   String phred = sequenceReadPhredOffset[0];
   String qcProfile = sequenceReadQcProfiles.keys.first;
+
+  /// FASTA files with more adapters and contaminants.
+  String? _adapters;
+  String? _contaminants;
 
   /// Distinct sequences kept to estimate duplication: a preset from
   /// [sequenceReadDupSketchSizes] or [customDupSketchSize].
@@ -142,6 +148,24 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
                   }
                 });
               },
+            ),
+          if (mode == 'Complete')
+            SequenceListField(
+              label: 'Custom adapters',
+              helper: 'FASTA file. Adds to the built-in adapters.',
+              session: 'adapters',
+              path: _adapters,
+              onChanged: (path) => setState(() => _adapters = path),
+              onError: _showError,
+            ),
+          if (mode == 'Complete')
+            SequenceListField(
+              label: 'Known contaminants',
+              helper: 'FASTA file. Names overrepresented sequences.',
+              session: 'contaminants',
+              path: _contaminants,
+              onChanged: (path) => setState(() => _contaminants = path),
+              onError: _showError,
             ),
           if (mode == 'Complete')
             SharedDropdownField(
@@ -254,6 +278,10 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
         if (mode == 'Complete')
           RunParameter(
               'Duplication sketch size', '${_dupSketchSizeValue ?? ''}'),
+        if (mode == 'Complete' && _adapters != null)
+          RunParameter('Custom adapters', p.basename(_adapters!)),
+        if (mode == 'Complete' && _contaminants != null)
+          RunParameter('Known contaminants', p.basename(_contaminants!)),
       ];
 
   void _applyPendingRerun() {
@@ -283,6 +311,8 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
           }
         }
       }
+      _adapters = rerun.auxiliaryInputs['adapters']?.firstOrNull;
+      _contaminants = rerun.auxiliaryInputs['contaminants']?.firstOrNull;
       final int? sketchSize = rerun.intParam('dup_sketch_size');
       if (sketchSize != null) {
         String? presetKey;
@@ -336,6 +366,8 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
         phred: phred,
         dupSketchSize: mode == 'Complete' ? _dupSketchSizeValue : null,
         qcProfile: qcProfile,
+        adapters: mode == 'Complete' ? _adapters : null,
+        contaminants: mode == 'Complete' ? _contaminants : null,
         monitor: monitor,
       ).run();
       _setSuccess(output.reportPath);
@@ -374,6 +406,8 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
     setState(() {
       _ctr.reset();
       _ctr.isSuccess = false;
+      _adapters = null;
+      _contaminants = null;
       ref.invalidate(fileInputProvider);
       ref.invalidate(fileOutputProvider);
     });

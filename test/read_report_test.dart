@@ -219,6 +219,11 @@ ReadSampleData _sample(
         percent: 5,
         maxErrorPct: 0,
         source: 'Illumina Universal',
+        matched: SequenceMatchData(
+          strand: 'reverse',
+          overlap: 32,
+          mismatches: 1,
+        ),
       ),
     ],
     adapters: adapters ??
@@ -258,6 +263,20 @@ void main() {
     expect(ReadMetric.q30.checkName, 'Q30 bases');
     expect(ReadMetric.reads.checkName, isNull);
     expect(ReadQcStatus.warn.label, 'Warn');
+  });
+
+  test('Matches are described by strand, overlap, and mismatches', () {
+    SequenceMatchData match(String strand, int mismatches) => SequenceMatchData(
+          strand: strand,
+          overlap: 24,
+          mismatches: mismatches,
+        );
+    expect(sequenceMatchText(null), '');
+    expect(sequenceMatchText(match('forward', 0)), 'Forward · 24 bp');
+    expect(
+      sequenceMatchText(match('reverse', 2)),
+      'Reverse · 24 bp · 2 mismatches',
+    );
   });
 
   test('Only adapters found in the reads are charted', () {
@@ -469,6 +488,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('AGATCGGAAGAG'), findsOneWidget);
     expect(find.byTooltip('Copy sequence'), findsOneWidget);
+    expect(find.text('Reverse · 32 bp · 1 mismatch'), findsOneWidget);
 
     // Hiding the list leaves the switcher.
     await tester.tap(find.byTooltip('Hide sample list'));

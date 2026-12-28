@@ -48,12 +48,16 @@ class OverrepresentedData {
   final double maxErrorPct;
   final String source;
 
+  /// How it matches `source`, when more than an adapter start was found.
+  final SequenceMatchData? matched;
+
   const OverrepresentedData({
     required this.sequence,
     required this.count,
     required this.percent,
     required this.maxErrorPct,
     required this.source,
+    this.matched,
   });
 
   @override
@@ -62,7 +66,8 @@ class OverrepresentedData {
       count.hashCode ^
       percent.hashCode ^
       maxErrorPct.hashCode ^
-      source.hashCode;
+      source.hashCode ^
+      matched.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -73,7 +78,8 @@ class OverrepresentedData {
           count == other.count &&
           percent == other.percent &&
           maxErrorPct == other.maxErrorPct &&
-          source == other.source;
+          source == other.source &&
+          matched == other.matched;
 }
 
 class RawReadServices {
@@ -98,6 +104,8 @@ class RawReadServices {
   /// `dup_sketch_size` is the number of distinct sequences kept to estimate
   /// duplication in Complete mode, zero to count all, or SEGUL's default.
   /// `qc_profile` is "auto", "short-wgs", "amplicon", "long-ont", or "long-hifi".
+  /// `adapters` and `contaminants` are FASTA files added to SEGUL's lists,
+  /// for Complete mode.
   /// `monitor` reports progress and can cancel the run.
   Future<ReadSummaryOutput> summarize(
           {required String mode,
@@ -105,6 +113,8 @@ class RawReadServices {
           String? phred,
           int? dupSketchSize,
           String? qcProfile,
+          String? adapters,
+          String? contaminants,
           required RunMonitor monitor}) =>
       RustLib.instance.api.crateApiReadsRawReadServicesSummarize(
           that: this,
@@ -113,6 +123,8 @@ class RawReadServices {
           phred: phred,
           dupSketchSize: dupSketchSize,
           qcProfile: qcProfile,
+          adapters: adapters,
+          contaminants: contaminants,
           monitor: monitor);
 
   @override
@@ -1097,4 +1109,31 @@ class ReadSummaryOutput {
           positionsPath == other.positionsPath &&
           distributionsPath == other.distributionsPath &&
           reportPath == other.reportPath;
+}
+
+class SequenceMatchData {
+  /// "forward" or "reverse".
+  final String strand;
+
+  /// Aligned bases, including mismatches.
+  final int overlap;
+  final int mismatches;
+
+  const SequenceMatchData({
+    required this.strand,
+    required this.overlap,
+    required this.mismatches,
+  });
+
+  @override
+  int get hashCode => strand.hashCode ^ overlap.hashCode ^ mismatches.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SequenceMatchData &&
+          runtimeType == other.runtimeType &&
+          strand == other.strand &&
+          overlap == other.overlap &&
+          mismatches == other.mismatches;
 }

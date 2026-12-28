@@ -63,6 +63,22 @@ ChartPoints indexedPoints(String name, List<double> counts) {
   );
 }
 
+/// How an overrepresented sequence matches its source, such as
+/// `Reverse · 32 bp · 1 mismatch`, or empty when not known.
+String sequenceMatchText(SequenceMatchData? matched) {
+  if (matched == null) {
+    return '';
+  }
+  return [
+    matched.strand == 'reverse' ? 'Reverse' : 'Forward',
+    '${matched.overlap} bp',
+    if (matched.mismatches == 1)
+      '1 mismatch'
+    else if (matched.mismatches > 1)
+      '${matched.mismatches} mismatches',
+  ].join(' · ');
+}
+
 /// Adapters found in [sample]'s reads, with their index in the report so
 /// each keeps its color across samples.
 List<(int, AdapterContentData)> detectedAdapters(ReadSampleData sample) {

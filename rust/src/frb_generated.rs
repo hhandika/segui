@@ -9816,6 +9816,8 @@ fn wire__crate__api__reads__raw_read_services_summarize_impl(
             let api_phred = <Option<String>>::sse_decode(&mut deserializer);
             let api_dup_sketch_size = <Option<u32>>::sse_decode(&mut deserializer);
             let api_qc_profile = <Option<String>>::sse_decode(&mut deserializer);
+            let api_adapters = <Option<String>>::sse_decode(&mut deserializer);
+            let api_contaminants = <Option<String>>::sse_decode(&mut deserializer);
             let api_monitor = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<RunMonitor>,
             >>::sse_decode(&mut deserializer);
@@ -9848,6 +9850,8 @@ fn wire__crate__api__reads__raw_read_services_summarize_impl(
                             api_phred,
                             api_dup_sketch_size,
                             api_qc_profile,
+                            api_adapters,
+                            api_contaminants,
                             &*api_monitor_guard,
                         )?;
                         std::result::Result::Ok(output_ok)
@@ -16538,6 +16542,19 @@ impl SseDecode for Option<crate::api::reads::ReadDuplicationData> {
     }
 }
 
+impl SseDecode for Option<crate::api::reads::SequenceMatchData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::reads::SequenceMatchData>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::report::TaskCountsDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -16755,12 +16772,15 @@ impl SseDecode for crate::api::reads::OverrepresentedData {
         let mut var_percent = <f64>::sse_decode(deserializer);
         let mut var_maxErrorPct = <f64>::sse_decode(deserializer);
         let mut var_source = <String>::sse_decode(deserializer);
+        let mut var_matched =
+            <Option<crate::api::reads::SequenceMatchData>>::sse_decode(deserializer);
         return crate::api::reads::OverrepresentedData {
             sequence: var_sequence,
             count: var_count,
             percent: var_percent,
             max_error_pct: var_maxErrorPct,
             source: var_source,
+            matched: var_matched,
         };
     }
 }
@@ -17663,6 +17683,20 @@ impl SseDecode for crate::api::sequence::SequenceFilteringServices {
             output_dir: var_outputDir,
             output_fmt: var_outputFmt,
             params: var_params,
+        };
+    }
+}
+
+impl SseDecode for crate::api::reads::SequenceMatchData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_strand = <String>::sse_decode(deserializer);
+        let mut var_overlap = <u32>::sse_decode(deserializer);
+        let mut var_mismatches = <u32>::sse_decode(deserializer);
+        return crate::api::reads::SequenceMatchData {
+            strand: var_strand,
+            overlap: var_overlap,
+            mismatches: var_mismatches,
         };
     }
 }
@@ -22885,6 +22919,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::reads::OverrepresentedData {
             self.percent.into_into_dart().into_dart(),
             self.max_error_pct.into_into_dart().into_dart(),
             self.source.into_into_dart().into_dart(),
+            self.matched.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -23853,6 +23888,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::sequence::SequenceFilteringSe
     for crate::api::sequence::SequenceFilteringServices
 {
     fn into_into_dart(self) -> crate::api::sequence::SequenceFilteringServices {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::reads::SequenceMatchData {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.strand.into_into_dart().into_dart(),
+            self.overlap.into_into_dart().into_dart(),
+            self.mismatches.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::reads::SequenceMatchData
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::reads::SequenceMatchData>
+    for crate::api::reads::SequenceMatchData
+{
+    fn into_into_dart(self) -> crate::api::reads::SequenceMatchData {
         self
     }
 }
@@ -28978,6 +29035,16 @@ impl SseEncode for Option<crate::api::reads::ReadDuplicationData> {
     }
 }
 
+impl SseEncode for Option<crate::api::reads::SequenceMatchData> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::reads::SequenceMatchData>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::report::TaskCountsDto> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -29156,6 +29223,7 @@ impl SseEncode for crate::api::reads::OverrepresentedData {
         <f64>::sse_encode(self.percent, serializer);
         <f64>::sse_encode(self.max_error_pct, serializer);
         <String>::sse_encode(self.source, serializer);
+        <Option<crate::api::reads::SequenceMatchData>>::sse_encode(self.matched, serializer);
     }
 }
 
@@ -29711,6 +29779,15 @@ impl SseEncode for crate::api::sequence::SequenceFilteringServices {
         <String>::sse_encode(self.output_dir, serializer);
         <String>::sse_encode(self.output_fmt, serializer);
         <crate::api::sequence::SequenceFilteringParams>::sse_encode(self.params, serializer);
+    }
+}
+
+impl SseEncode for crate::api::reads::SequenceMatchData {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.strand, serializer);
+        <u32>::sse_encode(self.overlap, serializer);
+        <u32>::sse_encode(self.mismatches, serializer);
     }
 }
 

@@ -50,6 +50,26 @@ segul read summary -d raw_reads --mode complete --qc-profile amplicon -o amplico
 If you use SEGUL to assess raw read quality, we encourage you to cite FastQC alongside SEGUL. See the [example Methods wording](/about/#raw-read-quality).
 {% /aside %}
 
+### Add adapters and contaminants
+
+**v1.0.0 or later** can search your own sequences besides the built-in ones. Both options need complete mode and a FASTA file:
+
+```bash
+segul read summary -d raw_reads --adapters adapters.fasta --contaminants primers.fasta
+```
+
+```text
+>My kit, read 1
+ACGTTGCAAGCTTGACCATGCAGTC
+>My kit, read 2
+TGCCATTGACGATCCAGTTGACTGA
+```
+
+- `--adapters` adds up to 50 adapters to the adapter content. Each must have at least 12 bases.
+- `--contaminants` names [overrepresented sequences](/docs/features/genomics/#adapters-and-contaminants), such as primers. It does not change the adapter content.
+
+Names must be unique and differ from the built-in ones. See [how sequences are matched](/docs/features/genomics/#adapters-and-contaminants) and its limits.
+
 ### Duplication settings
 
 Use `--dup-size` to change the sample size. Larger samples are more accurate, and `0` counts every distinct sequence exactly:
@@ -80,6 +100,8 @@ segul read summary -d /raw_read_dir --mode complete --plot
 | `--mode`               | Summary mode: `complete` (default), `basic`, or `minimal`      |
 | `--phred`              | Quality score offset: `auto` (default), `33`, or `64`          |
 | `--dup-size`           | Distinct sequences kept to estimate duplication. Default: `100000`. `0` counts all |
+| `--adapters` **v1.0.0+** | FASTA file of adapters to search besides the built-in ones |
+| `--contaminants` **v1.0.0+** | FASTA file of sequences that name overrepresented sequences |
 | `--qc-profile` **v1.0.0+** | QC check profile: `auto` (default), `short-wgs`, `amplicon`, `long-ont`, or `long-hifi` |
 | `-o`, `--output`       | Output directory. Default: `Read-Summary`                      |
 | `--prefix`             | Prefix of the output files                                     |

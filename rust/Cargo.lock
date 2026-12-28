@@ -4401,7 +4401,7 @@ dependencies = [
 [[package]]
 name = "segul-core"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#ce726da347f484eb2d25374ba7f0e1a190bdbde3"
+source = "git+https://github.com/hhandika/segul?branch=dev#67d8086021fd9585a741907b86a79d30aae94739"
 dependencies = [
  "ahash",
  "alphanumeric-sort",
@@ -4445,7 +4445,7 @@ dependencies = [
 [[package]]
 name = "segul-plot"
 version = "0.25.0"
-source = "git+https://github.com/hhandika/segul?branch=dev#ce726da347f484eb2d25374ba7f0e1a190bdbde3"
+source = "git+https://github.com/hhandika/segul?branch=dev#67d8086021fd9585a741907b86a79d30aae94739"
 dependencies = [
  "anyhow",
  "colorous",
@@ -5072,6 +5072,7 @@ dependencies = [
  "libc",
  "mio",
  "pin-project-lite",
+ "signal-hook-registry",
  "socket2",
  "tokio-macros",
  "windows-link 0.101.0",

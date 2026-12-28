@@ -845,6 +845,8 @@ abstract class RustLibApi extends BaseApi {
       String? phred,
       int? dupSketchSize,
       String? qcProfile,
+      String? adapters,
+      String? contaminants,
       required RunMonitor monitor});
 
   Future<List<List<String>>> crateApiCsvReadDelimitedTable(
@@ -7217,6 +7219,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       String? phred,
       int? dupSketchSize,
       String? qcProfile,
+      String? adapters,
+      String? contaminants,
       required RunMonitor monitor}) {
     return handler.executeNormal(NormalTask(
       callFfi: (port_) {
@@ -7227,6 +7231,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_opt_String(phred, serializer);
         sse_encode_opt_box_autoadd_u_32(dupSketchSize, serializer);
         sse_encode_opt_String(qcProfile, serializer);
+        sse_encode_opt_String(adapters, serializer);
+        sse_encode_opt_String(contaminants, serializer);
         sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerRunMonitor(
             monitor, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
@@ -7237,7 +7243,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         decodeErrorData: sse_decode_AnyhowException,
       ),
       constMeta: kCrateApiReadsRawReadServicesSummarizeConstMeta,
-      argValues: [that, mode, prefix, phred, dupSketchSize, qcProfile, monitor],
+      argValues: [
+        that,
+        mode,
+        prefix,
+        phred,
+        dupSketchSize,
+        qcProfile,
+        adapters,
+        contaminants,
+        monitor
+      ],
       apiImpl: this,
     ));
   }
@@ -7252,6 +7268,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           "phred",
           "dupSketchSize",
           "qcProfile",
+          "adapters",
+          "contaminants",
           "monitor"
         ],
       );
@@ -10667,6 +10685,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SequenceMatchData dco_decode_box_autoadd_sequence_match_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_sequence_match_data(raw);
+  }
+
+  @protected
   SequenceRemoval dco_decode_box_autoadd_sequence_removal(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_sequence_removal(raw);
@@ -12520,6 +12544,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SequenceMatchData? dco_decode_opt_box_autoadd_sequence_match_data(
+      dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_sequence_match_data(raw);
+  }
+
+  @protected
   TaskCountsDto? dco_decode_opt_box_autoadd_task_counts_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_task_counts_dto(raw);
@@ -12638,14 +12669,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   OverrepresentedData dco_decode_overrepresented_data(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return OverrepresentedData(
       sequence: dco_decode_String(arr[0]),
       count: dco_decode_f_64(arr[1]),
       percent: dco_decode_f_64(arr[2]),
       maxErrorPct: dco_decode_f_64(arr[3]),
       source: dco_decode_String(arr[4]),
+      matched: dco_decode_opt_box_autoadd_sequence_match_data(arr[5]),
     );
   }
 
@@ -13306,6 +13338,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       outputDir: dco_decode_String(arr[3]),
       outputFmt: dco_decode_String(arr[4]),
       params: dco_decode_sequence_filtering_params(arr[5]),
+    );
+  }
+
+  @protected
+  SequenceMatchData dco_decode_sequence_match_data(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SequenceMatchData(
+      strand: dco_decode_String(arr[0]),
+      overlap: dco_decode_u_32(arr[1]),
+      mismatches: dco_decode_u_32(arr[2]),
     );
   }
 
@@ -15872,6 +15917,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SequenceMatchData sse_decode_box_autoadd_sequence_match_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_sequence_match_data(deserializer));
+  }
+
+  @protected
   SequenceRemoval sse_decode_box_autoadd_sequence_removal(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -18381,6 +18433,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SequenceMatchData? sse_decode_opt_box_autoadd_sequence_match_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_sequence_match_data(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   TaskCountsDto? sse_decode_opt_box_autoadd_task_counts_dto(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -18588,12 +18652,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_percent = sse_decode_f_64(deserializer);
     var var_maxErrorPct = sse_decode_f_64(deserializer);
     var var_source = sse_decode_String(deserializer);
+    var var_matched =
+        sse_decode_opt_box_autoadd_sequence_match_data(deserializer);
     return OverrepresentedData(
         sequence: var_sequence,
         count: var_count,
         percent: var_percent,
         maxErrorPct: var_maxErrorPct,
-        source: var_source);
+        source: var_source,
+        matched: var_matched);
   }
 
   @protected
@@ -19422,6 +19489,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         outputDir: var_outputDir,
         outputFmt: var_outputFmt,
         params: var_params);
+  }
+
+  @protected
+  SequenceMatchData sse_decode_sequence_match_data(
+      SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_strand = sse_decode_String(deserializer);
+    var var_overlap = sse_decode_u_32(deserializer);
+    var var_mismatches = sse_decode_u_32(deserializer);
+    return SequenceMatchData(
+        strand: var_strand, overlap: var_overlap, mismatches: var_mismatches);
   }
 
   @protected
@@ -22169,6 +22247,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_sequence_match_data(
+      SequenceMatchData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_sequence_match_data(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_sequence_removal(
       SequenceRemoval self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -24137,6 +24222,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_sequence_match_data(
+      SequenceMatchData? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_sequence_match_data(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_task_counts_dto(
       TaskCountsDto? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -24330,6 +24426,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.percent, serializer);
     sse_encode_f_64(self.maxErrorPct, serializer);
     sse_encode_String(self.source, serializer);
+    sse_encode_opt_box_autoadd_sequence_match_data(self.matched, serializer);
   }
 
   @protected
@@ -24848,6 +24945,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.outputDir, serializer);
     sse_encode_String(self.outputFmt, serializer);
     sse_encode_sequence_filtering_params(self.params, serializer);
+  }
+
+  @protected
+  void sse_encode_sequence_match_data(
+      SequenceMatchData self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.strand, serializer);
+    sse_encode_u_32(self.overlap, serializer);
+    sse_encode_u_32(self.mismatches, serializer);
   }
 
   @protected

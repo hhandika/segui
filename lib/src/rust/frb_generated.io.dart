@@ -438,6 +438,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  SequenceMatchData dco_decode_box_autoadd_sequence_match_data(dynamic raw);
+
+  @protected
   SequenceRemoval dco_decode_box_autoadd_sequence_removal(dynamic raw);
 
   @protected
@@ -1066,6 +1069,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  SequenceMatchData? dco_decode_opt_box_autoadd_sequence_match_data(
+      dynamic raw);
+
+  @protected
   TaskCountsDto? dco_decode_opt_box_autoadd_task_counts_dto(dynamic raw);
 
   @protected
@@ -1229,6 +1236,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequenceFilteringServices dco_decode_sequence_filtering_services(dynamic raw);
+
+  @protected
+  SequenceMatchData dco_decode_sequence_match_data(dynamic raw);
 
   @protected
   SequenceRemoval dco_decode_sequence_removal(dynamic raw);
@@ -1960,6 +1970,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequenceFilteringServices sse_decode_box_autoadd_sequence_filtering_services(
+      SseDeserializer deserializer);
+
+  @protected
+  SequenceMatchData sse_decode_box_autoadd_sequence_match_data(
       SseDeserializer deserializer);
 
   @protected
@@ -2704,6 +2718,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  SequenceMatchData? sse_decode_opt_box_autoadd_sequence_match_data(
+      SseDeserializer deserializer);
+
+  @protected
   TaskCountsDto? sse_decode_opt_box_autoadd_task_counts_dto(
       SseDeserializer deserializer);
 
@@ -2889,6 +2907,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SequenceFilteringServices sse_decode_sequence_filtering_services(
+      SseDeserializer deserializer);
+
+  @protected
+  SequenceMatchData sse_decode_sequence_match_data(
       SseDeserializer deserializer);
 
   @protected
@@ -3657,6 +3679,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_sequence_filtering_services(
       SequenceFilteringServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_sequence_match_data(
+      SequenceMatchData self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_sequence_removal(
@@ -4440,6 +4466,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       ReadDuplicationData? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_sequence_match_data(
+      SequenceMatchData? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_task_counts_dto(
       TaskCountsDto? self, SseSerializer serializer);
 
@@ -4639,6 +4669,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_sequence_filtering_services(
       SequenceFilteringServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sequence_match_data(
+      SequenceMatchData self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_removal(

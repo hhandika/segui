@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 import 'package:segui/services/controllers.dart';
 import 'package:segui/services/home_features.dart';
 import 'package:segui/services/io/file.dart';
@@ -250,6 +251,7 @@ Future<String?> loadReportIntoTool(WidgetRef ref, String reportPath) async {
       if (File(path).existsSync()) path,
   ];
   final Map<String, List<String>> auxByRole = <String, List<String>>{};
+  final List<String> missingFiles = <String>[];
   for (int i = 0; i < spec.auxiliaryRoles.length; i++) {
     if (i >= spec.auxiliaryPaths.length) {
       break;
@@ -258,6 +260,8 @@ Future<String?> loadReportIntoTool(WidgetRef ref, String reportPath) async {
     final String path = spec.auxiliaryPaths[i];
     if (File(path).existsSync()) {
       auxByRole.putIfAbsent(role, () => <String>[]).add(path);
+    } else {
+      missingFiles.add(path);
     }
   }
 
@@ -311,10 +315,27 @@ Future<String?> loadReportIntoTool(WidgetRef ref, String reportPath) async {
         ),
       );
 
-  if (existingInputs.isEmpty && spec.primaryPaths.isNotEmpty) {
+  return rerunWarning(
+    isInputMissing: existingInputs.isEmpty && spec.primaryPaths.isNotEmpty,
+    missingFiles: missingFiles,
+  );
+}
+
+/// Message about files of a recorded run that are no longer on disk, or null
+/// when all were found. [missingFiles] are files used besides the inputs,
+/// such as an adapter list, which change the results when left out.
+String? rerunWarning({
+  required bool isInputMissing,
+  required List<String> missingFiles,
+}) {
+  if (isInputMissing) {
     return 'Original input files were not found on disk; re-select inputs in the tool.';
   }
-  return null;
+  if (missingFiles.isEmpty) {
+    return null;
+  }
+  final String names = missingFiles.map(p.basename).join(', ');
+  return 'Not found on disk: $names. Select again before running.';
 }
 
 /// Prompts the user for a destination and writes [contents] as UTF-8 text.

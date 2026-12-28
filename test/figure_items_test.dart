@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:segui/screens/figure_composer/composer_page.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/item_overlay.dart';
@@ -421,14 +422,16 @@ void main() {
         });
 
     test('compared trees update their panel on either side', () {
+      final String left = p.join(p.separator, 'd', 'a.nwk');
+      final String right = p.join(p.separator, 'd', 'b.nwk');
       final ProviderContainer container = ProviderContainer();
       addTearDown(container.dispose);
       final FigureComposer composer = container
           .read(figureComposerProvider.notifier)
-        ..addSource(trees('/d/a.nwk', '/d/b.nwk'));
+        ..addSource(trees(left, right));
       final FigureSource source =
           container.read(figureComposerProvider).recipe.sources.values.single;
-      expect(source.comparison?.rightPath, '/d/b.nwk');
+      expect(source.comparison?.rightPath, right);
       final FigureEditTarget target = FigureEditTarget(
         page: 0,
         index: 0,
@@ -436,17 +439,17 @@ void main() {
         comparison: source.comparison,
       );
       expect(
-        composer.updateEditedPanel(target, trees('/d/b.nwk', '/d/a.nwk')),
+        composer.updateEditedPanel(target, trees(right, left)),
         FigurePanelUpdate.updated,
       );
       // One tree alone never takes the place of two.
       expect(
         composer.updateEditedPanel(
           target,
-          const FigureSource({
+          FigureSource({
             'kind': 'tree',
-            'path': '/d/a.nwk',
-            'settings': <String, dynamic>{},
+            'path': left,
+            'settings': const <String, dynamic>{},
           }),
         ),
         FigurePanelUpdate.notEditing,

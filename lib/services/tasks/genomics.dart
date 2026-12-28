@@ -1,9 +1,12 @@
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
+import 'package:segui/services/io/input_cache.dart';
 import 'package:segui/services/io/io.dart';
+import 'package:segui/services/io/mobile_io.dart';
 import 'package:segui/src/rust/api/contig.dart';
 import 'package:segui/src/rust/api/maf.dart';
 import 'package:segui/src/rust/api/progress.dart';
@@ -55,6 +58,8 @@ class ReadSummaryRunner {
     this.phred = 'Auto',
     this.dupSketchSize,
     this.qcProfile = 'auto',
+    this.adapters,
+    this.contaminants,
     this.monitor,
   });
 
@@ -73,6 +78,10 @@ class ReadSummaryRunner {
 
   /// Quality-check profile key from [sequenceReadQcProfiles].
   final String qcProfile;
+
+  /// FASTA files with more adapters and contaminants, for Complete mode.
+  final String? adapters;
+  final String? contaminants;
 
   /// Reports file progress and cancels the run. Null runs untracked.
   final RunMonitor? monitor;
@@ -94,9 +103,32 @@ class ReadSummaryRunner {
       phred: phred.toLowerCase(),
       dupSketchSize: dupSketchSize,
       qcProfile: qcProfile,
+      adapters: adapters,
+      contaminants: contaminants,
       monitor: monitor ?? RunMonitor(),
     );
   }
+}
+
+/// Lets the user pick a FASTA file of adapters or contaminants. Returns its
+/// path, or null when nothing was picked. Mobile pickers copy the file into
+/// the app first, in a folder named after [session].
+Future<String?> pickSequenceList({required String session}) async {
+  if (!MobileIoChannel.isSupported) {
+    final XFile? file =
+        await openFile(acceptedTypeGroups: [sequenceListTypeGroup]);
+    return file?.path;
+  }
+  final InputCacheServices cache = await InputCacheServices.create();
+  final picked = await cache.withSessionDir(session, (destination) {
+    return MobileIoChannel.instance.pickFiles(
+      multiple: false,
+      extensions: sequenceListTypeGroup.extensions ?? const [],
+      typeIdentifiers: sequenceListTypeGroup.uniformTypeIdentifiers ?? const [],
+      destination: destination,
+    );
+  });
+  return picked.paths.firstOrNull;
 }
 
 /// Species names from a comma-separated list, ignoring blank entries.
