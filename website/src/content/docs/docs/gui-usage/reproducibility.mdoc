@@ -39,6 +39,20 @@ By default, SEGUI records file sizes and checksums of input and output files. Ch
 
 The mode applies to reports written from then on, including reruns. On phones, open **More › Settings › Reproducibility**. On larger screens, Settings opens from the gear at the bottom of the navigation rail, or from **Settings** in the side menu.
 
+## Run history and time estimates
+
+SEGUI remembers each completed run, so you can find its report later. Open **Run history** in settings to see past runs by day, with their run time, inputs, and folder. Search by tool or folder, then select a run to open its report. Its menu also has **Rerun** and **Load into tool**.
+
+**Report not found** means that the report was moved or deleted. **Report replaced** means that a later run saved its report in the same folder.
+
+The history keeps the task, its run time, the number and size of its input files, and the path to its report. It does not copy the report or your data. Failed runs and downloads are not recorded.
+
+After at least three similar runs, tool pages show about how long a run may take, such as **about 1–3 min**. Similar runs use the same tool, checksum mode, and number of threads, with inputs up to four times smaller or larger. Settings also affect run times, so treat it as a guide.
+
+On computers, SEGUI shares this history with [`segul history`](/docs/cli-usage/reproducibility/#see-past-runs), so runs from the command line are listed too, except in sandboxed installs, such as from the Mac App Store. Phones keep their own.
+
+To stop recording, turn off **Record runs**. SEGUI then stops remembering opened reports too. To remove past runs and opened reports, select **Clear**, which also clears runs from the command line. Saved workflows stay. Reports and output files stay on disk.
+
 ## Check files
 
 Select **Check files** in the run report. SEGUI compares file sizes and any recorded SHA-256 checksums against the files on disk. The banner summarizes the results. Changed and missing files appear first. After restoring files, select **Check again**.
@@ -47,7 +61,7 @@ Select **Check files** in the run report. SEGUI compares file sizes and any reco
 
 Open **More › Run** on phones or **Run** in the navigation rail or side menu on larger screens. A `report.json` repeats one task. A `segul-workflow.json` repeats all saved steps, as with [`segul run`](/docs/cli-usage/reproducibility/#rerun-an-analysis-or-workflow).
 
-1. Select **Choose file** or pick a report or workflow from **Recent**. On desktop, you can also drop the file onto the page. Check the task and date on the card. Use **Details** to inspect it or **Change** to select another file.
+1. Select **Choose file** or pick a recent run, workflow, or opened report from the list. On desktop, you can also drop the file onto the page. Check the task and date on the card. Use **Details** to inspect it or **Change** to select another file.
 2. Choose an **Output folder**. On phones, enter an output folder name instead (default `SEGUL-Rerun`).
 3. If the inputs moved or you switched devices, choose their new **Input folder** (`--input-dir`).
 4. Keep **Verify inputs** on to stop when inputs changed since the run (`--verify-inputs`).
@@ -56,7 +70,7 @@ Open **More › Run** on phones or **Run** in the navigation rail or side menu o
 The rerun writes a new report in the output directory. In the run report viewer, **Rerun** does the same for the open report, asking only for an output folder. For a workflow, select **Open workflow** to see its steps and run it on new samples.
 
 {% aside type="tip" %}
-**Recent** remembers reports across sessions. Look on the left on desktop or below the form on narrow screens. Remove a single entry with its close button or select **Clear** to empty the list. Files stay on disk. Moved or deleted reports appear as **Missing**.
+Look for the list on the left on desktop or below the form on narrow screens. **Recent runs** shows the newest runs in your [run history](#run-history-and-time-estimates), and **See all** opens the rest. Switch to **Opened reports** for reports from elsewhere, such as another computer. Saved workflows are listed below. Remove a workflow or an opened report with its close button. The file stays on disk.
 {% /aside %}
 
 ## Run a workflow on new samples

@@ -12,6 +12,7 @@ import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/run_report.dart';
 import 'package:segui/screens/workflow/workflow_page.dart';
+import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/home_features.dart';
 import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/providers/rerun.dart';
@@ -365,7 +366,7 @@ class _WorkbenchRunReportActions extends ConsumerWidget {
             ),
           if (history.length >= 2)
             TextButton.icon(
-              onPressed: () => _exportSessionWorkflow(context, history),
+              onPressed: () => _exportSessionWorkflow(context, ref, history),
               icon: const Icon(Icons.account_tree_outlined),
               label: const Text('Export workflow'),
             ),
@@ -376,6 +377,7 @@ class _WorkbenchRunReportActions extends ConsumerWidget {
 
   Future<void> _exportSessionWorkflow(
     BuildContext context,
+    WidgetRef ref,
     List<File> history,
   ) async {
     try {
@@ -396,6 +398,9 @@ class _WorkbenchRunReportActions extends ConsumerWidget {
         );
         if (!context.mounted || saved == null) {
           return;
+        }
+        if (File(saved).existsSync()) {
+          ref.read(savedWorkflowPathsProvider.notifier).record(saved);
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

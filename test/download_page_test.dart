@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/download/download_page.dart';
 import 'package:segui/screens/download/saved_downloads.dart';
+import 'package:segui/screens/download/search_bar.dart';
 import 'package:segui/screens/download/selection_panel.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/io/database/record_table.dart';
@@ -49,6 +50,9 @@ const List<DatabaseRecord> records = [
 ];
 
 class FakeArchive implements SequenceArchive {
+  FakeArchive({this.found = records});
+
+  final List<DatabaseRecord> found;
   final List<DatabaseQuery> queries = [];
 
   @override
@@ -58,7 +62,7 @@ class FakeArchive implements SequenceArchive {
     CancelToken? cancel,
   }) async {
     queries.add(query);
-    return const DatabasePage(records: records, total: 2);
+    return DatabasePage(records: found, total: found.length);
   }
 
   @override
@@ -215,6 +219,79 @@ void main() {
     expect(find.byType(SelectedRecordTile), findsNothing);
   });
 
+  for (final (String name, Size size) in [
+    ('desktop', desktop),
+    ('small window', const Size(900, 600)),
+    ('phone', phone),
+  ]) {
+    testWidgets('Only the records scroll on a $name', (tester) async {
+      archive = FakeArchive(found: [
+        for (int i = 0; i < 100; i++)
+          DatabaseRecord(
+            source: DatabaseSource.genBank,
+            content: DownloadContent.nucleotide,
+            accession: 'R$i.1',
+            organism: 'Rattus',
+            length: 100,
+          ),
+      ]);
+      await pump(tester, size);
+      await search(tester);
+      final List<Finder> fixed = [
+        find.text('Download Data'),
+        find.byType(DownloadSearchBar),
+        find.text('Select shown'),
+        if (size == desktop) find.byType(DatabaseTableHeader),
+      ];
+      final List<double> before = [
+        for (final finder in fixed) tester.getTopLeft(finder).dy,
+      ];
+      expect(find.textContaining('R0.1'), findsOneWidget);
+      await tester.drag(
+        find.byKey(const PageStorageKey(DownloadTab.search)),
+        const Offset(0, -1000),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('R0.1'), findsNothing);
+      expect(
+        [for (final finder in fixed) tester.getTopLeft(finder).dy],
+        before,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('The keyboard leaves the search usable', (tester) async {
+    await pump(tester, const Size(375, 667));
+    await tester.showKeyboard(find.byType(TextField).first);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 400);
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DownloadPage)),
+    );
+    expect(
+        container.read(downloadInputProvider).organismFocus.hasFocus, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('The folder stays above the options and the selection',
+      (tester) async {
+    await pump(tester, const Size(1400, 600));
+    await search(tester);
+    await tester.tap(find.text('Select shown'));
+    await tester.pumpAndSettle();
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    final double folder = top('Save to');
+    expect(top('Download options'), greaterThan(folder));
+    expect(top('Selected · 2'), greaterThan(top('Download options')));
+    final double options = top('Download options');
+    await tester.drag(find.text('Download options'), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(top('Download options'), lessThan(options));
+    expect(top('Save to'), folder);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Phones list records as tiles and review them in a sheet',
       (tester) async {
     await pump(tester, phone);
@@ -245,6 +322,94 @@ void main() {
     await tester.tap(find.byTooltip('Clear gene'));
     await tester.pumpAndSettle();
     expect(archive.queries.last.gene, isEmpty);
+  });
+
+  testWidgets('The search button has even space around it', (tester) async {
+    await pump(tester, desktop);
+    final Rect field = tester.getRect(find.byType(TextField).first);
+    // The button itself, without the tap area around it.
+    final Rect button = tester.getRect(find.descendant(
+      of: find.widgetWithText(FilledButton, 'Search'),
+      matching: find.byType(Material),
+    ));
+    expect(field.right - button.right, button.top - field.top);
+    expect(field.right - button.right, field.bottom - button.bottom);
+  });
+
+  for (final bool isSet in [false, true]) {
+    testWidgets(
+        'Search options stay on one line with filters '
+        '${isSet ? 'set' : 'empty'}', (tester) async {
+      final container = await pump(tester, desktop);
+      if (isSet) {
+        final input = container.read(downloadInputProvider);
+        input.gene.text = 'CYTB';
+        input.keyword.text = 'a keyword too long to show in full on a chip';
+        input.minLength.text = '500';
+        input.maxLength.text = '20000';
+        input.isRefSeqOnly.value = true;
+      }
+      for (double width = 480; width <= 2400; width += 60) {
+        tester.view.physicalSize = Size(width, 1000);
+        await tester.pumpAndSettle();
+        final Finder row = find.byType(SearchOptionsRow);
+        final Finder chips = find.descendant(
+          of: row,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is FilterChip || widget is InputChip,
+          ),
+        );
+        final Set<double> tops = {
+          for (int i = 0; i < chips.evaluate().length; i++)
+            tester.getCenter(chips.at(i)).dy,
+        };
+        expect(tops, hasLength(1), reason: 'at $width');
+        final ScrollableState scroll = tester.state(
+          find.descendant(of: row, matching: find.byType(Scrollable)),
+        );
+        // Three or more chips are only shown when they fit.
+        if (chips.evaluate().length > 3) {
+          expect(scroll.position.maxScrollExtent, 0, reason: 'at $width');
+        }
+        expect(tester.takeException(), isNull, reason: 'at $width');
+      }
+      expect(find.byTooltip('More options'), findsNothing);
+      expect(find.text('RefSeq only'), findsOneWidget);
+    });
+  }
+
+  testWidgets('Options that do not fit open in a sheet', (tester) async {
+    final container = await pump(tester, phone);
+    await search(tester);
+    expect(find.widgetWithText(InputChip, 'Gene'), findsNothing);
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Gene'), 'CYTB');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(archive.queries.last.gene, 'CYTB');
+    expect(
+      find.descendant(
+        of: find.byType(MoreOptionsChip),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    expect(archive.queries.last.gene, isEmpty);
+
+    await tester.tap(find.byTooltip('More options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(DatabaseEntryMode.paste.label));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(session(container).mode, DatabaseEntryMode.paste);
+    expect(find.widgetWithText(TextField, 'Accessions'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Pasted accessions are found and selected', (tester) async {
@@ -296,7 +461,7 @@ void main() {
   });
 
   testWidgets('ENA hides the filters it lacks', (tester) async {
-    await pump(tester, desktop);
+    await pump(tester, const Size(2400, 1000));
     expect(find.text('RefSeq only'), findsOneWidget);
     await tester.tap(find.byTooltip('Database'));
     await tester.pumpAndSettle();

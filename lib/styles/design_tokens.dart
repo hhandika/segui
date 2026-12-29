@@ -67,6 +67,10 @@ abstract final class SeguiControlSize {
   static const double swatch = 36;
   static const double control = 40;
 
+  /// Width a chip adds around its label, and around an icon beside it.
+  static const double chipInset = 34;
+  static const double chipIcon = 24;
+
   /// Height of the divider between viewer toolbar groups, the same in
   /// every toolbar whatever the groups hold.
   static const double toolbarDivider = 24;
@@ -192,6 +196,9 @@ abstract final class SeguiContentWidth {
 
   /// Narrowest table of database records with room for titles.
   static const double recordTableTitles = 760;
+
+  /// Widest label of a search option chip before it is cut.
+  static const double optionChipLabel = 200;
 
   /// Side panel that searches the sequence databases.
   static const double databasePanel = 520;

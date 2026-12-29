@@ -13,7 +13,9 @@ import 'package:segui/screens/shared/io/output_view.dart';
 import 'package:segui/screens/shared/io/workbench_view.dart';
 import 'package:segui/screens/shared/side_panel.dart';
 import 'package:segui/services/home_features.dart';
+import 'package:segui/services/providers/history.dart';
 import 'package:segui/services/providers/io.dart';
+import 'package:segui/services/tasks/history.dart';
 import 'package:segui/services/tasks/progress.dart';
 import 'package:segui/services/utils.dart';
 import 'package:segui/services/workbench.dart';
@@ -906,16 +908,22 @@ class RunStatus extends ConsumerWidget {
     if (progress == null) {
       return const RunSummary();
     }
-    return TaskProgressBar(progress: progress);
+    return TaskProgressBar(
+      progress: progress,
+      estimate: ref.watch(runEstimateProvider).value,
+    );
   }
 }
 
 /// Bar that fills as files finish, with the file count, the current file,
 /// and the elapsed time.
 class TaskProgressBar extends StatefulWidget {
-  const TaskProgressBar({super.key, required this.progress});
+  const TaskProgressBar({super.key, required this.progress, this.estimate});
 
   final RunProgress progress;
+
+  /// Time the run is likely to take, if known.
+  final RunEstimate? estimate;
 
   @override
   State<TaskProgressBar> createState() => _TaskProgressBarState();
@@ -967,7 +975,10 @@ class _TaskProgressBarState extends State<TaskProgressBar> {
         Text(
           [
             if (_detail(progress) case final String detail) detail,
-            elapsed,
+            if (widget.estimate case final RunEstimate estimate)
+              '$elapsed of about ${estimate.label}'
+            else
+              elapsed,
           ].join(' · '),
           style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
           maxLines: 1,
@@ -1004,6 +1015,7 @@ class RunSummary extends ConsumerWidget {
     final int inputCount = ref.watch(fileInputProvider).value?.length ?? 0;
     final String? outputDir =
         ref.watch(fileOutputProvider).value?.directory?.path;
+    final RunEstimate? estimate = ref.watch(runEstimateProvider).value;
     final String inputLabel = switch (inputCount) {
       0 => 'No input files',
       1 => '1 input file',
@@ -1014,7 +1026,10 @@ class RunSummary extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          inputLabel,
+          [
+            inputLabel,
+            if (estimate != null) 'about ${estimate.label}',
+          ].join(' · '),
           style: textTheme.titleSmall,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

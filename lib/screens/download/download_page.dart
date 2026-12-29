@@ -130,6 +130,9 @@ class _DownloadPageState extends ConsumerState<DownloadPage> {
 }
 
 /// The search or the saved downloads, with the bar on narrow pages.
+///
+/// Only the records or the downloads scroll. Short windows scroll the whole
+/// page.
 class DownloadBody extends ConsumerWidget {
   const DownloadBody({
     super.key,
@@ -167,43 +170,63 @@ class DownloadBody extends ConsumerWidget {
         Expanded(
           child: LayoutBuilder(builder: (context, constraints) {
             final double width = constraints.maxWidth - margin * 2;
-            return CustomScrollView(
+            final Widget header = PageHeader(
+              title: 'Download Data',
+              description: 'Get sequences, reads, and assemblies from '
+                  'GenBank and ENA',
+              guideUrl: downloadGuideUrl,
+              maxWidth: double.infinity,
+              bottom: DownloadTabs(tab: tab, onTab: onTab),
+            );
+            final Widget search = Padding(
+              padding: EdgeInsets.fromLTRB(margin, SeguiSpacing.md, margin, 0),
+              child: DownloadSearchBar(input: input),
+            );
+            // The window's height, as the page's changes with the keyboard.
+            final bool isFixed = MediaQuery.sizeOf(context).height >=
+                SeguiTableLayout.stickyMinHeight;
+            final Widget list = CustomScrollView(
               key: PageStorageKey(tab),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
-                SliverToBoxAdapter(
-                  child: PageHeader(
-                    title: 'Download Data',
-                    description: 'Get sequences, reads, and assemblies from '
-                        'GenBank and ENA',
-                    guideUrl: downloadGuideUrl,
-                    maxWidth: double.infinity,
-                    bottom: DownloadTabs(tab: tab, onTab: onTab),
-                  ),
-                ),
+                if (!isFixed) ...[
+                  SliverToBoxAdapter(child: header),
+                  if (isSearch) SliverToBoxAdapter(child: search),
+                ],
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(
                     margin,
-                    SeguiSpacing.md,
+                    isSearch ? 0 : SeguiSpacing.md,
                     margin,
                     SeguiPageMargin.regular,
                   ),
                   sliver: isSearch
-                      ? SliverMainAxisGroup(
-                          slivers: [
-                            SliverToBoxAdapter(
-                              child: DownloadSearchBar(input: input),
-                            ),
-                            DatabaseResults(
-                              target: standaloneTarget,
-                              hasTable: width >= SeguiContentWidth.recordTable,
-                              hasTitles:
-                                  width >= SeguiContentWidth.recordTableTitles,
-                            ),
-                          ],
+                      ? DatabaseResults(
+                          target: standaloneTarget,
+                          hasTable: width >= SeguiContentWidth.recordTable,
+                          hasTitles:
+                              width >= SeguiContentWidth.recordTableTitles,
+                          pinsCount: isFixed,
                         )
                       : const SavedDownloadList(),
                 ),
+              ],
+            );
+            if (!isFixed) return list;
+            return Column(
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: constraints.maxHeight),
+                  // Scrolls only when the keyboard leaves too little room.
+                  child: SingleChildScrollView(
+                    primary: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [header, if (isSearch) search],
+                    ),
+                  ),
+                ),
+                Expanded(child: list),
               ],
             );
           }),
@@ -264,7 +287,7 @@ class DownloadReviewSheet extends ConsumerWidget {
               child: const Text('Download'),
             ),
           ],
-          child: DownloadSelection(input: input),
+          child: DownloadSelection(input: input, hasFolder: true),
         ),
       ),
     );

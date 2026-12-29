@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:segui/services/providers/history.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/screens/home/home.dart';
 import 'package:segui/screens/shared/motion.dart';
@@ -12,6 +13,7 @@ import 'package:segui/services/io/folder_access.dart';
 import 'package:segui/services/io/input_cache.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/io/rust_library.dart';
+import 'package:segui/services/tasks/history.dart';
 import 'package:segui/src/rust/api/common.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -42,6 +44,9 @@ Future<void> main(List<String> args) async {
     prefs.getString(ChecksumModeSettingNotifier.prefsKey),
   );
   await syncReportConfig(savedChecksumMode, appVersion: appVersion);
+  await const RunHistoryServices().configure(
+    isEnabled: prefs.getBool(RunHistorySetting.prefsKey) ?? true,
+  );
   try {
     await initLogger(logDir: logDir.path);
   } catch (e) {

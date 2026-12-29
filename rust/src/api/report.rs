@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::{OnceLock, RwLock};
 
 use flutter_rust_bridge::frb;
@@ -17,6 +17,8 @@ use segul_core::report::stats::ReportStatistics;
 use segul_core::report::verify::{verify_report, FileVerifyResult, FileVerifyStatus, VerifyScope};
 use segul_core::report::workflow::{WorkflowInputSource, WorkflowRecipe, WorkflowStep};
 use segul_core::report::{ChecksumMode, FrontendInfo, ReportContext, RunReport};
+
+use crate::api::history::active_history;
 
 const DEFAULT_SEGUI_VERSION: &str = "1.2.1";
 
@@ -46,7 +48,7 @@ pub(crate) fn current_report_context() -> ReportContext {
         .read()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
     let mode = ChecksumMode::resolve(guard.0);
-    ReportContext::new(FrontendInfo::gui(guard.1.clone()), mode)
+    ReportContext::new(FrontendInfo::gui(guard.1.clone()), mode).with_history(active_history())
 }
 
 /// Summary view of a `RunReport` exposed across the Flutter Rust Bridge.
@@ -322,9 +324,14 @@ impl RunReportServices {
         output_dir: Option<String>,
     ) -> anyhow::Result<VerifyReportDto> {
         let parsed_scope: VerifyScope = scope.parse().map_err(anyhow::Error::msg)?;
+        let report_file = Path::new(&report_path);
+        let input_base = match input_dir {
+            Some(dir) => Some(PathBuf::from(dir)),
+            None => relative_input_base(&RunReport::from_path(report_file)?, report_file),
+        };
         let res = verify_report(
-            Path::new(&report_path),
-            input_dir.as_deref().map(Path::new),
+            report_file,
+            input_base.as_deref(),
             output_dir.as_deref().map(Path::new),
             parsed_scope,
         )?;
@@ -348,7 +355,14 @@ impl RunReportServices {
     pub fn load_rerun_spec(report_path: String) -> anyhow::Result<RerunSpecDto> {
         let report_file = Path::new(&report_path);
         let report = RunReport::from_path(report_file)?;
-        let base = resolve_portable_path(Path::new("."), &report.inputs.base_dir);
+        let base = relative_input_base(&report, report_file)
+            .unwrap_or_else(|| resolve_base_dir(&report.inputs.base_dir, None));
+        let recorded_output = resolve_portable_path(Path::new("."), &report.outputs.output_dir);
+        // Reports are saved in the output folder.
+        let output_dir = match report_file.parent() {
+            Some(dir) if recorded_output.is_relative() => dir.to_path_buf(),
+            _ => recorded_output,
+        };
         let primary_paths = report
             .inputs
             .primary
@@ -377,9 +391,7 @@ impl RunReportServices {
             auxiliary_roles,
             auxiliary_paths,
             parameters_json,
-            output_dir: resolve_portable_path(Path::new("."), &report.outputs.output_dir)
-                .to_string_lossy()
-                .into_owned(),
+            output_dir: output_dir.to_string_lossy().into_owned(),
         })
     }
 
@@ -396,16 +408,23 @@ impl RunReportServices {
             .as_deref()
             .map(|s| s.parse::<ChecksumMode>().map_err(anyhow::Error::msg))
             .transpose()?;
+        let path = Path::new(&report_path);
+        let is_report = RunReport::is_run_report_file(path);
+        let input_base = match input_dir {
+            Some(dir) => Some(PathBuf::from(dir)),
+            None if is_report => relative_input_base(&RunReport::from_path(path)?, path),
+            None => None,
+        };
         let opts = RerunOptions {
-            input_base: input_dir.map(PathBuf::from),
+            input_base,
             output_dir: Some(PathBuf::from(&output_dir)),
             verify_inputs,
             checksum_mode: Some(parsed_checksum.unwrap_or(ctx.checksum_mode)),
             frontend: ctx.frontend,
+            history: ctx.history,
             ..Default::default()
         };
-        let path = Path::new(&report_path);
-        if RunReport::is_run_report_file(path) {
+        if is_report {
             let new_report = rerun_report(path, &opts)?;
             let prefix = extract_prefix(new_report.typed_parameters().ok());
             Ok(
@@ -512,6 +531,7 @@ impl RunReportServices {
             output_dir: Some(PathBuf::from(&output_dir)),
             checksum_mode: Some(ctx.checksum_mode),
             frontend: ctx.frontend,
+            history: ctx.history,
             ..Default::default()
         };
         for input in inputs {
@@ -697,6 +717,40 @@ fn map_workflow_step(step: &WorkflowStep) -> anyhow::Result<WorkflowStepDto> {
     })
 }
 
+/// Input folder of a report that recorded it relative to where the command ran,
+/// as `segul align concat -d loci -o results` does. None when it is absolute or
+/// that folder is unknown.
+fn relative_input_base(report: &RunReport, report_file: &Path) -> Option<PathBuf> {
+    if Path::new(&report.inputs.base_dir).is_absolute() {
+        return None;
+    }
+    let run_dir = command_dir(&report.outputs.output_dir, report_file)?;
+    Some(resolve_portable_path(&run_dir, &report.inputs.base_dir))
+}
+
+/// Folder a command ran in, found by removing its relative `output_dir` from the
+/// end of the report's folder.
+fn command_dir(output_dir: &str, report_file: &Path) -> Option<PathBuf> {
+    let report_dir = report_file.parent().filter(|dir| dir.is_absolute())?;
+    let output_dir = Path::new(output_dir);
+    let mut levels = 0;
+    let mut suffix = PathBuf::new();
+    for part in output_dir.components() {
+        match part {
+            Component::Normal(name) => {
+                suffix.push(name);
+                levels += 1;
+            }
+            Component::CurDir => {}
+            _ => return None,
+        }
+    }
+    if levels > 0 && !report_dir.ends_with(&suffix) {
+        return None;
+    }
+    report_dir.ancestors().nth(levels).map(Path::to_path_buf)
+}
+
 fn extract_prefix(params: Option<segul_core::report::TaskParameters>) -> Option<String> {
     use segul_core::report::TaskParameters::*;
     match params? {
@@ -782,6 +836,70 @@ mod test {
                 .unwrap();
         assert!(md.contains("SEGUL"));
         let _ = fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn test_command_dir_from_relative_output() {
+        let root = std::env::temp_dir();
+        let report = root
+            .join("project")
+            .join("out")
+            .join("a")
+            .join("report.json");
+        let dir = |output: &str| command_dir(output, &report);
+        assert_eq!(dir("out/a"), Some(root.join("project")));
+        assert_eq!(dir("./a"), Some(root.join("project").join("out")));
+        assert_eq!(dir("."), report.parent().map(Path::to_path_buf));
+        assert_eq!(dir("../a"), None);
+        assert_eq!(dir("other"), None);
+        assert_eq!(dir(&root.to_string_lossy()), None);
+        assert_eq!(command_dir("a", Path::new("report.json")), None);
+    }
+
+    #[test]
+    fn test_report_with_relative_paths() {
+        let tmp = std::env::temp_dir().join("segui-test-relative-report");
+        let _ = fs::remove_dir_all(&tmp);
+        let input = tmp.join("in").join("gene_1.fas");
+        let run_dir = tmp.join("results").join("contigs");
+        fs::create_dir_all(input.parent().unwrap()).unwrap();
+        fs::create_dir_all(&run_dir).unwrap();
+        let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("src")
+            .join("tests")
+            .join("alignments")
+            .join("gene_1.fas");
+        fs::copy(fixture, &input).unwrap();
+        let mut contig_svc = ContigServices::new();
+        contig_svc.files = vec![input.to_string_lossy().into_owned()];
+        contig_svc.file_fmt = String::from("fasta");
+        contig_svc.output_dir = run_dir.to_string_lossy().into_owned();
+        let report_path = contig_svc.summarize(None, &RunMonitor::new()).unwrap();
+
+        // As recorded by a command run in `tmp`.
+        let mut report: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&report_path).unwrap()).unwrap();
+        report["inputs"]["base_dir"] = "in".into();
+        report["outputs"]["output_dir"] = "results/contigs".into();
+        fs::write(&report_path, report.to_string()).unwrap();
+
+        let spec = RunReportServices::load_rerun_spec(report_path.clone()).unwrap();
+        assert_eq!(spec.primary_paths, [input.to_string_lossy()]);
+        assert_eq!(Path::new(&spec.output_dir), run_dir);
+        let verified =
+            RunReportServices::verify(report_path.clone(), String::from("all"), None, None)
+                .unwrap();
+        assert!(verified.passed);
+        let rerun = RunReportServices::rerun(
+            report_path,
+            tmp.join("again").to_string_lossy().into_owned(),
+            None,
+            None,
+            true,
+        )
+        .unwrap();
+        assert!(Path::new(&rerun).is_file());
+        fs::remove_dir_all(&tmp).unwrap();
     }
 
     #[test]

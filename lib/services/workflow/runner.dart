@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:segui/services/providers/recent_reports.dart';
+import 'package:segui/services/providers/history.dart';
 import 'package:segui/services/utils.dart';
 import 'package:segui/services/workflow/workflow.dart';
 import 'package:segui/src/rust/api/report.dart';
@@ -383,22 +383,9 @@ class WorkflowRunController extends Notifier<WorkflowRunState> {
       } catch (_) {
         // The runs themselves are kept; only the comparison is missing.
       }
-    } else {
-      _recordLastReport();
     }
+    ref.invalidate(pastRunsProvider);
     state = state.copyWith(phase: phase, summaryPath: summary);
-  }
-
-  void _recordLastReport() {
-    final String? report = state.samples.firstOrNull?.steps
-        .lastWhere(
-          (s) => s.reportPath != null,
-          orElse: () => const StepRun(),
-        )
-        .reportPath;
-    if (report != null) {
-      ref.read(recentReportsProvider.notifier).record(report);
-    }
   }
 
   String _message(Object error) => runErrorMessage(error);

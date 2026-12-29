@@ -135,6 +135,46 @@ class PendingRerunNotifier extends Notifier<PendingRerun?> {
   }
 }
 
+/// Task kinds that have a tool.
+const List<String> _toolTaskKinds = [
+  'align.summary',
+  'align.distance',
+  'align.concat',
+  'align.convert',
+  'align.filter',
+  'align.split',
+  'align.trim',
+  'align.unalign',
+  'partition.convert',
+  'contig.summary',
+  'read.summary',
+  'maf.summary',
+  'maf.convert',
+  'sequence.add',
+  'sequence.extract',
+  'sequence.filter',
+  'sequence.id',
+  'sequence.remove',
+  'sequence.rename',
+  'sequence.translate',
+  'sequence.transpose',
+  'tree.convert',
+  'tree.rename',
+  'tree.infer',
+  'tree.summary',
+  'tree.distance',
+];
+
+/// Task kind that [tool] records in its reports.
+String? taskKindForTool(HomeTool tool) {
+  for (final String kind in _toolTaskKinds) {
+    if (toolForTaskKind(kind) == tool) {
+      return kind;
+    }
+  }
+  return null;
+}
+
 /// Maps a canonical `segul_core::report::spec::TaskKind` wire name to its [HomeTool].
 HomeTool? toolForTaskKind(String taskKind) {
   switch (taskKind) {

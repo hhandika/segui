@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/colors.dart';
+import 'package:segui/services/io/io.dart';
+import 'package:segui/services/types.dart';
 import 'package:segui/services/viewers/alignment.dart';
 import 'package:segui/src/rust/api/report.dart';
 import 'package:segui/styles/themes.dart';
@@ -194,30 +196,39 @@ class ChecksumModeSettingNotifier extends Notifier<ChecksumModeSetting> {
   }
 }
 
-/// Parallel connection mode for GenBank and ENA downloads.
-enum DownloadConcurrency { auto, conservative, single }
-
-final downloadConcurrencyProvider =
-    NotifierProvider<DownloadConcurrencySetting, DownloadConcurrency>(
-  DownloadConcurrencySetting.new,
+/// Most connections SEGUI opens to one download server. Phones and tablets
+/// open fewer.
+final connectionLimitProvider = Provider<int>(
+  (ref) => runningPlatform == PlatformType.isMobile ? 4 : 8,
 );
 
-/// Remembers how many parallel connections SEGUI uses for database downloads.
-class DownloadConcurrencySetting extends Notifier<DownloadConcurrency> {
-  static const String _key = 'downloadConcurrency';
+final maxConnectionsProvider =
+    NotifierProvider<MaxConnectionsSetting, int>(MaxConnectionsSetting.new);
+
+/// Remembers how many connections SEGUI may open to one server for GenBank
+/// and ENA downloads, up to [connectionLimitProvider].
+class MaxConnectionsSetting extends Notifier<int> {
+  static const String _key = 'downloadConnections';
+
+  /// Named modes saved before the number could be chosen.
+  static const String _modeKey = 'downloadConcurrency';
 
   @override
-  DownloadConcurrency build() {
-    final String? saved = ref.watch(settingProvider).getString(_key);
-    return DownloadConcurrency.values.firstWhere(
-      (mode) => mode.name == saved,
-      orElse: () => DownloadConcurrency.auto,
-    );
+  int build() {
+    final int limit = ref.watch(connectionLimitProvider);
+    final SharedPreferences preferences = ref.watch(settingProvider);
+    final int saved = preferences.getInt(_key) ??
+        switch (preferences.getString(_modeKey)) {
+          'single' => 1,
+          'conservative' => limit ~/ 2,
+          _ => limit,
+        };
+    return saved.clamp(1, limit);
   }
 
-  Future<void> set(DownloadConcurrency mode) async {
-    state = mode;
-    await ref.read(settingProvider).setString(_key, mode.name);
+  Future<void> set(int connections) async {
+    state = connections.clamp(1, ref.read(connectionLimitProvider));
+    await ref.read(settingProvider).setInt(_key, state);
   }
 }
 

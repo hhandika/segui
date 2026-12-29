@@ -16,7 +16,7 @@ SEGUL and SEGUI do all their analyses on your device. The sequence files, alignm
 
 We do not collect any personal information. The SEGUI app, the SEGUL command-line tool, and the SEGUL libraries do not include analytics, advertising, tracking, or crash reporting. SEGUI, the SEGUL command-line tool, and the SEGUL libraries connect to the internet only when you search or download from public databases, or check for a new geologic timescale, described below.
 
-SEGUI keeps your settings, such as the theme and an optional NCBI API key, on your device. SEGUL writes a log file (`segul.log` by default) next to your output. Neither is sent to us.
+SEGUI keeps your settings, such as the theme and an optional NCBI API key, on your device. SEGUL writes a log file (`segul.log` by default) next to your output. SEGUI and SEGUL also keep a history of completed runs on your device, with the task, run time, input size, and path to the report. You can turn it off or clear it at any time. None of these are sent to us.
 
 SEGUI opens links, such as the documentation, in your web browser, and shares output files only when you choose to share them.
 

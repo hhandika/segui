@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `config_lock`, `current_report_context`, `extract_prefix`, `map_verify_entry`, `map_workflow_step`
+// These functions are ignored because they are not marked as `pub`: `command_dir`, `config_lock`, `current_report_context`, `extract_prefix`, `map_verify_entry`, `map_workflow_step`, `relative_input_base`
 
 /// Update active SEGUI checksum mode (`none`, `outputs`, `inputs`, `all`) and app version.
 Future<void> setReportConfig(

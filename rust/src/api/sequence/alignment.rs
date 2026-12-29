@@ -19,7 +19,7 @@ use segul_core::report::spec::{
     canonical, AlignFilterCriterion, AlignFilterParams, PartitionConvertParams,
 };
 use segul_core::report::stats::TaskCounts;
-use segul_core::report::{write_task_report, TaskKind};
+use segul_core::report::{report_path, RunReportBuilder, TaskKind};
 
 use super::{Partition, Sequence, INPUT_DIRECTORY};
 use crate::api::report::current_report_context;
@@ -447,6 +447,10 @@ impl PartitionServices {
 
         log_input_partition(input_dir.as_deref(), self.input_files.len());
         let primary_inputs: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
+        // Created first, so the report times the conversion.
+        let builder =
+            RunReportBuilder::new(TaskKind::PartitionConvert, &current_report_context())
+                .primary_inputs(&primary_inputs);
         let mut outputs: Vec<(&str, PathBuf)> = Vec::with_capacity(primary_inputs.len());
         for input in &primary_inputs {
             log_input_partition(Some(input), self.input_files.len());
@@ -471,17 +475,12 @@ impl PartitionServices {
                 items_processed: Some(outputs.len()),
                 items_skipped: None,
             };
-            let (path, _) = write_task_report(
-                &current_report_context(),
-                TaskKind::PartitionConvert,
-                &primary_inputs,
-                Vec::new(),
-                &report_params,
-                output,
-                outputs,
-                Some(&counts),
-                None,
-            )?;
+            let path = report_path(output, None);
+            builder
+                .outputs(output, outputs)
+                .parameters(&report_params)?
+                .statistics(&counts)?
+                .write_to(&path)?;
             report = Some(path.display().to_string());
         }
         let duration = time.elapsed();

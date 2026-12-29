@@ -15,6 +15,7 @@ pub mod download;
 pub mod figure;
 pub mod figure_compose;
 pub mod file_sort;
+pub mod history;
 pub mod maf;
 pub mod maf_view;
 pub mod progress;

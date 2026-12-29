@@ -45,26 +45,26 @@ void main() {
     });
   }
 
-  testWidgets('Rail shows Run below Viewer', (tester) async {
-    await pumpAt(tester, 1000);
-    final Offset viewer = tester.getCenter(find.byType(ViewerButton));
-    final Offset run = tester.getCenter(find.byType(RunButton));
-    expect(run.dx, viewer.dx);
-    expect(run.dy, greaterThan(viewer.dy));
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets('Rail and drawer show Run last, below Download', (tester) async {
+    void expectOrder(List<Type> items) {
+      final List<double> tops = [
+        for (final item in items) tester.getTopLeft(find.byType(item)).dy,
+      ];
+      expect(tops, [...tops]..sort());
+      expect(tops.toSet(), hasLength(items.length));
+    }
 
-  testWidgets('Rail and drawer show Download below Composer', (tester) async {
     await pumpAt(tester, 1000);
-    expect(
-      tester.getCenter(find.byType(DownloadButton)).dy,
-      greaterThan(tester.getCenter(find.byType(FigureComposerButton)).dy),
-    );
+    expectOrder(
+        [ViewerButton, FigureComposerButton, DownloadButton, RunButton]);
     await pumpAt(tester, 1600);
-    expect(
-      tester.getCenter(find.byType(DownloadMenuTile)).dy,
-      greaterThan(tester.getCenter(find.byType(FigureComposerMenuTile)).dy),
-    );
+    expectOrder([
+      ViewerMenuTile,
+      FigureComposerMenuTile,
+      DownloadMenuTile,
+      RunMenuTile,
+    ]);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Rail keeps Settings and About below Run', (tester) async {

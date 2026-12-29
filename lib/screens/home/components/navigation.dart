@@ -111,9 +111,9 @@ class ExpandedScreenDrawer extends ConsumerWidget {
         ...navigationDrawerTargets,
         const DrawerSectionHeader('Workspace'),
         const ViewerMenuTile(),
-        const RunMenuTile(),
         const FigureComposerMenuTile(),
         const DownloadMenuTile(),
+        const RunMenuTile(),
       ],
       onDestinationSelected: (int index) {
         ref.read(tabSelectionProvider.notifier).setTab(index);
@@ -156,9 +156,9 @@ class MediumScreenRail extends ConsumerWidget {
                 children: [
                   const RailDivider(),
                   const ViewerButton(),
-                  const RunButton(),
                   const FigureComposerButton(),
                   const DownloadButton(),
+                  const RunButton(),
                 ],
               ),
             ),

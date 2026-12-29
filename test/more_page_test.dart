@@ -52,10 +52,9 @@ void main() {
         tester.getRect(find.widgetWithText(MoreShortcutTile, title));
     double above = tile('Trees').bottom;
     for (final (String left, String right) in [
-      ('Viewer', 'Run'),
-      ('Composer', 'Download'),
-      ('Colors', 'Logs'),
-      ('Settings', 'Guide'),
+      ('Viewer', 'Composer'),
+      ('Download', 'Run'),
+      ('Colors', 'Settings'),
     ]) {
       expect(tile(left).top, greaterThan(above));
       expect(tile(right).top, tile(left).top);
@@ -63,6 +62,20 @@ void main() {
       expect(tile(right).width, tile(left).width);
       above = tile(left).bottom;
     }
+    // The guide leaves the app, so it stands apart and says so.
+    final Rect guide = tile('Guide');
+    expect(guide.top - above,
+        greaterThan(tile('Colors').top - tile('Run').bottom));
+    expect(guide.width, tile('Trees').width);
+    expect(find.byIcon(Icons.open_in_new_rounded), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(GuideShortcutTile),
+        matching: find.byTooltip('Opens in browser'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Logs'), findsNothing);
     expect(find.text('Open files to view'), findsOneWidget);
     // Settings have their own page.
     expect(find.byType(ReduceMotionTile), findsNothing);
@@ -72,14 +85,15 @@ void main() {
 
   testWidgets('Settings opens every settings page', (tester) async {
     await openSettings(tester);
-    // More has its own tiles for these.
+    // More has its own tile for these.
     expect(find.text('Colors'), findsNothing);
-    expect(find.text('Logs'), findsNothing);
     for (final String title in [
       'Timescale',
       'Data usage',
       'Databases',
+      'Run history',
       'Reproducibility',
+      'Logs',
       'About',
     ]) {
       await tester.scrollUntilVisible(

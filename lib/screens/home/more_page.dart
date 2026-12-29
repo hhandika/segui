@@ -5,7 +5,6 @@ import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/home/components/pages.dart';
 import 'package:segui/screens/run/run_page.dart';
 import 'package:segui/screens/settings/colors.dart';
-import 'package:segui/screens/settings/logs.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/viewers/viewer_page.dart';
@@ -22,7 +21,7 @@ import 'package:url_launcher/url_launcher.dart';
 const String _guideUrl = '${segulDocUrl}docs/gui-usage/intro/';
 
 /// Phone tab with the Trees tools and the pages of the wide navigation rail,
-/// in the same order, along with colors and logs.
+/// in the same order, along with colors and the guide.
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
@@ -38,6 +37,9 @@ class MorePage extends StatelessWidget {
             TreesShortcutTile(),
             SizedBox(height: SeguiSpacing.md),
             MoreShortcutGrid(),
+            // Sets the guide apart from the pages inside the app.
+            SizedBox(height: SeguiSpacing.xxl),
+            GuideShortcutTile(),
           ],
         ),
       ),
@@ -57,6 +59,24 @@ class TreesShortcutTile extends ConsumerWidget {
         title: 'Trees',
         subtitle: 'Infer, summarize, compare, and convert trees',
         onTap: () => ref.read(tabSelectionProvider.notifier).setTab(treeTab),
+      ),
+    );
+  }
+}
+
+/// Full-width tile that opens the online guide in the browser.
+class GuideShortcutTile extends StatelessWidget {
+  const GuideShortcutTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MoreShortcutTile(
+      shortcut: MoreShortcut(
+        icon: Icons.menu_book_outlined,
+        title: 'Guide',
+        subtitle: 'Online docs',
+        opensBrowser: true,
+        onTap: () => launchUrl(Uri.parse(_guideUrl)),
       ),
     );
   }
@@ -135,6 +155,8 @@ class MoreShortcutGrid extends StatelessWidget {
       childAspectRatio: SeguiControlSize.moreTileAspect,
       children: [
         const ViewerShortcutTile(),
+        const ComposerShortcutTile(),
+        const DownloadShortcutTile(),
         MoreShortcutTile(
           shortcut: MoreShortcut(
             icon: Icons.replay_outlined,
@@ -143,22 +165,12 @@ class MoreShortcutGrid extends StatelessWidget {
             onTap: () => _push(context, const RunPage()),
           ),
         ),
-        const ComposerShortcutTile(),
-        const DownloadShortcutTile(),
         MoreShortcutTile(
           shortcut: MoreShortcut(
             icon: Icons.palette_outlined,
             title: 'Colors',
             subtitle: 'Charts and residues',
             onTap: () => _push(context, const ColorSettings()),
-          ),
-        ),
-        MoreShortcutTile(
-          shortcut: MoreShortcut(
-            icon: Icons.list_alt_outlined,
-            title: 'Logs',
-            subtitle: 'Past tasks',
-            onTap: () => _push(context, const LogScreen()),
           ),
         ),
         MoreShortcutTile(
@@ -170,14 +182,6 @@ class MoreShortcutGrid extends StatelessWidget {
               context,
               const SettingMenu(isFromNavigationDrawer: false),
             ),
-          ),
-        ),
-        MoreShortcutTile(
-          shortcut: MoreShortcut(
-            icon: Icons.menu_book_outlined,
-            title: 'Guide',
-            subtitle: 'Online docs',
-            onTap: () => launchUrl(Uri.parse(_guideUrl)),
           ),
         ),
       ],
@@ -192,12 +196,16 @@ class MoreShortcut {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.opensBrowser = false,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+
+  /// Adds an icon that says the tile leaves the app.
+  final bool opensBrowser;
 }
 
 class MoreShortcutTile extends StatelessWidget {
@@ -217,7 +225,21 @@ class MoreShortcutTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(shortcut.icon, color: theme.colorScheme.primary),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Icon(shortcut.icon, color: theme.colorScheme.primary),
+                  if (shortcut.opensBrowser)
+                    Tooltip(
+                      message: 'Opens in browser',
+                      child: Icon(
+                        Icons.open_in_new_rounded,
+                        size: SeguiControlSize.iconMedium,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
               const SizedBox(height: SeguiSpacing.sm),
               Text(
                 shortcut.title,

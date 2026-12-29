@@ -15,6 +15,7 @@ class DatabaseResults extends ConsumerWidget {
     required this.target,
     this.hasTable = false,
     this.hasTitles = false,
+    this.pinsCount = false,
   });
 
   final DatabaseTarget target;
@@ -24,6 +25,9 @@ class DatabaseResults extends ConsumerWidget {
 
   /// Whether the table has room for record titles.
   final bool hasTitles;
+
+  /// Keeps the count and the select button in place above the records.
+  final bool pinsCount;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,9 +68,15 @@ class DatabaseResults extends ConsumerWidget {
             ),
           ),
         if (records.isNotEmpty) ...[
-          SliverToBoxAdapter(
-            child: DatabaseResultsHeader(target: target),
-          ),
+          if (pinsCount)
+            PinnedHeaderSliver(
+              child: ColoredBox(
+                color: Theme.of(context).colorScheme.surface,
+                child: DatabaseResultsHeader(target: target),
+              ),
+            )
+          else
+            SliverToBoxAdapter(child: DatabaseResultsHeader(target: target)),
           if (hasTable)
             PinnedHeaderSliver(
               child: DatabaseTableHeader(

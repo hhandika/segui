@@ -19,6 +19,18 @@ class DatabaseSearchInput {
   final FocusNode organismFocus = FocusNode();
   final ValueNotifier<bool> isRefSeqOnly = ValueNotifier(false);
 
+  /// Changes when a filter does.
+  late final Listenable filters = Listenable.merge(
+    [gene, keyword, minLength, maxLength, isRefSeqOnly],
+  );
+
+  void clearFilters() {
+    for (final controller in [gene, keyword, minLength, maxLength]) {
+      controller.clear();
+    }
+    isRefSeqOnly.value = false;
+  }
+
   /// The search as typed. Hidden fields must not narrow it.
   DatabaseQuery queryFor(DatabaseState state) {
     final bool hasLength = hasLengthFilter(state);
@@ -145,50 +157,11 @@ class DatabaseSearchFieldsState extends ConsumerState<DatabaseSearchFields> {
             input: widget.input,
             onSubmitted: _submit,
           ),
-          if (content.isSequence)
-            DatabaseTextField(
-              controller: widget.input.gene,
-              label: 'Gene',
-              hint: 'CYTB',
-              onSubmitted: _submit,
-            ),
-          DatabaseTextField(
-            controller: widget.input.keyword,
-            label: 'Keyword',
-            hint: keywordHint(content),
+          SearchFilterFields(
+            state: state,
+            input: widget.input,
             onSubmitted: _submit,
           ),
-          if (hasLengthFilter(state))
-            Row(
-              spacing: SeguiSpacing.lg,
-              children: [
-                Expanded(
-                  child: DatabaseTextField(
-                    controller: widget.input.minLength,
-                    label: 'Min length',
-                    hint: '500',
-                    isNumber: true,
-                    onSubmitted: _submit,
-                  ),
-                ),
-                Expanded(
-                  child: DatabaseTextField(
-                    controller: widget.input.maxLength,
-                    label: 'Max length',
-                    hint: '20000',
-                    isNumber: true,
-                    onSubmitted: _submit,
-                  ),
-                ),
-              ],
-            ),
-          if (hasRefSeqFilter(state))
-            SwitchForm(
-              label: 'RefSeq only',
-              value: widget.input.isRefSeqOnly.value,
-              onPressed: (value) =>
-                  setState(() => widget.input.isRefSeqOnly.value = value),
-            ),
         ] else
           TextField(
             controller: widget.input.accessions,
@@ -233,6 +206,77 @@ class DatabaseSearchFieldsState extends ConsumerState<DatabaseSearchFields> {
       return;
     }
     _session.search(input.queryFor(state));
+  }
+}
+
+/// Every filter the current database and content have.
+class SearchFilterFields extends StatelessWidget {
+  const SearchFilterFields({
+    super.key,
+    required this.state,
+    required this.input,
+    required this.onSubmitted,
+  });
+
+  final DatabaseState state;
+  final DatabaseSearchInput input;
+  final VoidCallback onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: SeguiFormLayout.fieldGap,
+      children: [
+        if (state.content.isSequence)
+          DatabaseTextField(
+            controller: input.gene,
+            label: 'Gene',
+            hint: 'CYTB',
+            onSubmitted: onSubmitted,
+          ),
+        DatabaseTextField(
+          controller: input.keyword,
+          label: 'Keyword',
+          hint: keywordHint(state.content),
+          onSubmitted: onSubmitted,
+        ),
+        if (hasLengthFilter(state))
+          Row(
+            spacing: SeguiSpacing.lg,
+            children: [
+              Expanded(
+                child: DatabaseTextField(
+                  controller: input.minLength,
+                  label: 'Min length',
+                  hint: '500',
+                  isNumber: true,
+                  onSubmitted: onSubmitted,
+                ),
+              ),
+              Expanded(
+                child: DatabaseTextField(
+                  controller: input.maxLength,
+                  label: 'Max length',
+                  hint: '20000',
+                  isNumber: true,
+                  onSubmitted: onSubmitted,
+                ),
+              ),
+            ],
+          ),
+        if (hasRefSeqFilter(state))
+          ValueListenableBuilder<bool>(
+            valueListenable: input.isRefSeqOnly,
+            builder: (context, isRefSeqOnly, _) => SwitchForm(
+              label: 'RefSeq only',
+              value: isRefSeqOnly,
+              onPressed: (value) => input.isRefSeqOnly.value = value,
+            ),
+          ),
+      ],
+    );
   }
 }
 

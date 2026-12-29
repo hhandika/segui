@@ -9,6 +9,9 @@ import 'package:segui/screens/settings/databases.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/screens/shared/motion.dart';
+import 'package:segui/services/databases/rust_download.dart';
+import 'package:segui/services/databases/types.dart';
+import 'package:segui/services/providers/databases.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/utils.dart';
 import 'package:segui/styles/themes.dart';
@@ -234,11 +237,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Concurrent downloads defaults to Auto and persists selection',
+  testWidgets('Maximum connections start at the limit and are saved',
       (tester) async {
     setWindowSize(tester, const Size(1000, 900));
     final ProviderContainer container = ProviderContainer(
-      overrides: [settingProvider.overrideWithValue(preferences)],
+      overrides: [
+        settingProvider.overrideWithValue(preferences),
+        connectionLimitProvider.overrideWithValue(8),
+      ],
     );
     addTearDown(container.dispose);
 
@@ -250,29 +256,70 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    expect(container.read(maxConnectionsProvider), 8);
+    expect(find.text('8'), findsOneWidget);
 
-    expect(
-        container.read(downloadConcurrencyProvider), DownloadConcurrency.auto);
-    expect(find.textContaining('fastest safe limit'), findsOneWidget);
-
-    await tester.tap(find.text('Conservative'));
+    // The middle of 1 to 8 rounds to a whole step.
+    await tester.tap(find.byType(Slider));
     await tester.pumpAndSettle();
-    expect(
-      container.read(downloadConcurrencyProvider),
-      DownloadConcurrency.conservative,
-    );
-    expect(preferences.getString('downloadConcurrency'), 'conservative');
-    expect(find.textContaining('slower or shared networks'), findsOneWidget);
-
-    await tester.tap(find.text('Single'));
-    await tester.pumpAndSettle();
-    expect(
-      container.read(downloadConcurrencyProvider),
-      DownloadConcurrency.single,
-    );
-    expect(preferences.getString('downloadConcurrency'), 'single');
-    expect(find.textContaining('one file or batch at a time'), findsOneWidget);
+    final int chosen = container.read(maxConnectionsProvider);
+    expect(chosen, inInclusiveRange(4, 5));
+    expect(preferences.getInt('downloadConnections'), chosen);
+    expect(find.text('$chosen'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('Maximum connections', () {
+    Future<ProviderContainer> containerWith(
+      Map<String, Object> saved, {
+      int limit = 8,
+    }) async {
+      SharedPreferences.setMockInitialValues(saved);
+      final ProviderContainer container = ProviderContainer(overrides: [
+        settingProvider
+            .overrideWithValue(await SharedPreferences.getInstance()),
+        connectionLimitProvider.overrideWithValue(limit),
+      ]);
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    for (final (String mode, int desktop, int phone) in [
+      ('auto', 8, 4),
+      ('conservative', 4, 2),
+      ('single', 1, 1),
+    ]) {
+      test('carry over the $mode mode', () async {
+        final saved = {'downloadConcurrency': mode};
+        expect(
+            (await containerWith(saved)).read(maxConnectionsProvider), desktop);
+        expect(
+          (await containerWith(saved, limit: 4)).read(maxConnectionsProvider),
+          phone,
+        );
+      });
+    }
+
+    test('stay between one and the limit', () async {
+      final container = await containerWith(
+        {'downloadConnections': 20, 'downloadConcurrency': 'single'},
+      );
+      expect(container.read(maxConnectionsProvider), 8);
+      await container.read(maxConnectionsProvider.notifier).set(0);
+      expect(container.read(maxConnectionsProvider), 1);
+    });
+
+    test('reach the download', () async {
+      final container = await containerWith({'downloadConnections': 3});
+      final handle = container.read(downloadHandleFactoryProvider)(
+        records: const [],
+        options: const DownloadOptions(),
+        trimsToFrame: false,
+        root: Directory('unused'),
+        takenNames: const {},
+      );
+      expect((handle as RustDownloadHandle).maxConnections, 3);
+    });
   });
 
   testWidgets('Settings exposes Databases page on desktop', (tester) async {
@@ -317,4 +364,42 @@ void main() {
     expect(find.text('Folder access'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (String layout, Size size) in const [
+    ('Side panel', Size(1300, 900)),
+    ('List', Size(700, 1400)),
+  ]) {
+    testWidgets('$layout has the settings in the same order', (tester) async {
+      setWindowSize(tester, size);
+      final ProviderContainer container = ProviderContainer(
+        overrides: [settingProvider.overrideWithValue(preferences)],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: SeguiTheme.lightTheme(),
+          home: const SettingMenu(isFromNavigationDrawer: true),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      double top(String title) => tester.getTopLeft(find.text(title).first).dy;
+      final List<double> tops = [
+        for (final String title in [
+          'Theme',
+          'Colors',
+          'Timescale',
+          'Data usage',
+          'Databases',
+          'Run history',
+          'Reproducibility',
+          'Logs',
+        ])
+          top(title),
+      ];
+      expect(tops, [...tops]..sort());
+      expect(tops.toSet(), hasLength(tops.length));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

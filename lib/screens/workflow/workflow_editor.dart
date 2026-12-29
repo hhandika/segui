@@ -111,7 +111,7 @@ class _WorkflowEditorPageState extends ConsumerState<WorkflowEditorPage> {
         outputPath: output,
         edit: _draft.toEdit(),
       );
-      ref.read(recentReportsProvider.notifier).record(saved);
+      ref.read(savedWorkflowPathsProvider.notifier).record(saved);
       navigator.pop(saved);
     } catch (e) {
       messenger.showSnackBar(

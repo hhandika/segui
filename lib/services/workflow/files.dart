@@ -18,10 +18,10 @@ final loadedWorkflowProvider =
 /// A workflow file the user ran or opened, with its name and step count.
 typedef SavedWorkflow = ({String path, WorkflowHeader header});
 
-/// Workflows among recent reports that still exist, newest first.
+/// Saved workflows that still exist, newest first.
 final savedWorkflowsProvider =
     FutureProvider.autoDispose<List<SavedWorkflow>>((ref) async {
-  final List<String> recents = ref.watch(recentReportsProvider);
+  final List<String> recents = ref.watch(savedWorkflowPathsProvider);
   return [
     for (final String path in recents)
       if (readWorkflowHeader(File(path)) case final WorkflowHeader header)

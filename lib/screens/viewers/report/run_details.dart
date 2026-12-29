@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:segui/screens/viewers/common.dart';
 import 'package:segui/screens/workflow/workflow_page.dart';
 import 'package:segui/services/io/directory.dart';
+import 'package:segui/services/providers/history.dart';
 import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/providers/rerun.dart';
 import 'package:segui/services/providers/run_report.dart';
@@ -48,7 +49,7 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
     // while the tree builds, so record after this frame.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        ref.read(recentReportsProvider.notifier).record(widget.file.path);
+        ref.read(openedReportsProvider.notifier).record(widget.file.path);
       }
     });
   }
@@ -94,7 +95,7 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
       if (!mounted) {
         return;
       }
-      ref.read(recentReportsProvider.notifier).record(newReportPath);
+      ref.invalidate(pastRunsProvider);
       setState(() => _isRerunning = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -169,6 +170,9 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
         );
         if (!mounted || saved == null) {
           return;
+        }
+        if (File(saved).existsSync()) {
+          ref.read(savedWorkflowPathsProvider.notifier).record(saved);
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

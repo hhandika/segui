@@ -4,7 +4,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:segui/screens/settings/settings.dart';
+import 'package:segui/screens/settings/run_history.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
 import 'package:segui/screens/shared/forms.dart';
@@ -19,8 +19,10 @@ import 'package:segui/screens/workflow/workflow_page.dart';
 import 'package:segui/services/io/directory.dart';
 import 'package:segui/services/io/drop.dart';
 import 'package:segui/services/io/io.dart';
+import 'package:segui/services/providers/history.dart';
 import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/providers/rerun.dart';
+import 'package:segui/services/tasks/history.dart';
 import 'package:segui/services/tasks/rerun.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/utils.dart';
@@ -33,22 +35,29 @@ import 'package:segui/styles/segui_icons.dart';
 /// Laid out like the Viewer: wide windows list recent reports in a side
 /// panel beside the form; narrower ones list them below it.
 class RunPage extends StatelessWidget {
-  const RunPage({super.key});
+  const RunPage({super.key, this.reportPath});
+
+  /// Report or workflow to select at first.
+  final String? reportPath;
 
   @override
   Widget build(BuildContext context) {
-    return const PanelPage(
+    return PanelPage(
       title: 'Run',
-      sidePanel: RecentReportsPanel(),
+      sidePanel: const RecentReportsPanel(),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PageHeader(
+          const PageHeader(
             title: 'Rerun Analysis',
             description: 'Rerun a past analysis from its report or workflow',
             guideUrl: rerunGuideUrl,
           ),
-          Expanded(child: PanelPageContent(child: RunReportForm())),
+          Expanded(
+            child: PanelPageContent(
+              child: RunReportForm(reportPath: reportPath),
+            ),
+          ),
         ],
       ),
     );
@@ -58,7 +67,10 @@ class RunPage extends StatelessWidget {
 /// Report, output, and input choices for a rerun, then recent reports on
 /// compact pages.
 class RunReportForm extends ConsumerStatefulWidget {
-  const RunReportForm({super.key});
+  const RunReportForm({super.key, this.reportPath});
+
+  /// Report or workflow to select at first.
+  final String? reportPath;
 
   @override
   ConsumerState<RunReportForm> createState() => _RunReportFormState();
@@ -72,6 +84,17 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
   bool _verifyInputs = true;
   bool _isRunning = false;
   bool _isLoadingTool = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.reportPath case final String path) {
+      // Providers cannot change while the tree builds.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(runReportProvider.notifier).select(path);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -174,17 +197,10 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
         // Wide pages list recent reports in the side panel.
         if (PanelPageScope.isCompactOf(context)) ...[
           const SizedBox(height: SeguiSpacing.lg),
-          RecentReportsSection(
-            selectedPath: reportPath,
-            onSelected: _select,
-          ),
+          const RecentReportsSection(),
         ],
       ],
     );
-  }
-
-  void _select(String path) {
-    ref.read(runReportProvider.notifier).select(path);
   }
 
   Future<void> _pickReport() async {
@@ -198,8 +214,8 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
   /// Selects a report picked or dropped by the user and records it as
   /// recent.
   void _selectNew(String path) {
-    ref.read(recentReportsProvider.notifier).record(path);
-    _select(path);
+    ref.read(openedReportsProvider.notifier).record(path);
+    ref.read(runReportProvider.notifier).select(path);
   }
 
   Future<void> _pickFolder({required bool isOutput}) async {
@@ -233,7 +249,7 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
       if (!mounted) {
         return;
       }
-      ref.read(recentReportsProvider.notifier).record(newReport);
+      ref.invalidate(pastRunsProvider);
       messenger.showSnackBar(
         SnackBar(
           content: Text('Saved ${p.basename(newReport)}'),
@@ -551,113 +567,259 @@ class RunFolderField extends StatelessWidget {
   }
 }
 
-/// Recent reports and workflows, newest first. Tapping one selects it.
-class RecentReportsSection extends ConsumerWidget {
-  const RecentReportsSection({
-    super.key,
-    required this.selectedPath,
-    required this.onSelected,
-  });
-
-  final String? selectedPath;
-  final ValueChanged<String> onSelected;
+/// Recent runs, opened reports, and workflows, below the form on narrow
+/// pages.
+class RecentReportsSection extends StatelessWidget {
+  const RecentReportsSection({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final List<String> recents = ref.watch(recentReportsProvider);
-    if (recents.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            const Expanded(child: SettingTitle(title: 'Recent')),
-            TextButton(
-              onPressed: () => ref.read(recentReportsProvider.notifier).clear(),
-              child: const Text('Clear'),
-            ),
-          ],
-        ),
-        OutlinedPanel(
-          child: Column(
-            children: [
-              for (int i = 0; i < recents.length; i++) ...[
-                if (i > 0) const CommonDivider(),
-                RecentReportTile(
-                  path: recents[i],
-                  isSelected: recents[i] == selectedPath,
-                  onSelected: onSelected,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
+  Widget build(BuildContext context) {
+    return const RecentReportGroups(isOutlined: true);
   }
 }
 
-/// Side panel that lists recent reports and workflows. Tapping one selects
-/// it in the form.
-class RecentReportsPanel extends ConsumerWidget {
+/// Side panel with recent runs, opened reports, and workflows.
+class RecentReportsPanel extends StatelessWidget {
   const RecentReportsPanel({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final List<String> recents = ref.watch(recentReportsProvider);
-    final String? selected = ref.watch(runReportProvider);
-    final ThemeData theme = Theme.of(context);
-    return SidePanel(
+  Widget build(BuildContext context) {
+    return const SidePanel(
       width: toolListWidth,
-      children: [
-        SectionHeader(
-          title: 'Recent',
-          action: recents.isEmpty
-              ? null
-              : TextButton(
-                  onPressed: ref.read(recentReportsProvider.notifier).clear,
-                  child: const Text('Clear'),
-                ),
-        ),
-        if (recents.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: SeguiSpacing.md),
-            child: Text(
-              'No recent reports',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        for (final String path in recents)
-          // Material keeps ink splashes above the panel background.
-          Material(
-            type: MaterialType.transparency,
-            child: RecentReportTile(
-              path: path,
-              isSelected: path == selected,
-              onSelected: ref.read(runReportProvider.notifier).select,
-            ),
-          ),
-      ],
+      children: [RecentReportGroups()],
     );
   }
 }
 
-/// A recent report: its tool, when it ran, and its file name.
+/// Lists of past reports to switch between.
+enum RecentReportView {
+  runs('Recent runs', 'No recent runs'),
+  opened('Opened reports', 'No opened reports');
+
+  const RecentReportView(this.label, this.emptyText);
+
+  final String label;
+  final String emptyText;
+}
+
+/// Recent runs or opened reports, then workflows. Tapping one selects it in
+/// the form.
+class RecentReportGroups extends ConsumerStatefulWidget {
+  const RecentReportGroups({super.key, this.isOutlined = false});
+
+  /// Whether each group is in its own outlined card.
+  final bool isOutlined;
+
+  @override
+  ConsumerState<RecentReportGroups> createState() => _RecentReportGroupsState();
+}
+
+class _RecentReportGroupsState extends ConsumerState<RecentReportGroups> {
+  RecentReportView _view = RecentReportView.runs;
+
+  @override
+  Widget build(BuildContext context) {
+    final String? selected = ref.watch(runReportProvider);
+    final void Function(String) onSelected =
+        ref.read(runReportProvider.notifier).select;
+    final List<PastRun> runs = ref.watch(recentRunsProvider);
+    final List<String> reports = ref.watch(otherReportsProvider);
+    final List<String> workflows = ref.watch(savedWorkflowPathsProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        RecentReportGroup(
+          header: SegmentedButton<RecentReportView>(
+            showSelectedIcon: false,
+            segments: [
+              for (final RecentReportView view in RecentReportView.values)
+                ButtonSegment(
+                  value: view,
+                  label: Text(
+                    view.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            selected: {_view},
+            onSelectionChanged: (views) => setState(() => _view = views.first),
+          ),
+          emptyText: _view.emptyText,
+          isOutlined: widget.isOutlined,
+          footer: _view == RecentReportView.runs
+              ? TextButton(
+                  onPressed: () => _openHistory(onSelected),
+                  child: const Text('See all'),
+                )
+              : null,
+          children: switch (_view) {
+            RecentReportView.runs => [
+                for (final PastRun run in runs)
+                  RecentRunTile(
+                    run: run,
+                    isSelected: run.reportPath == selected,
+                    onSelected: onSelected,
+                  ),
+              ],
+            RecentReportView.opened => [
+                for (final String path in reports)
+                  RecentReportTile(
+                    path: path,
+                    isSelected: path == selected,
+                    onSelected: onSelected,
+                    onRemove: ref.read(openedReportsProvider.notifier).remove,
+                  ),
+              ],
+          },
+        ),
+        if (workflows.isNotEmpty)
+          RecentReportGroup(
+            header: const SectionHeader(title: 'Workflows'),
+            isOutlined: widget.isOutlined,
+            children: [
+              for (final String path in workflows)
+                RecentReportTile(
+                  path: path,
+                  isSelected: path == selected,
+                  onSelected: onSelected,
+                  onRemove:
+                      ref.read(savedWorkflowPathsProvider.notifier).remove,
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  /// Opens the full history. Rerun there comes back to this form.
+  void _openHistory(void Function(String) onSelected) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => RunHistoryScreen(
+          onRerun: (path) {
+            Navigator.of(context).pop();
+            onSelected(path);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// A list of recent runs or files under a [header].
+class RecentReportGroup extends StatelessWidget {
+  const RecentReportGroup({
+    super.key,
+    required this.header,
+    required this.children,
+    this.isOutlined = false,
+    this.emptyText = '',
+    this.footer,
+  });
+
+  final Widget header;
+  final List<Widget> children;
+  final bool isOutlined;
+
+  /// Shown when there are no [children].
+  final String emptyText;
+
+  /// Shown below the list, at its end.
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: SeguiSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          const SizedBox(height: SeguiSpacing.md),
+          if (children.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: SeguiSpacing.md),
+              child: Text(
+                emptyText,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            )
+          else if (isOutlined)
+            OutlinedPanel(
+              child: Column(
+                children: [
+                  for (final (int i, Widget child) in children.indexed) ...[
+                    if (i > 0) const CommonDivider(),
+                    child,
+                  ],
+                ],
+              ),
+            )
+          else
+            // Material keeps ink splashes above the panel background.
+            Material(
+              type: MaterialType.transparency,
+              child: Column(children: children),
+            ),
+          if (footer != null)
+            Align(alignment: AlignmentDirectional.centerEnd, child: footer),
+        ],
+      ),
+    );
+  }
+}
+
+/// A run from the run history: its tool, when it finished, and its folder.
+class RecentRunTile extends StatelessWidget {
+  const RecentRunTile({
+    super.key,
+    required this.run,
+    required this.isSelected,
+    required this.onSelected,
+  });
+
+  final PastRun run;
+  final bool isSelected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      selected: isSelected,
+      leading: Icon(
+        toolForTaskKind(run.kind)?.icon ?? Icons.description_outlined,
+        color: getIconColor(context),
+      ),
+      title: Text(run.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        '${formatRunDay(run.finishedAt, DateTime.now())} ${run.clockLabel}'
+        ' · ${run.folder}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      onTap: () => onSelected(run.reportPath),
+    );
+  }
+}
+
+/// A report or workflow file: its name and when it ran or its steps.
 class RecentReportTile extends ConsumerWidget {
   const RecentReportTile({
     super.key,
     required this.path,
     required this.isSelected,
     required this.onSelected,
+    required this.onRemove,
   });
 
   final String path;
   final bool isSelected;
   final ValueChanged<String> onSelected;
+  final ValueChanged<String> onRemove;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -687,7 +849,7 @@ class RecentReportTile extends ConsumerWidget {
       trailing: IconButton(
         tooltip: 'Remove',
         icon: const Icon(Icons.close_rounded),
-        onPressed: () => ref.read(recentReportsProvider.notifier).remove(path),
+        onPressed: () => onRemove(path),
       ),
       onTap: () => onSelected(path),
     );

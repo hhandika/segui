@@ -5,6 +5,7 @@
 ### New Features
 
 - Search and download sequences, reads, and assemblies directly from GenBank and ENA as tool inputs.
+- Set the maximum number of download connections in **Settings › Databases**.
 - New Trees tool group for tree format conversion, tip renaming, tree inference, summary tree annotation, and pairwise tree distances.
 - Interactive tree viewer with multiple layouts, rerooting, clade rotation, weak-branch collapsing, node support symbols, HPD node bars, geologic timescales, and tip styling.
 - Export trees and summary report charts as publication-ready figures.
@@ -12,6 +13,9 @@
 - PhyloPic silhouettes on tree clades and figure pages, with licenses and credits.
 - Interactive workflow runner to replay saved workflows on new samples or batch-run across folders, pause between steps, retry failures, and compare results.
 - Contig summary reports with charts and tables, and multi-sample comparison in read summary reports.
+- Run history in **Settings › Run history**: find past runs by tool or folder, including those from the command line, and open their reports. Turn it off or clear it at any time.
+- Run times estimated from past runs, before and during a run.
+- Rerun a past run or load it into its tool from its menu in the run history. The **Run** page lists recent runs from the history, including those from the command line.
 
 ### Improvements
 
@@ -37,6 +41,9 @@
 - Keep subfolders in shared archives, so files with the same name no longer clash, and stop saving the archive beside the output folder.
 - Stop per-locus outputs from sharing a file when names contain dots, and report alignments with the same name before writing.
 - Fix settings and navigation layout overflow on narrow screens.
+- Record the full run time of partition conversions in their reports.
+- Find the inputs and output folder of command line runs that used relative paths, when you check, rerun, or load them into a tool.
+- Keep saved workflows on the home screen after many runs, and add exported workflows to them.
 
 ## v1.2.1 - 2026-11-11
 

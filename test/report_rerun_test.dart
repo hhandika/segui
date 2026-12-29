@@ -8,6 +8,7 @@ import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/tasks/rerun.dart';
 import 'package:segui/services/viewers/run_report.dart';
+import 'package:segui/services/workflow/files.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -55,7 +56,7 @@ void main() {
     return file;
   }
 
-  group('RecentReports', () {
+  group('OpenedReports', () {
     late ProviderContainer container;
     late SharedPreferences prefs;
 
@@ -72,12 +73,12 @@ void main() {
     String path(String name) => p.normalize(p.join(tempDir.path, name));
 
     test('keeps newest first without duplicates and persists', () {
-      final RecentReports recents =
-          container.read(recentReportsProvider.notifier);
+      final OpenedReports recents =
+          container.read(openedReportsProvider.notifier);
       recents.record(path('a.json'));
       recents.record(path('b.json'));
       recents.record(path('a.json'));
-      expect(container.read(recentReportsProvider), [
+      expect(container.read(openedReportsProvider), [
         path('a.json'),
         path('b.json'),
       ]);
@@ -88,27 +89,68 @@ void main() {
     });
 
     test('drops the oldest past the limit', () {
-      final RecentReports recents =
-          container.read(recentReportsProvider.notifier);
-      for (int i = 0; i < maxRecentReports + 3; i++) {
+      final OpenedReports recents =
+          container.read(openedReportsProvider.notifier);
+      for (int i = 0; i < maxOpenedReports + 3; i++) {
         recents.record(path('$i.json'));
       }
-      final List<String> state = container.read(recentReportsProvider);
-      expect(state.length, maxRecentReports);
-      expect(state.first, path('${maxRecentReports + 2}.json'));
+      final List<String> state = container.read(openedReportsProvider);
+      expect(state.length, maxOpenedReports);
+      expect(state.first, path('${maxOpenedReports + 2}.json'));
       expect(state, isNot(contains(path('0.json'))));
     });
 
     test('removes one and clears all', () {
-      final RecentReports recents =
-          container.read(recentReportsProvider.notifier);
+      final OpenedReports recents =
+          container.read(openedReportsProvider.notifier);
       recents.record(path('a.json'));
       recents.record(path('b.json'));
       recents.remove(path('a.json'));
-      expect(container.read(recentReportsProvider), [path('b.json')]);
+      expect(container.read(openedReportsProvider), [path('b.json')]);
       recents.clear();
-      expect(container.read(recentReportsProvider), isEmpty);
+      expect(container.read(openedReportsProvider), isEmpty);
       expect(prefs.getStringList('recentReports'), isEmpty);
+    });
+
+    test('keeps workflows in their own list', () async {
+      final String workflow = (await writeWorkflow('flow.json')).path;
+      final OpenedReports recents =
+          container.read(openedReportsProvider.notifier);
+      recents.record(workflow);
+      for (int i = 0; i < maxOpenedReports + 3; i++) {
+        recents.record(path('$i.json'));
+      }
+      recents.clear();
+      expect(container.read(openedReportsProvider), isEmpty);
+      expect(container.read(savedWorkflowPathsProvider), [workflow]);
+      final saved = await container.read(savedWorkflowsProvider.future);
+      expect(saved.single.header.name, 'Filter then concat');
+    });
+
+    test('moves workflows out of the list of earlier versions', () async {
+      final String workflow = (await writeWorkflow('flow.json')).path;
+      final String report = (await writeReport('report.json')).path;
+      await prefs.setStringList(
+        'recentReports',
+        [report, workflow, path('gone.json')],
+      );
+      expect(container.read(savedWorkflowPathsProvider), [workflow]);
+      expect(
+        container.read(openedReportsProvider),
+        [report, path('gone.json')],
+      );
+      expect(prefs.getStringList('savedWorkflows'), [workflow]);
+    });
+
+    test('leaves out reports while the run history is off', () async {
+      await prefs.setBool('runHistory', false);
+      final OpenedReports recents =
+          container.read(openedReportsProvider.notifier);
+      recents.record(path('a.json'));
+      expect(container.read(openedReportsProvider), isEmpty);
+      final String workflow = (await writeWorkflow('flow.json')).path;
+      recents.record(workflow);
+      expect(container.read(savedWorkflowPathsProvider), [workflow]);
     });
   });
 

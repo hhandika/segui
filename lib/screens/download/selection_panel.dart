@@ -49,8 +49,8 @@ class DownloadFooter extends StatelessWidget {
   }
 }
 
-/// Side panel with the selected records and how to save them, then the
-/// records being downloaded.
+/// Side panel with where and how to save the selected records, then the
+/// records being downloaded. The folder stays in place above the rest.
 class DownloadSelectionPanel extends ConsumerWidget {
   const DownloadSelectionPanel({
     super.key,
@@ -82,9 +82,26 @@ class DownloadSelectionPanel extends ConsumerWidget {
                   ),
                 DatabaseState(:final report?) =>
                   DownloadFailureList(report: report),
-                _ => SingleChildScrollView(
-                    padding: const EdgeInsets.all(SeguiSpacing.xl),
-                    child: DownloadSelection(input: input),
+                _ => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (runningPlatform == PlatformType.isDesktop) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: SeguiSpacing.lg,
+                            vertical: SeguiSpacing.xs,
+                          ),
+                          child: DownloadFolderTile(),
+                        ),
+                        const CommonDivider(),
+                      ],
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(SeguiSpacing.xl),
+                          child: DownloadSelection(input: input),
+                        ),
+                      ),
+                    ],
                   ),
               },
             ),
@@ -96,11 +113,18 @@ class DownloadSelectionPanel extends ConsumerWidget {
   }
 }
 
-/// The selected records, with the options to save them.
+/// The options to save the selected records, then the records.
 class DownloadSelection extends ConsumerWidget {
-  const DownloadSelection({super.key, required this.input});
+  const DownloadSelection({
+    super.key,
+    required this.input,
+    this.hasFolder = false,
+  });
 
   final DatabaseSearchInput input;
+
+  /// Starts with the folder, for sheets that do not show it elsewhere.
+  final bool hasFolder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -113,6 +137,17 @@ class DownloadSelection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (hasFolder && runningPlatform == PlatformType.isDesktop)
+          const DownloadFolderTile(),
+        if (records.isNotEmpty && state.content.isSequence) ...[
+          DatabaseDownloadOptions(
+            target: standaloneTarget,
+            input: input,
+            allowMultiple: true,
+            initiallyExpanded: true,
+          ),
+          const SizedBox(height: SeguiSpacing.md),
+        ],
         SectionHeader(
           title: records.isEmpty
               ? 'Selected'
@@ -142,15 +177,6 @@ class DownloadSelection extends ConsumerWidget {
               ),
             ),
           ),
-        if (records.isNotEmpty && state.content.isSequence)
-          DatabaseDownloadOptions(
-            target: standaloneTarget,
-            input: input,
-            allowMultiple: true,
-            initiallyExpanded: true,
-          ),
-        if (runningPlatform == PlatformType.isDesktop)
-          const DownloadFolderTile(),
       ],
     );
   }

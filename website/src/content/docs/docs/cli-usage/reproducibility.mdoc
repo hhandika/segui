@@ -41,6 +41,28 @@ segul align filter -d alignments/ --percent 0.75
 
 When both `--checksum` and `SEGUL_CHECKSUM` are set, `--checksum` takes precedence. Input from a pipe has no checksum.
 
+## See past runs
+
+SEGUL remembers completed runs on your computer, so you can find their reports later:
+
+```bash
+# List the 20 newest runs
+segul history list
+
+# List more runs, as JSON
+segul history list --limit 100 --json
+
+# Clear runs older than 30 days
+segul history clear --older-than 30
+
+# Clear all runs
+segul history clear
+```
+
+The history keeps the task, run time, input size, and path to `report.json` of about the newest 1,000 runs. Clearing it never deletes reports or outputs. Failed runs and downloads are not recorded.
+
+Add `--no-history` to leave out a run, or set `SEGUL_HISTORY=off` to turn the history off. Set `SEGUL_HISTORY_DIR` to keep it in another folder.
+
 ## Verify a report
 
 Check whether input and output files still match the sizes and SHA-256 digests recorded in `report.json`:

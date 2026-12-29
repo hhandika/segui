@@ -55,8 +55,6 @@ class _DatabaseSettingsViewState extends ConsumerState<DatabaseSettingsView> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final String savedKey = ref.watch(ncbiApiKeyProvider);
-    final DownloadConcurrency concurrency =
-        ref.watch(downloadConcurrencyProvider);
     final bool hasSaved = savedKey.isNotEmpty;
     final bool hasInput = _controller.text.trim().isNotEmpty;
     final bool isDirty = _controller.text.trim() != savedKey;
@@ -146,51 +144,7 @@ class _DatabaseSettingsViewState extends ConsumerState<DatabaseSettingsView> {
                 ],
               ),
               const SizedBox(height: SeguiSpacing.lg),
-              FormCard(
-                children: [
-                  Text(
-                    'Concurrent downloads',
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  SegmentedButton<DownloadConcurrency>(
-                    segments: const [
-                      ButtonSegment(
-                        value: DownloadConcurrency.auto,
-                        label: Text('Auto'),
-                      ),
-                      ButtonSegment(
-                        value: DownloadConcurrency.conservative,
-                        label: Text('Conservative'),
-                      ),
-                      ButtonSegment(
-                        value: DownloadConcurrency.single,
-                        label: Text('Single'),
-                      ),
-                    ],
-                    selected: {concurrency},
-                    onSelectionChanged: (selected) {
-                      ref
-                          .read(downloadConcurrencyProvider.notifier)
-                          .set(selected.first);
-                    },
-                  ),
-                  Text(
-                    switch (concurrency) {
-                      DownloadConcurrency.auto =>
-                        'Uses the fastest safe limit for each archive and '
-                            'slows down automatically if busy.',
-                      DownloadConcurrency.conservative =>
-                        'Uses fewer parallel connections for slower or shared '
-                            'networks.',
-                      DownloadConcurrency.single =>
-                        'Downloads one file or batch at a time.',
-                    },
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+              const FormCard(children: [MaxConnectionsField()]),
             ],
           ),
         ),
@@ -224,5 +178,47 @@ class _DatabaseSettingsViewState extends ConsumerState<DatabaseSettingsView> {
 
   Future<void> _openNcbiSettings() async {
     await launchUrl(_ncbiKeyUri, mode: LaunchMode.externalApplication);
+  }
+}
+
+/// Slider for the most connections to one download server.
+class MaxConnectionsField extends ConsumerWidget {
+  const MaxConnectionsField({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemeData theme = Theme.of(context);
+    final int limit = ref.watch(connectionLimitProvider);
+    final int connections = ref.watch(maxConnectionsProvider);
+    return FieldWithHelper(
+      helper: 'Per server. SEGUI uses fewer when a server is busy.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Maximum connections',
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
+              Text('$connections', style: theme.textTheme.titleSmall),
+            ],
+          ),
+          Slider(
+            value: connections.toDouble(),
+            min: 1,
+            max: limit.toDouble(),
+            divisions: limit - 1,
+            label: '$connections',
+            semanticFormatterCallback: (value) =>
+                '${value.round()} connections',
+            onChanged: (value) =>
+                ref.read(maxConnectionsProvider.notifier).set(value.round()),
+          ),
+        ],
+      ),
+    );
   }
 }

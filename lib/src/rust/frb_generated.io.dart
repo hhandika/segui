@@ -16,6 +16,7 @@ import 'api/download.dart';
 import 'api/figure.dart';
 import 'api/figure_compose.dart';
 import 'api/file_sort.dart';
+import 'api/history.dart';
 import 'api/maf.dart';
 import 'api/maf_view.dart';
 import 'api/progress.dart';
@@ -465,6 +466,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ReadReportServices dco_decode_box_autoadd_read_report_services(dynamic raw);
+
+  @protected
+  RunTimeEstimate dco_decode_box_autoadd_run_time_estimate(dynamic raw);
 
   @protected
   SequenceAdditionServices dco_decode_box_autoadd_sequence_addition_services(
@@ -951,6 +955,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ReportOutputFileDto> dco_decode_list_report_output_file_dto(dynamic raw);
 
   @protected
+  List<RunHistoryEntry> dco_decode_list_run_history_entry(dynamic raw);
+
+  @protected
   List<SwatchGroupData> dco_decode_list_swatch_group_data(dynamic raw);
 
   @protected
@@ -1125,6 +1132,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       dynamic raw);
 
   @protected
+  RunTimeEstimate? dco_decode_opt_box_autoadd_run_time_estimate(dynamic raw);
+
+  @protected
   SequenceMatchData? dco_decode_opt_box_autoadd_sequence_match_data(
       dynamic raw);
 
@@ -1269,10 +1279,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResidueColors dco_decode_residue_colors(dynamic raw);
 
   @protected
+  RunHistoryEntry dco_decode_run_history_entry(dynamic raw);
+
+  @protected
   RunReportServices dco_decode_run_report_services(dynamic raw);
 
   @protected
   RunReportSummary dco_decode_run_report_summary(dynamic raw);
+
+  @protected
+  RunTimeEstimate dco_decode_run_time_estimate(dynamic raw);
 
   @protected
   SequenceAdditionServices dco_decode_sequence_addition_services(dynamic raw);
@@ -2050,6 +2066,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  RunTimeEstimate sse_decode_box_autoadd_run_time_estimate(
+      SseDeserializer deserializer);
+
+  @protected
   SequenceAdditionServices sse_decode_box_autoadd_sequence_addition_services(
       SseDeserializer deserializer);
 
@@ -2621,6 +2641,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  List<RunHistoryEntry> sse_decode_list_run_history_entry(
+      SseDeserializer deserializer);
+
+  @protected
   List<SwatchGroupData> sse_decode_list_swatch_group_data(
       SseDeserializer deserializer);
 
@@ -2825,6 +2849,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       SseDeserializer deserializer);
 
   @protected
+  RunTimeEstimate? sse_decode_opt_box_autoadd_run_time_estimate(
+      SseDeserializer deserializer);
+
+  @protected
   SequenceMatchData? sse_decode_opt_box_autoadd_sequence_match_data(
       SseDeserializer deserializer);
 
@@ -2986,11 +3014,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ResidueColors sse_decode_residue_colors(SseDeserializer deserializer);
 
   @protected
+  RunHistoryEntry sse_decode_run_history_entry(SseDeserializer deserializer);
+
+  @protected
   RunReportServices sse_decode_run_report_services(
       SseDeserializer deserializer);
 
   @protected
   RunReportSummary sse_decode_run_report_summary(SseDeserializer deserializer);
+
+  @protected
+  RunTimeEstimate sse_decode_run_time_estimate(SseDeserializer deserializer);
 
   @protected
   SequenceAdditionServices sse_decode_sequence_addition_services(
@@ -3810,6 +3844,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       ReadReportServices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_run_time_estimate(
+      RunTimeEstimate self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_sequence_addition_services(
       SequenceAdditionServices self, SseSerializer serializer);
 
@@ -4408,6 +4446,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<ReportOutputFileDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_run_history_entry(
+      List<RunHistoryEntry> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_swatch_group_data(
       List<SwatchGroupData> self, SseSerializer serializer);
 
@@ -4625,6 +4667,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       ReadDuplicationData? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_run_time_estimate(
+      RunTimeEstimate? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_sequence_match_data(
       SequenceMatchData? self, SseSerializer serializer);
 
@@ -4798,12 +4844,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_residue_colors(ResidueColors self, SseSerializer serializer);
 
   @protected
+  void sse_encode_run_history_entry(
+      RunHistoryEntry self, SseSerializer serializer);
+
+  @protected
   void sse_encode_run_report_services(
       RunReportServices self, SseSerializer serializer);
 
   @protected
   void sse_encode_run_report_summary(
       RunReportSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_run_time_estimate(
+      RunTimeEstimate self, SseSerializer serializer);
 
   @protected
   void sse_encode_sequence_addition_services(

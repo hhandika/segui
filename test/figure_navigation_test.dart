@@ -78,7 +78,8 @@ void main() {
       expect(find.byType(FigureComposerButton), findsOneWidget);
     });
 
-    testWidgets('Rail shows Figures below Run without a count', (tester) async {
+    testWidgets('Rail shows Figures below Viewer without a count',
+        (tester) async {
       await pump(tester, const LargeScreenView());
       addToTray();
       await tester.pumpAndSettle();
@@ -86,7 +87,7 @@ void main() {
       expect(figures, findsOneWidget);
       expect(
         tester.getTopLeft(figures).dy,
-        greaterThan(tester.getTopLeft(find.byType(RunButton)).dy),
+        greaterThan(tester.getTopLeft(find.byType(ViewerButton)).dy),
       );
       expect(
         find.descendant(of: figures, matching: find.byType(Badge)),
@@ -94,18 +95,18 @@ void main() {
       );
     });
 
-    testWidgets('Drawer shows Figures after Run', (tester) async {
+    testWidgets('Drawer shows Figures after Viewer', (tester) async {
       addToTray();
       await pump(tester, const LargeScreenView(), size: const Size(1600, 1000));
       final Finder figures = find.byType(FigureComposerMenuTile);
       expect(figures, findsOneWidget);
       expect(
         tester.getTopLeft(figures).dy,
-        greaterThan(tester.getTopLeft(find.byType(RunMenuTile)).dy),
+        greaterThan(tester.getTopLeft(find.byType(ViewerMenuTile)).dy),
       );
     });
 
-    testWidgets('More shows Figures beside Download', (tester) async {
+    testWidgets('More shows Figures beside Viewer', (tester) async {
       const Size phone = Size(390, 844);
       await pump(tester, const Scaffold(body: MorePage()), size: phone);
       expect(find.text('Composer'), findsOneWidget);
@@ -116,10 +117,10 @@ void main() {
       expect(figures, findsOneWidget);
       expect(find.text('Composer'), findsOneWidget);
       expect(find.text('1 in tray'), findsOneWidget);
-      final Rect download = tester.getRect(find.byType(DownloadShortcutTile));
+      final Rect viewer = tester.getRect(find.byType(ViewerShortcutTile));
       final Rect tile = tester.getRect(figures);
-      expect(tile.top, download.top);
-      expect(tile.right, lessThan(download.left));
+      expect(tile.top, viewer.top);
+      expect(tile.left, greaterThan(viewer.right));
     });
   });
 

@@ -8,6 +8,7 @@ import 'package:segui/screens/settings/databases.dart';
 import 'package:segui/screens/settings/folder_access.dart';
 import 'package:segui/screens/settings/logs.dart';
 import 'package:segui/screens/settings/reproducibility.dart';
+import 'package:segui/screens/settings/run_history.dart';
 import 'package:segui/screens/settings/themes.dart';
 import 'package:segui/screens/settings/timescale.dart';
 import 'package:segui/screens/shared/common.dart';
@@ -125,7 +126,6 @@ class _SettingMenuState extends State<SettingMenu> {
 
 /// Pages of the large-screen settings, listed in the side panel.
 enum SettingsPage {
-  logs('Logs', Icons.list_alt_outlined, Icons.list_alt_rounded),
   theme('Theme', Icons.brightness_6_outlined, Icons.brightness_6_rounded),
   colors('Colors', Icons.palette_outlined, Icons.palette_rounded),
   timescale('Timescale', Icons.landscape_outlined, Icons.landscape_rounded),
@@ -135,11 +135,13 @@ enum SettingsPage {
     Icons.travel_explore_outlined,
     Icons.travel_explore_rounded,
   ),
+  runHistory('Run history', Icons.history_rounded, Icons.history_rounded),
   reproducibility(
     'Reproducibility',
     Icons.verified_outlined,
     Icons.verified_rounded,
   ),
+  logs('Logs', Icons.list_alt_outlined, Icons.list_alt_rounded),
   folderAccess('Folder access', Icons.folder_outlined, Icons.folder_rounded);
 
   const SettingsPage(this.label, this.icon, this.selectedIcon);
@@ -169,7 +171,7 @@ class LargeScreenSettings extends ConsumerStatefulWidget {
 }
 
 class LargeScreenSettingsState extends ConsumerState<LargeScreenSettings> {
-  SettingsPage _page = SettingsPage.logs;
+  SettingsPage _page = SettingsPage.theme;
 
   @override
   Widget build(BuildContext context) {
@@ -203,14 +205,15 @@ class LargeScreenSettingsState extends ConsumerState<LargeScreenSettings> {
             padding: const EdgeInsets.all(SeguiSpacing.md),
             child: OutlinedPanel(
               child: switch (_page) {
-                SettingsPage.logs => const LogListView(),
                 SettingsPage.theme => const ThemeSettingView(),
                 SettingsPage.colors => const ColorSettingView(),
                 SettingsPage.timescale => const TimescaleSettingsView(),
                 SettingsPage.dataUsage => const DataUsageView(),
                 SettingsPage.databases => const DatabaseSettingsView(),
+                SettingsPage.runHistory => const RunHistoryView(),
                 SettingsPage.reproducibility =>
                   const ReproducibilitySettingsView(),
+                SettingsPage.logs => const LogListView(),
                 SettingsPage.folderAccess => const FolderAccessView(),
               },
             ),
@@ -252,21 +255,9 @@ class SmallScreenSettings extends StatelessWidget {
                   ],
                 ),
               ),
-            ] else
-              // Phones open logs from More.
-              OutlinedPanel(
-                child: SettingTile(
-                  title: 'Logs',
-                  subtitle: 'View logs from previous tasks',
-                  icon: Icons.list_alt_outlined,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const LogScreen()),
-                  ),
-                ),
-              ),
+            ],
             const SettingTitle(title: 'App Settings'),
-            MainSettings(hasAppearance: !isPhone),
+            MainSettings(isPhone: isPhone),
             const SettingTitle(title: 'General'),
             OutlinedPanel(
               child: SettingTile(
@@ -306,11 +297,11 @@ class SettingTitle extends StatelessWidget {
 }
 
 class MainSettings extends ConsumerWidget {
-  const MainSettings({super.key, this.hasAppearance = true});
+  const MainSettings({super.key, this.isPhone = false});
 
-  /// Whether to list the theme and colors. Phones set the theme in place and
-  /// open colors from More.
-  final bool hasAppearance;
+  /// Leaves out the theme and colors. Phones set the theme in place and open
+  /// colors from More.
+  final bool isPhone;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -319,7 +310,7 @@ class MainSettings extends ConsumerWidget {
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (hasAppearance) ...[
+          if (!isPhone) ...[
             SettingTile(
               title: 'Theme',
               subtitle: 'Change app theme and motion',
@@ -379,13 +370,27 @@ class MainSettings extends ConsumerWidget {
           const CommonDivider(),
           SettingTile(
             title: 'Databases',
-            subtitle: 'NCBI API key for faster GenBank access',
+            subtitle: 'NCBI API key and connections',
             icon: Icons.travel_explore_outlined,
             onTap: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) => const DatabaseSettings(),
+                ),
+              );
+            },
+          ),
+          const CommonDivider(),
+          SettingTile(
+            title: 'Run history',
+            subtitle: 'Find reports of past runs',
+            icon: Icons.history_rounded,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const RunHistoryScreen(),
                 ),
               );
             },
@@ -403,6 +408,16 @@ class MainSettings extends ConsumerWidget {
                 ),
               );
             },
+          ),
+          const CommonDivider(),
+          SettingTile(
+            title: 'Logs',
+            subtitle: 'View logs from previous tasks',
+            icon: Icons.list_alt_outlined,
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const LogScreen()),
+            ),
           ),
           if (FolderAccessChannel.isSupported) ...[
             const CommonDivider(),
