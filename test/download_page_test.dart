@@ -274,6 +274,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final (String name, Size size) in [
+    ('side panel', desktop),
+    ('review sheet', phone),
+  ]) {
+    testWidgets('Clear sits beside Selected in the $name', (tester) async {
+      final container = await pump(tester, size);
+      await search(tester);
+      await tester.tap(find.text('Select shown'));
+      await tester.pumpAndSettle();
+      if (size == phone) {
+        await tester.tap(find.text('Review'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byTooltip('Clear selection'), findsNothing);
+      final Finder clear = find.widgetWithText(TextButton, 'Clear');
+      expect(
+        tester.getCenter(clear).dy,
+        moreOrLessEquals(
+          tester.getCenter(find.text('Selected · 2')).dy,
+          epsilon: 1,
+        ),
+      );
+      await tester.ensureVisible(clear);
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(session(container).selection, isEmpty);
+      expect(clear, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('The folder stays above the options and the selection',
       (tester) async {
     await pump(tester, const Size(1400, 600));

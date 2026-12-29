@@ -45,6 +45,7 @@ class DownloadFooter extends StatelessWidget {
       downloadLabel: 'Download',
       restLabel: 'Keep the rest',
       onReview: onReview,
+      hasClear: false,
     );
   }
 }
@@ -152,6 +153,12 @@ class DownloadSelection extends ConsumerWidget {
           title: records.isEmpty
               ? 'Selected'
               : 'Selected · ${formatCount(records.length)}',
+          action: records.isEmpty
+              ? null
+              : TextButton(
+                  onPressed: session.clearSelection,
+                  child: const Text('Clear'),
+                ),
         ),
         const SizedBox(height: SeguiSpacing.md),
         if (records.isEmpty)

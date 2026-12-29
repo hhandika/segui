@@ -19,6 +19,7 @@ class DatabasePanelFooter extends ConsumerWidget {
     this.downloadLabel = 'Download and add',
     this.restLabel = 'Add the rest',
     this.onReview,
+    this.hasClear = true,
   });
 
   final DatabaseTarget target;
@@ -27,6 +28,10 @@ class DatabasePanelFooter extends ConsumerWidget {
 
   /// Shows the selection, for pages that do not list it.
   final VoidCallback? onReview;
+
+  /// Whether to offer clearing the selection. Pages that list the selection
+  /// clear it there.
+  final bool hasClear;
   final VoidCallback onDownload;
   final VoidCallback onRetry;
   final VoidCallback onAddRest;
@@ -61,7 +66,7 @@ class DatabasePanelFooter extends ConsumerWidget {
             ),
           _ => SelectionActions(
               state: state,
-              onClear: session.clearSelection,
+              onClear: hasClear ? session.clearSelection : null,
               onDownload: onDownload,
               downloadLabel: downloadLabel,
               onReview: onReview,
@@ -205,14 +210,14 @@ class SelectionActions extends StatelessWidget {
   const SelectionActions({
     super.key,
     required this.state,
-    required this.onClear,
+    this.onClear,
     required this.onDownload,
     this.downloadLabel = 'Download and add',
     this.onReview,
   });
 
   final DatabaseState state;
-  final VoidCallback onClear;
+  final VoidCallback? onClear;
   final VoidCallback onDownload;
   final String downloadLabel;
   final VoidCallback? onReview;
@@ -237,7 +242,7 @@ class SelectionActions extends StatelessWidget {
         ),
         if (count > 0 && onReview != null)
           TextButton(onPressed: onReview, child: const Text('Review'))
-        else if (count > 0)
+        else if (count > 0 && onClear != null)
           IconButton(
             tooltip: 'Clear selection',
             onPressed: onClear,
