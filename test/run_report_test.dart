@@ -30,7 +30,8 @@ void main() {
       for (final mode in ChecksumModeSetting.values) {
         expect(ChecksumModeSetting.fromWire(mode.wireValue), mode);
       }
-      expect(ChecksumModeSetting.fromWire('invalid'), ChecksumModeSetting.none);
+      expect(ChecksumModeSetting.fromWire(null), ChecksumModeSetting.all);
+      expect(ChecksumModeSetting.fromWire('invalid'), ChecksumModeSetting.all);
 
       SharedPreferences.setMockInitialValues(<String, Object>{
         ChecksumModeSettingNotifier.prefsKey: 'outputs',

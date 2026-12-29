@@ -14,7 +14,7 @@ Unified run reports require **SEGUL v1.0.0 or later**, **PySEGUL v1.0.0 or later
 Start with the [example alignment](/docs/advance-guides/develop/#example-alignment) or a folder of your own alignments. Run the following commands from the directory containing `alignments`.
 
 ```bash
-segul align summary -d alignments --checksum all
+segul align summary -d alignments
 segul report verify Align-Summary/report.json
 segul run Align-Summary/report.json --output rerun-summary --verify-inputs
 ```
@@ -23,20 +23,20 @@ The first command records file sizes and checksums. The second compares the file
 
 With `--prefix study`, the report is named `study_report.json`. Use the actual filename in later commands.
 
-## Opt-in SHA-256 checksums
+## SHA-256 checksums
 
-SEGUL records file sizes automatically. Choose a checksum mode **before running the task** to detect changes that leave file sizes unchanged.
+SEGUL records file sizes and checksums of input and output files by default. Checksums detect changes that leave file sizes unchanged. To record fewer, choose another mode **before running the task**.
 
 | Mode | What gets a checksum | When to use it |
 | --- | --- | --- |
-| `none` (default) | No data files | Quick exploration |
+| `none` | No data files | Quick exploration |
 | `inputs` | Primary and supporting inputs | Confirm which data went into an analysis |
 | `outputs` | Generated files | Verify archived or shared results |
-| `all` | Both groups | Check the entire run |
+| `all` (default) | Both groups | Check the entire run |
 
 - **CLI** — Set `--checksum` for one run or `SEGUL_CHECKSUM` for the environment. The command-line option takes precedence.
 - **SEGUI** — Open **Settings → Reproducibility → Report checksums**.
-- **PySEGUL** — Pass `checksum="all"` or another mode to the task constructor. The default `None` inherits `SEGUL_CHECKSUM`.
+- **PySEGUL** — Pass `checksum="none"` or another mode to the task constructor. The default `None` uses `SEGUL_CHECKSUM`, or `all` if it is not set.
 
 ## Verification
 

@@ -17,29 +17,29 @@ Check your version with `segul --version`. [Update SEGUL](/docs/installation/upd
    option="--scope all"
    optionSub="optional" /%}
 
-Each analysis task writes a schema v3 `report.json` (`<PREFIX>_report.json` when `--prefix` is set) to its output directory. Use the global `--checksum` option to record SHA-256 digests, `segul report` to verify files, export workflow recipes, or draft Methods text, and `segul run` to rerun saved runs or workflows. See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/) for the JSON schema and cross-frontend concepts.
+Each analysis task writes a schema v3 `report.json` (`<PREFIX>_report.json` when `--prefix` is set) to its output directory. It includes SHA-256 checksums of the input and output files. Use the global `--checksum` option to change what is recorded, `segul report` to verify files, export workflow recipes, or draft Methods text, and `segul run` to rerun saved runs or workflows. See [Reproducibility and Run Reports](/docs/advance-guides/reproducibility/) for the JSON schema and cross-frontend concepts.
 
 ## Record SHA-256 checksums
 
-Add `--checksum <MODE>` to an analysis command, or set the `SEGUL_CHECKSUM` environment variable, to compute SHA-256 digests alongside file byte sizes inside `report.json`:
+SEGUL records file sizes and SHA-256 checksums of input and output files in `report.json`. Add `--checksum <MODE>` to a command, or set the `SEGUL_CHECKSUM` environment variable, to change this:
 
 ```bash
 # Record SHA-256 digests for generated outputs only
 segul --checksum outputs align summary -d alignments/
 
-# Record digests for both inputs and outputs via environment variable
-export SEGUL_CHECKSUM=all
+# Turn off checksums for all commands via environment variable
+export SEGUL_CHECKSUM=none
 segul align filter -d alignments/ --percent 0.75
 ```
 
 | Mode | Effect |
 | --- | --- |
-| `none` (default) | Record byte sizes only; fastest for large datasets |
+| `none` | Record byte sizes only; fastest for large datasets |
 | `outputs` | Compute SHA-256 digests for generated output files |
 | `inputs` | Compute SHA-256 digests for primary and auxiliary input files |
-| `all` | Compute SHA-256 digests for both inputs and outputs |
+| `all` (default) | Compute SHA-256 digests for both inputs and outputs |
 
-When both `--checksum` and `SEGUL_CHECKSUM` are set, `--checksum` takes precedence.
+When both `--checksum` and `SEGUL_CHECKSUM` are set, `--checksum` takes precedence. Input from a pipe has no checksum.
 
 ## Verify a report
 
@@ -79,7 +79,7 @@ Rerun any single `report.json` (whether created by the SEGUL CLI, SEGUI, or PySE
 # Rerun a single run into a new output directory after verifying recorded inputs
 segul run Align-Summary/report.json --output Align-Summary-Rerun --verify-inputs
 
-# Rerun a multi-step workflow with output checksums enabled
+# Rerun a multi-step workflow with checksums for outputs only
 segul --checksum outputs run segul-workflow.json --input-dir /data --output results/ --verify-inputs
 ```
 

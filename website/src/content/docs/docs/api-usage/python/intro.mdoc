@@ -60,7 +60,7 @@ Most classes share these options. Each page lists the options of its class. Tree
 | `datatype` | `'dna'`, `'aa'`, `'ignore'` |
 | `output_fmt` / `output_format` | `'fasta'`, `'nexus'`, `'phylip'`, or interleaved `'fasta-int'`, `'nexus-int'`, `'phylip-int'` |
 | `partition_fmt` | `'charset'`, `'nexus'`, `'raxml'`. Add `-codon` for codon partitions, e.g. `'raxml-codon'` |
-| `checksum` (v1.0.0+) | `None` (inherits `SEGUL_CHECKSUM` or `'none'`), `'none'`, `'outputs'`, `'inputs'`, or `'all'` |
+| `checksum` (v1.0.0+) | `None` (inherits `SEGUL_CHECKSUM` or `'all'`), `'none'`, `'outputs'`, `'inputs'`, or `'all'` |
 
 In v1.0.0 and later, each task writes `report.json` (`<output_prefix>_report.json` when using a prefix) and exposes its path via the `.report_path` property after running.
 

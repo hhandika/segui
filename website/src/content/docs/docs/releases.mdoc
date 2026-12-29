@@ -119,7 +119,7 @@ Release notes for **SEGUI** (GUI), **SEGUL** (CLI and Rust), and **PySEGUL** (Py
 - Interactive terminal MAF alignment viewer.
 - Alignment viewer updates: partition navigation, live DNA translation, interactive editing with undo/redo, and overview graphs.
 - Summary viewer updates: contig and tree report support, plus cohort views and quality checks for read reports.
-- Reproducible JSON reports across all tasks, with optional file checksums, analysis replay, batch workflow runs, and Methods text export.
+- Reproducible JSON reports across all tasks, with SHA-256 checksums of input and output files, analysis replay, batch workflow runs, and Methods text export.
 - Expanded read summary metrics, automatic paired-end matching, cohort summaries, and technology-specific quality profiles.
 - Custom adapter and contaminant lists in read summaries with `--adapters` and `--contaminants`.
 - Contig summary JSON reports and expanded CSV statistics.
@@ -616,7 +616,7 @@ Release notes for **SEGUI** (GUI), **SEGUL** (CLI and Rust), and **PySEGUL** (Py
 
 - Phylogenetic tree inference, summary trees, tree distances, format conversion, tip renaming, and weak-branch collapsing.
 - Write combined alignment summaries, per-locus taxon tables, and optional charts in one run.
-- Reproducible JSON reports across all tasks with optional file checksums, plus helpers to verify, rerun, and export workflows and Methods text.
+- Reproducible JSON reports across all tasks with SHA-256 checksums of input and output files, plus helpers to verify, rerun, and export workflows and Methods text.
 - [Download](/docs/api-usage/python/download/) reads, assemblies, and sequences from GenBank and ENA by accession.
 - Sequence sorting option for alignment concatenation.
 - Expanded read summary quality metrics, paired-end and cohort summaries, and technology-specific quality profiles.

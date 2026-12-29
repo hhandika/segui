@@ -152,7 +152,7 @@ enum ChecksumModeSetting {
   static ChecksumModeSetting fromWire(String? value) {
     return ChecksumModeSetting.values.firstWhere(
       (mode) => mode.wireValue == value || mode.name == value,
-      orElse: () => ChecksumModeSetting.none,
+      orElse: () => ChecksumModeSetting.all,
     );
   }
 }

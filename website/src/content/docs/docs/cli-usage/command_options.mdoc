@@ -71,7 +71,7 @@ Use `-h` and `-V` as short forms of `--help` and `--version`. Check [version dif
 | `-F`, `--output-format`| Output sequence format                                         | Tasks that write sequences |
 | `--prefix`             | Prefix of the output files                                     | Tasks that write a single file or summary |
 | `--force`              | Overwrite an existing output directory without asking          | Most analysis tasks |
-| `--checksum` (v1.0.0+)           | Record SHA-256 checksums in `report.json`: `none` (default), `outputs`, `inputs`, or `all` (`SEGUL_CHECKSUM`) | All |
+| `--checksum` (v1.0.0+)           | Record SHA-256 checksums in `report.json`: `all` (default), `outputs`, `inputs`, or `none` (`SEGUL_CHECKSUM`) | All |
 | `-h`, `--help`         | Print help                                                     | Most analysis tasks |
 | `--log`                | Log file path. Default: `segul.log`                            | Most analysis tasks |
 
@@ -196,7 +196,7 @@ Tasks that write sequences take `--output-format` or `-F`. Most default to `nexu
 
 `--prefix` sets the name of the output files of tasks that write a single file or a summary, such as `align concat`, `align summary`, and `read summary`. `sequence id` also takes `-p` as a short form.
 
-**SEGUL v1.0.0 or later** writes `report.json` (`<prefix>_report.json` when `--prefix` is set) inside the output directory with inputs, parameters, outputs, optional SHA-256 checksums, and summary statistics. See [Reproducibility, Rerun & Reports](/docs/cli-usage/reproducibility/).
+**SEGUL v1.0.0 or later** writes `report.json` (`<prefix>_report.json` when `--prefix` is set) inside the output directory with inputs, parameters, outputs, SHA-256 checksums, and summary statistics. See [Reproducibility, Rerun & Reports](/docs/cli-usage/reproducibility/).
 
 SEGUL records every run in `segul.log` in the current working directory. Use `--log` to write it elsewhere. See [Log file](/docs/cli-usage/log/).
 

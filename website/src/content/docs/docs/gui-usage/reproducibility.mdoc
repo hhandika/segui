@@ -30,12 +30,12 @@ The run report viewer shows the task, versions, start time, run time, platform, 
 
 ## Record checksums
 
-By default, SEGUI records file sizes. To detect changes that leave file size unchanged, open **Reproducibility** in settings and choose a **Report checksums** mode before running the tool.
+By default, SEGUI records file sizes and checksums of input and output files. Checksums detect changes that leave file size unchanged. To record fewer, open **Reproducibility** in settings and choose a **Report checksums** mode before running the tool.
 
-- **None** (default) records only file sizes.
+- **None** records only file sizes.
 - **Outputs**: hashes the files a tool writes.
 - **Inputs**: hashes the files a tool reads.
-- **All**: hashes both.
+- **All** (default): hashes both.
 
 The mode applies to reports written from then on, including reruns. On phones, open **More › Settings › Reproducibility**. On larger screens, Settings opens from the gear at the bottom of the navigation rail, or from **Settings** in the side menu.
 

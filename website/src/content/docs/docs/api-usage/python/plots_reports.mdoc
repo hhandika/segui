@@ -116,7 +116,7 @@ The read report also has the read quality checks for each sample. See [Genomic R
 Use a fresh output directory for each replay. Python verifies inputs by default. In the CLI, request the same check with `--verify-inputs`.
 {% /aside %}
 
-Set `checksum` when creating a task to record SHA-256 checksums in `report.json`. Choose `'inputs'`, `'outputs'`, `'all'`, or `'none'`. Leave `checksum=None` to inherit `SEGUL_CHECKSUM`.
+Each task records SHA-256 checksums of input and output files in `report.json`. Set `checksum` when creating a task to `'inputs'`, `'outputs'`, or `'none'` to record fewer. With `checksum=None`, PySEGUL uses `SEGUL_CHECKSUM`, or `'all'` if it is not set.
 
 | Function | Signature | Description |
 | --- | --- | --- |
