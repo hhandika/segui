@@ -225,7 +225,7 @@ pub struct TreeInferenceServices {
     pub output_dir: String,
     // Summary and report file prefix.
     pub prefix: Option<String>,
-    // nj, bionj, upgma, or parsimony
+    // nj, bionj, or parsimony
     pub method: String,
     // Distance model: p, jc69, k2p, tn93, or poisson
     pub model: String,

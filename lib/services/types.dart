@@ -194,7 +194,6 @@ const Map<String, String> treeSupportPlacements = {
 const Map<String, String> treeMethods = {
   'nj': 'Neighbor-Joining (NJ)',
   'bionj': 'BIONJ',
-  'upgma': 'UPGMA',
   'parsimony': 'Maximum Parsimony',
 };
 

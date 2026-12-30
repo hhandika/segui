@@ -242,14 +242,14 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
               }
             },
           ),
-          SwitchForm(
-            label: 'Write one tree file',
-            helper: 'All trees in a single file.',
-            value: _isSingleFile,
-            onPressed: (value) {
-              setState(() => _isSingleFile = value);
-            },
-          ),
+          if (_hasManyInputs(ref.watch(fileInputProvider).value))
+            SwitchForm(
+              label: 'Write all trees in a single file',
+              value: _isSingleFile,
+              onPressed: (value) {
+                setState(() => _isSingleFile = value);
+              },
+            ),
           if (_isNexusOutput)
             SwitchForm(
               label: 'Skip TRANSLATE block',
@@ -313,6 +313,9 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
 
   bool get _isNexusOutput => _outputFormat == 'nexus';
 
+  /// Whether there is more than one tree to write.
+  bool _hasManyInputs(List<SegulInputFile>? files) => (files?.length ?? 0) > 1;
+
   bool get _isHeuristic => !_isDistance && _search != 'exact';
 
   int? _count(TextEditingController controller, {int min = 0}) {
@@ -329,7 +332,7 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
   }
 
   /// Settings of this run, listed in the workbench.
-  List<RunParameter> get _parameters => [
+  List<RunParameter> _parameters(List<SegulInputFile> inputFiles) => [
         RunParameter('Input format', _ctr.inputFormatController ?? ''),
         RunParameter('Data type', _ctr.dataTypeController),
         RunParameter('Method', treeMethods[_method] ?? ''),
@@ -354,7 +357,9 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
           RunParameter('Outgroup taxa', _outgroup.text),
         RunParameter('Prefix', _ctr.prefixController.text),
         RunParameter('Output format', treeOutputFormat[_outputFormat] ?? ''),
-        RunParameter('Write one tree file', _isSingleFile ? 'Yes' : 'No'),
+        if (_hasManyInputs(inputFiles))
+          RunParameter(
+              'Write all trees in a single file', _isSingleFile ? 'Yes' : 'No'),
         if (_isNexusOutput)
           RunParameter(
               'Skip TRANSLATE block', _isTranslateSkipped ? 'Yes' : 'No'),
@@ -470,12 +475,12 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
         rooting: _rooting,
         outgroup: _outgroup.text,
         outputFormat: _outputFormat,
-        isSingleFile: _isSingleFile,
+        isSingleFile: _hasManyInputs(inputFiles) && _isSingleFile,
         isTranslateSkipped: _isNexusOutput && _isTranslateSkipped,
         isGzipped: _isGzipped,
         monitor: monitor,
       ).run();
-      _setSuccess(report);
+      _setSuccess(inputFiles, report);
     } catch (e) {
       _showError(monitor.isCancelled() ? runCancelledMessage : e.toString());
     } finally {
@@ -540,9 +545,9 @@ class TreeInferencePageState extends ConsumerState<TreeInferencePage>
     });
   }
 
-  void _setSuccess(String? report) {
+  void _setSuccess(List<SegulInputFile> inputFiles, String? report) {
     ref.read(lastRunProvider.notifier).record(
-          _parameters,
+          _parameters(inputFiles),
           report: report == null ? null : File(report),
         );
     ref.read(fileOutputProvider.notifier).refresh();

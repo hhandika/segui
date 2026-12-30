@@ -20,7 +20,7 @@ sidebar:
 {% pin id="E" label="File panel" large=[85.8, 11.8] small=[93.4, 17.1] /%}
 {% /screenshots %}
 
-Infer one tree per DNA or amino acid alignment. Choose a distance method (Neighbor-Joining, BIONJ, or UPGMA) or Maximum Parsimony.
+Infer one tree per DNA or amino acid alignment. Choose a distance method (Neighbor-Joining or BIONJ) or Maximum Parsimony.
 
 ## Steps
 
@@ -37,8 +37,8 @@ Infer one tree per DNA or amino acid alignment. Choose a distance method (Neighb
 
 | Option              | Description                                                                  |
 | ------------------- | ---------------------------------------------------------------------------- |
-| [Method](/docs/features/trees/#inference-methods) | Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony                          |
-| Distance model      | p-distance, JC69, K2P, TN93 (DNA), or Poisson (amino acids), for NJ, BIONJ, and UPGMA |
+| [Method](/docs/features/trees/#inference-methods) | Neighbor-Joining, BIONJ, or Maximum Parsimony                                 |
+| Distance model      | p-distance, JC69, K2P, TN93 (DNA), or Poisson (amino acids), for NJ and BIONJ |
 | Search              | Parsimony search. `Auto` runs an exact search up to 10 taxa and a heuristic search above |
 | Branch swapping     | TBR, SPR, NNI, or none, for heuristic parsimony searches                       |
 | Addition replicates | Random addition starting trees for heuristic parsimony searches                |
@@ -56,7 +56,7 @@ Infer one tree per DNA or amino acid alignment. Choose a distance method (Neighb
 
 ## Output
 
-By default, each alignment produces a separate tree file, such as `locus_1.nwk`. Turn on **Write one tree file** to combine trees in `trees.nwk` or use your own prefix.
+By default, each alignment produces a separate tree file, such as `locus_1.nwk`. With two or more alignments, turn on **Write all trees in a single file** to get one `trees.nwk`, or `<prefix>.nwk` if you set a prefix.
 
 Check `tree_infer_summary.csv` or `<prefix>_summary.csv` for the results and the JSON report for run details. [Tutorial 1](/docs/tutorials/tutorial-1/#6-infer-a-quick-tree) shows how to infer, root, and export a tree.
 

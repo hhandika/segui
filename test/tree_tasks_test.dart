@@ -185,8 +185,8 @@ void main() {
   });
 
   test('Tree inference options use SEGUL names', () {
-    expect(treeMethods.keys, ['nj', 'bionj', 'upgma', 'parsimony']);
-    expect(isDistanceTreeMethod('upgma'), isTrue);
+    expect(treeMethods.keys, ['nj', 'bionj', 'parsimony']);
+    expect(isDistanceTreeMethod('bionj'), isTrue);
     expect(isDistanceTreeMethod('parsimony'), isFalse);
     expect(treeRootings.keys.first, 'none');
     expect(outgroupTaxa(' Taxon_A, ,Taxon_B '), ['Taxon_A', 'Taxon_B']);

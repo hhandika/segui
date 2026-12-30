@@ -475,7 +475,7 @@ const HomeTool treeInferenceTool = HomeTool(
   title: 'Infer trees',
   description: 'Build distance or parsimony trees from alignments.',
   about: 'Infer phylogenetic trees from DNA or amino acid alignments with '
-      'Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony, with optional '
+      'Neighbor-Joining, BIONJ, or Maximum Parsimony, with optional '
       'bootstrap support and rooting.',
   icon: SeguiIcons.treeInferOutlined,
   filledIcon: SeguiIcons.treeInferFilled,

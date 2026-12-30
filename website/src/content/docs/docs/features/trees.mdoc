@@ -33,7 +33,7 @@ Match tip labels before comparing trees that use different names for the same sa
 
 ## Tree Inference
 
-Infer one tree per DNA or amino acid alignment to explore which samples group together at each locus. Choose Neighbor-Joining, BIONJ, UPGMA, or Maximum Parsimony. Bootstrap replicates add support values, and you can root trees at the midpoint or on an outgroup. A summary table lists the taxa, sites, and parsimony score or tree length of each tree.
+Infer one tree per DNA or amino acid alignment to explore which samples group together at each locus. Choose Neighbor-Joining, BIONJ, or Maximum Parsimony. Bootstrap replicates add support values, and you can root trees at the midpoint or on an outgroup. A summary table lists the taxa, sites, and parsimony score or tree length of each tree.
 
 {% guides feature="tree-infer" /%}
 
@@ -45,10 +45,9 @@ Infer one tree per DNA or amino acid alignment to explore which samples group to
 | ------------------------ | ------------------- | -------------------------------------------------------- |
 | Neighbor-Joining         | `nj`                | Fast distance tree. Default                              |
 | BIONJ                    | `bionj`             | Neighbor-Joining that weighs distances by their variance |
-| UPGMA                    | `upgma`             | Ultrametric distance tree                                |
 | Maximum Parsimony        | `mp` or `parsimony` | Tree with the fewest changes                             |
 
-Neighbor-Joining, BIONJ and UPGMA use [pairwise distances](/docs/features/alignments/#distance-models) with JC69 by default. Parsimony instead scores changes at individual sites. Bootstrap support measures how often a grouping recurs after resampling columns.
+Neighbor-Joining and BIONJ use [pairwise distances](/docs/features/alignments/#distance-models) with JC69 by default. Parsimony instead scores changes at individual sites. Bootstrap support measures how often a grouping recurs after resampling columns.
 
 ## Tree Summary
 
