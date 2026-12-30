@@ -199,6 +199,10 @@ export default defineMarkdocConfig({
       render: component("./src/components/features/TreeInference.astro"),
       selfClosing: true,
     },
+    reportsteps: {
+      render: component("./src/components/features/ReportSteps.astro"),
+      selfClosing: true,
+    },
     treesummary: {
       render: component("./src/components/features/TreeSummary.astro"),
       selfClosing: true,

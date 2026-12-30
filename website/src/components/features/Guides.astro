@@ -12,10 +12,14 @@ const analysisTasks: Feature[] = [
   "align-summary", "align-distance", "contig-summary", "read-summary", "maf-summary",
   "sequence-id", "sequence-map", "tree-summary", "tree-distance",
 ];
-const agentSection = analysisTasks.includes(Astro.props.feature)
-  ? "analysis-tasks-segul_analyze"
-  : "transform--inference-tasks-segul_transform";
-const guides: FeatureGuides = featureGuides[Astro.props.feature];
+const { feature } = Astro.props;
+const agentSection =
+  feature === "reproducibility"
+    ? "plan-and-run-a-workflow"
+    : analysisTasks.includes(feature)
+      ? "analysis-tasks-segul_analyze"
+      : "transform--inference-tasks-segul_transform";
+const guides: FeatureGuides = featureGuides[feature];
 ---
 
 <div class="fx-guides not-content">

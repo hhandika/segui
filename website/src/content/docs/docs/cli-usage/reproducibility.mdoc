@@ -21,15 +21,14 @@ Each analysis task writes a schema v3 `report.json` (`<PREFIX>_report.json` when
 
 ## Record SHA-256 checksums
 
-SEGUL records file sizes and SHA-256 checksums of input and output files in `report.json`. Add `--checksum <MODE>` to a command, or set the `SEGUL_CHECKSUM` environment variable, to change this:
+SEGUL records file sizes and SHA-256 checksums of input and output files in `report.json`. Add `--checksum <MODE>` to a command to change this:
 
 ```bash
 # Record SHA-256 digests for generated outputs only
-segul --checksum outputs align summary -d alignments/
+segul align summary -d alignments/ --checksum outputs
 
-# Turn off checksums for all commands via environment variable
-export SEGUL_CHECKSUM=none
-segul align filter -d alignments/ --percent 0.75
+# Turn off checksums
+segul align filter -d alignments/ --percent 0.75 --checksum none
 ```
 
 | Mode | Effect |
@@ -39,7 +38,7 @@ segul align filter -d alignments/ --percent 0.75
 | `inputs` | Compute SHA-256 digests for primary and auxiliary input files |
 | `all` (default) | Compute SHA-256 digests for both inputs and outputs |
 
-When both `--checksum` and `SEGUL_CHECKSUM` are set, `--checksum` takes precedence. Input from a pipe has no checksum.
+Input from a pipe has no checksum.
 
 ## See past runs
 
@@ -61,7 +60,11 @@ segul history clear
 
 The history keeps the task, run time, input size, and path to `report.json` of about the newest 1,000 runs. Clearing it never deletes reports or outputs. Failed runs and downloads are not recorded.
 
-Add `--no-history` to leave out a run, or set `SEGUL_HISTORY=off` to turn the history off. Set `SEGUL_HISTORY_DIR` to keep it in another folder.
+Add `--no-history` to leave out a run:
+
+```bash
+segul align summary -d alignments/ --no-history
+```
 
 ## Verify a report
 
@@ -102,7 +105,7 @@ Rerun any single `report.json` (whether created by the SEGUL CLI, SEGUI, or PySE
 segul run Align-Summary/report.json --output Align-Summary-Rerun --verify-inputs
 
 # Rerun a multi-step workflow with checksums for outputs only
-segul --checksum outputs run segul-workflow.json --input-dir /data --output results/ --verify-inputs
+segul run segul-workflow.json --input-dir /data --output results/ --verify-inputs --checksum outputs
 ```
 
 ### Options (`segul run`)
@@ -119,6 +122,25 @@ segul --checksum outputs run segul-workflow.json --input-dir /data --output resu
 | `--batch-by <folder\|file>` | Treat each subfolder (default) or each file in `--batch` as a sample |
 | `--checksum <MODE>` | Global checksum mode (`none`, `outputs`, `inputs`, or `all`) for newly written reports |
 | `--log <PATH>` | Log file path. Default: `segul.log` |
+
+### Draw a composed figure again
+
+Figures exported from the [SEGUI figure composer](/docs/gui-usage/viewer-figures/#compose-a-figure) come with a report, such as `Figure_report.json`. Use it to draw the same figure without SEGUI:
+
+```bash
+# Draw the figure into a new folder
+segul run Figure_report.json --output figure
+
+# Use source files from another folder, and check them first
+segul run Figure_report.json --output figure --input-dir data/ --verify-inputs
+
+# Check the new figure and its source files
+segul report verify figure/Figure_report.json
+```
+
+The figure keeps its name, format, and resolution, and comes with a new report. Keep the tree and image files, as the report only links to them. Charts are drawn from values in the report.
+
+SEGUL warns when the original font is not installed, because text may look different. To change the figure, open its report in SEGUI. See [the figure report](/docs/advance-guides/figure-composer/#the-figure-report) for what it stores.
 
 ### Run a workflow on new samples
 

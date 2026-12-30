@@ -87,6 +87,7 @@ export default defineConfig({
             "docs/features/genomics",
             "docs/features/sequences",
             "docs/features/trees",
+            "docs/features/reproducibility",
             {
               label: "File viewers",
               collapsed: true,

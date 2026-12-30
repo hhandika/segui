@@ -1,0 +1,67 @@
+---
+title: Reproducibility
+description: Check, repeat, and share analyses and figures from their reports.
+---
+
+Every SEGUL task saves a `report.json` with its results. It records the files, settings, and versions behind the run. Use it to answer questions such as these:
+
+- Have my data [changed since the analysis](#file-verification)?
+- Can I [repeat the analysis](#rerun) on another computer?
+- Can I [apply the same steps](#workflows) to new samples?
+- Which settings go in the [Methods section](#methods-text)?
+
+The CLI, SEGUI, and PySEGUL share the same report format. You can run a task on a phone and repeat it on a cluster.
+
+{% reportsteps /%}
+
+{% guides feature="reproducibility" /%}
+
+{% aside type="note" %}
+Requires SEGUL v1.0.0, SEGUI v2.0.0, or PySEGUL v1.0.0, or later.
+{% /aside %}
+
+## Run Reports
+
+| Part | What it records |
+| --- | --- |
+| Run | Task, date, run time, software versions, and platform |
+| Inputs and outputs | File paths, sizes, and SHA-256 checksums |
+| Settings | Every option the task used, including defaults |
+| Earlier steps | Links to the runs that made the input files |
+| Results | Summary statistics, when the task has them |
+
+The report links to your data but does not copy them, so keep the input files. See the [report keys](/docs/advance-guides/reproducibility/#report-keys) for the full format.
+
+## File Verification
+
+Check files before you build on old results or after you copy them to another computer. SEGUL compares each file with its recorded size and checksum, then lists the ones that changed or are missing. A checksum detects a changed file even when its size is the same.
+
+SEGUL records checksums of all inputs and outputs by default. For quick exploration of large datasets, you can turn them off.
+
+## Rerun
+
+Repeat a task with the same settings in a new folder. If the data moved, point SEGUL to the new folder. You can also check the inputs first, so the run stops if they changed.
+
+```bash
+segul run Align-Summary/report.json --output rerun-summary --verify-inputs
+```
+
+To try a different setting, [load the report into its tool](/docs/gui-usage/reproducibility/#load-into-tool) in SEGUI.
+
+## Workflows
+
+Suppose you filter alignments, then concatenate the ones you keep. The second report links to the first, so SEGUL can export both steps as one workflow. Run it again on the same data, on new files, or once for each sample in a folder.
+
+A batch run gives each sample its own folder and a table that compares the results. If one sample fails, the others continue.
+
+## Methods Text
+
+Draft a Methods paragraph and a table of settings from a report. The draft includes the earlier steps that made the input files. Check it before publication.
+
+## Composed Figures
+
+Figures exported from the [SEGUI figure composer](/docs/gui-usage/viewer-figures/#compose-a-figure) come with a report too. The CLI and PySEGUL can [draw the figure again](/docs/cli-usage/reproducibility/#draw-a-composed-figure-again) from it. In SEGUI, open the report to edit the figure or copy its style to another one.
+
+## Run History
+
+SEGUL remembers completed runs on your computer, so you can find a report without knowing its folder. Browse them in [SEGUI](/docs/gui-usage/reproducibility/#run-history-and-time-estimates) or with [`segul history`](/docs/cli-usage/reproducibility/#see-past-runs). Clearing the history does not delete reports or results.

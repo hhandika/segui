@@ -77,6 +77,11 @@ export const featureGuides = {
     cli: cli("sequence-transpose"),
     python: python("sequence_transpose"),
   },
+  reproducibility: {
+    gui: gui("reproducibility"),
+    cli: cli("reproducibility"),
+    python: [{ href: "/docs/api-usage/python/plots_reports/#reproducibility" }],
+  },
 } satisfies Record<string, FeatureGuides>;
 
 export type Feature = keyof typeof featureGuides;

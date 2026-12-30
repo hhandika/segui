@@ -1,0 +1,215 @@
+---
+/// What a run writes, what its report records, and what the report is for.
+/// HTML rather than one SVG, so the cards stack on phones.
+const loci = [
+  { file: "locus_1.nex", taxa: 4 },
+  { file: "locus_2.nex", taxa: 3 },
+  { file: "locus_4.nex", taxa: 4 },
+];
+const records = [
+  ["Files", "What went in and out"],
+  ["Settings", "Every option or panel"],
+  ["Checksums", "Exact file contents"],
+  ["Versions", "Software and date"],
+];
+---
+
+<figure class="steps not-content">
+  <p class="step"><span>1</span> SEGUL writes results and a report</p>
+  <div class="runs">
+    <div class="run">
+      <div class="card">
+        <strong>Filter loci</strong>
+        <small>Keep loci with at least 75% of taxa</small>
+        <ul class="files">
+          {
+            loci.map(({ file, taxa }) => (
+              <li>
+                <code>{file}</code>
+                <svg viewBox="0 0 58 12" width="58" height="12" aria-hidden="true">
+                  {[0, 1, 2, 3].map((i) => (
+                    <circle cx={6 + i * 15} cy="6" r="4.5" class={i < taxa ? "fill" : "empty"} />
+                  ))}
+                </svg>
+              </li>
+            ))
+          }
+        </ul>
+        <code class="report">report.json</code>
+      </div>
+      <span class="down" aria-hidden="true"></span>
+    </div>
+    <div class="run">
+      <div class="card">
+        <strong>Export a figure</strong>
+        <small>Tree and chart on one page</small>
+        <svg viewBox="0 0 150 84" class="picture" aria-hidden="true">
+          <path class="line" d="M2 38h10M12 20v36M12 20h46M12 56h14M26 42v28M26 42h32M26 70h32" />
+          <path class="axis" d="M80 6v70h66" />
+          <path class="fill" d="M89 34h13v42H89zM109 52h13v24h-13zM129 20h13v56h-13z" />
+        </svg>
+        <code class="report">Figure_report.json</code>
+      </div>
+      <span class="down" aria-hidden="true"></span>
+    </div>
+  </div>
+
+  <div class="band">
+    <p class="step"><span>2</span> The report records</p>
+    <dl>
+      {
+        records.map(([name, detail]) => (
+          <div>
+            <dt>{name}</dt>
+            <dd>{detail}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+  <span class="down" aria-hidden="true"></span>
+
+  <p class="step"><span>3</span> You use the report</p>
+  <div class="uses">
+    <div class="card">
+      <strong>Check files</strong>
+      <small>Find what changed</small>
+      <svg viewBox="0 0 120 76" class="picture" aria-hidden="true">
+        <path class="bar" d="M36 14h72M36 38h72M36 62h72" />
+        <path class="line" d="m8 14 5 5 10-11M8 62l5 5 10-11" />
+        <path class="bad" d="m9 32 12 12m0-12L9 44" />
+      </svg>
+    </div>
+    <div class="card">
+      <strong>Run or draw again</strong>
+      <small>Get the same result</small>
+      <svg viewBox="0 0 150 76" class="picture" aria-hidden="true">
+        <path class="line" d="M2 34h10M12 16v36M12 16h46M12 52h14M26 38v28M26 38h32M26 66h32" />
+        <path class="axis" d="M80 2v70h66" />
+        <path class="fill" d="M89 30h13v42H89zM109 48h13v24h-13zM129 16h13v56h-13z" />
+      </svg>
+    </div>
+    <div class="card">
+      <strong>Use new samples</strong>
+      <small>Repeat the steps</small>
+      <svg viewBox="0 0 120 76" class="picture" aria-hidden="true">
+        <path class="axis" d="M8 7h14v14H8zM8 31h14v14H8zM8 55h14v14H8z" />
+        <path class="line" d="M32 14h22m-6-5 6 5-6 5M32 38h22m-6-5 6 5-6 5M32 62h22m-6-5 6 5-6 5" />
+        <path class="fill" d="M64 8h48v12H64zM64 32h32v12H64zM64 56h40v12H64z" />
+      </svg>
+    </div>
+    <div class="card">
+      <strong>Draft methods</strong>
+      <small>Text for your paper</small>
+      <svg viewBox="0 0 120 76" class="picture" aria-hidden="true">
+        <path class="axis" d="M22 2h76v72H22z" />
+        <path class="bar thin" d="M34 30h52M34 42h46M34 54h52" />
+        <path class="line" d="M34 16h28" />
+      </svg>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .steps {
+    --accent: var(--sl-color-text-accent);
+    container-type: inline-size;
+    margin-block: 1.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .75rem;
+    padding: 1rem;
+    color: var(--sl-color-white);
+    background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+    font-size: var(--sl-text-sm);
+    line-height: 1.4;
+  }
+  :root:not([data-theme="light"]) .steps { background: var(--sl-color-gray-6); }
+  .step {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    margin: 0 0 .75rem;
+    font-weight: 700;
+  }
+  .step span {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex-shrink: 0;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    color: var(--accent);
+  }
+  .runs, .uses, dl { display: grid; gap: .75rem; }
+  .runs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .uses, dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .run, .card { display: flex; flex-direction: column; }
+  .card {
+    flex: 1;
+    gap: .15rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .75rem;
+    padding: .85rem;
+    background: var(--sl-color-black);
+  }
+  small, dd { color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); }
+  .files { margin: .6rem 0; padding: 0; list-style: none; }
+  .files li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: .2rem;
+  }
+  code { font-family: var(--sl-font-mono); font-size: var(--sl-text-xs); }
+  .report, .band { border: 2px solid var(--accent); background: var(--sl-color-accent-low); }
+  .report {
+    margin-top: auto;
+    border-radius: .5rem;
+    padding: .45rem;
+    color: var(--sl-color-white);
+    font-weight: 700;
+    text-align: center;
+  }
+  .band { border-radius: .75rem; padding: 1rem; }
+  dl { margin: 0; text-align: center; }
+  dt { font-weight: 700; }
+  dd { margin: 0; color: var(--sl-color-gray-2); }
+  .picture { display: block; width: 100%; height: 5rem; margin-block: .6rem; }
+  .uses .picture { margin-block: auto 0; padding-top: .6rem; box-sizing: content-box; }
+  .down {
+    position: relative;
+    display: block;
+    width: 2px;
+    height: 1.5rem;
+    margin: .25rem auto .4rem;
+    background: var(--accent);
+  }
+  .down::after {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: .5rem;
+    height: .5rem;
+    border: solid var(--accent);
+    border-width: 0 2px 2px 0;
+    content: "";
+    transform: translateX(-50%) rotate(45deg);
+  }
+  .line, .axis, .bar, .bad, .empty { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .line { stroke: var(--accent); }
+  .axis { stroke: var(--sl-color-gray-3); stroke-width: 1.5; }
+  .bar { stroke: var(--sl-color-gray-4); stroke-width: 6; }
+  .thin { stroke-width: 3; }
+  .bad { stroke: #d9534f; }
+  .fill { fill: var(--accent); }
+  .empty { stroke: var(--sl-color-gray-3); stroke-width: 1; }
+  @container (max-width: 40rem) {
+    .uses, dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container (max-width: 24rem) {
+    .runs { grid-template-columns: minmax(0, 1fr); }
+    .run:first-child .down { display: none; }
+  }
+</style>

@@ -63,7 +63,7 @@ Both `render_figure_preview` and `export_figure` call `compose`. The drawing cod
 
 ## Save, reopen, or export
 
-**Save** writes the editable recipe to the figure library through `FigureLibrary`. **Open file** reads a recipe and checks the source files. **Export** writes the finished figure and a report, `name_report.json`.
+**Save** writes the editable recipe to the figure library through `FigureLibrary`. **Open file** reads a recipe and checks the source files. **Export** writes the finished figure and [its report](#the-figure-report), `name_report.json`.
 
 | Format | Files written in addition to the report |
 | --- | --- |
@@ -71,7 +71,94 @@ Both `render_figure_preview` and `export_figure` call `compose`. The drawing cod
 | SVG or PNG | One file per page |
 | Typst | Editable source and a companion folder for image assets when needed |
 
-The figure’s report holds the recipe, the checksums of its source files, and the font. Any SEGUL interface can draw the figure from it.
+## The figure report
+
+`Figure.pdf` comes with `Figure_report.json`. The report holds the recipe, the source files, the font, and the exported files. It uses the [unified report format](/docs/advance-guides/reproducibility/#the-unified-report), with the kind `figure.compose`.
+
+This shortened example draws a tree beside a chart. The view and chart `settings` are left out.
+
+```json
+{
+  "schema_version": 3,
+  "kind": "figure.compose",
+  "run": {
+    "segul_core_version": "0.25.0",
+    "frontend": { "name": "segui", "version": "2.0.0" },
+    "timestamp_utc": "2026-12-29T22:43:51Z",
+    "checksum_mode": "all",
+    "checksum_algorithm": "sha256"
+  },
+  "inputs": {
+    "source_mode": "files",
+    "base_dir": "/data/project",
+    "primary": [
+      { "path": "species.nwk", "size_bytes": 89, "sha256": "3fddac21…" }
+    ]
+  },
+  "parameters": {
+    "file_name": "Figure.pdf",
+    "font_family": "DejaVu Sans",
+    "sources": { "tree-1": { "file": 0 } },
+    "figure": {
+      "schema": "segul-figure",
+      "version": 1,
+      "layout": {
+        "page": "a4",
+        "margin_mm": { "top": 10, "right": 12, "bottom": 10, "left": 20 },
+        "title": "Figure 1",
+        "panel_labels": "lower-paren"
+      },
+      "pages": [
+        {
+          "columns": 2,
+          "rows": 1,
+          "panels": [
+            { "source": "tree-1", "col_span": 1, "row_span": 1, "caption": "Species tree" },
+            { "source": "chart-1", "col_span": 1, "row_span": 1, "caption": null }
+          ]
+        }
+      ],
+      "sources": {
+        "tree-1": { "kind": "tree", "name": "species.nwk", "path": "species.nwk", "settings": { "…": "…" } },
+        "chart-1": { "kind": "chart", "name": "Loci per taxon", "path": "", "settings": { "…": "…" } }
+      },
+      "export": { "format": "pdf", "png_scale": 4.0, "archival": false }
+    }
+  },
+  "outputs": {
+    "output_dir": "figures",
+    "files": [
+      { "role": "figure", "path": "Figure.pdf", "size_bytes": 12500, "sha256": "eebe70ae…" }
+    ]
+  },
+  "statistics": { "files_read": 1, "files_written": 1, "items_processed": 2 }
+}
+```
+
+These keys are specific to figures. The [report keys](/docs/advance-guides/reproducibility/#report-keys) describe the rest.
+
+| Key | Type | Description |
+| --- | --- | --- |
+| `parameters.file_name` | string | Name of the exported figure. SVG and PNG add a number for each page when there are several. |
+| `parameters.font_family` | string, optional | Font the text was drawn with. |
+| `parameters.sources` | object | Input files of each source, by source ID. |
+| `parameters.sources.*.file` | integer | Position of the file in `inputs.primary`, counting from 0. |
+| `parameters.sources.*.right` | integer, optional | Position of the right tree in a tree comparison. |
+| `parameters.figure` | object | The full recipe, as in `*.segul-figure.json`. |
+| `parameters.figure.layout` | object | Page settings shared by all pages. |
+| `parameters.figure.layout.margin_mm` | number or object | One margin for every side, or `top`, `right`, `bottom`, and `left`. |
+| `parameters.figure.pages` | array | Grid, panels, items, and page settings that replace the shared ones. |
+| `parameters.figure.sources` | object | What each panel draws. Charts keep their values. |
+| `parameters.figure.export.format` | string | `pdf`, `svg`, `png`, or `typst`. |
+| `parameters.figure.export.png_scale` | number | PNG resolution as a multiple of 72 dpi. |
+| `parameters.figure.export.archival` | boolean | Whether the PDF is PDF/A-2b. |
+| `statistics.items_processed` | integer | Number of panels. |
+
+A chart can be drawn from its stored values, so it is not listed in `inputs` when its original report is gone.
+
+### Draw it again
+
+Any SEGUL interface can draw the figure from its report.
 
 {% tabs %}
 {% tabitem label="CLI" %}
