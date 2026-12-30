@@ -7563,6 +7563,7 @@ fn wire__crate__api__figure_compose__chart_figure_source_impl(
             let api_report = <String>::sse_decode(&mut deserializer);
             let api_chart = <String>::sse_decode(&mut deserializer);
             let api_sample = <Option<String>>::sse_decode(&mut deserializer);
+            let api_palette = <Option<String>>::sse_decode(&mut deserializer);
             let api_data = <crate::api::figure::FigureChart>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
@@ -7573,6 +7574,7 @@ fn wire__crate__api__figure_compose__chart_figure_source_impl(
                             api_report,
                             api_chart,
                             api_sample,
+                            api_palette,
                             api_data,
                         )?;
                         std::result::Result::Ok(output_ok)

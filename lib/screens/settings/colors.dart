@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:segui/screens/settings/color_codes.dart';
 import 'package:segui/screens/settings/color_previews.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/side_panel.dart';
@@ -77,6 +78,18 @@ class _ColorSettingViewState extends ConsumerState<ColorSettingView> {
       onCvdChanged: (cvd) => setState(() => _cvd = cvd),
       isFilling: true,
     );
+    // The codes stay the real colors when the preview simulates a color
+    // vision deficiency.
+    final SeguiColors colors = SeguiColors.fromTheme(theme);
+    final List<ColorCodeGroup> codes = switch (_category) {
+      ColorCategory.charts => chartColorCodes(colors),
+      ColorCategory.heatmaps => heatmapColorCodes(colors),
+      ColorCategory.tables => tableColorCodes(colors, theme.colorScheme),
+      ColorCategory.alignments => residueColorCodes(colors),
+    };
+    final List<Widget> codesCard = [
+      if (codes.isNotEmpty) ColorCodesCard(groups: codes),
+    ];
     return LayoutBuilder(builder: (context, constraints) {
       final double content =
           constraints.maxWidth - SeguiColorSettingsLayout.railWidth;
@@ -109,12 +122,17 @@ class _ColorSettingViewState extends ConsumerState<ColorSettingView> {
                     children: [
                       SizedBox(width: optionsWidth, child: options),
                       Expanded(
-                        child: _category == ColorCategory.charts
-                            ? fillingPreview
-                            : Align(
-                                alignment: Alignment.topCenter,
-                                child: preview,
-                              ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: SeguiSpacing.lg,
+                          children: [
+                            if (_category == ColorCategory.charts)
+                              Expanded(child: fillingPreview)
+                            else
+                              preview,
+                            ...codesCard,
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -136,6 +154,10 @@ class _ColorSettingViewState extends ConsumerState<ColorSettingView> {
             const SizedBox(height: SeguiSpacing.lg),
             preview,
             const SizedBox(height: SeguiSpacing.lg),
+            for (final Widget card in codesCard) ...[
+              card,
+              const SizedBox(height: SeguiSpacing.lg),
+            ],
             options,
           ],
         ),

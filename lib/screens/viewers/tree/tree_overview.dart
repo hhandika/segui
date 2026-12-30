@@ -10,6 +10,7 @@ import 'package:segui/screens/viewers/report/sheet_controls.dart';
 import 'package:segui/screens/viewers/tree/tree_toolbar.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_overview_figure.dart';
@@ -706,6 +707,8 @@ class TreeOverviewFigureButton extends ConsumerWidget {
       reportPath: path,
       report: 'tree-overview',
       chart: chart,
+      palette: ref.read(chartPaletteProvider),
+      colors: colors,
     );
     if (!context.mounted) return;
     addToFigureTray(

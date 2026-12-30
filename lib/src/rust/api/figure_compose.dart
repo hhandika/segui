@@ -8,8 +8,7 @@ import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `cached_sha256`, `recipe_format`, `renderer`, `right_tree_status`, `stamp`, `to_bridge_box`, `worse_status`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ChartSourceSettings`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `eq`, `fmt`
 
 /// An empty recipe with SEGUL's default layout, as JSON.
 String newFigureRecipe() =>
@@ -17,18 +16,20 @@ String newFigureRecipe() =>
 
 /// A chart from the report at `report_path` as a figure source in JSON.
 /// `report` is the report kind, `chart` the chart name, and `sample` the
-/// sample it shows, if any.
+/// sample it shows, if any. `palette` names the color palette of its series.
 Future<String> chartFigureSource(
         {String? reportPath,
         required String report,
         required String chart,
         String? sample,
+        String? palette,
         required FigureChart data}) =>
     RustLib.instance.api.crateApiFigureComposeChartFigureSource(
         reportPath: reportPath,
         report: report,
         chart: chart,
         sample: sample,
+        palette: palette,
         data: data);
 
 /// The image at `path` as a figure source, with its size. Fails when the

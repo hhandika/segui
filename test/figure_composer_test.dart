@@ -156,7 +156,7 @@ void main() {
       expect(plain.toJson()['background'], isNull);
       expect(plain.pageColor, const Color(0xFFFFFFFF));
       final FigureLayout cream = plain.copyWith(background: () => 0xFFF5EFE0);
-      expect(cream.toJson()['background'], {'r': 0xF5, 'g': 0xEF, 'b': 0xE0});
+      expect(cream.toJson()['background'], '#F5EFE0');
       expect(cream.pageColor, const Color(0xFFF5EFE0));
       final FigureLayout again = FigureLayout.fromJson(cream.toJson());
       expect(again.background, 0xFFF5EFE0);
@@ -286,7 +286,7 @@ void main() {
       expect((out['layout'] as Map)['panel_title'], 'label');
       final List pages = out['pages'] as List;
       expect((pages[0] as Map)['margin_mm'], 5);
-      expect((pages[0] as Map)['background'], {'r': 0, 'g': 0, 'b': 0});
+      expect((pages[0] as Map)['background'], '#000000');
       expect((pages[1] as Map).containsKey('margin_mm'), isFalse);
       expect((pages[1] as Map).containsKey('background'), isFalse);
       final Map panel = ((pages[0] as Map)['panels'] as List).single as Map;

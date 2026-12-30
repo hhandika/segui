@@ -6,8 +6,9 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:ui' show Offset, Rect, Size;
+import 'dart:ui' show Color, Offset, Rect, Size;
 
+import 'package:segui/services/colors.dart' show colorHex;
 import 'package:segui/src/rust/api/silhouette.dart' show FigureSilhouette;
 
 /// Smallest side of a text, shape, or image, in millimeters.
@@ -657,22 +658,25 @@ class FigureSilhouetteItem extends FigureBoxItem {
   }
 }
 
-/// `0xAARRGGBB` as a SEGUL color, `{"r": 0, "g": 0, "b": 0}`, or null.
-Map<String, int>? figureColorToJson(int? color) => switch (color) {
-      final int color => {
-          'r': (color >> 16) & 0xFF,
-          'g': (color >> 8) & 0xFF,
-          'b': color & 0xFF,
-        },
+/// `0xAARRGGBB` as a SEGUL color, `#RRGGBB`, or null.
+String? figureColorToJson(int? color) => switch (color) {
+      final int color => colorHex(Color(color)),
       null => null,
     };
 
-/// A SEGUL color, `{"r": 0, "g": 0, "b": 0}`, as `0xAARRGGBB`.
-int? figureColorFromJson(Object? value) {
-  if (value is! Map) return null;
-  int part(String key) => (value[key] as num? ?? 0).toInt().clamp(0, 255);
-  return 0xFF000000 | part('r') << 16 | part('g') << 8 | part('b');
-}
+final RegExp _hexColor = RegExp(r'^#[0-9A-Fa-f]{6}$');
+
+/// A SEGUL color as `0xAARRGGBB`. Figures saved before kept
+/// `{"r": 0, "g": 0, "b": 0}` instead of `#RRGGBB`.
+int? figureColorFromJson(Object? value) => switch (value) {
+      final String hex when _hexColor.hasMatch(hex) =>
+        0xFF000000 | int.parse(hex.substring(1), radix: 16),
+      {'r': final num r, 'g': final num g, 'b': final num b} => 0xFF000000 |
+          r.toInt().clamp(0, 255) << 16 |
+          g.toInt().clamp(0, 255) << 8 |
+          b.toInt().clamp(0, 255),
+      _ => null,
+    };
 
 Rect _box(
   Map<String, dynamic> json, {

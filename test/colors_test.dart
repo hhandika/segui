@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/settings/color_codes.dart';
 import 'package:segui/screens/settings/colors.dart';
 import 'package:segui/services/colors.dart';
 import 'package:segui/services/providers/settings.dart';
@@ -226,6 +228,79 @@ void main() {
     await tester.tap(find.text('Mono'));
     await tester.pumpAndSettle();
     expect(container.read(alignmentColorModeProvider), AlignmentColorMode.mono);
+  });
+
+  group('Hex codes', () {
+    final SeguiColors colors = SeguiColors.fallback(Brightness.light);
+
+    test('Lines are listed only when they differ', () {
+      expect(chartColorCodes(colors).map((g) => g.label), ['Bars']);
+      final List<ColorCodeGroup> groups = chartColorCodes(
+        colors.copyWith(
+          series: FakeColorLibrary.set1.fills,
+          seriesLines: FakeColorLibrary.set1.lines,
+        ),
+      );
+      expect(groups.map((g) => g.text), [
+        '#E41A1C\n#FFFF33',
+        '#E41A1C\n#8A8A1B',
+      ]);
+    });
+
+    test('Heatmaps list evenly spaced colors', () {
+      expect(heatmapColorCodes(colors), isEmpty);
+      final List<NamedColor> codes = heatmapColorCodes(
+        colors.copyWith(
+          heatmap: const [Color(0xFF000000), Color(0xFFFFFFFF)],
+        ),
+      ).single.colors;
+      expect(codes.length, heatmapCodeCount);
+      expect(codes.first.hex, '#000000');
+      expect(codes.last.hex, '#FFFFFF');
+    });
+
+    test('Residues that share a color are listed together', () {
+      final List<ColorCodeGroup> groups = residueColorCodes(colors);
+      expect(groups.map((g) => g.label), ['DNA', 'Amino acids']);
+      for (final ColorCodeGroup group in groups) {
+        final Set<String> codes = {for (final c in group.colors) c.hex};
+        expect(codes.length, group.colors.length);
+      }
+    });
+
+    testWidgets('Copies one code or all of them', (tester) async {
+      final List<String?> copied = [];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String?);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ColorCodesCard(groups: chartColorCodes(colors)),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('#1B9E77'));
+      await tester.pumpAndSettle();
+      expect(find.text('Copied #1B9E77'), findsOneWidget);
+      await tester.tap(find.text('Copy all'));
+      await tester.pumpAndSettle();
+      expect(find.text('Copied 8 colors'), findsOneWidget);
+      expect(copied.first, '#1B9E77');
+      expect(copied.last!.split('\n').length, 8);
+    });
   });
 
   testWidgets('Phones show categories as chips above the preview',

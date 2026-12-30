@@ -12,6 +12,7 @@
 - Figure composer for trees and charts over one or more pages, with text, lines, shapes, images, and panel borders. Each export comes with a report that draws the figure again in SEGUI, the command line, or Python.
 - Separate top, bottom, left, and right margins in composed figures.
 - Import styles into a composed figure from a report or a saved figure.
+- Copy chart, heatmap, table, and alignment colors as hex codes in **Settings › Colors**. Composed figures and their reports record colors as hex codes, with the palette of each chart.
 - PhyloPic silhouettes on tree clades and figure pages, with licenses and credits.
 - Interactive workflow runner to replay saved workflows on new samples or batch-run across folders, pause between steps, retry failures, and compare results.
 - Contig summary reports with charts and tables, and multi-sample comparison in read summary reports.

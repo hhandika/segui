@@ -85,6 +85,7 @@ void main() {
     final String chartSource = await bridge.chartFigureSource(
       report: 'align-summary',
       chart: 'sites',
+      palette: 'dark2',
       data: _chart(),
     );
 
@@ -193,6 +194,9 @@ void main() {
     final FigureRecipe saved =
         FigureRecipe.parse(await bridge.readFigureRecipe(path: recipePath));
     expect(saved.pages, hasLength(2));
+    final String report = await File(recipePath).readAsString();
+    expect(report, contains('"palette":"dark2"'));
+    expect(report, contains('"color":"#1B9E77"'));
     final List<bridge.FigureSourceCheck> checks =
         await bridge.checkFigureSources(recipe: saved.encode());
     final Map<String, bridge.FigureSourceStatus> status = {

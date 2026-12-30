@@ -14,7 +14,7 @@ use flutter_rust_bridge::frb;
 use segul_core::core::figure::export::{read_figure, FigureExport};
 use segul_core::core::figure::render::{FigureCache, FigureRenderer, FileStamp};
 use segul_core::core::figure::settings::{
-    TanglegramSourceSettings, CHART_SOURCE, TANGLEGRAM_SOURCE,
+    ChartSourceSettings, TanglegramSourceSettings, CHART_SOURCE, TANGLEGRAM_SOURCE,
 };
 use segul_core::core::figure::style::import_styles;
 use segul_core::plot::typst::compose::{PanelBox, PT_PER_MM};
@@ -24,9 +24,10 @@ use segul_core::plot::typst::recipe::{
 };
 use segul_core::report::checksum::sha256_file;
 use segul_core::report::{report_path, RunReport};
-use serde::{Deserialize, Serialize};
 
-use crate::api::figure::{fonts, ExportCancel, FigureChart, FigureFormat, ReleaseMemory};
+use crate::api::figure::{
+    fonts, to_core_chart, ExportCancel, FigureChart, FigureFormat, ReleaseMemory,
+};
 use crate::api::report::current_report_context;
 
 /// How to export a composed figure.
@@ -97,19 +98,6 @@ pub struct FigureSourceCheck {
     pub status: FigureSourceStatus,
 }
 
-/// Settings of a chart source: the report it shows and its values.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-struct ChartSourceSettings {
-    /// Report kind, such as `read-summary`.
-    report: String,
-    /// Chart name within the report.
-    chart: String,
-    /// Sample or file the chart shows, when the report has several.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    sample: Option<String>,
-    data: FigureChart,
-}
-
 /// An empty recipe with SEGUL's default layout, as JSON.
 #[frb(sync)]
 pub fn new_figure_recipe() -> anyhow::Result<String> {
@@ -118,12 +106,13 @@ pub fn new_figure_recipe() -> anyhow::Result<String> {
 
 /// A chart from the report at `report_path` as a figure source in JSON.
 /// `report` is the report kind, `chart` the chart name, and `sample` the
-/// sample it shows, if any.
+/// sample it shows, if any. `palette` names the color palette of its series.
 pub fn chart_figure_source(
     report_path: Option<String>,
     report: String,
     chart: String,
     sample: Option<String>,
+    palette: Option<String>,
     data: FigureChart,
 ) -> anyhow::Result<String> {
     let name = data.title.trim().to_string();
@@ -131,7 +120,8 @@ pub fn chart_figure_source(
         report,
         chart,
         sample,
-        data,
+        palette,
+        data: to_core_chart(data),
     };
     let path = report_path.map(PathBuf::from).unwrap_or_default();
     let mut source = RecipeSource::new(CHART_SOURCE, &path);
@@ -457,6 +447,39 @@ mod tests {
     }
 
     #[test]
+    fn test_chart_source_colors() {
+        let mut data = chart();
+        data.zones.push(crate::api::figure::FigureZone {
+            from: 0.0,
+            to: 1.0,
+            color: 0x40E7298A,
+        });
+        let palette = Some("dark2".to_string());
+        let json = chart_figure_source(None, "r".into(), "c".into(), None, palette, data).unwrap();
+        let source: RecipeSource = serde_json::from_str(&json).unwrap();
+        let at = |pointer: &str| source.settings.pointer(pointer).unwrap().clone();
+        assert_eq!(at("/palette"), "dark2");
+        assert_eq!(at("/data/series/0/color"), "#1B9E77");
+        assert_eq!(at("/data/zones/0/color"), "#E7298A40");
+    }
+
+    // Bands have no line of their own, so their y values are NaN.
+    #[test]
+    fn test_band_chart_draws() {
+        let mut data = chart();
+        data.kind = FigureChartKind::Line;
+        data.categories.clear();
+        data.series[0].x = vec![1.0, 2.0];
+        data.series[0].y = vec![f64::NAN, f64::NAN];
+        data.series[0].lower = Some(vec![1.0, 2.0]);
+        data.series[0].upper = Some(vec![2.0, 3.0]);
+        let json = chart_figure_source(None, "r".into(), "c".into(), None, None, data).unwrap();
+        let source: RecipeSource = serde_json::from_str(&json).unwrap();
+        assert!(source.settings.get("palette").is_none());
+        segul_core::core::figure::chart::chart_panel(&source).unwrap();
+    }
+
+    #[test]
     fn test_dated_tree_draws_timescale() {
         let json = std::fs::read_to_string("../assets/timescale/ics-chart.json").unwrap();
         let chart = TimescaleChart::load(json, None).unwrap();
@@ -534,8 +557,16 @@ mod tests {
             decimals: None,
         };
         let tree = handle.figure_source(rows, tree_settings(), None).unwrap();
-        let chart = chart_figure_source(None, "read-summary".into(), "sites".into(), None, chart())
-            .unwrap();
+        let palette = Some("dark2".to_string());
+        let chart = chart_figure_source(
+            None,
+            "read-summary".into(),
+            "sites".into(),
+            None,
+            palette,
+            chart(),
+        )
+        .unwrap();
         let mut recipe = FigureRecipe::default();
         recipe
             .sources

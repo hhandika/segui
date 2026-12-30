@@ -8,10 +8,12 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
 import 'package:path/path.dart' as p;
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/viewers/chart_figure.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/figure_compose.dart' as composer;
 import 'package:segui/src/rust/api/tree_view.dart';
+import 'package:segui/styles/themes.dart' show SeguiColors;
 
 /// Names of the formats figures are exported in.
 const Map<FigureFormat, String> figureFormatNames = {
@@ -365,17 +367,24 @@ String? _textOrNull(String? text) {
 }
 
 /// A report chart as a figure source in JSON, or the error message.
-/// [report] is the report kind, such as `read-summary`.
+/// [report] is the report kind, such as `read-summary`. [palette] is the
+/// chart palette in use, with its [colors]; it is recorded when [chart]
+/// uses one of them.
 Future<({String? source, String? error})> chartFigureSourceFor({
   String? reportPath,
   required String report,
   required FigureChart chart,
+  required String palette,
+  required SeguiColors colors,
 }) async {
   try {
     final String json = await composer.chartFigureSource(
       reportPath: reportPath,
       report: report,
       chart: chartFigureName(null, chart.title),
+      palette: chartUsesColors(chart, [...colors.series, ...colors.seriesLines])
+          ? palette
+          : null,
       data: chart,
     );
     return (source: json, error: null);

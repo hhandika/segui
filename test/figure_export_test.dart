@@ -25,6 +25,20 @@ MemoryTreeSource _simple() => MemoryTreeSource(const [
     ]);
 
 void main() {
+  test('Finds charts drawn in the palette', () {
+    final FigureChart chart = barChartFigure(
+      title: 'Sites',
+      xLabel: 'Type',
+      yLabel: 'Count',
+      categories: const ['A'],
+      series: const [
+        (name: 'One', values: [1], color: 0x801B9E77),
+      ],
+    );
+    expect(chartUsesColors(chart, ChartPalette.series), isTrue);
+    expect(chartUsesColors(chart, const [ChartPalette.fail]), isFalse);
+  });
+
   group('Figure files', () {
     test('Paths get the format extension once', () {
       final String base = p.join('out', 'tree');

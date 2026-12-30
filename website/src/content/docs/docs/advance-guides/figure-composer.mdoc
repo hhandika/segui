@@ -75,7 +75,7 @@ Both `render_figure_preview` and `export_figure` call `compose`. The drawing cod
 
 `Figure.pdf` comes with `Figure_report.json`. The report holds the recipe, the source files, the font, and the exported files. It uses the [unified report format](/docs/advance-guides/reproducibility/#the-unified-report), with the kind `figure.compose`.
 
-This shortened example draws a tree beside a chart. The view and chart `settings` are left out.
+This shortened example draws a tree beside a chart. The tree `settings` and some chart `settings` are left out.
 
 ```json
 {
@@ -120,7 +120,15 @@ This shortened example draws a tree beside a chart. The view and chart `settings
       ],
       "sources": {
         "tree-1": { "kind": "tree", "name": "species.nwk", "path": "species.nwk", "settings": { "…": "…" } },
-        "chart-1": { "kind": "chart", "name": "Loci per taxon", "path": "", "settings": { "…": "…" } }
+        "chart-1": {
+          "kind": "chart",
+          "name": "Loci per taxon",
+          "path": "",
+          "settings": {
+            "palette": "dark2",
+            "data": { "series": [{ "name": "Loci", "color": "#1B9E77", "…": "…" }], "…": "…" }
+          }
+        }
       },
       "export": { "format": "pdf", "png_scale": 4.0, "archival": false }
     }
@@ -149,10 +157,14 @@ These keys are specific to figures. The [report keys](/docs/advance-guides/repro
 | `parameters.figure.layout.margin_mm` | number or object | One margin for every side, or `top`, `right`, `bottom`, and `left`. |
 | `parameters.figure.pages` | array | Grid, panels, items, and page settings that replace the shared ones. |
 | `parameters.figure.sources` | object | What each panel draws. Charts keep their values. |
+| `parameters.figure.sources.*.settings.palette` | string, optional | Color palette of a chart. |
+| `parameters.figure.sources.*.settings.data.series.*.color` | string | Color of a chart series, as `#RRGGBB`, or `#RRGGBBAA` when see-through. |
 | `parameters.figure.export.format` | string | `pdf`, `svg`, `png`, or `typst`. |
 | `parameters.figure.export.png_scale` | number | PNG resolution as a multiple of 72 dpi. |
 | `parameters.figure.export.archival` | boolean | Whether the PDF is PDF/A-2b. |
 | `statistics.items_processed` | integer | Number of panels. |
+
+All colors are hex codes, ready to use in other programs. Figures and reports with the earlier color numbers still open.
 
 A chart can be drawn from its stored values, so it is not listed in `inputs` when its original report is gone.
 

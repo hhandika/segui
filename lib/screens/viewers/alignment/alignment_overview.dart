@@ -8,6 +8,7 @@ import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/viewers/alignment/alignment_grid.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/providers/alignment_view.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/services/viewers/alignment.dart';
@@ -735,6 +736,8 @@ class AlignmentOverviewFigureButton extends ConsumerWidget {
       reportPath: path,
       report: 'alignment-overview',
       chart: chart,
+      palette: ref.read(chartPaletteProvider),
+      colors: colors,
     );
     if (!context.mounted) return;
     addToFigureTray(

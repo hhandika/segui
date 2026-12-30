@@ -8,6 +8,7 @@ import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/screens/viewers/report/layout.dart';
 import 'package:segui/services/io/figure_export.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/viewers/chart_figure.dart';
 import 'package:segui/services/viewers/read_report.dart';
 import 'package:segui/src/rust/api/figure.dart';
@@ -740,6 +741,8 @@ class ChartExportButton extends ConsumerWidget {
       reportPath: scope.source,
       report: scope.report,
       chart: figure(title.trim()),
+      palette: ref.read(chartPaletteProvider),
+      colors: SeguiColors.of(context),
     );
     if (!context.mounted) return;
     addToFigureTray(

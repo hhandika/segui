@@ -505,6 +505,12 @@ class ContrastSummary {
   final double residues;
 }
 
+/// [color] as `#RRGGBB`, without its opacity.
+String colorHex(Color color) {
+  final int rgb = color.toARGB32() & 0xFFFFFF;
+  return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+}
+
 /// A named color in a color picker.
 @immutable
 class NamedColor {
@@ -514,8 +520,89 @@ class NamedColor {
   final Color color;
 
   /// `#RRGGBB`.
-  String get hex =>
-      '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  String get hex => colorHex(color);
+}
+
+/// Colors to copy as hex codes, under one heading.
+@immutable
+class ColorCodeGroup {
+  const ColorCodeGroup({
+    required this.label,
+    required this.colors,
+    this.showsNames = false,
+  });
+
+  final String label;
+  final List<NamedColor> colors;
+
+  /// Shows the name of each color before its code.
+  final bool showsNames;
+
+  /// Every code, one per line.
+  String get text => colors.map((c) => c.hex).join('\n');
+}
+
+/// Heatmap colors listed to copy.
+const int heatmapCodeCount = 9;
+
+/// The palette's bars, then its lines when they differ.
+List<ColorCodeGroup> chartColorCodes(SeguiColors colors) {
+  List<NamedColor> named(List<Color> list) => [
+        for (final (int i, Color c) in list.indexed)
+          NamedColor(label: '${i + 1}', color: c),
+      ];
+  return [
+    ColorCodeGroup(label: 'Bars', colors: named(colors.series)),
+    if (!listEquals(colors.series, colors.seriesLines))
+      ColorCodeGroup(label: 'Lines', colors: named(colors.seriesLines)),
+  ];
+}
+
+/// Evenly spaced heatmap colors. Empty before the library loads.
+List<ColorCodeGroup> heatmapColorCodes(SeguiColors colors) {
+  final List<NamedColor> stops = [
+    for (int i = 0; i < heatmapCodeCount; i++)
+      if (colors.heatmapAt(i / (heatmapCodeCount - 1)) case final Color c)
+        NamedColor(label: '${i + 1}', color: c),
+  ];
+  return [
+    if (stops.isNotEmpty) ColorCodeGroup(label: 'Low to high', colors: stops),
+  ];
+}
+
+/// The bar color of tables.
+List<ColorCodeGroup> tableColorCodes(SeguiColors colors, ColorScheme scheme) =>
+    [
+      ColorCodeGroup(
+        label: 'Bars',
+        colors: [NamedColor(label: 'Bar', color: colors.dataBar(scheme))],
+      ),
+    ];
+
+/// Residue colors of DNA and amino acids, with the residues of each.
+List<ColorCodeGroup> residueColorCodes(SeguiColors colors) => [
+      ColorCodeGroup(
+        label: 'DNA',
+        colors: _residueColors(colors.nucleotide),
+        showsNames: true,
+      ),
+      ColorCodeGroup(
+        label: 'Amino acids',
+        colors: _residueColors(colors.aminoAcid),
+        showsNames: true,
+      ),
+    ];
+
+List<NamedColor> _residueColors(ResiduePalette palette) {
+  final Map<Color, String> residues = {};
+  for (final MapEntry<int, Color> e in palette.colors.entries) {
+    final String code = String.fromCharCode(e.key);
+    residues.update(e.value, (codes) => codes + code, ifAbsent: () => code);
+  }
+  return [
+    for (final MapEntry<Color, String> e in residues.entries)
+      NamedColor(label: e.value, color: e.key),
+  ];
 }
 
 /// A labeled group of colors in a color picker.

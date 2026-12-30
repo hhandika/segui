@@ -76,7 +76,7 @@ void main() {
       expect(json.map((i) => (i as Map)['kind']),
           ['text', 'line', 'shape', 'image', 'silhouette']);
       expect(((json[4] as Map)['silhouette'] as Map)['source_id'], 'rat-1');
-      expect((json[0] as Map)['color'], {'r': 16, 'g': 32, 'b': 48});
+      expect((json[0] as Map)['color'], '#102030');
       expect((json[0] as Map)['align'], 'center');
       expect((json[1] as Map)['stroke'], {'width_pt': 2.0, 'dash': 'dotted'});
       expect((json[1] as Map)['end_arrow'], isTrue);
@@ -799,5 +799,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(item().bounds.top, greaterThan(start.top + 5));
     });
+  });
+
+  test('Colors read as hex and as channels', () {
+    expect(figureColorToJson(0xFF1B9E77), '#1B9E77');
+    expect(figureColorFromJson('#1B9E77'), 0xFF1B9E77);
+    expect(figureColorFromJson({'r': 27, 'g': 158, 'b': 119}), 0xFF1B9E77);
+    for (final Object? bad in [null, '', '#FFF', '#GGGGGG', 'red', 7]) {
+      expect(figureColorFromJson(bad), isNull);
+    }
   });
 }

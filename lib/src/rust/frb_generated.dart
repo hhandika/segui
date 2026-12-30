@@ -663,6 +663,7 @@ abstract class RustLibApi extends BaseApi {
       required String report,
       required String chart,
       String? sample,
+      String? palette,
       required FigureChart data});
 
   Future<List<FigureSourceCheck>> crateApiFigureComposeCheckFigureSources(
@@ -5666,6 +5667,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       required String report,
       required String chart,
       String? sample,
+      String? palette,
       required FigureChart data}) {
     return handler.executeNormal(NormalTask(
       callFfi: (port_) {
@@ -5674,6 +5676,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_String(report, serializer);
         sse_encode_String(chart, serializer);
         sse_encode_opt_String(sample, serializer);
+        sse_encode_opt_String(palette, serializer);
         sse_encode_box_autoadd_figure_chart(data, serializer);
         pdeCallFfi(generalizedFrbRustBinding, serializer,
             funcId: 156, port: port_);
@@ -5683,7 +5686,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         decodeErrorData: sse_decode_AnyhowException,
       ),
       constMeta: kCrateApiFigureComposeChartFigureSourceConstMeta,
-      argValues: [reportPath, report, chart, sample, data],
+      argValues: [reportPath, report, chart, sample, palette, data],
       apiImpl: this,
     ));
   }
@@ -5691,7 +5694,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiFigureComposeChartFigureSourceConstMeta =>
       const TaskConstMeta(
         debugName: "chart_figure_source",
-        argNames: ["reportPath", "report", "chart", "sample", "data"],
+        argNames: [
+          "reportPath",
+          "report",
+          "chart",
+          "sample",
+          "palette",
+          "data"
+        ],
       );
 
   @override

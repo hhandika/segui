@@ -177,7 +177,7 @@ void main() {
     final String recipe = container.read(figureRecipeJsonProvider);
     expect(
       (jsonDecode(recipe) as Map)['layout']['background'],
-      {'r': 0xF5, 'g': 0xEF, 'b': 0xE0},
+      '#F5EFE0',
     );
     final List<Uint8List> pages = (await tester.runAsync(
       () => bridge.renderFigurePreview(recipe: recipe, scale: 0.5),

@@ -11,7 +11,7 @@ use std::sync::{Mutex, OnceLock};
 
 use anyhow::Context;
 use flutter_rust_bridge::frb;
-use segul_core::color::{Rgb, Theme};
+use segul_core::color::{argb, Rgb, Theme};
 use segul_core::core::figure::tanglegram::tanglegram_style;
 use segul_core::core::figure::{chart, settings, tree};
 use segul_core::core::tree::figure::{TreeFigure, TreeFigureStyle, TreeScene};
@@ -113,6 +113,7 @@ pub struct TreeFigureSettings {
     /// SEGUL colormap name for colored branches, such as `viridis`.
     pub colormap: Option<String>,
     /// Node bar color as `0xAARRGGBB`.
+    #[serde(default, with = "argb::option")]
     pub bar_color: Option<u32>,
     pub bar_opacity: f64,
     /// Node bar height as a share of the row.
@@ -151,7 +152,9 @@ pub struct TreeFigureBand {
     pub young_ma: f64,
     pub old_ma: f64,
     /// Fill and label colors as `0xAARRGGBB`.
+    #[serde(with = "argb")]
     pub fill: u32,
+    #[serde(with = "argb")]
     pub text: u32,
 }
 
@@ -250,6 +253,7 @@ pub struct FigureSeries {
     /// Upper edge of a shaded band around a line.
     pub upper: Option<Vec<f64>>,
     /// Color as `0xAARRGGBB`.
+    #[serde(with = "argb")]
     pub color: u32,
     pub dashed: bool,
 }
@@ -261,6 +265,7 @@ pub struct FigureZone {
     pub from: f64,
     pub to: f64,
     /// Color as `0xAARRGGBB`.
+    #[serde(with = "argb")]
     pub color: u32,
 }
 
@@ -312,7 +317,7 @@ pub(crate) fn convert<T: Serialize, U: DeserializeOwned>(value: &T) -> anyhow::R
 }
 
 // Charts may hold NaN for missing values, which JSON cannot.
-fn to_core_chart(chart: FigureChart) -> settings::FigureChart {
+pub(crate) fn to_core_chart(chart: FigureChart) -> settings::FigureChart {
     settings::FigureChart {
         kind: match chart.kind {
             FigureChartKind::Bar => settings::FigureChartKind::Bar,

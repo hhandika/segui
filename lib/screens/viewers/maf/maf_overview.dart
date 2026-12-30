@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/providers/maf_view.dart';
+import 'package:segui/services/providers/settings.dart';
 import 'package:segui/services/viewers/maf.dart';
 import 'package:segui/services/viewers/maf_overview_figure.dart';
 import 'package:segui/src/rust/api/figure.dart';
@@ -408,12 +409,13 @@ class MafOverviewFigureButton extends ConsumerWidget {
     final ScaffoldMessengerState? messenger =
         ScaffoldMessenger.maybeOf(context);
     final NavigatorState navigator = Navigator.of(context);
+    final SeguiColors colors = SeguiColors.of(context);
     final FigureChart? chart = mafOverviewFigure(
       overview: file.handle.overview(bins: mafOverviewFigureBins),
       measure: measure,
       blockCount: file.blockCount,
       title: measure.label,
-      color: SeguiColors.of(context).seriesAt(0).toARGB32(),
+      color: colors.seriesAt(0).toARGB32(),
       reference: file.summary.reference,
     );
     if (chart == null) {
@@ -426,6 +428,8 @@ class MafOverviewFigureButton extends ConsumerWidget {
       reportPath: file.path,
       report: 'maf-overview',
       chart: chart,
+      palette: ref.read(chartPaletteProvider),
+      colors: colors,
     );
     if (!context.mounted) return;
     addToFigureTray(

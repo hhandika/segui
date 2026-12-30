@@ -699,18 +699,12 @@ class FigureSource {
               (
                 left: left,
                 right: right,
-                color: _colorOf(link['color']),
+                color: figureColorFromJson(link['color']),
                 width: (link['width'] as num?)?.toDouble(),
               ),
       ],
     );
   }
-
-  static int? _colorOf(Object? color) => switch (color) {
-        {'r': final int r, 'g': final int g, 'b': final int b} =>
-          0xFF000000 | r << 16 | g << 8 | b,
-        _ => null,
-      };
 
   /// How the tree is shown: its root, folds, marks, and more. Of two trees,
   /// the left one. Null for other sources.

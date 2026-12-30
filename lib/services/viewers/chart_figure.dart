@@ -3,6 +3,7 @@
 library;
 
 import 'dart:typed_data';
+import 'dart:ui' show Color;
 
 import 'package:segui/src/rust/api/figure.dart';
 
@@ -98,6 +99,14 @@ FigureChart lineChartFigure({
         FigureZone(from: zone.from, to: zone.to, color: zone.color),
     ],
   );
+}
+
+/// Whether a series of [chart] has one of [colors], whatever its opacity.
+bool chartUsesColors(FigureChart chart, Iterable<Color> colors) {
+  final Set<int> known = {
+    for (final Color c in colors) c.toARGB32() & 0xFFFFFF,
+  };
+  return chart.series.any((s) => known.contains(s.color & 0xFFFFFF));
 }
 
 /// The band between two lines that share their x values, or null.
