@@ -20,6 +20,7 @@ import 'package:segui/screens/viewers/viewer_actions.dart';
 import 'package:segui/services/figures/page_units.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/export.dart';
+import 'package:segui/services/io/figure_export.dart' show FigureResolution;
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
@@ -122,6 +123,64 @@ void main() {
       expect(tile.top, viewer.top);
       expect(tile.left, greaterThan(viewer.right));
     });
+  });
+
+  group('Composer More menu', () {
+    for (final (String name, bool isPhone) in [
+      ('desktop', false),
+      ('phone', true),
+    ]) {
+      testWidgets('groups actions with icons on $name', (tester) async {
+        final List<FigureComposerMenu> picked = [];
+        await pump(
+          tester,
+          Scaffold(
+            body: isPhone
+                ? FigureComposerPhoneHeader(
+                    onUndo: () {},
+                    onMenu: picked.add,
+                    onExport: () {},
+                    onTray: () {},
+                    onSettings: () {},
+                  )
+                : FigureComposerHeader(
+                    isTrayShown: false,
+                    onMenu: picked.add,
+                    onExport: () {},
+                    onTray: () {},
+                  ),
+          ),
+          size: isPhone ? const Size(390, 844) : const Size(1000, 1000),
+        );
+        await tester.tap(find.byTooltip('More'));
+        await tester.pumpAndSettle();
+        final List<FigureComposerMenu> shown = [
+          if (isPhone) ...[FigureComposerMenu.save, FigureComposerMenu.refresh],
+          FigureComposerMenu.rename,
+          FigureComposerMenu.newFigure,
+          FigureComposerMenu.openFile,
+          FigureComposerMenu.saveAsFile,
+          FigureComposerMenu.importStyles,
+        ];
+        final Finder items = find.byType(PopupMenuItem<FigureComposerMenu>);
+        expect(items, findsNWidgets(shown.length));
+        for (final (int i, FigureComposerMenu item) in shown.indexed) {
+          expect(
+            find.descendant(of: items.at(i), matching: find.text(item.label)),
+            findsOneWidget,
+          );
+          expect(
+            find.descendant(of: items.at(i), matching: find.byIcon(item.icon)),
+            findsOneWidget,
+          );
+        }
+        expect(find.byType(PopupMenuDivider), findsNWidgets(isPhone ? 3 : 2));
+        await tester.tap(find.text('Import styles…'));
+        await tester.pumpAndSettle();
+        expect(picked, [FigureComposerMenu.importStyles]);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('Composer tray', () {
@@ -458,6 +517,52 @@ void main() {
       expect(find.byType(FigurePanelSettings), findsOneWidget);
     });
 
+    testWidgets('margins can differ on each side', (tester) async {
+      await pump(tester, withSettings(), size: const Size(1200, 1600));
+      FigureMargins margins() =>
+          container.read(figureComposerProvider).currentLayout.margins;
+      Future<void> type(String key, String text) async {
+        await tester.enterText(find.byKey(ValueKey(key)), text);
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+      }
+
+      await type('figure-margin', '9');
+      expect(margins(), const FigureMargins.all(9));
+      final Finder custom = find.byKey(const ValueKey('figure-custom-margins'));
+      await tester.ensureVisible(custom);
+      await tester.tap(custom);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('figure-margin')), findsNothing);
+      expect(margins(), const FigureMargins.all(9));
+      await type('figure-margin-top', '1');
+      await type('figure-margin-bottom', '2');
+      await type('figure-margin-left', '3');
+      await type('figure-margin-right', '4');
+      expect(
+        margins(),
+        const FigureMargins(top: 1, right: 4, bottom: 2, left: 3),
+      );
+      // Turning it off uses the top margin on every side, as one edit.
+      await tester.tap(custom);
+      await tester.pumpAndSettle();
+      expect(margins(), const FigureMargins.all(1));
+      container.read(figureComposerProvider.notifier).undo();
+      await tester.pumpAndSettle();
+      expect(margins().right, 4);
+      expect(tester.widget<SwitchListTile>(custom).value, isTrue);
+    });
+
+    testWidgets('panel actions come before the source file', (tester) async {
+      await pump(tester, withSettings(), size: const Size(1200, 1600));
+      container.read(figureComposerProvider.notifier).addSource(_tree);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text('Remove panel')).dy,
+        lessThan(tester.getTopLeft(find.text('Source file')).dy),
+      );
+    });
+
     testWidgets('panels can hide their label', (tester) async {
       await pump(tester, withSettings(), size: const Size(1200, 900));
       container.read(figureComposerProvider.notifier).addSource(_tree);
@@ -585,13 +690,13 @@ void main() {
             .text,
         '297',
       );
-      expect(find.text('297 × 210 mm · 1123 × 794 px'), findsOneWidget);
+      expect(find.text('297 × 210 mm · 3508 × 2480 px'), findsOneWidget);
     });
 
-    testWidgets('custom sizes are entered in pixels at the chosen dpi',
+    testWidgets('custom sizes are entered in pixels at the chosen resolution',
         (tester) async {
       await pump(tester, withSettings(), size: const Size(1200, 1200));
-      expect(find.text('210 × 297 mm · 794 × 1123 px'), findsOneWidget);
+      expect(find.text('210 × 297 mm · 2480 × 3508 px'), findsOneWidget);
       await tester.tap(find.text('Fit').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Custom').last);
@@ -606,12 +711,13 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await enter('figure-size-dpi', '300');
-      expect(find.text('210 × 297 mm · 2480 × 3508 px'), findsOneWidget);
+      await tester.tap(find.text('72 dpi'));
+      await tester.pumpAndSettle();
+      expect(find.text('210 × 297 mm · 595 × 842 px'), findsOneWidget);
       await tester.tap(find.text('px'));
       await tester.pumpAndSettle();
       expect(find.text('Width (px)'), findsOneWidget);
-      await enter('figure-custom-width', '1200');
+      await enter('figure-custom-width', '288');
       final FigureLayout layout =
           container.read(figureComposerProvider).recipe.layout;
       expect(layout.customWidthMm, closeTo(101.6, 1e-9));
@@ -621,7 +727,10 @@ void main() {
       container.invalidate(figurePageUnitsProvider);
       expect(
         container.read(figurePageUnitsProvider),
-        const FigurePageUnits(unit: FigureSizeUnit.px, dpi: 300),
+        const FigurePageUnits(
+          unit: FigureSizeUnit.px,
+          resolution: FigureResolution.draft,
+        ),
       );
     });
 

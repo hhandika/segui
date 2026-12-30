@@ -3,6 +3,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/figure_resolution.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/figure_compose.dart';
@@ -77,22 +78,9 @@ class _ComposerExportSheetState extends State<ComposerExportSheet> {
             },
           ),
           if (_format == FigureFormat.png)
-            SheetSection(
-              label: 'Resolution',
-              child: SegmentedButton<FigureResolution>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final FigureResolution resolution
-                      in FigureResolution.values)
-                    ButtonSegment(
-                      value: resolution,
-                      label: Text(resolution.label),
-                    ),
-                ],
-                selected: {_resolution},
-                onSelectionChanged: (value) =>
-                    setState(() => _resolution = value.first),
-              ),
+            FigureResolutionPicker(
+              selected: _resolution,
+              onChanged: (value) => setState(() => _resolution = value),
             ),
           if (_format == FigureFormat.pdf)
             SwitchListTile(

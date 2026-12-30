@@ -62,6 +62,8 @@ A report can move between interfaces that support the same task. Keep the relati
 | SEGUI | Open **Run**, choose a report and an output folder, then select **Run**. Use **Load into tool** to review or change settings first. |
 | PySEGUL | Call `pysegul.run_report(path, output_dir, verify_inputs=True)`. |
 
+Figures exported from [Figure Composer](/docs/gui-usage/viewer-figures/#draw-a-figure-again) come with a report too. The CLI and PySEGUL cannot compose figures, but they draw them again from the report.
+
 ## Multi-step workflow recipes
 
 When a task uses outputs from an earlier SEGUL run, the report can link back to that run through `run.parent_reports`. Use the same `alignments` folder as above. The 50% taxon threshold creates `Align-Filter_50p`. Concatenate the retained loci, then export the workflow from the concatenation report.

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/widgets.dart' show IconData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/services/controllers.dart';
@@ -14,6 +15,7 @@ import 'package:segui/services/io/io.dart';
 import 'package:segui/services/providers/io.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/src/rust/api/report.dart';
+import 'package:segui/styles/segui_icons.dart';
 
 /// Resolved report inputs and parameters queued to pre-fill a SEGUI tool form.
 class PendingRerun {
@@ -234,6 +236,20 @@ HomeTool? toolForTaskKind(String taskKind) {
       return null;
   }
 }
+
+/// Task kind of reports written with composed figures, which open in the
+/// composer rather than a tool.
+const String figureTaskKind = 'figure.compose';
+
+/// Title of what wrote reports of [taskKind], or null when unknown.
+String? titleForTaskKind(String taskKind) => taskKind == figureTaskKind
+    ? 'Figure Composer'
+    : toolForTaskKind(taskKind)?.title;
+
+/// Icon of what wrote reports of [taskKind], or null when unknown.
+IconData? iconForTaskKind(String taskKind) => taskKind == figureTaskKind
+    ? SeguiIcons.composerOutlined
+    : toolForTaskKind(taskKind)?.icon;
 
 @visibleForTesting
 XTypeGroup primaryTypeGroupFor(String taskKind) {

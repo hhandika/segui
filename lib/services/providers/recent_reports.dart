@@ -188,6 +188,6 @@ final reportFileInfoProvider =
     FutureProvider.autoDispose.family<ReportFileInfo, String>(
   (ref, path) async => describeReportFile(
     File(path),
-    toolTitle: (kind) => toolForTaskKind(kind)?.title,
+    toolTitle: titleForTaskKind,
   ),
 );

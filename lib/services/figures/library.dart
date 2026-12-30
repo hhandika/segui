@@ -84,10 +84,22 @@ class FigureLibrary {
     return path;
   }
 
-  /// Reads the recipe at [path], with source paths made absolute.
+  /// Reads the figure saved at [path] or recorded in a report, with source
+  /// paths made absolute.
   Future<FigureRecipe> read(String path) async {
     return FigureRecipe.parse(await bridge.readFigureRecipe(path: path));
   }
+
+  /// [recipe] with the looks of the figure at [path], a saved figure or a
+  /// report.
+  Future<FigureRecipe> importStyles(FigureRecipe recipe, String path) async {
+    return FigureRecipe.parse(
+      await bridge.importFigureStyles(recipe: recipe.encode(), path: path),
+    );
+  }
+
+  /// Whether [path] is a report, which saving must not replace.
+  Future<bool> isReport(String path) => bridge.isFigureReport(path: path);
 
   /// Writes [recipe] to [path]. Returns the error message, or null.
   Future<String?> write(String path, FigureRecipe recipe) async {
@@ -153,6 +165,16 @@ String figureRecipeName(String path) {
   return base.toLowerCase().endsWith(suffix)
       ? base.substring(0, base.length - suffix.length)
       : p.basenameWithoutExtension(base);
+}
+
+/// The name of the figure in the report at [path], such as `Figure 1` for
+/// `Figure 1_report.json`.
+String figureReportName(String path) {
+  final String stem = p.basenameWithoutExtension(path);
+  const String suffix = '_report';
+  return stem.toLowerCase().endsWith(suffix) && stem.length > suffix.length
+      ? stem.substring(0, stem.length - suffix.length)
+      : 'Figure';
 }
 
 /// [name] without characters file systems reject, or `Figure` when empty.
@@ -222,10 +244,14 @@ Future<String> _keepImage(String path) async {
   return target;
 }
 
-/// Asks for a figure recipe to open. Returns its path, or null.
-Future<String?> pickFigureRecipeToOpen() async {
+/// Asks for a saved figure or report. Returns its path, or null.
+Future<String?> pickFigureFile() async {
   final XFile? file = await openFile(acceptedTypeGroups: const [
-    XTypeGroup(label: 'SEGUL figure', extensions: ['json']),
+    XTypeGroup(
+      label: 'SEGUL figure or report',
+      extensions: ['json'],
+      uniformTypeIdentifiers: ['public.json'],
+    ),
   ]);
   return file?.path;
 }

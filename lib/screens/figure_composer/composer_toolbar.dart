@@ -10,6 +10,7 @@ import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
 import 'package:segui/screens/figure_composer/shape_icon.dart';
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/figure_resolution.dart';
 import 'package:segui/screens/shared/viewer_toolbar.dart';
 import 'package:segui/services/figures/items.dart';
 import 'package:segui/services/figures/page_units.dart';
@@ -352,7 +353,8 @@ class FigurePagesControl extends ConsumerWidget {
   }
 }
 
-/// Paper with its size in millimeters and pixels, the dpi of the pixels, and
+/// Paper with its size in millimeters and pixels, the resolution of the
+/// pixels, and
 /// the width and height of a custom page in either unit.
 class FigurePageSizeControl extends ConsumerWidget {
   const FigurePageSizeControl({super.key});
@@ -390,37 +392,27 @@ class FigurePageSizeControl extends ConsumerWidget {
             ));
           },
         ),
-        Row(
-          spacing: SeguiSpacing.md,
-          children: [
-            if (isCustom)
-              SegmentedButton<FigureSizeUnit>(
-                key: const ValueKey('figure-size-unit'),
-                showSelectedIcon: false,
-                style: ButtonStyle(visualDensity: controlDensity(context)),
-                segments: [
-                  for (final FigureSizeUnit unit in FigureSizeUnit.values)
-                    ButtonSegment(value: unit, label: Text(unit.label)),
-                ],
-                selected: {units.unit},
-                onSelectionChanged: (picked) => ref
-                    .read(figurePageUnitsProvider.notifier)
-                    .setUnit(picked.first),
-              ),
-            Expanded(
-              child: FigureNumberField(
-                key: const ValueKey('figure-size-dpi'),
-                label: 'DPI',
-                value: units.dpi.toDouble(),
-                min: figureMinDpi.toDouble(),
-                max: figureMaxDpi.toDouble(),
-                onChanged: (dpi) => ref
-                    .read(figurePageUnitsProvider.notifier)
-                    .setDpi(dpi.round()),
-              ),
-            ),
-          ],
+        FigureResolutionPicker(
+          key: const ValueKey('figure-size-resolution'),
+          selected: units.resolution,
+          onChanged: ref.read(figurePageUnitsProvider.notifier).setResolution,
         ),
+        if (isCustom)
+          SheetSection(
+            label: 'Unit',
+            child: SegmentedButton<FigureSizeUnit>(
+              key: const ValueKey('figure-size-unit'),
+              showSelectedIcon: false,
+              segments: [
+                for (final FigureSizeUnit unit in FigureSizeUnit.values)
+                  ButtonSegment(value: unit, label: Text(unit.label)),
+              ],
+              selected: {units.unit},
+              onSelectionChanged: (picked) => ref
+                  .read(figurePageUnitsProvider.notifier)
+                  .setUnit(picked.first),
+            ),
+          ),
         if (isCustom)
           Row(
             spacing: SeguiSpacing.md,

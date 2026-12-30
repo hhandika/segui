@@ -38,13 +38,15 @@ All chart options:
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `format` | `'png'` | `'png'`, `'svg'`, or `'pdf'` |
-| `font` | `None` | Font file for PNG and PDF text. Defaults to the system fonts |
+| `format` | `'png'` | `'png'`, `'svg'`, `'pdf'`, or `'typst'` (v1.0.0+) |
+| `dpi` | `300` | Resolution of PNG charts, 72 to 1200 (v1.0.0+) |
+| `archival` | `False` | Write PDF charts for long-term storage, PDF/A-2b (v1.0.0+) |
+| `font` | `None` | Font file for text. Defaults to the system fonts |
 | `palette` | `'dark2'` | `'dark2'`, `'okabe-ito'`, `'tol-bright'`, `'tol-muted'`, `'set2'`, `'paired'`, `'set1'` |
 | `colormap` | `'viridis'` | `'viridis'`, `'cividis'`, `'magma'`, `'inferno'`, `'plasma'`, `'blues'`, `'greens'`, `'ylgnbu'`, `'ylorrd'`, `'rdbu'`, `'puor'`, `'brbg'` |
 | `cvd` | `None` | Simulate a color vision deficiency: `'protanopia'`, `'deuteranopia'`, `'tritanopia'`, `'achromatopsia'` |
 
-PNG and PDF charts need fonts. If none are found, PySEGUL raises a `ValueError`. Set `font` or use `format='svg'`.
+PNG, SVG, and PDF charts need fonts. If none are found, PySEGUL raises a `ValueError`. Set `font` or use `format='typst'`.
 
 ### Sample charts
 
@@ -121,7 +123,7 @@ Each task records SHA-256 checksums of input and output files in `report.json`. 
 | Function | Signature | Description |
 | --- | --- | --- |
 | `verify_report` | `(path, scope='all', input_dir=None, output_dir=None)` | Verify recorded SHA-256 digests and byte sizes (`scope` is `'all'`, `'inputs'`, or `'outputs'`) |
-| `run_report` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Rerun any `report.json` (from CLI, SEGUI, or PySEGUL) into `output_dir` |
+| `run_report` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Rerun any `report.json` (from CLI, SEGUI, or PySEGUL) into `output_dir`. Also draws figures exported from the SEGUI composer |
 | `export_workflow` | `(report_paths, output_path, name=None)` | Build a `segul-workflow.json` recipe from chained or ordered report paths |
 | `run_workflow` | `(path, output_dir, input_dir=None, checksum=None, verify_inputs=True)` | Rerun every step of a `segul-workflow.json` into `output_dir` |
 | `export_methods` | `(report_path, format='markdown', include_chain=True, output_path=None)` | Render Methods text (`'markdown'` or `'text'`) from a report, its lineage chain, or a workflow |

@@ -93,6 +93,10 @@ void main() {
       expect(primaryTypeGroupFor('tree.distance'), treeTypeGroup);
       expect(primaryTypeGroupFor('tree.infer'), sequenceTypeGroup);
       expect(toolForTaskKind('unknown.task'), isNull);
+      // Figures open in the composer instead of a tool.
+      expect(toolForTaskKind(figureTaskKind), isNull);
+      expect(titleForTaskKind(figureTaskKind), 'Figure Composer');
+      expect(iconForTaskKind(figureTaskKind), isNotNull);
     });
 
     test('consumes matching taskKind only once', () {

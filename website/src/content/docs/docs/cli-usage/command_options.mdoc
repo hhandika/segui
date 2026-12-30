@@ -172,8 +172,10 @@ segul align summary -d alignments --plot --plot-format svg --palette okabe-ito
 
 | Option | Use |
 | --- | --- |
-| `--plot-format` | Choose `png` (default) or `svg`. |
-| `--font` | Supply a TrueType or OpenType font for PNG text if system fonts are unavailable. |
+| `--plot-format` | Choose `png` (default), `svg`, `pdf`, or `typst`. PDF and Typst require v1.0.0 or later. |
+| `--plot-dpi` | Set the PNG resolution, 72 to 1200. The default is 300. Requires v1.0.0 or later. |
+| `--plot-archival` | Write PDF charts for long-term storage (PDF/A-2b). Requires v1.0.0 or later. |
+| `--font` | Supply a TrueType or OpenType font if system fonts are unavailable. |
 | `--palette` | Set categorical colors. The default is `dark2`. |
 | `--colormap` | Set heatmap colors. The default is `viridis`. |
 | `--cvd` | Preview `protanopia`, `deuteranopia`, `tritanopia`, or `achromatopsia`. |

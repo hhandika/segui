@@ -13,6 +13,7 @@ import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_view.dart';
 import 'package:segui/services/colors.dart';
 import 'package:segui/services/figures/items.dart';
+import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/io/rust_library.dart';
@@ -187,7 +188,7 @@ void main() {
     expect(result.paths, contains(pdf));
     expect(await File(pdf).readAsString(encoding: latin1), startsWith('%PDF'));
 
-    final String recipePath = bridge.figureRecipePath(output: pdf);
+    final String recipePath = bridge.figureReportPath(output: pdf);
     expect(File(recipePath).existsSync(), isTrue);
     final FigureRecipe saved =
         FigureRecipe.parse(await bridge.readFigureRecipe(path: recipePath));
@@ -259,7 +260,7 @@ void main() {
     );
     expect(result.error, isNull);
     final FigureRecipe saved = FigureRecipe.parse(
-      await bridge.readFigureRecipe(path: bridge.figureRecipePath(output: pdf)),
+      await bridge.readFigureRecipe(path: bridge.figureReportPath(output: pdf)),
     );
     expect(saved.pages.first.items.map((item) => item.label), [
       'Text',
@@ -274,6 +275,71 @@ void main() {
     expect(
       checks.map((c) => c.status),
       contains(bridge.FigureSourceStatus.missing),
+    );
+  });
+
+  test('A report opens, gives its styles, and draws the figure', () async {
+    final ProviderContainer container = await compose();
+    addTearDown(container.dispose);
+    final FigureComposer composer =
+        container.read(figureComposerProvider.notifier);
+    composer.setLayout(
+      container.read(figureComposerProvider).currentLayout.copyWith(
+            isDark: true,
+            margins: const FigureMargins.all(17),
+          ),
+    );
+    final String recipe = container.read(figureRecipeJsonProvider);
+    final String typ = p.join(dir.path, 'figure.typ');
+    final ({List<String> paths, String? error}) result =
+        await exportComposedFigure(
+      recipe,
+      typ,
+      const bridge.FigureExportOptions(
+        format: FigureFormat.typst,
+        isArchival: false,
+        pngScale: 1,
+      ),
+    );
+    expect(result.error, isNull);
+    final String report = bridge.figureReportPath(output: typ);
+    expect(p.basename(report), 'figure_report.json');
+    expect(result.paths, contains(report));
+    expect(File(p.join(dir.path, 'figure.segul-figure.json')).existsSync(),
+        isFalse);
+
+    const FigureLibrary library = FigureLibrary();
+    expect(await library.isReport(report), isTrue);
+    final FigureRecipe opened = await library.read(report);
+    final FigureRecipe drawn = FigureRecipe.parse(recipe);
+    expect(opened.layout.sameAs(drawn.layout), isTrue);
+    expect(
+      [for (final FigurePage page in opened.pages) page.toJson()],
+      [for (final FigurePage page in drawn.pages) page.toJson()],
+    );
+    for (final MapEntry(:key, :value) in drawn.sources.entries) {
+      expect(opened.sources[key]!.sameAs(value), isTrue, reason: key);
+    }
+
+    // Another figure takes the looks and keeps its own content.
+    final ProviderContainer other = await compose();
+    addTearDown(other.dispose);
+    final FigureRecipe plain = other.read(figureComposerProvider).recipe;
+    final FigureRecipe styled = await library.importStyles(plain, report);
+    expect(styled.layout.isDark, isTrue);
+    expect(styled.layout.margins, const FigureMargins.all(17));
+    expect(styled.sources.keys, unorderedEquals(plain.sources.keys));
+    expect(styled.panelCount, plain.panelCount);
+
+    // A saved figure is no report, and a report needs a figure.
+    final String saved = p.join(dir.path, 'saved.segul-figure.json');
+    expect(await library.write(saved, opened), isNull);
+    expect(await library.isReport(saved), isFalse);
+    final File empty = File(p.join(dir.path, 'other_report.json'));
+    await empty.writeAsString('{}');
+    await expectLater(
+      library.importStyles(plain, empty.path),
+      throwsA(isA<Exception>()),
     );
   });
 
@@ -325,6 +391,59 @@ void main() {
       expect(header.getUint32(0), closeTo(210 / 25.4 * resolution.dpi, 1));
       expect(header.getUint32(4), closeTo(297 / 25.4 * resolution.dpi, 1));
     }
+  });
+
+  testWidgets('A figure report opens in the composer as a new figure',
+      (tester) async {
+    final ProviderContainer container =
+        await tester.runAsync(compose) as ProviderContainer;
+    addTearDown(container.dispose);
+    final String typ = p.join(dir.path, 'Bats.typ');
+    await tester.runAsync(
+      () => exportComposedFigure(
+        container.read(figureRecipeJsonProvider),
+        typ,
+        const bridge.FigureExportOptions(
+          format: FigureFormat.typst,
+          isArchival: false,
+          pngScale: 1,
+        ),
+      ),
+    );
+    container.read(figureComposerProvider.notifier).newFigure();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) => TextButton(
+                onPressed: () => loadReport(
+                  context,
+                  ref,
+                  bridge.figureReportPath(output: typ),
+                ),
+                child: const Text('Load'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Load'));
+    for (int i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      if (find.byType(FigureComposerPage).evaluate().isNotEmpty) break;
+    }
+    expect(find.byType(FigureComposerPage), findsOneWidget);
+    final FigureComposerState state = container.read(figureComposerProvider);
+    expect(state.recipe.panelCount, 3);
+    expect(state.name, 'Bats');
+    // Saving must not replace the report.
+    expect(state.path, isNull);
   });
 
   testWidgets('Composer shows the rendered pages', (tester) async {

@@ -11,6 +11,7 @@ import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/figure_composer/composer_toolbar.dart';
 import 'package:segui/screens/figure_composer/dialogs.dart';
 import 'package:segui/screens/figure_composer/export_sheet.dart';
+import 'package:segui/screens/figure_composer/figure_list.dart';
 import 'package:segui/screens/figure_composer/figure_tray.dart';
 import 'package:segui/screens/figure_composer/inspector.dart';
 import 'package:segui/screens/figure_composer/page_canvas.dart';
@@ -24,18 +25,25 @@ import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/utils.dart';
-import 'package:segui/src/rust/api/figure_compose.dart';
+import 'package:segui/src/rust/api/figure_compose.dart'
+    show FigureExportOptions;
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
 
 /// File actions of the composer's header.
 enum FigureComposerMenu {
-  save,
-  refresh,
-  rename,
-  newFigure,
-  openFile,
-  saveAsFile,
+  save('Save', Icons.save_outlined),
+  refresh('Refresh', Icons.refresh_rounded),
+  rename('Rename…', Icons.edit_outlined),
+  newFigure('New figure', Icons.note_add_outlined),
+  openFile('Open file…', Icons.folder_open_outlined),
+  saveAsFile('Save as file…', Icons.save_as_outlined),
+  importStyles('Import styles…', Icons.palette_outlined);
+
+  const FigureComposerMenu(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
 }
 
 class FigureComposerPage extends ConsumerStatefulWidget {
@@ -177,6 +185,8 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
         await _openFile();
       case FigureComposerMenu.saveAsFile:
         await _saveAsFile();
+      case FigureComposerMenu.importStyles:
+        await importFigureStyles(context, ref);
     }
   }
 
@@ -253,17 +263,9 @@ class _FigureComposerPageState extends ConsumerState<FigureComposerPage> {
 
   Future<void> _openFile() async {
     if (!await _canDiscard()) return;
-    final String? path = await pickFigureRecipeToOpen();
+    final String? path = await pickFigureFile();
     if (path == null || !mounted) return;
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    try {
-      final FigureRecipe recipe = await const FigureLibrary().read(path);
-      ref.read(figureComposerProvider.notifier).open(recipe, path: path);
-    } on Object catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Failed opening the figure: $e')),
-      );
-    }
+    await openFigureFile(context, ref, path);
   }
 
   Future<void> _export() async {
@@ -390,34 +392,11 @@ class FigureComposerHeader extends ConsumerWidget {
             icon: const Icon(Icons.save_outlined),
             onPressed: isEmpty ? null : () => onMenu(FigureComposerMenu.save),
           ),
-        PopupMenuButton<FigureComposerMenu>(
-          tooltip: 'More',
+        FigureComposerMoreButton(
+          // Phones keep Save here to leave the header room.
+          first: [if (isPhone) FigureComposerMenu.save],
+          isEmpty: isEmpty,
           onSelected: onMenu,
-          itemBuilder: (context) => [
-            // Phones keep Save here to leave the header room.
-            if (isPhone)
-              PopupMenuItem(
-                value: FigureComposerMenu.save,
-                enabled: !isEmpty,
-                child: const Text('Save'),
-              ),
-            const PopupMenuItem(
-              value: FigureComposerMenu.rename,
-              child: Text('Rename…'),
-            ),
-            const PopupMenuItem(
-              value: FigureComposerMenu.newFigure,
-              child: Text('New figure'),
-            ),
-            const PopupMenuItem(
-              value: FigureComposerMenu.openFile,
-              child: Text('Open file…'),
-            ),
-            const PopupMenuItem(
-              value: FigureComposerMenu.saveAsFile,
-              child: Text('Save as file…'),
-            ),
-          ],
         ),
         SizedBox(
           height: SeguiControlSize.iconMedium,
@@ -533,37 +512,13 @@ class FigureComposerPhoneHeader extends ConsumerWidget {
                       icon: const Icon(Icons.tune_rounded),
                       onPressed: onSettings,
                     ),
-                    PopupMenuButton<FigureComposerMenu>(
-                      tooltip: 'More',
-                      onSelected: onMenu,
-                      itemBuilder: (context) => [
-                        PopupMenuItem(
-                          value: FigureComposerMenu.save,
-                          enabled: !isEmpty,
-                          child: const Text('Save'),
-                        ),
-                        PopupMenuItem(
-                          value: FigureComposerMenu.refresh,
-                          enabled: !isEmpty,
-                          child: const Text('Refresh'),
-                        ),
-                        const PopupMenuItem(
-                          value: FigureComposerMenu.rename,
-                          child: Text('Rename…'),
-                        ),
-                        const PopupMenuItem(
-                          value: FigureComposerMenu.newFigure,
-                          child: Text('New figure'),
-                        ),
-                        const PopupMenuItem(
-                          value: FigureComposerMenu.openFile,
-                          child: Text('Open file…'),
-                        ),
-                        const PopupMenuItem(
-                          value: FigureComposerMenu.saveAsFile,
-                          child: Text('Save as file…'),
-                        ),
+                    FigureComposerMoreButton(
+                      first: const [
+                        FigureComposerMenu.save,
+                        FigureComposerMenu.refresh,
                       ],
+                      isEmpty: isEmpty,
+                      onSelected: onMenu,
                     ),
                     IconButton.filled(
                       tooltip: 'Export',
@@ -579,6 +534,56 @@ class FigureComposerPhoneHeader extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The composer's More menu, in groups with dividers between them.
+class FigureComposerMoreButton extends StatelessWidget {
+  const FigureComposerMoreButton({
+    super.key,
+    required this.first,
+    required this.isEmpty,
+    required this.onSelected,
+  });
+
+  /// Actions the header has no button for, disabled while [isEmpty].
+  final List<FigureComposerMenu> first;
+
+  /// Whether the figure has nothing on its pages.
+  final bool isEmpty;
+  final ValueChanged<FigureComposerMenu> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<FigureComposerMenu>(
+      tooltip: 'More',
+      onSelected: onSelected,
+      itemBuilder: (context) => [
+        for (final (int i, List<FigureComposerMenu> group)
+            in _groups.indexed) ...[
+          if (i > 0) const PopupMenuDivider(),
+          for (final FigureComposerMenu item in group)
+            PopupMenuItem(
+              value: item,
+              enabled: !isEmpty || !first.contains(item),
+              child: FigureMenuLabel(
+                action: FigureMenuAction(
+                  value: item,
+                  label: item.label,
+                  icon: item.icon,
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+
+  List<List<FigureComposerMenu>> get _groups => [
+        if (first.isNotEmpty) first,
+        const [FigureComposerMenu.rename, FigureComposerMenu.newFigure],
+        const [FigureComposerMenu.openFile, FigureComposerMenu.saveAsFile],
+        const [FigureComposerMenu.importStyles],
+      ];
 }
 
 /// The figure's name with a button that renames it.

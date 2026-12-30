@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/viewers/common.dart';
@@ -119,29 +120,8 @@ class _RunDetailsPanelState extends ConsumerState<RunDetailsPanel> {
 
   Future<void> _loadIntoTool() async {
     setState(() => _isLoadingTool = true);
-    try {
-      final String? warning = await loadReportIntoTool(ref, widget.file.path);
-      if (!mounted) {
-        return;
-      }
-      if (warning != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(warning)),
-        );
-      }
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    } catch (e) {
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not load tool: $e')),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isLoadingTool = false);
-      }
-    }
+    await loadReport(context, ref, widget.file.path);
+    if (mounted) setState(() => _isLoadingTool = false);
   }
 
   Future<void> _openMethodsDialog() async {
@@ -263,6 +243,10 @@ class _RunDetailsContent extends StatelessWidget {
     final Map<String, dynamic> params = parseReportParameters(
       summary.parametersJson,
     );
+    if (summary.kind == figureTaskKind) {
+      // The figure itself is too long to read here.
+      params.removeWhere((key, _) => key == 'figure' || key == 'sources');
+    }
     final TaskCountsDto? counts = summary.counts;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,6 +269,7 @@ class _RunDetailsContent extends StatelessWidget {
             LoadIntoToolButton(
               onPressed: onLoadIntoTool,
               isLoading: isLoadingTool,
+              label: loadReportLabel(summary.kind),
             ),
             OutlinedButton.icon(
               onPressed: onExportMethods,

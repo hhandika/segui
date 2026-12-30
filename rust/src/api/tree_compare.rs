@@ -6,27 +6,27 @@
 //! `segul view tree --compare`. Nodes are passed to Dart as their index in
 //! each tree, as in `tree_view`.
 
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use anyhow::Context;
 use flutter_rust_bridge::frb;
 use segul_core::color::Rgb;
+use segul_core::core::figure::settings::{
+    TanglegramSourceLink, TanglegramSourceSettings, TANGLEGRAM_SOURCE,
+};
 use segul_core::core::tree::compare::{
     count_crossings, links_under, matching_node, untangle, visible_y, CladeStatus, LinkStatus,
     Side, TipAssociation, TipLink, TreeComparison,
 };
 use segul_core::core::tree::tanglegram::{TanglegramLink, TanglegramScene};
-use segul_core::parser::tree::{NodeId, Tree};
+use segul_core::parser::tree::Tree;
 use segul_core::plot::typst::recipe::RecipeSource;
-use serde::{Deserialize, Serialize};
 
 use super::figure::{
     export_tanglegram_scene, tanglegram_scene_size, ExportCancel, FigureOptions, FigureSize,
     TreeFigureSettings,
 };
 use super::figure_compose::cached_sha256;
-use super::tree_view::{TreeFigureRows, TreeHandle, TreeSourceSettings};
+use super::tree_view::{TreeFigureRows, TreeHandle};
 
 /// How to compare two trees.
 pub struct TreeCompareOptions {
@@ -294,8 +294,8 @@ pub fn tanglegram_figure_source(
         tree.label(id).map(|label| handle.saved_name(label))
     };
     let state = TanglegramSourceSettings {
-        left: left.source_settings(left_rows, settings.clone()),
-        right: right.source_settings(right_rows, settings),
+        left: left.source_settings(left_rows, &settings)?,
+        right: right.source_settings(right_rows, &settings)?,
         // Kept beside the left tree's folder, so the pair moves together.
         right_path: left_path
             .parent()
@@ -321,99 +321,6 @@ pub fn tanglegram_figure_source(
     source.name = Some(format!("{} · {}", name(left_path), name(right_path)));
     source.settings = serde_json::to_value(&state)?;
     Ok(serde_json::to_string(&source)?)
-}
-
-/// Figure source kind of a tanglegram.
-pub(crate) const TANGLEGRAM_SOURCE: &str = "tanglegram";
-
-/// Settings of a tanglegram figure source, whose path is the left tree.
-#[frb(ignore)]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct TanglegramSourceSettings {
-    pub left: TreeSourceSettings,
-    pub right: TreeSourceSettings,
-    /// The right tree file, relative to the left tree's folder when inside
-    /// it.
-    pub right_path: PathBuf,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub right_sha256: Option<String>,
-    pub links: Vec<TanglegramSourceLink>,
-    /// The table that linked the tips; none links tips with the same name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub association_path: Option<PathBuf>,
-    /// Whether the trees were untangled.
-    #[serde(default = "default_untangle")]
-    pub untangle: bool,
-}
-
-// Trees are untangled unless turned off.
-fn default_untangle() -> bool {
-    true
-}
-
-/// A line between tips, named as in their files.
-#[frb(ignore)]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct TanglegramSourceLink {
-    pub left: String,
-    pub right: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub color: Option<Rgb>,
-    /// Times the width of other lines; none is 1.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub width: Option<f64>,
-}
-
-impl TanglegramSourceSettings {
-    /// The right tree file of a tanglegram whose left tree is `left_path`.
-    pub(crate) fn right_path(&self, left_path: &Path) -> PathBuf {
-        match left_path.parent() {
-            Some(dir) if self.right_path.is_relative() => dir.join(&self.right_path),
-            _ => self.right_path.clone(),
-        }
-    }
-
-    /// Opens both trees, sets them up as recorded, and lays out the lines.
-    pub(crate) fn scene(&self, left_path: &Path) -> anyhow::Result<TanglegramScene> {
-        let right_path = self.right_path(left_path);
-        if !right_path.is_file() {
-            anyhow::bail!("Failed finding {}", right_path.display());
-        }
-        let left = TreeHandle::from_figure_settings(left_path, &self.left)
-            .context("Failed opening the left tree")?;
-        let right = TreeHandle::from_figure_settings(&right_path, &self.right)
-            .context("Failed opening the right tree")?;
-        let left_tips = tip_ids(left.view().tree());
-        let right_tips = tip_ids(right.view().tree());
-        let links = self
-            .links
-            .iter()
-            .filter_map(|l| {
-                Some(TanglegramLink {
-                    left_y: visible_y(left.view(), *left_tips.get(l.left.as_str())?),
-                    right_y: visible_y(right.view(), *right_tips.get(l.right.as_str())?),
-                    color: l.color,
-                    width: l.width,
-                })
-            })
-            .collect();
-        Ok(TanglegramScene {
-            left: left.scene(self.left.rows.clone()),
-            right: right.scene(self.right.rows.clone()),
-            links,
-        })
-    }
-}
-
-// Tips by name; the first of repeated names wins.
-fn tip_ids(tree: &Tree) -> HashMap<&str, NodeId> {
-    let mut ids = HashMap::new();
-    for id in tree.leaves() {
-        if let Some(name) = tree.label(id) {
-            ids.entry(name).or_insert(id);
-        }
-    }
-    ids
 }
 
 fn tanglegram_scene(

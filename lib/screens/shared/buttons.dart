@@ -267,12 +267,14 @@ class LoadIntoToolButton extends StatelessWidget {
     required this.onPressed,
     this.isLoading = false,
     this.icon = Icons.tune_outlined,
+    this.label = 'Load into tool',
   });
 
   /// Null disables the button.
   final VoidCallback? onPressed;
   final bool isLoading;
   final IconData icon;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -286,7 +288,7 @@ class LoadIntoToolButton extends StatelessWidget {
               ),
             )
           : Icon(icon),
-      label: Text(isLoading ? 'Loading...' : 'Load into tool'),
+      label: Text(isLoading ? 'Loading...' : label),
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:segui/screens/shared/figure_sheet.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/page_units.dart';
 import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/io/figure_export.dart' show FigureResolution;
 import 'package:segui/services/providers/figure_composer.dart';
 
 FigureSource _source(String kind, String name) => FigureSource({
@@ -102,13 +103,15 @@ void main() {
       );
       const FigureRecipe recipe = FigureRecipe(layout: shared, pages: [
         FigurePage(),
-        FigurePage(layout: FigureLayout(landscape: true, marginMm: 3)),
+        FigurePage(
+            layout:
+                FigureLayout(landscape: true, margins: FigureMargins.all(3))),
       ]);
       final FigureRecipe read = FigureRecipe.parse(recipe.encode());
       expect(read.pages.first.layout, isNull);
       final FigureLayout own = read.layoutOf(read.pages.last);
       expect(own.landscape, isTrue);
-      expect(own.marginMm, 3);
+      expect(own.margins, const FigureMargins.all(3));
       expect(own.labelSuffix ?? '', isEmpty);
       expect(own.background, isNull);
       expect(own.title, 'Figure');
@@ -123,8 +126,29 @@ void main() {
         ],
       });
       final FigureLayout own = read.layoutOf(read.pages.single);
-      expect(own.marginMm, 2);
+      expect(own.margins, const FigureMargins.all(2));
       expect(own.background, 0xFF000000);
+    });
+
+    test('margins are one number until the sides differ', () {
+      const FigureLayout even = FigureLayout(margins: FigureMargins.all(8));
+      expect(even.toJson()['margin_mm'], 8);
+      final FigureLayout own =
+          even.copyWith(margins: even.margins.copyWith(left: 20));
+      expect(
+        own.toJson()['margin_mm'],
+        {'top': 8, 'right': 8, 'bottom': 8, 'left': 20},
+      );
+      expect(FigureLayout.fromJson(own.toJson()).margins, own.margins);
+      expect(own.sameAs(even), isFalse);
+      // A page can have sides of its own.
+      final FigureRecipe recipe = FigureRecipe(
+        layout: even,
+        pages: [const FigurePage(), FigurePage(layout: own)],
+      );
+      final FigureRecipe read = FigureRecipe.parse(recipe.encode());
+      expect(read.layoutOf(read.pages.last).margins.left, 20);
+      expect(read.layoutOf(read.pages.first).margins, even.margins);
     });
 
     test('page background reads, writes, and clears', () {
@@ -165,13 +189,27 @@ void main() {
           custom.withCustomSize(heightMm: 5).customHeightMm, figureMinPageMm);
     });
 
+    test('saved dpi moves to the closest resolution', () {
+      expect(FigureResolution.nearest(96), FigureResolution.draft);
+      expect(FigureResolution.nearest(150), FigureResolution.screen);
+      expect(FigureResolution.nearest(300), FigureResolution.print);
+      expect(FigureResolution.nearest(1200), FigureResolution.high);
+    });
+
+    test('figures from reports take the name of the export', () {
+      expect(
+        figureReportName(path.join('out', 'Figure 1_report.json')),
+        'Figure 1',
+      );
+      expect(figureReportName('report.json'), 'Figure');
+    });
+
     test('page sizes convert between millimeters and pixels', () {
       const FigurePageUnits mm = FigurePageUnits();
-      expect(mm.sizeLabel((210, 297)), '210 × 297 mm · 794 × 1123 px');
-      expect(mm.sizeLabel((215.9, 279.4)), '215.9 × 279.4 mm · 816 × 1056 px');
+      expect(mm.sizeLabel((210, 297)), '210 × 297 mm · 2480 × 3508 px');
+      expect(mm.sizeLabel((215.9, 279.4)), '215.9 × 279.4 mm · 2550 × 3300 px');
       expect(mm.toMm(50), 50);
-      const FigurePageUnits px =
-          FigurePageUnits(unit: FigureSizeUnit.px, dpi: 300);
+      const FigurePageUnits px = FigurePageUnits(unit: FigureSizeUnit.px);
       expect(px.toMm(1200), closeTo(101.6, 1e-9));
       expect(px.fromMm(px.toMm(1200)), 1200);
     });
@@ -189,7 +227,7 @@ void main() {
       expect(letter.landscape, isTrue);
       expect(letter.pageSizeMm, (279.4, 215.9));
       // Spacing and labels stay as they are.
-      expect(letter.marginMm, a4Landscape.marginMm);
+      expect(letter.margins, a4Landscape.margins);
       expect(letter.panelLabels, a4Landscape.panelLabels);
     });
 
@@ -239,7 +277,7 @@ void main() {
       expect(recipe.layout.panelTitle, FigurePanelTitle.afterLabel);
       final FigurePage first = recipe.pages.first;
       final FigureLayout own = recipe.layoutOf(first);
-      expect(own.marginMm, 5);
+      expect(own.margins, const FigureMargins.all(5));
       expect(own.background, 0xFF000000);
       expect(own.pageColor, const Color(0xFF000000));
       expect(first.panels.single.hideLabel, isTrue);
@@ -304,6 +342,21 @@ void main() {
     setUp(() => container = ProviderContainer());
     tearDown(() => container.dispose());
 
+    test('imported styles are one undo step', () {
+      composer().addSource(_source('tree', 'a.nwk'));
+      final FigureRecipe before = state().recipe;
+      composer().applyStyles(
+        before.copyWith(
+          layout: before.layout
+              .copyWith(isDark: true, margins: const FigureMargins.all(20)),
+        ),
+      );
+      expect(state().currentLayout.isDark, isTrue);
+      expect(state().currentPage.panels, hasLength(1));
+      composer().undo();
+      expect(state().recipe.encode(), before.encode());
+    });
+
     test('adds sources as panels and reuses the same source', () {
       final FigureSource tree = _source('tree', 'a.nwk');
       composer().addSource(tree, id: 'tree-7');
@@ -365,23 +418,26 @@ void main() {
       composer().addPage();
       composer().setAppliesToAllPages(false);
       composer().setLayout(
-        state().currentLayout.copyWith(marginMm: 3, title: () => 'Figure'),
+        state().currentLayout.copyWith(
+            margins: const FigureMargins.all(3), title: () => 'Figure'),
       );
-      expect(state().currentLayout.marginMm, 3);
-      expect(state().recipe.layout.marginMm, 12);
+      expect(state().currentLayout.margins, const FigureMargins.all(3));
+      expect(state().recipe.layout.margins, const FigureMargins.all(12));
       // The title belongs to the figure.
       expect(state().recipe.layout.title, 'Figure');
       // Going back to the shared settings leaves none of its own.
-      composer().setLayout(state().currentLayout.copyWith(marginMm: 12));
+      composer().setLayout(
+          state().currentLayout.copyWith(margins: const FigureMargins.all(12)));
       expect(state().currentPage.layout, isNull);
     });
 
     test('the only page left gives the figure its settings', () {
       composer().addPage();
       composer().setAppliesToAllPages(false);
-      composer().setLayout(state().currentLayout.copyWith(marginMm: 3));
+      composer().setLayout(
+          state().currentLayout.copyWith(margins: const FigureMargins.all(3)));
       composer().removePage(0);
-      expect(state().recipe.layout.marginMm, 3);
+      expect(state().recipe.layout.margins, const FigureMargins.all(3));
       expect(state().recipe.isUniform, isTrue);
     });
 

@@ -40,7 +40,7 @@ class RunHistorySetting extends Notifier<bool> {
 /// invalidated after a run.
 final pastRunsProvider = FutureProvider.autoDispose<List<PastRun>>(
   (ref) => ref.watch(runHistoryServicesProvider).list(
-        toolTitle: (kind) => toolForTaskKind(kind)?.title,
+        toolTitle: titleForTaskKind,
       ),
 );
 

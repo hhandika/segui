@@ -9,7 +9,9 @@
 - New Trees tool group for tree format conversion, tip renaming, tree inference, summary tree annotation, and pairwise tree distances.
 - Interactive tree viewer with multiple layouts, rerooting, clade rotation, weak-branch collapsing, node support symbols, HPD node bars, geologic timescales, and tip styling.
 - Export trees and summary report charts as publication-ready figures.
-- Figure composer for trees and charts over one or more pages, with text, lines, shapes, images, and panel borders.
+- Figure composer for trees and charts over one or more pages, with text, lines, shapes, images, and panel borders. Each export comes with a report that draws the figure again in SEGUI, the command line, or Python.
+- Separate top, bottom, left, and right margins in composed figures.
+- Import styles into a composed figure from a report or a saved figure.
 - PhyloPic silhouettes on tree clades and figure pages, with licenses and credits.
 - Interactive workflow runner to replay saved workflows on new samples or batch-run across folders, pause between steps, retry failures, and compare results.
 - Contig summary reports with charts and tables, and multi-sample comparison in read summary reports.

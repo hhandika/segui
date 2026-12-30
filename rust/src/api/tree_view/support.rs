@@ -1,16 +1,16 @@
 //! Support values and symbols of a tree.
 
 use flutter_rust_bridge::frb;
+use segul_core::core::figure::tree::{above_collapse, support_classifier, symbol_classifier};
 use segul_core::core::tree::support::{
-    node_support, support_sources, SupportClass, SupportClassifier, SupportParts, SupportScheme,
-    SupportSource,
+    node_support, support_sources, SupportClass, SupportClassifier, SupportScheme, SupportSource,
 };
 use segul_core::core::tree::view::support_layers;
 use segul_core::parser::tree::{NodeId, Tree};
 
 use super::{
-    to_u32, tree_layers, TreeHandle, TreeSupportClass, TreeSupportInfo, TreeSupportPreset,
-    TreeSymbols,
+    to_preset, to_u32, tree_layers, SupportSymbols, TreeHandle, TreeSupportClass, TreeSupportInfo,
+    TreeSupportPreset,
 };
 
 impl TreeHandle {
@@ -31,13 +31,14 @@ impl TreeHandle {
             self.symbols_input = None;
             return Ok(());
         };
-        to_scheme(preset, weak, strong)?;
-        self.symbols_input = Some(TreeSymbols {
-            preset,
+        let symbols = SupportSymbols {
+            preset: to_preset(preset),
             weak,
             strong,
             part_index,
-        });
+        };
+        symbols.scheme()?;
+        self.symbols_input = Some(symbols);
         self.refresh_symbols();
         Ok(())
     }
@@ -54,11 +55,19 @@ impl TreeHandle {
         part_index: Option<u32>,
     ) -> TreeSupportInfo {
         let scheme = preset
-            .and_then(|p| to_scheme(p, weak, strong).ok())
+            .and_then(|p| {
+                let symbols = SupportSymbols {
+                    preset: to_preset(p),
+                    weak,
+                    strong,
+                    part_index,
+                };
+                symbols.scheme().ok()
+            })
             .unwrap_or(SupportScheme::Bootstrap);
         let classifier = self.classifier(scheme, part_index);
         let classifier = match preset {
-            Some(_) => self.above_collapse(classifier),
+            Some(_) => above_collapse(&self.view, &self.support_names, classifier),
             None => classifier,
         };
         let (weak, strong) = classifier.tree_cutoffs();
@@ -137,60 +146,28 @@ impl TreeHandle {
     // `scheme` on this tree's support values, with the names given and
     // custom cutoffs on value `part`.
     pub(super) fn classifier(&self, scheme: SupportScheme, part: Option<u32>) -> SupportClassifier {
-        // Collapsed branches still count, so values keep their scale.
-        let parts = SupportParts::detect(self.view.source_tree()).with_names(&self.support_names);
-        SupportClassifier::with_parts(scheme, parts).with_part(part.unwrap_or(0) as usize)
+        support_classifier(&self.view, &self.support_names, scheme, part)
     }
 
     // Sets the symbol cutoffs again from what was asked for, after the
     // support values or the collapse change.
     pub(super) fn refresh_symbols(&mut self) {
-        self.symbols = self.symbols_input.and_then(|input| {
-            let scheme = to_scheme(input.preset, input.weak, input.strong).ok()?;
-            Some(self.above_collapse(self.classifier(scheme, input.part_index)))
-        });
-    }
-
-    // `classifier` with its ranges starting at the collapse cutoff, as no
-    // branch is left below it. SH-aLRT with UFboot has no range to move.
-    fn above_collapse(&self, classifier: SupportClassifier) -> SupportClassifier {
-        let Some(cutoff) = self.view.collapse_rule().map(|rule| rule.cutoff()) else {
-            return classifier;
-        };
-        let (weak, strong) = classifier.tree_cutoffs();
-        if classifier.scheme == SupportScheme::AlrtUfBoot || cutoff == weak {
-            return classifier;
-        }
-        match SupportScheme::custom(cutoff, strong.max(cutoff)) {
-            Ok(scheme) => self.classifier(scheme, Some(to_u32(classifier.part()))),
-            Err(_) => classifier,
-        }
+        self.symbols = self
+            .symbols_input
+            .and_then(|s| symbol_classifier(&self.view, &self.support_names, &s));
     }
 
     // Support class of `id` when symbols are on.
     pub(super) fn support_class(&self, id: NodeId) -> Option<TreeSupportClass> {
-        let classifier = self.symbols.as_ref()?;
-        classifier
-            .classify(self.view.tree(), id)
-            .map(|class| match class {
-                SupportClass::Strong => TreeSupportClass::Strong,
-                SupportClass::Weak => TreeSupportClass::Weak,
-            })
+        self.scenery().support_class(id).map(to_support_class)
     }
 }
 
-pub(super) fn to_scheme(
-    preset: TreeSupportPreset,
-    weak: f64,
-    strong: f64,
-) -> anyhow::Result<SupportScheme> {
-    Ok(match preset {
-        TreeSupportPreset::Bootstrap => SupportScheme::Bootstrap,
-        TreeSupportPreset::UfBoot => SupportScheme::UfBoot,
-        TreeSupportPreset::Posterior => SupportScheme::Posterior,
-        TreeSupportPreset::AlrtUfBoot => SupportScheme::AlrtUfBoot,
-        TreeSupportPreset::Custom => SupportScheme::custom(weak, strong)?,
-    })
+pub(super) fn to_support_class(class: SupportClass) -> TreeSupportClass {
+    match class {
+        SupportClass::Strong => TreeSupportClass::Strong,
+        SupportClass::Weak => TreeSupportClass::Weak,
+    }
 }
 
 // Whether any internal node of `tree` has support.

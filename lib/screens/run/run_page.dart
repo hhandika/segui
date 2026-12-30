@@ -4,6 +4,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/settings/run_history.dart';
 import 'package:segui/screens/shared/buttons.dart';
 import 'package:segui/screens/shared/common.dart';
@@ -178,6 +179,7 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
                   onPressed: _isRunning ? null : _editInTool,
                   isLoading: _isLoadingTool,
                   icon: Icons.edit_outlined,
+                  label: loadReportLabel(info.kind),
                 ),
               FilledButton.icon(
                 onPressed: canRun && !_isLoadingTool ? _run : null,
@@ -269,25 +271,9 @@ class _RunReportFormState extends ConsumerState<RunReportForm> {
   }
 
   Future<void> _editInTool() async {
-    final NavigatorState navigator = Navigator.of(context);
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     setState(() => _isLoadingTool = true);
-    try {
-      final String? warning =
-          await loadReportIntoTool(ref, ref.read(runReportProvider)!);
-      if (warning != null) {
-        messenger.showSnackBar(SnackBar(content: Text(warning)));
-      }
-      navigator.popUntil((route) => route.isFirst);
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Could not load tool: $e')),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isLoadingTool = false);
-      }
-    }
+    await loadReport(context, ref, ref.read(runReportProvider)!);
+    if (mounted) setState(() => _isLoadingTool = false);
   }
 }
 
@@ -791,7 +777,7 @@ class RecentRunTile extends StatelessWidget {
     return ListTile(
       selected: isSelected,
       leading: Icon(
-        toolForTaskKind(run.kind)?.icon ?? Icons.description_outlined,
+        iconForTaskKind(run.kind) ?? Icons.description_outlined,
         color: getIconColor(context),
       ),
       title: Text(run.title, maxLines: 1, overflow: TextOverflow.ellipsis),

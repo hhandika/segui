@@ -12,6 +12,7 @@ import 'package:segui/services/figures/items.dart';
 import 'package:segui/services/figures/library.dart';
 import 'package:segui/services/figures/page_units.dart';
 import 'package:segui/services/figures/recipe.dart';
+import 'package:segui/services/io/figure_export.dart' show FigureResolution;
 import 'package:segui/services/providers/settings.dart';
 import 'package:segui/src/rust/api/figure_compose.dart' as bridge;
 import 'package:segui/src/rust/api/silhouette.dart' show FigureSilhouette;
@@ -323,6 +324,15 @@ class FigureComposer extends Notifier<FigureComposerState> {
       ));
     }
     state = state.copyWith(isPageSeparate: !isOn);
+  }
+
+  /// Draws the figure like [styled], which only differs in looks.
+  void applyStyles(FigureRecipe styled) {
+    _edit(_withItemsOnPages(styled));
+    state = state.copyWith(
+      isPageSeparate: state.isPageSeparate && styled.isUniform,
+      appliesBorderToAll: styled.hasSharedBorder,
+    );
   }
 
   /// Changes the selected panel with [update].
@@ -1179,7 +1189,7 @@ double figureZoomFraction(FigureZoom zoom, FigureFitScales fits) =>
       null => zoom.scale,
     };
 
-/// Unit and dpi page sizes show in, remembered between launches.
+/// Unit and resolution page sizes show in, remembered between launches.
 final figurePageUnitsProvider =
     NotifierProvider<FigurePageUnitsNotifier, FigurePageUnits>(
         FigurePageUnitsNotifier.new);
@@ -1194,20 +1204,21 @@ class FigurePageUnitsNotifier extends Notifier<FigurePageUnits> {
     return FigurePageUnits(
       unit: FigureSizeUnit.values.asNameMap()[prefs.getString(_unitKey)] ??
           FigureSizeUnit.mm,
-      dpi: (prefs.getInt(_dpiKey) ?? figureDefaultDpi)
-          .clamp(figureMinDpi, figureMaxDpi),
+      resolution: switch (prefs.getInt(_dpiKey)) {
+        final int dpi => FigureResolution.nearest(dpi),
+        null => FigureResolution.print,
+      },
     );
   }
 
   Future<void> setUnit(FigureSizeUnit unit) async {
-    state = FigurePageUnits(unit: unit, dpi: state.dpi);
+    state = FigurePageUnits(unit: unit, resolution: state.resolution);
     await ref.read(settingProvider).setString(_unitKey, unit.name);
   }
 
-  Future<void> setDpi(int dpi) async {
-    final int kept = dpi.clamp(figureMinDpi, figureMaxDpi);
-    state = FigurePageUnits(unit: state.unit, dpi: kept);
-    await ref.read(settingProvider).setInt(_dpiKey, kept);
+  Future<void> setResolution(FigureResolution resolution) async {
+    state = FigurePageUnits(unit: state.unit, resolution: resolution);
+    await ref.read(settingProvider).setInt(_dpiKey, resolution.dpi);
   }
 }
 

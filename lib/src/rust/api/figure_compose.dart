@@ -7,10 +7,9 @@ import '../frb_generated.dart';
 import 'figure.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `apply_to_chart`, `apply_to_tree`, `cached_sha256`, `compose`, `draw_chart`, `draw_tanglegram`, `draw_tree`, `fit_pages`, `of`, `of`, `plot_format`, `recipe_format`, `recipe_images`, `recipe_path_for`, `resolved_path`, `right_tree_status`, `stamp`, `tanglegram_panel`, `tanglegram_scene`, `to_bridge_box`, `tree_legend_corner`, `tree_panel`, `tree_scene`, `worse_status`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ChartSourceSettings`, `FileStamp`, `PanelOverrides`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
-// These functions are ignored (category: IgnoreBecauseOwnerTyShouldIgnore): `default`
+// These functions are ignored because they are not marked as `pub`: `cached_sha256`, `recipe_format`, `renderer`, `right_tree_status`, `stamp`, `to_bridge_box`, `worse_status`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `ChartSourceSettings`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `fmt`, `fmt`
 
 /// An empty recipe with SEGUL's default layout, as JSON.
 String newFigureRecipe() =>
@@ -56,8 +55,9 @@ Future<List<Uint8List>> renderFigurePreview(
     RustLib.instance.api.crateApiFigureComposeRenderFigurePreview(
         recipe: recipe, recipeDir: recipeDir, scale: scale);
 
-/// Exports `recipe` to `path` and writes its recipe beside it, as
-/// `<name>.segul-figure.json`. Returns the files written. With `export_id`,
+/// Exports `recipe` to `path` with a report beside it, as
+/// `<name>_report.json`, that draws it again. Returns the files written,
+/// the report last. With `export_id`,
 /// [`crate::api::figure::cancel_figure_export`] stops it.
 Future<List<String>> exportFigure(
         {required String recipe,
@@ -72,7 +72,19 @@ Future<List<String>> exportFigure(
         options: options,
         exportId: exportId);
 
-/// Reads the recipe at `path` as JSON, with source paths made absolute.
+/// `recipe` with the page and panel styles of the figure at `path`, a
+/// report or a saved figure. Data, titles, and the grid stay.
+Future<String> importFigureStyles(
+        {required String recipe, required String path}) =>
+    RustLib.instance.api
+        .crateApiFigureComposeImportFigureStyles(recipe: recipe, path: path);
+
+/// Whether the file at `path` is a run report, not a saved figure.
+Future<bool> isFigureReport({required String path}) =>
+    RustLib.instance.api.crateApiFigureComposeIsFigureReport(path: path);
+
+/// Reads the figure in the saved figure or report at `path` as JSON, with
+/// source paths made absolute.
 Future<String> readFigureRecipe({required String path}) =>
     RustLib.instance.api.crateApiFigureComposeReadFigureRecipe(path: path);
 
@@ -93,9 +105,9 @@ Future<List<FigureSourceCheck>> checkFigureSources(
 Future<String> figureFileSha256({required String path}) =>
     RustLib.instance.api.crateApiFigureComposeFigureFileSha256(path: path);
 
-/// The recipe file written beside an export at `output`.
-String figureRecipePath({required String output}) =>
-    RustLib.instance.api.crateApiFigureComposeFigureRecipePath(output: output);
+/// The report written beside an export at `output`.
+String figureReportPath({required String output}) =>
+    RustLib.instance.api.crateApiFigureComposeFigureReportPath(output: output);
 
 /// How to export a composed figure.
 class FigureExportOptions {

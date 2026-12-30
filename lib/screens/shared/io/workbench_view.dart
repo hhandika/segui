@@ -246,7 +246,7 @@ class RunReportCard extends StatelessWidget {
     final RunReportHeader? header = readRunReportHeader(report);
     final bool isRunReport = header != null;
     final String? toolTitle =
-        header == null ? null : toolForTaskKind(header.kind)?.title;
+        header == null ? null : titleForTaskKind(header.kind);
     final bool hasProviderScope =
         context.findAncestorWidgetOfExactType<UncontrolledProviderScope>() !=
                 null ||

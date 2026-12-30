@@ -3,16 +3,18 @@
 use std::collections::HashMap;
 
 use flutter_rust_bridge::frb;
+use segul_core::core::figure::tree::tip_varies;
 use segul_core::core::tree::figure::{place_clade_marks, CladePlacement};
 use segul_core::core::tree::overview::{overview_plot, OverviewKind};
 use segul_core::core::tree::recipe::{CladeMarkKind, SilhouetteSide};
 use segul_core::core::tree::shape::{shape_layout, TreeShape};
-use segul_core::core::tree::view::{tip_values_vary, LayerValue, Segment};
+use segul_core::core::tree::view::{LayerValue, Segment};
 
 use super::{
-    to_scale, to_u32, TreeBranch, TreeColorBy, TreeConnector, TreeHandle, TreeLayerValue,
-    TreeLayoutScale, TreeNameTip, TreeNodeInfo, TreeOverviewKind, TreeOverviewPlot, TreeRowItem,
-    TreeRowPage, TreeShapeKind, TreeShapePoint, TreeSpan, TreeTipSpan,
+    to_figure_rows, to_scale, to_u32, TreeBranch, TreeColorBy, TreeConnector, TreeFigureRows,
+    TreeHandle, TreeLayerValue, TreeLayoutScale, TreeNameTip, TreeNodeInfo, TreeOverviewKind,
+    TreeOverviewPlot, TreeRowItem, TreeRowPage, TreeShapeKind, TreeShapePoint, TreeSpan,
+    TreeTipSpan,
 };
 
 // The name on a row, with its length and the group of names that start past
@@ -88,7 +90,13 @@ impl TreeHandle {
         bar_layer: Option<u32>,
         decimals: Option<u32>,
     ) -> TreeRowPage {
-        let decimals = decimals.map(|d| d as usize);
+        let shown = to_figure_rows(TreeFigureRows {
+            scale,
+            layers,
+            color,
+            bar_layer,
+            decimals,
+        });
         let view = &self.view;
         let tree = view.tree();
         let scale = to_scale(scale);
@@ -110,9 +118,7 @@ impl TreeHandle {
                     from,
                     to,
                 } => {
-                    if let Some(mark) =
-                        self.mark(node, &layers, color.as_ref(), bar_layer, scale, decimals)
-                    {
+                    if let Some(mark) = self.mark(node, &shown) {
                         page.marks.push(mark);
                     }
                     page.branches.push(TreeBranch {
@@ -376,12 +382,7 @@ impl TreeHandle {
     }
 
     pub(super) fn refresh_tip_varies(&mut self) {
-        let tree = self.view.tree();
-        self.tip_varies = self
-            .layers
-            .iter()
-            .map(|layer| tip_values_vary(layer.as_ref(), tree))
-            .collect();
+        self.tip_varies = tip_varies(&self.layers, self.view.tree());
     }
 }
 

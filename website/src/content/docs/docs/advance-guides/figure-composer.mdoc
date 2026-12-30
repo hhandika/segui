@@ -54,7 +54,7 @@ After an edit, the preview waits 300 ms before drawing. Only one render runs at 
 
 ## How Rust draws a page
 
-Both `render_figure_preview` and `export_figure` call `compose`. The bridge uses the layout and rendering types that `segul-core` exposes from `segul-plot`.
+Both `render_figure_preview` and `export_figure` call `compose`. The drawing code is in the `figure` module of `segul-core`, so the CLI and PySEGUL draw the same figure from a report.
 
 1. Resolve source paths and measure pages that use **Fit**.
 2. Build each panel from its source. Trees and comparisons become drawing scenes. Charts use their stored values and panel-specific title and legend settings.
@@ -63,15 +63,42 @@ Both `render_figure_preview` and `export_figure` call `compose`. The bridge uses
 
 ## Save, reopen, or export
 
-**Save** writes the editable recipe to the figure library through `FigureLibrary`. **Open file** reads a recipe and checks the source files. **Export** writes the finished figure and a companion `.segul-figure.json` file.
+**Save** writes the editable recipe to the figure library through `FigureLibrary`. **Open file** reads a recipe and checks the source files. **Export** writes the finished figure and a report, `name_report.json`.
 
-| Format | Files written in addition to the recipe |
+| Format | Files written in addition to the report |
 | --- | --- |
 | PDF | One document containing all pages. Archival mode uses PDF/A-2b. |
 | SVG or PNG | One file per page |
 | Typst | Editable source and a companion folder for image assets when needed |
 
-A figure recipe describes how to draw a figure. A [run report](/docs/advance-guides/reproducibility/) records the analysis that generated the data. Keep both if you plan to repeat the analysis and update the figure.
+The figure’s report holds the recipe, the checksums of its source files, and the font. Any SEGUL interface can draw the figure from it.
+
+{% tabs %}
+{% tabitem label="CLI" %}
+
+```bash
+segul run Figure_report.json -o figure
+```
+
+{% /tabitem %}
+{% tabitem label="Python" %}
+
+```python
+import pysegul
+
+pysegul.run_report('Figure_report.json', 'figure')
+```
+
+{% /tabitem %}
+{% /tabs %}
+
+If the source files moved, add `--input-dir` or `input_dir`. If the font is not installed, the CLI warns that text may differ.
+
+The [run report](/docs/advance-guides/reproducibility/) of an analysis records how the data were made. Keep it too if you plan to repeat the analysis and update the figure.
+
+## Import styles
+
+**Import styles** calls `import_figure_styles` with a report or a saved figure. Rust copies the page settings and the look of each panel. Data, titles, the grid, and page items stay. Panels match by kind and order, so the second tree takes the style of the second tree. Extra panels take the last match.
 
 ## Trace a change
 
@@ -81,4 +108,4 @@ A figure recipe describes how to draw a figure. A [run report](/docs/advance-gui
 | A chart still shows earlier results | The recipe keeps the plotted values. Open the updated report and [update the panel in its viewer](/docs/gui-usage/viewer-figures/#edit-a-panel-in-its-viewer). |
 | A panel has the wrong title or legend | Check its overrides in the inspector before changing the source. |
 | A selection handle is out of place | Compare the panel boxes from Rust with the zoom and overlay placement in `lib/screens/figure_composer/page_canvas.dart`. |
-| The preview and export show the same layout issue | Inspect the saved recipe and the shared `compose` path in `rust/src/api/figure_compose.rs`. |
+| The preview and export show the same layout issue | Inspect the saved recipe and the shared `compose` path in the `figure` module of `segul-core`. |

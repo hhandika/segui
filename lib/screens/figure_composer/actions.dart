@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/figure_composer/composer_page.dart';
+import 'package:segui/screens/figure_composer/dialogs.dart';
 import 'package:segui/screens/shared/phylopic/phylopic_sheet.dart';
 import 'package:segui/screens/shared/phylopic/silhouette_image.dart';
 import 'package:segui/screens/viewers/common.dart';
@@ -18,6 +19,8 @@ import 'package:segui/services/figures/source_files.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
 import 'package:segui/services/providers/phylopic.dart';
+import 'package:segui/services/providers/rerun.dart';
+import 'package:segui/services/viewers/run_report.dart';
 import 'package:segui/src/rust/api/silhouette.dart';
 
 /// Route name of the figure composer.
@@ -31,6 +34,88 @@ Future<void> openFigureComposer(NavigatorState navigator) {
       builder: (context) => const FigureComposerPage(),
     ),
   );
+}
+
+/// Opens the saved figure or report at [path] in the composer's state.
+/// A report opens as a new figure, so saving never replaces it. Returns
+/// whether it opened.
+Future<bool> openFigureFile(
+  BuildContext context,
+  WidgetRef ref,
+  String path,
+) async {
+  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+  const FigureLibrary library = FigureLibrary();
+  try {
+    final FigureRecipe recipe = await library.read(path);
+    await library.isReport(path)
+        ? composer.open(recipe, name: figureReportName(path))
+        : composer.open(recipe, path: path);
+    return true;
+  } on Object catch (e) {
+    final String message = e is AnyhowException ? e.message : '$e';
+    messenger.showSnackBar(
+      SnackBar(content: Text('Failed opening the figure: $message')),
+    );
+    return false;
+  }
+}
+
+/// Label of the button that runs [loadReport] for a report of [kind].
+String loadReportLabel(String? kind) =>
+    kind == figureTaskKind ? 'Open in composer' : 'Load into tool';
+
+/// Loads the report at [path] into the tool that wrote it, or into the
+/// composer for a figure, and shows it.
+Future<void> loadReport(
+  BuildContext context,
+  WidgetRef ref,
+  String path,
+) async {
+  final NavigatorState navigator = Navigator.of(context);
+  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  if (readRunReportHeader(File(path))?.kind == figureTaskKind) {
+    if (!await canDiscardFigure(context, ref) || !context.mounted) return;
+    if (!await openFigureFile(context, ref, path)) return;
+    navigator.popUntil((route) => route.isFirst);
+    await openFigureComposer(navigator);
+    return;
+  }
+  try {
+    final String? warning = await loadReportIntoTool(ref, path);
+    if (warning != null) {
+      messenger.showSnackBar(SnackBar(content: Text(warning)));
+    }
+    navigator.popUntil((route) => route.isFirst);
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text('Could not load tool: $e')),
+    );
+  }
+}
+
+/// Asks for a saved figure or report and gives the open figure its looks.
+Future<void> importFigureStyles(BuildContext context, WidgetRef ref) async {
+  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+  // The button may go away while the file is picked.
+  final ProviderContainer container =
+      ProviderScope.containerOf(context, listen: false);
+  final String? path = await pickFigureFile();
+  if (path == null) return;
+  try {
+    final FigureRecipe styled = await const FigureLibrary().importStyles(
+      container.read(figureComposerProvider).recipe,
+      path,
+    );
+    container.read(figureComposerProvider.notifier).applyStyles(styled);
+    messenger.showSnackBar(const SnackBar(content: Text('Styles imported')));
+  } on Object catch (e) {
+    final String message = e is AnyhowException ? e.message : '$e';
+    messenger.showSnackBar(
+      SnackBar(content: Text('Failed importing styles: $message')),
+    );
+  }
 }
 
 /// Asks for an image and adds it to the current page, or draws it in the

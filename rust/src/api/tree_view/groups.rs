@@ -11,7 +11,7 @@ use segul_core::core::tree::tip_label::TipSpan;
 use segul_core::parser::tree::NodeId;
 
 use super::marks::{label_style, to_label_align, to_mark_align};
-use super::{to_u32, TipGroups, TreeGroupSpec, TreeHandle};
+use super::{to_u32, GroupedTips, TipGroups, TreeGroupSpec, TreeHandle};
 
 impl TreeHandle {
     /// Labels each run of neighboring tips below `nodes`, or in the whole
@@ -79,7 +79,7 @@ impl TreeHandle {
     /// Whether some tips are grouped under a label.
     #[frb(sync)]
     pub fn has_tip_groups(&self) -> bool {
-        !self.grouped_labels.is_empty()
+        self.grouped.as_ref().is_some_and(|g| !g.is_empty())
     }
 
     /// Whether grouped tips leave their shared text off.
@@ -94,49 +94,22 @@ impl TreeHandle {
         if let Some(groups) = &mut self.tip_groups {
             groups.hide = hidden;
         }
+        self.refresh_groups();
     }
 
     /// Tip `label` as shown in runs: without its shared text when it is
     /// grouped and the text is hidden.
     pub(super) fn shown_spans(&self, label: &str) -> Vec<TipSpan> {
-        let spans = self.tip_format.spans(label);
-        let Some(rule) = &self.group_rule else {
-            return spans;
-        };
-        if !self.tip_groups_hidden() || !self.grouped_labels.contains(label) {
-            return spans;
-        }
-        let display = self.tip_format.display(label);
-        match rule.rest_start(&display) {
-            Some(start) => trim_spans(spans, start),
-            None => spans,
-        }
+        self.scenery().shown_spans(label)
     }
 
-    /// Rebuilds the rule and the grouped names after groups, marks, or tip
-    /// names change. Tips stay grouped only while a label covers them.
+    /// Finds the grouped tips again after groups, marks, or tip names
+    /// change. Tips stay grouped only while a label covers them.
     pub(super) fn refresh_groups(&mut self) {
-        self.grouped_labels.clear();
-        let Some(groups) = &self.tip_groups else {
-            self.group_rule = None;
-            return;
-        };
-        self.group_rule = TipGroupRule::new(groups.words as usize, Some(&groups.pattern)).ok();
-        let grouped: HashSet<&str> = groups.tips.iter().map(String::as_str).collect();
-        let labeled: HashSet<&str> = self
-            .marks
-            .iter()
-            .filter(|m| m.is_label())
-            .flat_map(|m| m.tips.iter().map(String::as_str))
-            .filter(|t| grouped.contains(t))
-            .collect();
-        let tree = self.view.tree();
-        let shown: HashSet<String> = tree
-            .leaves()
-            .filter(|&id| tree.label(id).is_some_and(|l| labeled.contains(l)))
-            .filter_map(|id| self.shown_label(id).map(str::to_string))
-            .collect();
-        self.grouped_labels = shown;
+        self.grouped = self
+            .tip_groups
+            .as_ref()
+            .and_then(|g| GroupedTips::new(g, &self.marks, &self.view, &self.tip_names));
     }
 
     /// Grouping as recorded in a figure; none removes it.
@@ -155,25 +128,6 @@ impl TreeHandle {
             .filter_map(|id| tree.label(id).map(str::to_string))
             .collect()
     }
-}
-
-// `spans` without their first `start` bytes of text.
-fn trim_spans(spans: Vec<TipSpan>, start: usize) -> Vec<TipSpan> {
-    let mut skip = start;
-    let mut out = Vec::with_capacity(spans.len());
-    for span in spans {
-        if skip >= span.text.len() {
-            skip -= span.text.len();
-            continue;
-        }
-        let text = span.text[skip..].to_string();
-        skip = 0;
-        out.push(TipSpan {
-            text,
-            is_italic: span.is_italic,
-        });
-    }
-    out
 }
 
 #[cfg(test)]
@@ -257,23 +211,5 @@ mod test {
             shown(&handle, "Crocidura_nigripes_FMNH_218704"),
             "Crocidura_nigripes_FMNH_218704"
         );
-    }
-
-    #[test]
-    fn test_trim_spans_across_runs() {
-        let spans = vec![
-            TipSpan {
-                text: "Mus musculus".to_string(),
-                is_italic: true,
-            },
-            TipSpan {
-                text: " X1".to_string(),
-                is_italic: false,
-            },
-        ];
-        let trimmed = trim_spans(spans, 13);
-        assert_eq!(trimmed.len(), 1);
-        assert_eq!(trimmed[0].text, "X1");
-        assert!(!trimmed[0].is_italic);
     }
 }

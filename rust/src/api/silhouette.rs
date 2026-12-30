@@ -5,12 +5,12 @@
 //! offline.
 
 use flutter_rust_bridge::frb;
+use segul_core::core::figure::settings::{
+    TanglegramSourceSettings, TreeSourceSettings, TANGLEGRAM_SOURCE, TREE_SOURCE,
+};
 use segul_core::plot::typst::items::PageItem;
 use segul_core::plot::typst::recipe::{FigureRecipe, RecipeSource};
 use segul_core::plot::typst::silhouette::{credits, Silhouette};
-
-use crate::api::tree_compare::{TanglegramSourceSettings, TANGLEGRAM_SOURCE};
-use crate::api::tree_view::TreeSourceSettings;
 
 /// A silhouette with where it comes from and its license.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -122,10 +122,9 @@ pub fn figure_credits(recipe: String) -> anyhow::Result<Option<String>> {
 
 // Silhouettes marking the trees of `source`.
 fn source_silhouettes(source: &RecipeSource) -> Vec<Silhouette> {
-    let settings = source.settings.clone();
     let trees: Vec<TreeSourceSettings> = match source.kind.as_str() {
-        "tree" => serde_json::from_value(settings).into_iter().collect(),
-        TANGLEGRAM_SOURCE => serde_json::from_value::<TanglegramSourceSettings>(settings)
+        TREE_SOURCE => TreeSourceSettings::of(source).into_iter().collect(),
+        TANGLEGRAM_SOURCE => TanglegramSourceSettings::of(source)
             .map(|pair| vec![pair.left, pair.right])
             .unwrap_or_default(),
         _ => Vec::new(),

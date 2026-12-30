@@ -58,6 +58,11 @@ enum FigureResolution {
 
   const FigureResolution(this.dpi);
 
+  /// The resolution closest to [dpi].
+  factory FigureResolution.nearest(int dpi) => values.reduce(
+        (a, b) => (a.dpi - dpi).abs() <= (b.dpi - dpi).abs() ? a : b,
+      );
+
   /// PNG pixels per inch.
   final int dpi;
 
@@ -379,7 +384,7 @@ Future<({String? source, String? error})> chartFigureSourceFor({
   }
 }
 
-/// Exports the composed figure [recipe] to [path] with its recipe beside
+/// Exports the composed figure [recipe] to [path] with a report beside
 /// it. Returns the files written, or the error message. [exportId] lets
 /// [FigureExportJob.cancel] stop it.
 Future<({List<String> paths, String? error})> exportComposedFigure(

@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:segui/screens/shared/common.dart';
+import 'package:segui/screens/shared/figure_resolution.dart';
 import 'package:segui/screens/shared/figure_background.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/phylopic/silhouette_image.dart';
@@ -309,23 +310,10 @@ class _FigureSheetState extends State<FigureSheet> {
             ),
           ),
           if (_format == FigureFormat.png)
-            SheetSection(
-              label: 'Resolution',
-              child: SegmentedButton<FigureResolution>(
-                showSelectedIcon: false,
-                segments: [
-                  for (final FigureResolution resolution
-                      in FigureResolution.values)
-                    ButtonSegment(
-                      value: resolution,
-                      label: Text(resolution.label),
-                      enabled: png.allowed.contains(resolution),
-                    ),
-                ],
-                selected: {png.resolution},
-                onSelectionChanged: (value) =>
-                    setState(() => _resolution = value.first),
-              ),
+            FigureResolutionPicker(
+              selected: png.resolution,
+              allowed: png.allowed,
+              onChanged: (value) => setState(() => _resolution = value),
             ),
           if (_format == FigureFormat.pdf)
             SwitchListTile(

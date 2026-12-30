@@ -69,7 +69,7 @@ class WorkflowStepCard extends StatelessWidget {
     final TextTheme textTheme = Theme.of(context).textTheme;
     final ColorScheme colors = Theme.of(context).colorScheme;
     final IconData icon =
-        toolForTaskKind(step.kind)?.icon ?? Icons.extension_outlined;
+        iconForTaskKind(step.kind) ?? Icons.extension_outlined;
     final List<EditableParameter> params =
         editableParameters(step.parameters).take(4).toList();
     return OutlinedPanel(

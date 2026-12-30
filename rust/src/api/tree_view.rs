@@ -7,25 +7,27 @@
 //!
 //! Nodes are passed to Dart as their index in the tree.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use flutter_rust_bridge::frb;
+use segul_core::core::figure::settings::{
+    FigureColorBy, FigureRows, FigureScale, SupportPreset, SupportSymbols, TipFormatSettings,
+    TipGroups, TreeSourceSettings,
+};
+use segul_core::core::figure::tree::{shown_label, tree_layers, GroupedTips, TreeScenery};
 use segul_core::core::tree::collapse::CollapseRule;
 use segul_core::core::tree::overview::overview_kinds;
-use segul_core::core::tree::recipe::{CladeMark, TreeViewState};
+use segul_core::core::tree::recipe::CladeMark;
 use segul_core::core::tree::support::SupportClassifier;
 use segul_core::core::tree::tip_group::TipGroupRule;
-use segul_core::core::tree::tip_label::{ItalicRule, TipFormat, TipRename};
-use segul_core::core::tree::view::{
-    annotation_keys, count_trees, support_layers, AnnotationLayer, BranchLengthLayer, Ladder,
-    TreeLayer, TreeScale, TreeView,
-};
+use segul_core::core::tree::tip_label::TipFormat;
+use segul_core::core::tree::view::{count_trees, Ladder, TreeLayer, TreeScale, TreeView};
 use segul_core::parser::tree::{NodeId, Rootedness, Tree, TreeFmt, TreeOutputFmt};
 use serde::{Deserialize, Serialize};
 
-use crate::api::figure::TreeFigureSettings;
+use crate::api::figure::convert;
 use crate::api::silhouette::FigureSilhouette;
 use crate::api::tree_load::{source_format, TreeLoadProgress};
 
@@ -428,16 +430,6 @@ pub struct TreeTipSpan {
     pub is_italic: bool,
 }
 
-/// Support symbol settings as set on a [`TreeHandle`].
-#[frb(ignore)]
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-pub(crate) struct TreeSymbols {
-    preset: TreeSupportPreset,
-    weak: f64,
-    strong: f64,
-    part_index: Option<u32>,
-}
-
 /// How a clade mark shows its clade.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TreeMarkStyle {
@@ -556,18 +548,6 @@ pub struct TreeGroupSpec {
     pub hide_shared: bool,
     /// How each label looks; its text comes from the names.
     pub mark: TreeMarkSpec,
-}
-
-/// Tips grouped under labels of shared text, and how to find that text.
-#[frb(ignore)]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct TipGroups {
-    pub words: u32,
-    #[serde(default)]
-    pub pattern: String,
-    pub hide: bool,
-    /// Grouped tips, named as in the file.
-    pub tips: Vec<String>,
 }
 
 /// A mark on the selected clades, with its settings, for editing.
@@ -689,35 +669,6 @@ pub struct TreeCladeMark {
     pub draw_bottom: f64,
 }
 
-/// Settings of a tree figure source: how the tree is opened, shown, and
-/// drawn.
-#[frb(ignore)]
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct TreeSourceSettings {
-    pub tree_index: usize,
-    pub view: TreeViewState,
-    #[serde(default)]
-    pub support_names: Vec<String>,
-    #[serde(default)]
-    pub tip_format: Option<TreeTipFormat>,
-    #[serde(default)]
-    pub symbols: Option<TreeSymbols>,
-    /// Tip names edited by hand, keyed by the name in the file.
-    #[serde(default)]
-    pub tip_names: BTreeMap<String, String>,
-    pub rows: TreeFigureRows,
-    pub figure: TreeFigureSettings,
-    /// Highlighted and labeled clades.
-    #[serde(default)]
-    pub marks: Vec<CladeMark>,
-    /// Tips of the clade drawn alone; none draws the whole tree.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub clade: Option<Vec<String>>,
-    /// Tips grouped under labels of their shared text.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub tip_groups: Option<TipGroups>,
-}
-
 /// The error of an invalid group pattern, such as a bad regex, or none.
 #[frb(sync)]
 pub fn tip_group_error(pattern: String) -> Option<String> {
@@ -733,32 +684,7 @@ pub fn tip_format_error(format: TreeTipFormat) -> Option<String> {
 }
 
 fn to_tip_format(format: TreeTipFormat) -> anyhow::Result<TipFormat> {
-    let TreeTipFormat {
-        find,
-        replace,
-        is_regex,
-        is_all,
-        spaces,
-        italic,
-        italic_words,
-        italic_pattern,
-    } = format;
-    let rename = match (find.is_empty(), is_regex, replace.is_empty()) {
-        (true, _, _) => TipRename::None,
-        (_, true, true) => TipRename::RemoveRegex(find, is_all),
-        (_, true, false) => TipRename::ReplaceRegex(find, replace, is_all),
-        (_, false, true) => TipRename::Remove(find),
-        (_, false, false) => TipRename::Replace(find, replace),
-    };
-    let italic = match italic {
-        TreeItalicRule::Off => ItalicRule::Off,
-        TreeItalicRule::GenusSpecies => ItalicRule::GenusSpecies,
-        TreeItalicRule::WithSubspecies => ItalicRule::WithSubspecies,
-        TreeItalicRule::FirstWords => ItalicRule::FirstWords(italic_words as usize),
-        TreeItalicRule::Pattern if italic_pattern.is_empty() => ItalicRule::Off,
-        TreeItalicRule::Pattern => ItalicRule::Pattern(italic_pattern),
-    };
-    TipFormat::new(rename, spaces, italic)
+    convert::<_, TipFormatSettings>(&format)?.format()
 }
 
 /// An open tree. Rows are laid out on request.
@@ -770,8 +696,8 @@ pub struct TreeHandle {
     tip_varies: Vec<bool>,
     tip_format: TipFormat,
     // The tip format and symbol settings as set, to record in figures.
-    tip_format_input: Option<TreeTipFormat>,
-    symbols_input: Option<TreeSymbols>,
+    tip_format_input: Option<TipFormatSettings>,
+    symbols_input: Option<SupportSymbols>,
     // Support cutoffs when symbols are on, and whether nodes have support.
     symbols: Option<SupportClassifier>,
     has_support: bool,
@@ -785,11 +711,9 @@ pub struct TreeHandle {
     saved_names: Mutex<HashMap<String, String>>,
     // Highlighted and labeled clades, named by their tips.
     marks: Vec<CladeMark>,
-    // Tips grouped under labels of shared text, the rule that finds it,
-    // and the shown names of grouped tips still under a label.
+    // Tips grouped under labels of shared text, and those still under one.
     tip_groups: Option<TipGroups>,
-    group_rule: Option<TipGroupRule>,
-    grouped_labels: HashSet<String>,
+    grouped: Option<GroupedTips>,
     // Where the tree came from, to save it back.
     path: PathBuf,
     index: usize,
@@ -842,8 +766,7 @@ impl TreeHandle {
             saved_names: Mutex::new(HashMap::new()),
             marks: Vec::new(),
             tip_groups: None,
-            group_rule: None,
-            grouped_labels: HashSet::new(),
+            grouped: None,
             path: PathBuf::from(&path),
             index: index as usize,
             source_fmt,
@@ -899,7 +822,8 @@ impl TreeHandle {
     /// the last format.
     #[frb(sync)]
     pub fn set_tip_format(&mut self, format: TreeTipFormat) -> anyhow::Result<()> {
-        self.tip_format = to_tip_format(format.clone())?;
+        let format: TipFormatSettings = convert(&format)?;
+        self.tip_format = format.format()?;
         self.tip_format_input = Some(format);
         Ok(())
     }
@@ -1044,13 +968,21 @@ impl TreeHandle {
 
     // Label of `id` as shown: a tip's edited name, or the file's label.
     fn shown_label(&self, id: NodeId) -> Option<&str> {
-        let label = self.view.label(id)?;
-        if !self.tip_names.is_empty() && self.view.tree().is_leaf(id) {
-            if let Some(name) = self.tip_names.get(label) {
-                return Some(name);
-            }
+        shown_label(&self.view, &self.tip_names, id)
+    }
+
+    // What the tree draws, as figures draw it.
+    fn scenery(&self) -> TreeScenery<'_> {
+        TreeScenery {
+            view: &self.view,
+            layers: &self.layers,
+            tip_varies: &self.tip_varies,
+            tip_format: &self.tip_format,
+            symbols: self.symbols.as_ref(),
+            tip_names: &self.tip_names,
+            marks: &self.marks,
+            groups: self.grouped.as_ref(),
         }
-        Some(label)
     }
 
     fn node(&self, node: u32) -> Option<NodeId> {
@@ -1073,29 +1005,44 @@ pub fn count_tree_file(path: String) -> anyhow::Result<u32> {
 }
 
 fn to_scale(scale: TreeLayoutScale) -> TreeScale {
+    to_figure_scale(scale).into()
+}
+
+fn to_figure_scale(scale: TreeLayoutScale) -> FigureScale {
     match scale {
-        TreeLayoutScale::Lengths => TreeScale::Length,
-        TreeLayoutScale::Heights => TreeScale::Height,
-        TreeLayoutScale::Cladogram => TreeScale::Cladogram,
+        TreeLayoutScale::Lengths => FigureScale::Lengths,
+        TreeLayoutScale::Heights => FigureScale::Heights,
+        TreeLayoutScale::Cladogram => FigureScale::Cladogram,
+    }
+}
+
+fn to_figure_rows(rows: TreeFigureRows) -> FigureRows {
+    FigureRows {
+        scale: to_figure_scale(rows.scale),
+        layers: rows.layers,
+        color: rows.color.map(|c| FigureColorBy {
+            layer: c.layer,
+            min: c.min,
+            max: c.max,
+        }),
+        bar_layer: rows.bar_layer,
+        decimals: rows.decimals,
+    }
+}
+
+fn to_preset(preset: TreeSupportPreset) -> SupportPreset {
+    match preset {
+        TreeSupportPreset::Bootstrap => SupportPreset::Bootstrap,
+        TreeSupportPreset::UfBoot => SupportPreset::UfBoot,
+        TreeSupportPreset::Posterior => SupportPreset::Posterior,
+        TreeSupportPreset::AlrtUfBoot => SupportPreset::AlrtUfBoot,
+        TreeSupportPreset::Custom => SupportPreset::Custom,
     }
 }
 
 // Dart receives 32-bit counts; larger values are capped rather than wrapped.
 fn to_u32(value: usize) -> u32 {
     u32::try_from(value).unwrap_or(u32::MAX)
-}
-
-// Layers of `tree`: support (one per value in labels such as `82.1/99`,
-// named by `names`), branch lengths, then each value key. Returns them with
-// how many are support.
-fn tree_layers(tree: &Tree, names: Option<&[String]>) -> (Vec<Box<dyn TreeLayer>>, usize) {
-    let mut layers = support_layers(tree, names);
-    let support_count = layers.len();
-    layers.push(Box::new(BranchLengthLayer));
-    for key in annotation_keys(tree) {
-        layers.push(Box::new(AnnotationLayer::new(&key)));
-    }
-    (layers, support_count)
 }
 
 // Whether any node or branch of `tree` carries annotations.

@@ -3,13 +3,13 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:segui/screens/figure_composer/actions.dart';
 import 'package:segui/screens/figure_composer/figure_list.dart';
 import 'package:segui/screens/run/run_page.dart';
 import 'package:segui/screens/settings/settings.dart';
 import 'package:segui/screens/settings/settings_layout.dart';
 import 'package:segui/screens/shared/io/file_browser.dart';
 import 'package:segui/screens/viewers/common.dart';
-import 'package:segui/services/home_features.dart';
 import 'package:segui/services/providers/history.dart';
 import 'package:segui/services/providers/recent_reports.dart';
 import 'package:segui/services/providers/rerun.dart';
@@ -349,7 +349,7 @@ class PastRunTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    final HomeTool? tool = toolForTaskKind(run.kind);
+    final IconData? icon = iconForTaskKind(run.kind);
     final bool isPhone = isPhoneScreen(context);
     final String when = '${run.clockLabel} · ${run.source}';
     // Material keeps ink splashes above the card background.
@@ -365,7 +365,7 @@ class PastRunTile extends ConsumerWidget {
         ),
         shape: RoundedRectangleBorder(borderRadius: borderRadius),
         leading: Icon(
-          tool?.icon ?? Icons.description_outlined,
+          icon ?? Icons.description_outlined,
           color: run.canOpen ? getIconColor(context) : null,
         ),
         title: Text(run.title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -414,11 +414,11 @@ class PastRunTile extends ConsumerWidget {
                           icon: Icons.replay_rounded,
                           label: 'Rerun',
                         ),
-                        if (tool != null)
-                          const FigureMenuAction(
+                        if (icon != null)
+                          FigureMenuAction(
                             value: PastRunAction.load,
                             icon: Icons.tune_rounded,
-                            label: 'Load into tool',
+                            label: loadReportLabel(run.kind),
                           ),
                       ],
                       onSelected: (action) => _act(context, ref, action),
@@ -452,23 +452,7 @@ class PastRunTile extends ConsumerWidget {
       case PastRunAction.rerun:
         onRerun(run.reportPath);
       case PastRunAction.load:
-        await _loadIntoTool(context, ref);
-    }
-  }
-
-  Future<void> _loadIntoTool(BuildContext context, WidgetRef ref) async {
-    final NavigatorState navigator = Navigator.of(context);
-    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-    try {
-      final String? warning = await loadReportIntoTool(ref, run.reportPath);
-      if (warning != null) {
-        messenger.showSnackBar(SnackBar(content: Text(warning)));
-      }
-      navigator.popUntil((route) => route.isFirst);
-    } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Could not load tool: $e')),
-      );
+        await loadReport(context, ref, run.reportPath);
     }
   }
 }

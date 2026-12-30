@@ -2,6 +2,8 @@
 /// Recipes always store millimeters.
 library;
 
+import 'package:segui/services/io/figure_export.dart';
+
 /// Millimeters or pixels.
 enum FigureSizeUnit {
   mm('mm'),
@@ -12,24 +14,19 @@ enum FigureSizeUnit {
   final String label;
 }
 
-/// Fewest and most pixels per inch a page size is converted with.
-const int figureMinDpi = 72;
-const int figureMaxDpi = 1200;
-
-/// Pixels per inch until another is chosen: the actual size on screens.
-const int figureDefaultDpi = 96;
-
 const double _mmPerInch = 25.4;
 
-/// The [unit] page sizes are entered in, and the [dpi] of pixels.
+/// The [unit] page sizes are entered in, and the [resolution] of pixels.
 class FigurePageUnits {
   const FigurePageUnits({
     this.unit = FigureSizeUnit.mm,
-    this.dpi = figureDefaultDpi,
+    this.resolution = FigureResolution.print,
   });
 
   final FigureSizeUnit unit;
-  final int dpi;
+  final FigureResolution resolution;
+
+  int get dpi => resolution.dpi;
 
   double toPixels(double mm) => mm / _mmPerInch * dpi;
 
@@ -59,8 +56,10 @@ class FigurePageUnits {
 
   @override
   bool operator ==(Object other) =>
-      other is FigurePageUnits && other.unit == unit && other.dpi == dpi;
+      other is FigurePageUnits &&
+      other.unit == unit &&
+      other.resolution == resolution;
 
   @override
-  int get hashCode => Object.hash(unit, dpi);
+  int get hashCode => Object.hash(unit, resolution);
 }

@@ -11,23 +11,21 @@ use std::sync::{Mutex, OnceLock};
 
 use anyhow::Context;
 use flutter_rust_bridge::frb;
-use segul_core::color::{Colormap, Rgb, Theme};
-use segul_core::core::tree::figure::{
-    TreeAxisKind, TreeFigure, TreeFigureShape, TreeFigureStyle, TreeLegend, TreeLegendBackground,
-    TreeLegendCorner, TreeLegendEntry, TreeLegendNames, TreeScaleBarAlign, TreeScene,
-};
-use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene, TanglegramStyle};
+use segul_core::color::{Rgb, Theme};
+use segul_core::core::figure::tanglegram::tanglegram_style;
+use segul_core::core::figure::{chart, settings, tree};
+use segul_core::core::tree::figure::{TreeFigure, TreeFigureStyle, TreeScene};
+use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene};
 use segul_core::plot::fonts::PlotFonts;
-use segul_core::plot::spec::{ChartKind, PlotFormat, PlotSpec, Series, YZone};
+use segul_core::plot::spec::PlotFormat;
 use segul_core::plot::typst::{TypstExporter, TypstOptions, TypstPdfStandard};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-use crate::api::timescale::{tree_timescale, TimescaleAgeUnit, TimescaleRank};
+use crate::api::timescale::{TimescaleAgeUnit, TimescaleRank};
 
 /// Points per millimeter.
 const PT_PER_MM: f64 = 72.0 / 25.4;
-/// Flutter logical pixels to Typst points, matching SEGUL charts.
-const PX_TO_PT: f64 = 0.75;
 /// Chart height as a share of its width.
 const CHART_ASPECT: f64 = 0.625;
 
@@ -288,7 +286,7 @@ pub fn export_chart(
     options: FigureOptions,
 ) -> anyhow::Result<()> {
     let _release = ReleaseMemory;
-    let spec = chart_spec(chart, options.png_scale);
+    let spec = chart::chart_spec(to_core_chart(chart), options.png_scale);
     spec.validate().context("Failed exporting the chart")?;
     let width_pt = options.width_mm.map(|mm| mm * PT_PER_MM);
     let typst = TypstOptions {
@@ -307,40 +305,48 @@ pub fn export_chart(
     exporter.render(path, &options.format.plot_format(), fonts())
 }
 
-pub(crate) fn chart_spec(chart: FigureChart, png_scale: f64) -> PlotSpec {
-    let kind = match chart.kind {
-        FigureChartKind::Bar => ChartKind::Bar,
-        FigureChartKind::Line => ChartKind::Line,
-    };
-    let mut spec = PlotSpec::new(chart.title.trim(), kind, &chart.x_label, &chart.y_label);
-    spec.categories = chart.categories;
-    spec.series = chart
-        .series
-        .into_iter()
-        .map(|s| Series {
-            name: s.name,
-            x: s.x,
-            y: s.y,
-            lower: s.lower,
-            upper: s.upper,
-            color: Some(Rgb::from_argb(s.color)),
-            dashed: s.dashed,
-        })
-        .collect();
-    spec.y_min = chart.y_min;
-    spec.y_max = chart.y_max;
-    spec.zones = chart
-        .zones
-        .into_iter()
-        .map(|z| YZone::new(z.from, z.to, Rgb::from_argb(z.color), alpha(z.color)))
-        .collect();
-    spec.style.png_scale = png_scale.clamp(0.5, 8.0) as f32;
-    spec
+/// `value` as another type recorded the same way in figures, such as the
+/// SEGUL type of a setting.
+pub(crate) fn convert<T: Serialize, U: DeserializeOwned>(value: &T) -> anyhow::Result<U> {
+    Ok(serde_json::from_value(serde_json::to_value(value)?)?)
 }
 
-/// Opacity of a `0xAARRGGBB` color, from 0 to 1.
-fn alpha(argb: u32) -> f64 {
-    f64::from(argb >> 24) / 255.0
+// Charts may hold NaN for missing values, which JSON cannot.
+fn to_core_chart(chart: FigureChart) -> settings::FigureChart {
+    settings::FigureChart {
+        kind: match chart.kind {
+            FigureChartKind::Bar => settings::FigureChartKind::Bar,
+            FigureChartKind::Line => settings::FigureChartKind::Line,
+        },
+        title: chart.title,
+        x_label: chart.x_label,
+        y_label: chart.y_label,
+        categories: chart.categories,
+        series: chart
+            .series
+            .into_iter()
+            .map(|s| settings::FigureSeries {
+                name: s.name,
+                x: s.x,
+                y: s.y,
+                lower: s.lower,
+                upper: s.upper,
+                color: s.color,
+                dashed: s.dashed,
+            })
+            .collect(),
+        y_min: chart.y_min,
+        y_max: chart.y_max,
+        zones: chart
+            .zones
+            .into_iter()
+            .map(|z| settings::FigureZone {
+                from: z.from,
+                to: z.to,
+                color: z.color,
+            })
+            .collect(),
+    }
 }
 
 /// Writes `scene` as a figure to `path`.
@@ -417,15 +423,6 @@ pub(crate) fn tanglegram_scene_size(
         height_pt,
         limit_error: figure.check_size().err().map(|e| e.to_string()),
     })
-}
-
-pub(crate) fn tanglegram_style(tree: TreeFigureStyle) -> TanglegramStyle {
-    TanglegramStyle {
-        // Lines keep the branch width, a little lighter.
-        link_width_pt: (tree.branch_width_pt * 0.8).max(0.3),
-        tree,
-        ..TanglegramStyle::default()
-    }
 }
 
 /// Stops the figure export started with `export_id` at its next step,
@@ -514,104 +511,7 @@ pub(crate) fn tree_style_for(
     theme: Theme,
     width_pt: Option<f64>,
 ) -> anyhow::Result<TreeFigureStyle> {
-    let colormap = match settings.colormap.as_deref() {
-        Some(name) => name
-            .parse::<Colormap>()
-            .map_err(|e| anyhow::anyhow!(e))
-            .context("Failed reading the branch colormap")?,
-        None => Colormap::Viridis,
-    };
-    let tip_size = settings.tip_font_size * PX_TO_PT;
-    Ok(TreeFigureStyle {
-        shape: match settings.open_angle {
-            Some(open_angle) => TreeFigureShape::Circular { open_angle },
-            None => TreeFigureShape::Rectangular,
-        },
-        theme,
-        font_family: None,
-        title: settings.title.filter(|t| !t.trim().is_empty()),
-        width_pt,
-        row_pt: (settings.row_height * PX_TO_PT).max(tip_size),
-        branch_width_pt: settings.branch_width * PX_TO_PT,
-        colormap,
-        tip_size_pt: tip_size,
-        bold_tips: settings.bold_tips,
-        show_tip_names: settings.show_tip_names,
-        align_tips: settings.align_tips,
-        node_label_size_pt: tip_size * 0.8,
-        show_node_labels: settings.show_node_labels,
-        symbol_size_pt: tip_size * 0.6,
-        bar_color: settings.bar_color.map(Rgb::from_argb),
-        bar_opacity: settings.bar_opacity,
-        bar_thickness: settings.bar_thickness,
-        axis: match settings.axis {
-            TreeFigureAxis::None => TreeAxisKind::None,
-            TreeFigureAxis::ScaleBar => TreeAxisKind::ScaleBar,
-            TreeFigureAxis::Ruler => TreeAxisKind::Ruler,
-        },
-        grid: settings.grid,
-        scale_bar_length: settings.scale_bar_length,
-        scale_bar_align: match settings.scale_bar_align {
-            TreeFigureScaleBarAlign::Left => TreeScaleBarAlign::Left,
-            TreeFigureScaleBarAlign::Center => TreeScaleBarAlign::Center,
-            TreeFigureScaleBarAlign::Right => TreeScaleBarAlign::Right,
-        },
-        axis_unit: settings.axis_unit,
-        axis_label: settings.axis_label.filter(|l| !l.trim().is_empty()),
-        axis_decimals: settings.axis_decimals.map(|d| d as usize),
-        legend: settings.legend.map(tree_legend),
-        timescale: settings.timescale.map(tree_timescale),
-        ..TreeFigureStyle::default()
-    })
-}
-
-fn tree_legend(legend: TreeFigureLegend) -> TreeLegend {
-    let entries = legend
-        .entries
-        .into_iter()
-        .map(|entry| match entry {
-            TreeFigureLegendEntry::Symbols {
-                strong,
-                weak,
-                label,
-            } => TreeLegendEntry::Symbols {
-                strong,
-                weak,
-                label,
-            },
-            TreeFigureLegendEntry::Colors { label, min, max } => {
-                TreeLegendEntry::Colors { label, min, max }
-            }
-            TreeFigureLegendEntry::Bars { label } => TreeLegendEntry::Bars { label },
-            TreeFigureLegendEntry::Note { label, value } => TreeLegendEntry::Note { label, value },
-        })
-        .collect();
-    TreeLegend {
-        title: legend.title.filter(|t| !t.trim().is_empty()),
-        entries,
-        corner: match legend.corner {
-            TreeFigureLegendCorner::BottomLeft => TreeLegendCorner::BottomLeft,
-            TreeFigureLegendCorner::BottomRight => TreeLegendCorner::BottomRight,
-            TreeFigureLegendCorner::TopLeft => TreeLegendCorner::TopLeft,
-            TreeFigureLegendCorner::TopRight => TreeLegendCorner::TopRight,
-        },
-        background: match legend.background {
-            TreeFigureLegendBackground::Card => TreeLegendBackground::Card,
-            TreeFigureLegendBackground::Outline => TreeLegendBackground::Outline,
-            TreeFigureLegendBackground::None => TreeLegendBackground::None,
-        },
-        is_row: legend.is_row,
-        names: if legend.names_hidden {
-            TreeLegendNames::Hidden
-        } else if legend.names_last {
-            TreeLegendNames::Last
-        } else {
-            TreeLegendNames::First
-        },
-        size_pt: legend.font_size * PX_TO_PT,
-        bold: legend.bold,
-        italic: legend.italic,
-    }
+    tree::tree_style(convert(&settings)?, theme, width_pt)
 }
 
 /// Hands memory freed by a figure back to the system when dropped, also
@@ -706,8 +606,10 @@ fn add_phone_fonts(fonts: &mut PlotFonts, root: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use segul_core::core::tree::figure::{TreeLegendBackground, TreeLegendCorner, TreeLegendNames};
     use segul_core::core::tree::view::{TreeScale, TreeView};
     use segul_core::parser::tree::parse_tree_str;
+    use segul_core::plot::spec::ChartKind;
 
     fn settings() -> TreeFigureSettings {
         TreeFigureSettings {
@@ -931,7 +833,7 @@ mod tests {
         assert_eq!(legend.corner, TreeLegendCorner::TopRight);
         assert_eq!(legend.background, TreeLegendBackground::Outline);
         assert!(legend.is_row);
-        assert_eq!(legend.size_pt, 12.0 * PX_TO_PT);
+        assert_eq!(legend.size_pt, 12.0 * tree::PX_TO_PT);
         assert!(legend.bold && !legend.italic);
         assert_eq!(legend.entries.len(), 4);
         assert!(tree_style_for(settings(), Theme::Light, None)
@@ -943,12 +845,16 @@ mod tests {
             (true, false, TreeLegendNames::Last),
             (false, true, TreeLegendNames::Hidden),
         ] {
-            let legend = tree_legend(TreeFigureLegend {
-                names_last,
-                names_hidden,
-                ..self::legend()
-            });
-            assert_eq!(legend.names, names);
+            let settings = TreeFigureSettings {
+                legend: Some(TreeFigureLegend {
+                    names_last,
+                    names_hidden,
+                    ..self::legend()
+                }),
+                ..settings()
+            };
+            let style = tree_style_for(settings, Theme::Light, None).unwrap();
+            assert_eq!(style.legend.unwrap().names, names);
         }
     }
 
@@ -994,7 +900,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
         let width = u32::from_be_bytes(bytes[16..20].try_into().unwrap());
         let height = u32::from_be_bytes(bytes[20..24].try_into().unwrap());
-        let pixel_per_pt = options.png_scale / PX_TO_PT;
+        let pixel_per_pt = options.png_scale / tree::PX_TO_PT;
         assert_eq!(width, (size.width_pt * pixel_per_pt).round() as u32);
         assert_eq!(height, (size.height_pt * pixel_per_pt).round() as u32);
     }
@@ -1036,7 +942,7 @@ mod tests {
 
     #[test]
     fn test_chart_spec() {
-        let spec = chart_spec(chart(FigureChartKind::Bar), 4.0);
+        let spec = chart::chart_spec(to_core_chart(chart(FigureChartKind::Bar)), 4.0);
         assert_eq!(spec.kind, ChartKind::Bar);
         assert_eq!(spec.series[0].color, Some(Rgb::new(0x1B, 0x9E, 0x77)));
         assert_eq!(spec.zones[0].color, Rgb::new(0xD9, 0x5F, 0x02));

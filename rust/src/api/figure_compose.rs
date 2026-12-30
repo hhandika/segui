@@ -8,35 +8,26 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
-use std::time::SystemTime;
+use std::sync::{Mutex, OnceLock};
 
-use anyhow::{bail, Context};
 use flutter_rust_bridge::frb;
-use segul_core::core::tree::figure::{TreeFigure, TreeFigureStyle, TreeLegendCorner, TreeScene};
-use segul_core::core::tree::tanglegram::{TanglegramFigure, TanglegramScene, TanglegramStyle};
-use segul_core::plot::spec::{LegendPosition, PlotFormat, PlotSpec};
-use segul_core::plot::typst::compose::{Composition, PanelBox, PanelContent, PT_PER_MM};
+use segul_core::core::figure::export::{read_figure, FigureExport};
+use segul_core::core::figure::render::{FigureCache, FigureRenderer, FileStamp};
+use segul_core::core::figure::settings::{
+    TanglegramSourceSettings, CHART_SOURCE, TANGLEGRAM_SOURCE,
+};
+use segul_core::core::figure::style::import_styles;
+use segul_core::plot::typst::compose::{PanelBox, PT_PER_MM};
 use segul_core::plot::typst::items::ImageAsset;
 use segul_core::plot::typst::recipe::{
-    FigureRecipe, RecipeFormat, RecipeSource, SourceStatus, IMAGE_SOURCE, RECIPE_EXTENSION,
+    FigureRecipe, RecipeFormat, RecipeSource, SourceStatus, IMAGE_SOURCE,
 };
-use segul_core::plot::typst::TypstPdfStandard;
 use segul_core::report::checksum::sha256_file;
+use segul_core::report::{report_path, RunReport};
 use serde::{Deserialize, Serialize};
 
-use crate::api::figure::{
-    chart_spec, fonts, tanglegram_style, tree_style_for, ExportCancel, FigureChart, FigureFormat,
-    ReleaseMemory,
-};
-use crate::api::tree_compare::{TanglegramSourceSettings, TANGLEGRAM_SOURCE};
-use crate::api::tree_view::{TreeHandle, TreeSourceSettings};
-
-/// Tree scenes kept for the preview, so edits do not read files again.
-const SCENE_CACHE_SIZE: usize = 16;
-/// Most rows the kept scenes hold together, about 1 GB: a scene takes about
-/// 200 bytes a row. The newest scene is always kept.
-const SCENE_CACHE_ROWS: usize = 4_000_000;
+use crate::api::figure::{fonts, ExportCancel, FigureChart, FigureFormat, ReleaseMemory};
+use crate::api::report::current_report_context;
 
 /// How to export a composed figure.
 pub struct FigureExportOptions {
@@ -119,76 +110,6 @@ struct ChartSourceSettings {
     data: FigureChart,
 }
 
-/// What a panel changes in how its source draws, kept in the source's
-/// settings under `overrides`: text in place of the source's, where empty
-/// text draws none, and where the legend sits. Unset fields keep the
-/// source's.
-#[frb(ignore)]
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-#[serde(default)]
-struct PanelOverrides {
-    title: Option<String>,
-    /// Chart x axis or tree axis title.
-    x_label: Option<String>,
-    /// Chart y axis title.
-    y_label: Option<String>,
-    legend: Option<LegendPosition>,
-}
-
-impl PanelOverrides {
-    /// The overrides of `source`; none when unset or unreadable.
-    fn of(source: &RecipeSource) -> Self {
-        source
-            .settings
-            .get("overrides")
-            .and_then(|v| serde_json::from_value(v.clone()).ok())
-            .unwrap_or_default()
-    }
-
-    fn apply_to_chart(&self, spec: &mut PlotSpec) {
-        if let Some(title) = &self.title {
-            spec.title = title.trim().to_string();
-        }
-        if let Some(label) = &self.x_label {
-            spec.x_axis.label = label.trim().to_string();
-        }
-        if let Some(label) = &self.y_label {
-            spec.y_axis.label = label.trim().to_string();
-        }
-        if let Some(legend) = self.legend {
-            spec.legend = legend;
-        }
-    }
-
-    fn apply_to_tree(&self, style: &mut TreeFigureStyle) {
-        let text = |t: &String| Some(t.trim().to_string()).filter(|t| !t.is_empty());
-        if let Some(title) = &self.title {
-            style.title = text(title);
-        }
-        if let Some(label) = &self.x_label {
-            style.axis_label = text(label);
-        }
-        match self.legend {
-            Some(LegendPosition::Hidden) => style.legend = None,
-            Some(position) => {
-                if let Some(legend) = style.legend.as_mut() {
-                    legend.corner = tree_legend_corner(position);
-                }
-            }
-            None => {}
-        }
-    }
-}
-
-fn tree_legend_corner(position: LegendPosition) -> TreeLegendCorner {
-    match position {
-        LegendPosition::TopLeft => TreeLegendCorner::TopLeft,
-        LegendPosition::BottomLeft => TreeLegendCorner::BottomLeft,
-        LegendPosition::BottomRight => TreeLegendCorner::BottomRight,
-        LegendPosition::TopRight | LegendPosition::Hidden => TreeLegendCorner::TopRight,
-    }
-}
-
 /// An empty recipe with SEGUL's default layout, as JSON.
 #[frb(sync)]
 pub fn new_figure_recipe() -> anyhow::Result<String> {
@@ -213,7 +134,7 @@ pub fn chart_figure_source(
         data,
     };
     let path = report_path.map(PathBuf::from).unwrap_or_default();
-    let mut source = RecipeSource::new("chart", &path);
+    let mut source = RecipeSource::new(CHART_SOURCE, &path);
     if path.is_file() {
         source.sha256 = cached_sha256(&path).ok();
     }
@@ -244,7 +165,7 @@ pub fn figure_page_sizes(
     recipe_dir: Option<String>,
 ) -> anyhow::Result<Vec<FigurePageMm>> {
     let recipe = FigureRecipe::from_json(&recipe)?;
-    let fitted = fit_pages(&recipe, recipe_dir.as_deref().map(Path::new))?;
+    let fitted = renderer(recipe_dir.as_deref().map(Path::new)).fit_pages(&recipe)?;
     Ok(fitted
         .pages
         .iter()
@@ -287,12 +208,13 @@ pub fn render_figure_preview(
 ) -> anyhow::Result<Vec<Vec<u8>>> {
     let _release = ReleaseMemory;
     let recipe = FigureRecipe::from_json(&recipe)?;
-    let composition = compose(&recipe, recipe_dir.as_deref().map(Path::new))?;
+    let composition = renderer(recipe_dir.as_deref().map(Path::new)).compose(&recipe)?;
     composition.render_png_pages(fonts(), scale.clamp(0.1, 8.0) as f32)
 }
 
-/// Exports `recipe` to `path` and writes its recipe beside it, as
-/// `<name>.segul-figure.json`. Returns the files written. With `export_id`,
+/// Exports `recipe` to `path` with a report beside it, as
+/// `<name>_report.json`, that draws it again. Returns the files written,
+/// the report last. With `export_id`,
 /// [`crate::api::figure::cancel_figure_export`] stops it.
 pub fn export_figure(
     recipe: String,
@@ -304,54 +226,42 @@ pub fn export_figure(
     let _release = ReleaseMemory;
     let cancel = ExportCancel::new(export_id);
     let mut recipe = FigureRecipe::from_json(&recipe)?;
-    let dir = recipe_dir.as_deref().map(Path::new);
-    if let Some(dir) = dir {
-        recipe.absolutize_paths(dir);
-    }
-    let composition = compose(&recipe, None)?;
-    cancel.check()?;
-    let pdf_standard = if options.is_archival && options.format == FigureFormat::Pdf {
-        TypstPdfStandard::PdfA2b
-    } else {
-        TypstPdfStandard::Default
-    };
-    let output = Path::new(&path);
-    let mut written = composition.render(
-        output,
-        &plot_format(options.format),
-        fonts(),
-        pdf_standard,
-        options.png_scale.clamp(0.5, 8.0) as f32,
-    )?;
-    // Compiling cannot stop midway, so a cancelled export removes what it
-    // wrote.
-    if let Err(e) = cancel.check() {
-        for page in &written {
-            let _ = std::fs::remove_file(page);
-        }
-        return Err(e);
+    if let Some(dir) = &recipe_dir {
+        recipe.absolutize_paths(Path::new(dir));
     }
     recipe.export.format = recipe_format(options.format);
-    recipe.export.archival = pdf_standard == TypstPdfStandard::PdfA2b;
+    recipe.export.archival = options.is_archival && options.format == FigureFormat::Pdf;
     recipe.export.png_scale = options.png_scale;
-    let recipe_path = recipe_path_for(output);
     stamp(&mut recipe);
-    recipe.write(&recipe_path)?;
-    written.push(recipe_path);
+    let written = FigureExport::new(&recipe, fonts())
+        .with_renderer(renderer(None))
+        .with_report_context(current_report_context())
+        .write_unless(Path::new(&path), || cancel.check())?;
     Ok(written
+        .files
         .into_iter()
+        .chain([written.report.path])
         .map(|p| p.to_string_lossy().into_owned())
         .collect())
 }
 
-/// Reads the recipe at `path` as JSON, with source paths made absolute.
+/// `recipe` with the page and panel styles of the figure at `path`, a
+/// report or a saved figure. Data, titles, and the grid stay.
+pub fn import_figure_styles(recipe: String, path: String) -> anyhow::Result<String> {
+    let recipe = FigureRecipe::from_json(&recipe)?;
+    let donor = read_figure(Path::new(&path))?;
+    import_styles(&recipe, &donor).to_json()
+}
+
+/// Whether the file at `path` is a run report, not a saved figure.
+pub fn is_figure_report(path: String) -> bool {
+    RunReport::from_path(Path::new(&path)).is_ok()
+}
+
+/// Reads the figure in the saved figure or report at `path` as JSON, with
+/// source paths made absolute.
 pub fn read_figure_recipe(path: String) -> anyhow::Result<String> {
-    let path = Path::new(&path);
-    let mut recipe = FigureRecipe::read(path)?;
-    if let Some(dir) = path.parent() {
-        recipe.absolutize_paths(dir);
-    }
-    recipe.to_json()
+    read_figure(Path::new(&path))?.to_json()
 }
 
 /// Writes `recipe` to `path`, with sources inside its folder stored
@@ -395,8 +305,7 @@ pub fn check_figure_sources(
 
 // Status of the right tree file of a tanglegram source.
 fn right_tree_status(source: &RecipeSource, dir: Option<&Path>) -> SourceStatus {
-    let Ok(settings) = serde_json::from_value::<TanglegramSourceSettings>(source.settings.clone())
-    else {
+    let Ok(settings) = TanglegramSourceSettings::of(source) else {
         return SourceStatus::Missing;
     };
     let left = match dir {
@@ -435,10 +344,13 @@ pub fn figure_file_sha256(path: String) -> anyhow::Result<String> {
     cached_sha256(Path::new(&path))
 }
 
-/// The recipe file written beside an export at `output`.
+/// The report written beside an export at `output`.
 #[frb(sync)]
-pub fn figure_recipe_path(output: String) -> String {
-    recipe_path_for(Path::new(&output))
+pub fn figure_report_path(output: String) -> String {
+    let output = Path::new(&output);
+    let name = output.file_stem().map(|s| s.to_string_lossy());
+    let dir = output.parent().unwrap_or(Path::new(""));
+    report_path(dir, name.as_deref())
         .to_string_lossy()
         .into_owned()
 }
@@ -461,285 +373,17 @@ pub(crate) fn cached_sha256(path: &Path) -> anyhow::Result<String> {
     Ok(sha)
 }
 
-/// Size and time of last change of a file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct FileStamp {
-    len: u64,
-    modified: Option<SystemTime>,
-}
-
-impl FileStamp {
-    fn of(path: &Path) -> anyhow::Result<Self> {
-        let meta = std::fs::metadata(path)
-            .with_context(|| format!("Failed reading {}", path.display()))?;
-        Ok(Self {
-            len: meta.len(),
-            modified: meta.modified().ok(),
-        })
-    }
-}
-
-fn recipe_path_for(output: &Path) -> PathBuf {
-    let stem = output
-        .file_stem()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "figure".to_string());
-    output.with_file_name(format!("{stem}.{RECIPE_EXTENSION}"))
-}
-
 fn stamp(recipe: &mut FigureRecipe) {
     recipe.created = Some(chrono::Utc::now().to_rfc3339());
 }
 
-fn compose(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<Composition> {
-    let fitted = fit_pages(recipe, dir)?;
-    let composition = fitted.to_composition(|_, source, b| {
-        // Trees take the theme and background of their own page.
-        let (theme, background) = recipe.pages.get(b.page).map_or(
-            (recipe.layout.theme, recipe.layout.background),
-            |page| {
-                let layout = recipe.layout.for_page(&page.style);
-                (layout.theme, layout.background)
-            },
-        );
-        let path = resolved_path(source, dir);
-        // Trees on a fit page keep the width the page was sized for.
-        let width_pt = (!recipe.is_fit_page(b.page)).then_some(b.width_pt);
-        match source.kind.as_str() {
-            "tree" => {
-                let (scene, style) = tree_panel(source, &path, theme, width_pt)?;
-                draw_tree(&scene, style, b, background)
-            }
-            TANGLEGRAM_SOURCE => {
-                let (scene, style) = tanglegram_panel(source, &path, theme, width_pt)?;
-                draw_tanglegram(&scene, style, b, background)
-            }
-            "chart" => draw_chart(source),
-            other => bail!("Unknown figure source {other}"),
-        }
-    })?;
-    let images = recipe_images(recipe, dir)?;
-    Ok(images
-        .into_iter()
-        .fold(composition, |c, (id, image)| c.with_image(id, image)))
-}
-
-fn resolved_path(source: &RecipeSource, dir: Option<&Path>) -> PathBuf {
-    match dir {
-        Some(dir) if source.path.is_relative() => dir.join(&source.path),
-        _ => source.path.clone(),
-    }
-}
-
-// `recipe` with fit pages sized to their panels.
-fn fit_pages(recipe: &FigureRecipe, dir: Option<&Path>) -> anyhow::Result<FigureRecipe> {
-    // The theme changes colors only, never the size.
-    let theme = recipe.layout.theme;
-    recipe.fit_pages(|_, source| {
-        let path = resolved_path(source, dir);
-        match source.kind.as_str() {
-            "tree" => {
-                let (scene, style) = tree_panel(source, &path, theme, None)?;
-                Ok(TreeFigure::new(&scene, &style).size_pt())
-            }
-            TANGLEGRAM_SOURCE => {
-                let (scene, style) = tanglegram_panel(source, &path, theme, None)?;
-                Ok(TanglegramFigure::new(&scene, &style).size_pt())
-            }
-            "chart" => Ok(draw_chart(source)?.natural_size_pt()),
-            other => bail!("Unknown figure source {other}"),
-        }
-    })
-}
-
-// Images of the recipe by source id. Those of the last recipe stay in
-// memory while their files stay the same, so edits do not read them again.
-fn recipe_images(
-    recipe: &FigureRecipe,
-    dir: Option<&Path>,
-) -> anyhow::Result<Vec<(String, ImageAsset)>> {
-    static CACHE: OnceLock<Mutex<HashMap<PathBuf, (FileStamp, ImageAsset)>>> = OnceLock::new();
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut kept = HashMap::new();
-    let mut images = Vec::new();
-    for id in recipe.image_sources().into_keys() {
-        let Some(path) = recipe.source_path(id, dir) else {
-            continue;
-        };
-        let stamp = FileStamp::of(&path)?;
-        let known = cache
-            .lock()
-            .ok()
-            .and_then(|c| c.get(&path).cloned())
-            .filter(|(known, _)| *known == stamp);
-        let image = match known {
-            Some((_, image)) => image,
-            None => ImageAsset::read(&path)?,
-        };
-        kept.insert(path, (stamp, image.clone()));
-        images.push((id.to_string(), image));
-    }
-    if let Ok(mut cache) = cache.lock() {
-        *cache = kept;
-    }
-    Ok(images)
-}
-
-fn draw_chart(source: &RecipeSource) -> anyhow::Result<PanelContent> {
-    let settings: ChartSourceSettings = serde_json::from_value(source.settings.clone())
-        .context("Failed reading the chart settings")?;
-    let mut spec = chart_spec(settings.data, 2.0);
-    PanelOverrides::of(source).apply_to_chart(&mut spec);
-    spec.validate()?;
-    Ok(PanelContent::Chart(Box::new(spec)))
-}
-
-// Scene and style of a tree panel `width_pt` wide, or sized to the tree.
-fn tree_panel(
-    source: &RecipeSource,
-    path: &Path,
-    theme: segul_core::color::Theme,
-    width_pt: Option<f64>,
-) -> anyhow::Result<(Arc<TreeScene>, TreeFigureStyle)> {
-    let settings: TreeSourceSettings = serde_json::from_value(source.settings.clone())
-        .context("Failed reading the tree settings")?;
-    let scene = tree_scene(source, path, &settings)?;
-    let mut style = tree_style_for(settings.figure, theme, width_pt)?;
-    PanelOverrides::of(source).apply_to_tree(&mut style);
-    Ok((scene, style))
-}
-
-fn draw_tree(
-    scene: &TreeScene,
-    mut style: TreeFigureStyle,
-    b: &PanelBox,
-    background: Option<segul_core::color::Rgb>,
-) -> anyhow::Result<PanelContent> {
-    // Panels sit on the page, so they take its background.
-    style.background = background;
-    // The panel shrinks tall trees to fit; drawing them at that scale skips
-    // text and lines too small to see.
-    let (width_pt, height_pt) = TreeFigure::new(scene, &style).size_pt();
-    style.display_scale = (b.width_pt / width_pt)
-        .min(b.height_pt / height_pt)
-        .min(1.0);
-    TreeFigure::new(scene, &style).to_panel_content()
-}
-
-// Scene and style of a tanglegram panel `width_pt` wide, or sized to the
-// trees.
-fn tanglegram_panel(
-    source: &RecipeSource,
-    path: &Path,
-    theme: segul_core::color::Theme,
-    width_pt: Option<f64>,
-) -> anyhow::Result<(Arc<TanglegramScene>, TanglegramStyle)> {
-    let settings: TanglegramSourceSettings = serde_json::from_value(source.settings.clone())
-        .context("Failed reading the tanglegram settings")?;
-    let scene = tanglegram_scene(source, path, &settings)?;
-    let mut tree = tree_style_for(settings.left.figure.clone(), theme, width_pt)?;
-    PanelOverrides::of(source).apply_to_tree(&mut tree);
-    Ok((scene, tanglegram_style(tree)))
-}
-
-fn draw_tanglegram(
-    scene: &TanglegramScene,
-    mut style: TanglegramStyle,
-    b: &PanelBox,
-    background: Option<segul_core::color::Rgb>,
-) -> anyhow::Result<PanelContent> {
-    style.tree.background = background;
-    let (width_pt, height_pt) = TanglegramFigure::new(scene, &style).size_pt();
-    style.tree.display_scale = (b.width_pt / width_pt)
-        .min(b.height_pt / height_pt)
-        .min(1.0);
-    TanglegramFigure::new(scene, &style).to_panel_content()
-}
-
-// Tanglegram scenes by source, so the preview reads tree files once.
-fn tanglegram_scene(
-    source: &RecipeSource,
-    path: &Path,
-    settings: &TanglegramSourceSettings,
-) -> anyhow::Result<Arc<TanglegramScene>> {
-    static CACHE: OnceLock<Mutex<HashMap<String, Arc<TanglegramScene>>>> = OnceLock::new();
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut view_settings = source.settings.clone();
-    // Figure styling and panel overrides do not change the scene.
-    if let Some(map) = view_settings.as_object_mut() {
-        map.remove("overrides");
-    }
-    for side in ["left", "right"] {
-        if let Some(map) = view_settings
-            .get_mut(side)
-            .and_then(serde_json::Value::as_object_mut)
-        {
-            map.remove("figure");
-        }
-    }
-    let key = format!(
-        "{}\n{}\n{}",
-        path.display(),
-        source.sha256.as_deref().unwrap_or_default(),
-        view_settings
-    );
-    if let Some(scene) = cache.lock().ok().and_then(|c| c.get(&key).cloned()) {
-        return Ok(scene);
-    }
-    if !path.is_file() {
-        bail!("Failed finding {}", path.display());
-    }
-    let scene = Arc::new(settings.scene(path)?);
-    if let Ok(mut cache) = cache.lock() {
-        let rows: usize = cache
-            .values()
-            .map(|s| s.left.row_count + s.right.row_count)
-            .sum();
-        let added = scene.left.row_count + scene.right.row_count;
-        if cache.len() >= SCENE_CACHE_SIZE || rows + added > SCENE_CACHE_ROWS {
-            cache.clear();
-        }
-        cache.insert(key, Arc::clone(&scene));
-    }
-    Ok(scene)
-}
-
-// Tree scenes by source, so the preview reads a tree file once.
-fn tree_scene(
-    source: &RecipeSource,
-    path: &Path,
-    settings: &TreeSourceSettings,
-) -> anyhow::Result<Arc<TreeScene>> {
-    static CACHE: OnceLock<Mutex<HashMap<String, Arc<TreeScene>>>> = OnceLock::new();
-    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut view_settings = source.settings.clone();
-    // Figure styling and panel overrides do not change the scene.
-    if let Some(map) = view_settings.as_object_mut() {
-        map.remove("figure");
-        map.remove("overrides");
-    }
-    let key = format!(
-        "{}\n{}\n{}",
-        path.display(),
-        source.sha256.as_deref().unwrap_or_default(),
-        view_settings
-    );
-    if let Some(scene) = cache.lock().ok().and_then(|c| c.get(&key).cloned()) {
-        return Ok(scene);
-    }
-    if !path.is_file() {
-        bail!("Failed finding {}", path.display());
-    }
-    let handle = TreeHandle::from_figure_settings(path, settings)?;
-    let scene = Arc::new(handle.source_scene(settings)?);
-    if let Ok(mut cache) = cache.lock() {
-        let rows: usize = cache.values().map(|s| s.row_count).sum();
-        if cache.len() >= SCENE_CACHE_SIZE || rows + scene.row_count > SCENE_CACHE_ROWS {
-            cache.clear();
-        }
-        cache.insert(key, Arc::clone(&scene));
-    }
-    Ok(scene)
+// Draws figures whose relative paths start at `dir`. Trees and images stay
+// in memory, so edits do not read them again.
+fn renderer(dir: Option<&Path>) -> FigureRenderer<'_> {
+    static CACHE: OnceLock<FigureCache> = OnceLock::new();
+    FigureRenderer::new()
+        .with_recipe_dir(dir)
+        .with_cache(CACHE.get_or_init(FigureCache::new))
 }
 
 fn to_bridge_box(b: &PanelBox) -> FigurePanelBox {
@@ -756,15 +400,6 @@ fn to_bridge_box(b: &PanelBox) -> FigurePanelBox {
         title_height_pt: b.title_height_pt,
         width_pt: b.width_pt + 2.0 * b.inset_pt,
         height_pt: b.cell_height_pt,
-    }
-}
-
-fn plot_format(format: FigureFormat) -> PlotFormat {
-    match format {
-        FigureFormat::Pdf => PlotFormat::Pdf,
-        FigureFormat::Svg => PlotFormat::Svg,
-        FigureFormat::Png => PlotFormat::Png,
-        FigureFormat::Typst => PlotFormat::Typst,
     }
 }
 
@@ -786,7 +421,10 @@ mod tests {
     use crate::api::timescale::{
         TimescaleAgeUnit, TimescaleAges, TimescaleChart, TimescaleThemeKind,
     };
-    use crate::api::tree_view::{TreeFigureRows, TreeLayoutScale};
+    use crate::api::tree_view::{TreeFigureRows, TreeHandle, TreeLayoutScale};
+    use segul_core::core::figure::settings::TreeSourceSettings;
+    use segul_core::core::figure::tree::{tree_style, FigureTree};
+    use segul_core::core::tree::figure::TreeFigure;
     use segul_core::plot::typst::compose::PanelSlot;
     use segul_core::plot::typst::recipe::{RecipePage, RecipePanel};
 
@@ -846,10 +484,12 @@ mod tests {
         let source = handle.figure_source(rows, settings, None).unwrap();
         let source: RecipeSource = serde_json::from_str(&source).unwrap();
         // As a composer panel draws it.
-        let read: TreeSourceSettings = serde_json::from_value(source.settings.clone()).unwrap();
-        let scene = tree_scene(&source, &path, &read).unwrap();
+        let read = TreeSourceSettings::of(&source).unwrap();
+        let scene = FigureTree::open(&path, &read)
+            .and_then(|tree| tree.scene(&read))
+            .unwrap();
         let theme = segul_core::color::Theme::Light;
-        let style = tree_style_for(read.figure, theme, Some(300.0)).unwrap();
+        let style = tree_style(read.figure, theme, Some(300.0)).unwrap();
         let typst = TreeFigure::new(&scene, &style).to_typst();
         assert!(typst.contains("\"Pliocene\""));
     }
@@ -941,11 +581,11 @@ mod tests {
         let sizes = figure_page_sizes(recipe.to_json().unwrap(), None).unwrap();
         assert_eq!(sizes.len(), 2);
         // The chart alone fills page two inside its margins.
-        let margins = 2.0 * recipe.layout.margin_mm;
+        let margins = 2.0 * recipe.layout.margin_mm.left;
         assert!((sizes[1].width_mm - margins - 720.0 / PT_PER_MM).abs() < 0.1);
         assert!((sizes[1].height_mm - margins - 450.0 / PT_PER_MM).abs() < 0.1);
         // The drawn pages have these sizes, and nothing shrinks.
-        let typst = compose(&recipe, None).unwrap().to_typst().unwrap();
+        let typst = renderer(None).compose(&recipe).unwrap().to_typst().unwrap();
         assert!(typst.contains("scale(x: 100"));
         if !fonts().is_empty() {
             let json = recipe.to_json().unwrap();
@@ -978,7 +618,7 @@ mod tests {
         let typ = std::fs::read_to_string(&written[0]).unwrap();
         assert_eq!(typ.matches("#page(fill:").count(), 2);
         assert!(typ.contains("\"Tree\""));
-        // The recipe beside the figure reads back with the tree beside it.
+        // The report beside the figure reads back with the tree beside it.
         let back = read_figure_recipe(written[1].clone()).unwrap();
         let back = FigureRecipe::from_json(&back).unwrap();
         assert_eq!(back.sources["tree-1"].path, dir.join("tree.nwk"));
@@ -990,53 +630,36 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
-    fn with_overrides(overrides: serde_json::Value) -> RecipeSource {
-        let mut source = RecipeSource::new("chart", Path::new(""));
-        source.settings = serde_json::json!({ "overrides": overrides });
-        source
-    }
-
     #[test]
-    fn test_chart_overrides() {
-        let source = with_overrides(serde_json::json!({
-            "title": "",
-            "x_label": " Kind ",
-            "legend": "bottom-left",
-        }));
-        let mut spec = chart_spec(chart(), 2.0);
-        PanelOverrides::of(&source).apply_to_chart(&mut spec);
-        assert_eq!(spec.title, "");
-        assert_eq!(spec.x_axis.label, "Kind");
-        // Unset fields keep the source's.
-        assert_eq!(spec.y_axis.label, "Count");
-        assert_eq!(spec.legend, LegendPosition::BottomLeft);
-        // Sources without overrides draw as they are.
-        let plain = RecipeSource::new("chart", Path::new(""));
-        assert_eq!(PanelOverrides::of(&plain), PanelOverrides::default());
-    }
-
-    #[test]
-    fn test_tree_overrides() {
-        let style = || TreeFigureStyle {
-            title: Some("Tree".to_string()),
-            legend: Some(Default::default()),
-            ..TreeFigureStyle::default()
+    fn test_reports_and_styles() {
+        let dir = temp_dir("report");
+        let recipe = recipe(&dir);
+        let mut styled = FigureRecipe::from_json(&recipe).unwrap();
+        styled.layout.margin_mm = 3.0.into();
+        styled.layout.title = Some("Other".to_string());
+        let out = dir.join("figure.typ").to_string_lossy().into_owned();
+        let options = FigureExportOptions {
+            format: FigureFormat::Typst,
+            is_archival: false,
+            png_scale: 2.0,
         };
-        let mut moved = style();
-        PanelOverrides::of(&with_overrides(serde_json::json!({
-            "title": " ",
-            "x_label": "Years",
-            "legend": "bottom-right",
-        })))
-        .apply_to_tree(&mut moved);
-        assert_eq!(moved.title, None);
-        assert_eq!(moved.axis_label.as_deref(), Some("Years"));
-        assert_eq!(moved.legend.unwrap().corner, TreeLegendCorner::BottomRight);
-        let mut hidden = style();
-        PanelOverrides::of(&with_overrides(serde_json::json!({ "legend": "hidden" })))
-            .apply_to_tree(&mut hidden);
-        assert!(hidden.legend.is_none());
-        assert_eq!(hidden.title.as_deref(), Some("Tree"));
+        let written =
+            export_figure(styled.to_json().unwrap(), None, out.clone(), options, None).unwrap();
+        let report = written.last().unwrap().clone();
+        assert_eq!(report, figure_report_path(out));
+        assert!(report.ends_with("figure_report.json"));
+        assert!(is_figure_report(report.clone()));
+        let saved = dir.join("saved.segul-figure.json");
+        let saved = saved.to_string_lossy().into_owned();
+        write_figure_recipe(saved.clone(), styled.to_json().unwrap()).unwrap();
+        assert!(!is_figure_report(saved.clone()));
+        for path in [report, saved] {
+            let read = import_figure_styles(recipe.clone(), path).unwrap();
+            let read = FigureRecipe::from_json(&read).unwrap();
+            assert_eq!(read.layout.margin_mm, 3.0.into());
+            assert_eq!(read.layout.title, None);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -1079,12 +702,12 @@ mod tests {
             png_scale: 2.0,
         };
         let written = export_figure(framed.clone(), None, out, options, None).unwrap();
-        // The source, its image, and the recipe.
+        // The source, its image, and the report.
         assert_eq!(written.len(), 3);
         assert!(Path::new(&written[1]).is_file());
         std::fs::remove_file(&path).unwrap();
         let framed = FigureRecipe::from_json(&framed).unwrap();
-        assert!(compose(&framed, None).is_err());
+        assert!(renderer(None).compose(&framed).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

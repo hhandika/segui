@@ -75,6 +75,70 @@ enum FigurePanelTitle {
       values.firstWhere((v) => v.key == key, orElse: () => center);
 }
 
+/// Space around the panels of a page, in millimeters.
+class FigureMargins {
+  const FigureMargins({
+    required this.top,
+    required this.right,
+    required this.bottom,
+    required this.left,
+  });
+
+  /// The same margin on every side.
+  const FigureMargins.all(double mm)
+      : top = mm,
+        right = mm,
+        bottom = mm,
+        left = mm;
+
+  /// Reads one number for every side, or a number for each.
+  factory FigureMargins.fromJson(Object? json) {
+    const double fallback = 12;
+    if (json is! Map) return FigureMargins.all(_number(json, fallback));
+    return FigureMargins(
+      top: _number(json['top'], fallback),
+      right: _number(json['right'], fallback),
+      bottom: _number(json['bottom'], fallback),
+      left: _number(json['left'], fallback),
+    );
+  }
+
+  final double top;
+  final double right;
+  final double bottom;
+  final double left;
+
+  bool get isUniform => right == top && bottom == top && left == top;
+
+  FigureMargins copyWith({
+    double? top,
+    double? right,
+    double? bottom,
+    double? left,
+  }) =>
+      FigureMargins(
+        top: top ?? this.top,
+        right: right ?? this.right,
+        bottom: bottom ?? this.bottom,
+        left: left ?? this.left,
+      );
+
+  Object toJson() => isUniform
+      ? top
+      : {'top': top, 'right': right, 'bottom': bottom, 'left': left};
+
+  @override
+  bool operator ==(Object other) =>
+      other is FigureMargins &&
+      other.top == top &&
+      other.right == right &&
+      other.bottom == bottom &&
+      other.left == left;
+
+  @override
+  int get hashCode => Object.hash(top, right, bottom, left);
+}
+
 /// Page settings of a composed figure. Lengths are millimeters, and text
 /// sizes points.
 class FigureLayout {
@@ -83,7 +147,7 @@ class FigureLayout {
     this.customWidthMm = 180,
     this.customHeightMm = 240,
     this.landscape = false,
-    this.marginMm = 12,
+    this.margins = const FigureMargins.all(12),
     this.columnGutterMm = 4,
     this.rowGutterMm = 6,
     this.title,
@@ -125,7 +189,7 @@ class FigureLayout {
       customWidthMm: width,
       customHeightMm: height,
       landscape: landscape,
-      marginMm: _number(json['margin_mm'], 12),
+      margins: FigureMargins.fromJson(json['margin_mm']),
       columnGutterMm: _number(json['column_gutter_mm'], 4),
       rowGutterMm: _number(json['row_gutter_mm'], 6),
       title: json['title'] as String?,
@@ -147,7 +211,7 @@ class FigureLayout {
   final double customWidthMm;
   final double customHeightMm;
   final bool landscape;
-  final double marginMm;
+  final FigureMargins margins;
   final double columnGutterMm;
   final double rowGutterMm;
   final String? title;
@@ -256,7 +320,7 @@ class FigureLayout {
     double? customWidthMm,
     double? customHeightMm,
     bool? landscape,
-    double? marginMm,
+    FigureMargins? margins,
     double? columnGutterMm,
     double? rowGutterMm,
     String? Function()? title,
@@ -273,7 +337,7 @@ class FigureLayout {
       customWidthMm: customWidthMm ?? this.customWidthMm,
       customHeightMm: customHeightMm ?? this.customHeightMm,
       landscape: landscape ?? this.landscape,
-      marginMm: marginMm ?? this.marginMm,
+      margins: margins ?? this.margins,
       columnGutterMm: columnGutterMm ?? this.columnGutterMm,
       rowGutterMm: rowGutterMm ?? this.rowGutterMm,
       title: title == null ? this.title : title(),
@@ -337,7 +401,7 @@ class FigureLayout {
             },
         },
         'landscape': landscape,
-        'margin_mm': marginMm,
+        'margin_mm': margins.toJson(),
         'column_gutter_mm': columnGutterMm,
         'row_gutter_mm': rowGutterMm,
         'title': _textOrNull(title),

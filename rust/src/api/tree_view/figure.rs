@@ -1,25 +1,21 @@
 //! Figures of a tree, and the settings that redraw them.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use anyhow::Context;
 use flutter_rust_bridge::frb;
-use segul_core::core::tree::figure::{
-    LabelSpan, SceneBar, SceneBranch, SceneConnector, SceneNodeLabel, SceneSymbol, SceneTip,
-    TreeScene,
-};
-use segul_core::core::tree::recipe::{CladeMark, TreeRooting, TreeViewState};
+use segul_core::core::figure::settings::TREE_SOURCE;
+use segul_core::core::figure::tree::{clade_nodes, find_clade};
+use segul_core::core::tree::figure::TreeScene;
+use segul_core::core::tree::recipe::{TreeRooting, TreeViewState};
 use segul_core::parser::tree::NodeId;
 use segul_core::plot::typst::recipe::RecipeSource;
 
-use super::{
-    to_scale, to_u32, TreeFigureRows, TreeHandle, TreeLayoutScale, TreeNodeMark, TreeRestoredView,
-    TreeSourceSettings, TreeSupportClass,
-};
+use super::{to_figure_rows, TreeFigureRows, TreeHandle, TreeRestoredView, TreeSourceSettings};
 use crate::api::figure::{
-    export_tree_scene, tree_scene_size, ExportCancel, FigureOptions, FigureSize, ReleaseMemory,
-    TreeFigureSettings,
+    convert, export_tree_scene, tree_scene_size, ExportCancel, FigureOptions, FigureSize,
+    ReleaseMemory, TreeFigureSettings,
 };
 use crate::api::figure_compose::cached_sha256;
 
@@ -34,13 +30,13 @@ impl TreeHandle {
         settings: TreeFigureSettings,
         clade: Option<Vec<String>>,
     ) -> anyhow::Result<String> {
-        let mut state = self.source_settings(rows, settings);
+        let mut state = self.source_settings(rows, &settings)?;
         let clade_name = match &clade {
-            Some(tips) => Some(self.clade_name(self.find_clade(tips)?)),
+            Some(tips) => Some(self.clade_name(find_clade(&self.view, tips)?)),
             None => None,
         };
         state.clade = clade.map(|tips| tips.iter().map(|t| self.saved_name(t)).collect());
-        let mut source = RecipeSource::new("tree", &self.path);
+        let mut source = RecipeSource::new(TREE_SOURCE, &self.path);
         source.sha256 = cached_sha256(&self.path).ok();
         source.name = self
             .path
@@ -58,8 +54,8 @@ impl TreeHandle {
     pub(crate) fn source_settings(
         &self,
         rows: TreeFigureRows,
-        settings: TreeFigureSettings,
-    ) -> TreeSourceSettings {
+        settings: &TreeFigureSettings,
+    ) -> anyhow::Result<TreeSourceSettings> {
         let mut view = TreeViewState::capture(&self.view);
         let mut marks = self.marks.clone();
         let mut tip_names: BTreeMap<String, String> = self.tip_names.clone().into_iter().collect();
@@ -99,19 +95,19 @@ impl TreeHandle {
                 }
             }
         }
-        TreeSourceSettings {
+        Ok(TreeSourceSettings {
             tree_index: self.index,
             view,
             support_names: self.support_names.clone(),
             tip_format: self.tip_format_input.clone(),
             symbols: self.symbols_input,
             tip_names,
-            rows,
-            figure: settings,
+            rows: to_figure_rows(rows),
+            figure: convert(settings)?,
             marks,
             clade: None,
             tip_groups,
-        }
+        })
     }
 
     /// Name of the tip `label` in the file as it is now.
@@ -144,10 +140,13 @@ impl TreeHandle {
         self.marks = settings.marks;
         self.set_tip_groups(settings.tip_groups);
         self.refresh_tip_varies();
+        // Layers are numbered by the support source.
+        let rows = is_same_source
+            .then(|| convert(&settings.rows))
+            .transpose()?;
         Ok(TreeRestoredView {
             collapse: view.collapse.map(|c| c.cutoff),
-            // Layers are numbered by the support source.
-            rows: is_same_source.then_some(settings.rows),
+            rows,
         })
     }
 
@@ -159,7 +158,7 @@ impl TreeHandle {
         let Some(id) = self.node(node).filter(|&id| !tree.is_leaf(id)) else {
             return Vec::new();
         };
-        self.clade_nodes(id)
+        clade_nodes(tree, id)
             .into_iter()
             .filter(|&id| tree.is_leaf(id))
             .map(|id| tree.label(id).map(str::to_string))
@@ -167,56 +166,9 @@ impl TreeHandle {
             .unwrap_or_default()
     }
 
-    /// Opens the tree at `path` and sets it up as `settings` recorded.
-    pub(crate) fn from_figure_settings(
-        path: &Path,
-        settings: &TreeSourceSettings,
-    ) -> anyhow::Result<TreeHandle> {
-        let path = path.to_string_lossy().into_owned();
-        let mut handle = Self::open(path, to_u32(settings.tree_index))?;
-        if !settings.support_names.is_empty() {
-            handle.set_support_names(settings.support_names.clone());
-        }
-        if let Some(source) = &settings.view.support_source {
-            handle.set_support_source(source.clone(), 0)?;
-        }
-        if let Some(symbols) = settings.symbols {
-            handle.set_support_symbols(
-                Some(symbols.preset),
-                symbols.weak,
-                symbols.strong,
-                symbols.part_index,
-            )?;
-        }
-        settings.view.apply(&mut handle.view)?;
-        handle.refresh_symbols();
-        if let Some(format) = &settings.tip_format {
-            handle.set_tip_format(format.clone())?;
-        }
-        handle.tip_names = settings.tip_names.clone().into_iter().collect();
-        handle.marks = settings.marks.clone();
-        handle.set_tip_groups(settings.tip_groups.clone());
-        handle.refresh_tip_varies();
-        // A clade drawn alone shows inside folded ones; its own folds stay.
-        if let Some(tips) = &settings.clade {
-            let id = handle.find_clade(tips)?;
-            handle.view.reveal(id);
-        }
-        Ok(handle)
-    }
-
     /// What a figure of the tree as shown draws.
     pub(crate) fn scene(&self, rows: TreeFigureRows) -> TreeScene {
-        self.figure_scene(rows)
-    }
-
-    /// What the figure source of `settings` draws: the tree, or one clade.
-    pub(crate) fn source_scene(&self, settings: &TreeSourceSettings) -> anyhow::Result<TreeScene> {
-        let rows = settings.rows.clone();
-        Ok(match &settings.clade {
-            Some(tips) => self.clade_scene(rows, self.find_clade(tips)?),
-            None => self.figure_scene(rows),
-        })
+        self.scenery().scene(&to_figure_rows(rows))
     }
 
     /// Exports the tree as shown, every row, as a figure at
@@ -231,7 +183,7 @@ impl TreeHandle {
         export_id: Option<u32>,
     ) -> anyhow::Result<()> {
         let cancel = ExportCancel::new(export_id);
-        let scene = self.figure_scene(rows);
+        let scene = self.scene(rows);
         export_tree_scene(&scene, settings, &options, Path::new(&path), &cancel)
     }
 
@@ -243,129 +195,7 @@ impl TreeHandle {
         settings: TreeFigureSettings,
     ) -> anyhow::Result<FigureSize> {
         let _release = ReleaseMemory;
-        tree_scene_size(&self.figure_scene(rows), settings)
-    }
-
-    // Everything the viewer draws, for a figure.
-    pub(super) fn figure_scene(&self, rows: TreeFigureRows) -> TreeScene {
-        self.scene_of(rows, None)
-    }
-
-    // The scene of the clade of `top` alone, moved to the first row and to
-    // where the root of a tree sits. A folded clade keeps the branch above it,
-    // as nothing else gives the figure a width.
-    pub(super) fn clade_scene(&self, rows: TreeFigureRows, top: NodeId) -> TreeScene {
-        let view = &self.view;
-        let scale = to_scale(rows.scale);
-        let mut scene = self.scene_of(rows, Some(top));
-        let x_top = view.x(top, scale);
-        let is_folded = view.is_folded(top);
-        let dx = match view.tree().parent(top) {
-            Some(parent) if is_folded => view.x(parent, scale),
-            _ => x_top,
-        };
-        let dy = view.row_span(top).map_or(0, |(first, _)| first) as f64;
-        let y_top = view.y(top);
-        // The branch above the clade belongs to the rest of the tree.
-        let is_stem = |b: &SceneBranch| !is_folded && Some(b.y) == y_top && b.to == x_top;
-        let move_branch = |b: &mut SceneBranch| {
-            if is_stem(b) {
-                b.from = b.to;
-            }
-            b.y -= dy;
-            b.from -= dx;
-            b.to -= dx;
-        };
-        let move_connector = |c: &mut SceneConnector| {
-            c.x -= dx;
-            c.top_y -= dy;
-            c.bottom_y -= dy;
-        };
-        scene.branches.iter_mut().for_each(move_branch);
-        scene.connectors.iter_mut().for_each(move_connector);
-        for highlight in &mut scene.highlights {
-            highlight.branches.iter_mut().for_each(move_branch);
-            highlight.connectors.iter_mut().for_each(move_connector);
-        }
-        for tip in &mut scene.tips {
-            tip.x -= dx;
-            tip.y -= dy;
-            if let Some((top, bottom)) = &mut tip.fold_span {
-                *top -= dy;
-                *bottom -= dy;
-            }
-        }
-        for label in &mut scene.node_labels {
-            label.x -= dx;
-            label.y -= dy;
-        }
-        for symbol in &mut scene.symbols {
-            symbol.x -= dx;
-            symbol.y -= dy;
-        }
-        for bar in &mut scene.bars {
-            bar.from -= dx;
-            bar.to -= dx;
-            bar.y -= dy;
-        }
-        for clade in &mut scene.clade_boxes {
-            clade.x -= dx;
-            clade.tips_x -= dx;
-            clade.top_y -= dy;
-            clade.bottom_y -= dy;
-        }
-        for bar in &mut scene.clade_bars {
-            bar.top_y -= dy;
-            bar.bottom_y -= dy;
-        }
-        scene.row_count = view.tips_below(top);
-        let rows = scene.row_count;
-        for item in &mut scene.silhouettes {
-            item.move_to_clade(dx, dy, rows);
-        }
-        scene.age_top = scene.age_top.map(|age| age - dx);
-        let reach = scene
-            .branches
-            .iter()
-            .map(|b| b.to)
-            .chain(scene.bars.iter().flat_map(|b| [b.from, b.to]));
-        scene.x_range = reach.fold((0.0f64, 0.0f64), |(lo, hi), x| (lo.min(x), hi.max(x)));
-        if scene.x_range.0 == scene.x_range.1 {
-            scene.x_range = view.x_range(scale);
-        }
-        scene
-    }
-
-    // Nodes of the clade of `top`, parents first.
-    pub(super) fn clade_nodes(&self, top: NodeId) -> Vec<NodeId> {
-        let tree = self.view.tree();
-        let mut nodes = Vec::new();
-        let mut stack = vec![top];
-        while let Some(id) = stack.pop() {
-            nodes.push(id);
-            stack.extend(tree.children(id));
-        }
-        nodes
-    }
-
-    // The node whose tips are exactly `tips`, by their names in the file.
-    pub(super) fn find_clade(&self, tips: &[String]) -> anyhow::Result<NodeId> {
-        let tree = self.view.tree();
-        let names: HashSet<&str> = tips.iter().map(String::as_str).collect();
-        let mut found = vec![0; tree.len()];
-        // Children come before parents in postorder.
-        for id in tree.postorder() {
-            if tree.is_leaf(id) && tree.label(id).is_some_and(|l| names.contains(l)) {
-                found[id.index()] = 1;
-            }
-            if found[id.index()] == tips.len() && self.view.tips_below(id) == tips.len() {
-                return Ok(id);
-            }
-            if let Some(parent) = tree.parent(id) {
-                found[parent.index()] += found[id.index()];
-            }
-        }
-        anyhow::bail!("Failed finding the clade in the tree")
+        tree_scene_size(&self.scene(rows), settings)
     }
 
     // The clade's own name, or its number of tips.
@@ -378,134 +208,13 @@ impl TreeHandle {
                 str::to_string,
             )
     }
-
-    // Everything the viewer draws, of the whole tree or within the clade of
-    // `top`, at its place in the tree.
-    pub(super) fn scene_of(&self, rows: TreeFigureRows, top: Option<NodeId>) -> TreeScene {
-        let within: Option<HashSet<u32>> = top.map(|top| {
-            self.clade_nodes(top)
-                .into_iter()
-                .map(|id| to_u32(id.index()))
-                .collect()
-        });
-        let is_within = |node: u32| within.as_ref().is_none_or(|nodes| nodes.contains(&node));
-        let view = &self.view;
-        let tree = view.tree();
-        let scale = to_scale(rows.scale);
-        let is_heights = rows.scale == TreeLayoutScale::Heights;
-        let page = self.rows(
-            0,
-            to_u32(view.row_count()),
-            rows.scale,
-            rows.layers,
-            rows.color,
-            rows.bar_layer,
-            rows.decimals,
-        );
-        let marks: HashMap<u32, &TreeNodeMark> = page.marks.iter().map(|m| (m.node, m)).collect();
-        let mut scene = TreeScene {
-            row_count: view.row_count(),
-            x_range: view.x_range(scale),
-            age_top: (is_heights && view.has_heights()).then(|| view.age_at(0.0)),
-            ..TreeScene::default()
-        };
-        for branch in page.branches.iter().filter(|b| is_within(b.node)) {
-            let mark = marks.get(&branch.node);
-            scene.branches.push(SceneBranch {
-                y: branch.y,
-                from: branch.from,
-                to: branch.to,
-                color: mark.and_then(|m| m.color),
-            });
-            let Some(mark) = mark else { continue };
-            let is_tip = self.node(branch.node).is_some_and(|id| tree.is_leaf(id));
-            if let (Some(from), Some(to)) = (mark.bar_from, mark.bar_to) {
-                scene.bars.push(SceneBar {
-                    y: branch.y,
-                    from,
-                    to,
-                });
-            }
-            if is_tip {
-                continue;
-            }
-            if let Some(support) = &mark.support {
-                scene.symbols.push(SceneSymbol {
-                    y: branch.y,
-                    x: branch.to,
-                    strong: matches!(support, TreeSupportClass::Strong),
-                });
-            }
-            if let Some(text) = mark.text.as_ref().filter(|t| !t.is_empty()) {
-                scene.node_labels.push(SceneNodeLabel {
-                    y: branch.y,
-                    x: branch.to,
-                    text: text.clone(),
-                });
-            }
-        }
-        // Node bars may reach past the tree, as in the viewer.
-        for bar in &scene.bars {
-            scene.x_range.0 = scene.x_range.0.min(bar.from.min(bar.to));
-            scene.x_range.1 = scene.x_range.1.max(bar.from.max(bar.to));
-        }
-        scene.connectors = page
-            .connectors
-            .iter()
-            .filter(|c| is_within(c.node))
-            .map(|c| SceneConnector {
-                x: c.x,
-                top_y: c.top_y,
-                bottom_y: c.bottom_y,
-            })
-            .collect();
-        for item in page.items.iter().filter(|i| is_within(i.node)) {
-            let label = if item.is_folded {
-                vec![LabelSpan::plain(item.label.clone())]
-            } else {
-                self.shown_spans(&item.label)
-                    .into_iter()
-                    .map(|span| LabelSpan {
-                        text: span.text,
-                        italic: span.is_italic,
-                    })
-                    .collect()
-            };
-            let id = self.node(item.node);
-            let y = id.and_then(|id| view.y(id)).unwrap_or(item.row as f64);
-            scene.tips.push(SceneTip {
-                y,
-                x: item.x,
-                label,
-                folded_tips: item.is_folded.then_some(item.tips as usize),
-                fold_span: id.and_then(|id| view.fold_span(id)),
-            });
-        }
-        match top {
-            None => scene.add_clade_marks(view, scale, &self.marks),
-            Some(top) => {
-                let tips: HashSet<&str> = self
-                    .clade_nodes(top)
-                    .into_iter()
-                    .filter(|&id| tree.is_leaf(id))
-                    .filter_map(|id| tree.label(id))
-                    .collect();
-                let marks: Vec<CladeMark> = self
-                    .marks
-                    .iter()
-                    .filter(|m| m.tips.iter().all(|t| tips.contains(t.as_str())))
-                    .cloned()
-                    .collect();
-                scene.add_clade_marks(view, scale, &marks);
-            }
-        }
-        scene
-    }
 }
 
 #[cfg(test)]
 pub(super) mod test {
     use std::fs;
+
+    use segul_core::core::figure::tree::FigureTree;
 
     use super::super::test::{fixture, plain_rows, spec, temp_dir, tip_format, tip_node};
     use super::super::*;
@@ -530,7 +239,7 @@ pub(super) mod test {
             bar_layer: None,
             decimals: None,
         };
-        let scene = handle.figure_scene(rows);
+        let scene = handle.scene(rows);
         assert_eq!(scene.row_count, handle.view.row_count());
         // The fold keeps the rows of its two tips.
         assert_eq!(scene.tips.len(), scene.row_count - 1);
@@ -693,10 +402,8 @@ pub(super) mod test {
         );
         let settings: TreeSourceSettings =
             serde_json::from_value(source.settings).expect("Failed reading settings");
-        let again = TreeHandle::from_figure_settings(Path::new(&fixture("simple.nwk")), &settings)
-            .expect("Failed opening again");
-        let scene = again
-            .source_scene(&settings)
+        let scene = FigureTree::open(Path::new(&fixture("simple.nwk")), &settings)
+            .and_then(|tree| tree.scene(&settings))
             .expect("Failed drawing the clade");
         assert_eq!(scene.row_count, tips.len());
         assert_eq!(scene.tips.len(), tips.len());
@@ -718,10 +425,8 @@ pub(super) mod test {
         let source: RecipeSource = serde_json::from_str(&json).expect("Failed reading source");
         let settings: TreeSourceSettings =
             serde_json::from_value(source.settings).expect("Failed reading settings");
-        let again = TreeHandle::from_figure_settings(Path::new(&fixture("simple.nwk")), &settings)
-            .expect("Failed opening again");
-        let scene = again
-            .source_scene(&settings)
+        let scene = FigureTree::open(Path::new(&fixture("simple.nwk")), &settings)
+            .and_then(|tree| tree.scene(&settings))
             .expect("Failed drawing the folded clade");
         assert_eq!(scene.row_count, tips.len());
         assert_eq!(scene.tips.len(), 1);
@@ -765,10 +470,10 @@ pub(super) mod test {
         handle.set_tip_name(a, Some(String::from("Renamed twice")));
 
         // The file now holds the new names, so the figure finds its tips.
-        let settings: TreeSourceSettings =
-            serde_json::from_value(source_settings_json(&handle)).expect("Failed reading settings");
-        let again =
-            TreeHandle::from_figure_settings(&path, &settings).expect("Failed opening again");
+        let settings = source_settings_json(&handle).to_string();
+        let mut again =
+            TreeHandle::open(path.to_string_lossy().into_owned(), 0).expect("Failed opening again");
+        again.restore_figure(settings).expect("Failed restoring");
         assert_eq!(again.row_count(), handle.row_count());
         assert_eq!(again.edited_tip_count(), 1);
         assert!(!again.find_tips(String::from("Renamed twice")).is_empty());

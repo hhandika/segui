@@ -303,10 +303,7 @@ class FigurePanelSettings extends ConsumerWidget {
             id: panel.source,
             isMissing: status == FigureSourceStatus.missing,
           ),
-        if (source != null && source.filePaths.isNotEmpty) ...[
-          const ViewerSectionHeading('Source file'),
-          FigureSourceLocations(source: source),
-        ],
+        const Divider(height: SeguiStroke.thin),
         Wrap(
           spacing: SeguiSpacing.sm,
           runSpacing: SeguiSpacing.md,
@@ -333,6 +330,10 @@ class FigurePanelSettings extends ConsumerWidget {
             ),
           ],
         ),
+        if (source != null && source.filePaths.isNotEmpty) ...[
+          const ViewerSectionHeading('Source file'),
+          FigureSourceLocations(source: source),
+        ],
       ],
     );
   }
@@ -405,42 +406,113 @@ class FigureSourceWarning extends ConsumerWidget {
   }
 }
 
-/// Margin around the page and the gap between panels.
-class FigureSpacingSettings extends ConsumerWidget {
+/// Margins around the page and the gap between panels.
+class FigureSpacingSettings extends ConsumerStatefulWidget {
   const FigureSpacingSettings({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FigureSpacingSettings> createState() =>
+      _FigureSpacingSettingsState();
+}
+
+class _FigureSpacingSettingsState extends ConsumerState<FigureSpacingSettings> {
+  // Shows a field for each side while all are still the same.
+  bool _isCustom = false;
+
+  @override
+  Widget build(BuildContext context) {
     final FigureLayout layout =
         ref.watch(figureComposerProvider.select((s) => s.currentLayout));
     final FigureComposer composer = ref.read(figureComposerProvider.notifier);
+    final FigureMargins margins = layout.margins;
+    final bool isCustom = _isCustom || !margins.isUniform;
+    void setMargins(FigureMargins margins) =>
+        composer.setLayout(layout.copyWith(margins: margins));
+    final Widget gap = FigureNumberField(
+      key: const ValueKey('figure-gap'),
+      label: 'Gap (mm)',
+      value: layout.columnGutterMm,
+      onChanged: (v) => composer.setLayout(
+        layout.copyWith(columnGutterMm: v, rowGutterMm: v),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: SeguiFormLayout.fieldGap,
       children: [
         const ViewerSectionHeading('Spacing'),
-        Row(
-          spacing: SeguiSpacing.md,
-          children: [
-            Expanded(
-              child: FigureNumberField(
-                label: 'Margin (mm)',
-                value: layout.marginMm,
-                onChanged: (v) =>
-                    composer.setLayout(layout.copyWith(marginMm: v)),
-              ),
-            ),
-            Expanded(
-              child: FigureNumberField(
-                label: 'Gap (mm)',
-                value: layout.columnGutterMm,
-                onChanged: (v) => composer.setLayout(
-                  layout.copyWith(columnGutterMm: v, rowGutterMm: v),
+        SwitchListTile(
+          key: const ValueKey('figure-custom-margins'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Custom margins'),
+          value: isCustom,
+          onChanged: (isOn) {
+            setState(() => _isCustom = isOn);
+            if (!isOn && !margins.isUniform) {
+              setMargins(FigureMargins.all(margins.top));
+            }
+          },
+        ),
+        if (isCustom) ...[
+          Row(
+            spacing: SeguiSpacing.md,
+            children: [
+              Expanded(
+                child: FigureNumberField(
+                  key: const ValueKey('figure-margin-top'),
+                  label: 'Top (mm)',
+                  value: margins.top,
+                  onChanged: (v) => setMargins(margins.copyWith(top: v)),
                 ),
               ),
-            ),
-          ],
-        ),
+              Expanded(
+                child: FigureNumberField(
+                  key: const ValueKey('figure-margin-bottom'),
+                  label: 'Bottom (mm)',
+                  value: margins.bottom,
+                  onChanged: (v) => setMargins(margins.copyWith(bottom: v)),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            spacing: SeguiSpacing.md,
+            children: [
+              Expanded(
+                child: FigureNumberField(
+                  key: const ValueKey('figure-margin-left'),
+                  label: 'Left (mm)',
+                  value: margins.left,
+                  onChanged: (v) => setMargins(margins.copyWith(left: v)),
+                ),
+              ),
+              Expanded(
+                child: FigureNumberField(
+                  key: const ValueKey('figure-margin-right'),
+                  label: 'Right (mm)',
+                  value: margins.right,
+                  onChanged: (v) => setMargins(margins.copyWith(right: v)),
+                ),
+              ),
+            ],
+          ),
+          gap,
+        ] else
+          Row(
+            spacing: SeguiSpacing.md,
+            children: [
+              Expanded(
+                child: FigureNumberField(
+                  key: const ValueKey('figure-margin'),
+                  label: 'Margin (mm)',
+                  value: margins.top,
+                  onChanged: (v) => setMargins(FigureMargins.all(v)),
+                ),
+              ),
+              Expanded(child: gap),
+            ],
+          ),
       ],
     );
   }

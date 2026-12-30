@@ -209,7 +209,7 @@ void main() {
     final Uint8List first = await export('first.png', recipe().encode());
     //PAGE
     final String saved = await bridge.readFigureRecipe(
-      path: bridge.figureRecipePath(output: p.join(dir.path, 'first.png')),
+      path: bridge.figureReportPath(output: p.join(dir.path, 'first.png')),
     );
     expect(FigureRecipe.parse(saved).hasSilhouettes, isTrue);
     expect(await export('second.png', saved), first);

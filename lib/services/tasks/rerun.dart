@@ -100,6 +100,7 @@ class ReportFileInfo {
     required this.exists,
     required this.isWorkflow,
     required this.isValid,
+    this.kind,
     this.time,
     this.stepCount = 0,
   });
@@ -108,6 +109,9 @@ class ReportFileInfo {
 
   /// Tool name for a report, recipe name for a workflow, else file name.
   final String title;
+
+  /// Task kind of a report.
+  final String? kind;
   final bool exists;
   final bool isWorkflow;
 
@@ -147,6 +151,7 @@ ReportFileInfo describeReportFile(
     return ReportFileInfo(
       path: file.path,
       title: toolTitle(header.kind) ?? header.kind,
+      kind: header.kind,
       exists: true,
       isWorkflow: false,
       isValid: true,

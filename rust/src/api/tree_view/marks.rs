@@ -7,13 +7,13 @@ use segul_core::core::tree::recipe::{
     CladeBoxReach, CladeLabelAlign, CladeLabelDirection, CladeLabelStyle, CladeMark,
     CladeMarkAlign, CladeMarkKind, SilhouetteSide, SILHOUETTE_SIZE, SILHOUETTE_SIZE_RANGE,
 };
-use segul_core::core::tree::view::{LayerValue, TreeScale};
 use segul_core::parser::tree::NodeId;
 
 use crate::api::silhouette::FigureSilhouette;
 
+use super::support::to_support_class;
 use super::{
-    to_scale, to_u32, TreeBoxReach, TreeCladeMark, TreeColorBy, TreeHandle, TreeLabelAlign,
+    to_scale, to_u32, FigureRows, TreeBoxReach, TreeCladeMark, TreeHandle, TreeLabelAlign,
     TreeLabelDirection, TreeLayoutScale, TreeMarkAlign, TreeMarkEntry, TreeMarkSpec, TreeMarkStyle,
     TreeMarkTip, TreeNodeMark, TreeSilhouetteSide, TreeTipName,
 };
@@ -554,57 +554,22 @@ impl TreeHandle {
             .collect()
     }
 
-    pub(super) fn mark(
-        &self,
-        id: NodeId,
-        layers: &[u32],
-        color: Option<&TreeColorBy>,
-        bar_layer: Option<u32>,
-        scale: TreeScale,
-        decimals: Option<usize>,
-    ) -> Option<TreeNodeMark> {
-        let tree = self.view.tree();
-        let is_tip = tree.is_leaf(id);
-        let values: Vec<String> = layers
-            .iter()
-            // Values the same on every tip say nothing about a tip.
-            .filter(|&&i| !is_tip || self.tip_varies.get(i as usize).copied().unwrap_or(true))
-            .filter_map(|&i| self.layers.get(i as usize))
-            .filter_map(|l| l.value(tree, id))
-            .map(|v| v.format(decimals))
-            .collect();
-        let text = (!values.is_empty()).then(|| values.join("/"));
-        let color =
-            color.and_then(
-                |c| match self.layers.get(c.layer as usize)?.value(tree, id)? {
-                    LayerValue::Number(v) if c.max > c.min => Some((v - c.min) / (c.max - c.min)),
-                    LayerValue::Number(_) => Some(1.0),
-                    LayerValue::Range(..) | LayerValue::Text(_) => None,
-                },
-            );
-        let bar = bar_layer
-            .and_then(|i| self.layers.get(i as usize))
-            .and_then(|layer| match layer.value(tree, id)? {
-                LayerValue::Range(lo, hi) => {
-                    self.view.interval_x(id, layer.name(), (lo, hi), scale)
-                }
-                _ => None,
-            });
-        let support = self.support_class(id);
-        let has_mark = text.is_some() || color.is_some() || bar.is_some() || support.is_some();
-        has_mark.then(|| TreeNodeMark {
+    pub(super) fn mark(&self, id: NodeId, rows: &FigureRows) -> Option<TreeNodeMark> {
+        let mark = self.scenery().node_mark(id, rows)?;
+        Some(TreeNodeMark {
             node: to_u32(id.index()),
-            text,
-            color,
-            bar_from: bar.map(|b| b.0),
-            bar_to: bar.map(|b| b.1),
-            support,
+            text: mark.text,
+            color: mark.color,
+            bar_from: mark.bar.map(|b| b.0),
+            bar_to: mark.bar.map(|b| b.1),
+            support: mark.support.map(to_support_class),
         })
     }
 }
 
 #[cfg(test)]
 mod test {
+    use segul_core::core::figure::tree::FigureTree;
     use segul_core::plot::typst::recipe::RecipeSource;
 
     use crate::api::silhouette::test::silhouette;
@@ -759,7 +724,7 @@ mod test {
             bar_layer: None,
             decimals: None,
         };
-        let scene = handle.figure_scene(rows.clone());
+        let scene = handle.scene(rows.clone());
         assert_eq!(scene.silhouettes.len(), 1);
         let ab = parent(&handle);
         let tips = vec!["Taxon_A".to_string(), "Taxon_B".to_string()];
@@ -770,10 +735,9 @@ mod test {
             let source: RecipeSource = serde_json::from_str(&json).expect("Failed reading source");
             let settings: TreeSourceSettings =
                 serde_json::from_value(source.settings).expect("Failed reading settings");
-            let again =
-                TreeHandle::from_figure_settings(Path::new(&fixture("simple.nwk")), &settings)
-                    .and_then(|h| h.source_scene(&settings))
-                    .expect("Failed opening again");
+            let again = FigureTree::open(Path::new(&fixture("simple.nwk")), &settings)
+                .and_then(|tree| tree.scene(&settings))
+                .expect("Failed opening again");
             let item = &again.silhouettes[0];
             if clade.is_none() {
                 assert_eq!(again.silhouettes, scene.silhouettes);
@@ -874,10 +838,10 @@ mod test {
             bar_layer: None,
             decimals: None,
         };
-        let scene = handle.figure_scene(rows.clone());
+        let scene = handle.scene(rows.clone());
         assert!(scene.silhouettes.iter().any(|s| s.repeats));
         let id = handle.node(cd).expect("Failed finding the node");
-        let clade = handle.clade_scene(rows, id);
+        let clade = handle.scenery().clade_scene(&to_figure_rows(rows), id);
         let top = clade
             .silhouettes
             .iter()
@@ -961,7 +925,7 @@ mod test {
             bar_layer: None,
             decimals: None,
         };
-        let scene = handle.figure_scene(rows.clone());
+        let scene = handle.scene(rows.clone());
         assert_eq!(scene.clade_boxes.len(), 1);
         assert!(!scene.clade_bars.is_empty());
         let json = handle
@@ -971,9 +935,10 @@ mod test {
         let settings: TreeSourceSettings =
             serde_json::from_value(source.settings).expect("Failed reading settings");
         assert_eq!(settings.marks.len(), 2);
-        let again = TreeHandle::from_figure_settings(Path::new(&fixture("simple.nwk")), &settings)
+        let again = FigureTree::open(Path::new(&fixture("simple.nwk")), &settings)
+            .and_then(|tree| tree.scene(&settings))
             .expect("Failed opening again");
-        assert_eq!(again.figure_scene(rows).clade_boxes, scene.clade_boxes);
+        assert_eq!(again.clade_boxes, scene.clade_boxes);
 
         // The box goes; the label covers more than this clade.
         assert_eq!(handle.remove_clade_marks(vec![ab]), 1);
