@@ -27,52 +27,10 @@ See [installing with conda](/docs/installation/install_cli/#conda).
 
 ## What's new
 
-Highlights from the latest releases. See the [Releases](/docs/releases/) page for full changelogs across SEGUI, SEGUL, and PySEGUL.
-
-### SEGUI v2.0.0
-
-- Search and download sequences, reads, and assemblies directly from GenBank and ENA as tool inputs.
-- New Trees tool group for tree format conversion, tip renaming, tree inference, summary tree annotation, and pairwise tree distances.
-- Interactive tree viewer with multiple layouts, rerooting, clade rotation, weak-branch collapsing, node support symbols, HPD node bars, geologic timescales, and tip styling.
-- Combine trees, charts, and annotations across pages in [Figure Composer](/docs/gui-usage/viewer-figures/). See [how the composer works](/docs/advance-guides/figure-composer/).
-- Interactive workflow runner to replay saved workflows on new samples or batch-run across folders, pause between steps, retry failures, and compare results.
-- Contig summary reports with charts and tables, and multi-sample comparison in read summary reports.
-
-See the [Releases](/docs/releases/) page for all SEGUI changes.
-
-### SEGUL v1.0.0
-
-- Phylogenetic tree inference, summary tree annotation, pairwise tree distances, tip renaming, and weak-branch collapsing.
-- Interactive terminal tree viewer with side-by-side tree comparison and geologic timescales.
-- Interactive terminal MAF alignment viewer.
-- Alignment viewer updates: partition navigation, live DNA translation, interactive editing with undo/redo, and overview graphs.
-- Summary viewer updates: contig and tree report support, plus cohort views and quality checks for read reports.
-- Reproducible JSON reports across all tasks, with SHA-256 checksums of input and output files, analysis replay, batch workflow runs, and Methods text export.
-- Expanded read summary metrics, automatic paired-end matching, cohort summaries, and technology-specific quality profiles.
-- Contig summary JSON reports and expanded CSV statistics.
-- Support for combined summaries and plots in per-locus alignment summaries.
-- Expanded partition support for merged, multi-range, and strided codon partitions, plus automatic format detection.
-- Local MCP server for running SEGUL tasks from AI assistants.
+The next generation of SEGUL works with trees, lets you view data and compose figures, and makes your analyses reproducible in every interface. [See what's new](/docs/whats-new/) or read the [release notes](/docs/releases/).
 
 {% aside type="caution" %}
-This release includes breaking changes. See the [Releases](/docs/releases/) page for all SEGUL changes.
-{% /aside %}
-
-### PySEGUL v1.0.0
-
-- Phylogenetic tree inference, summary trees, tree distances, format conversion, tip renaming, and weak-branch collapsing.
-- Reproducible JSON reports across all tasks with SHA-256 checksums of input and output files, plus helpers to verify, rerun, and export workflows and Methods text.
-- Sequence sorting option for alignment concatenation.
-- Expanded read summary quality metrics, paired-end and cohort summaries, and technology-specific quality profiles.
-- Prebuilt wheels for Windows ARM64 and all supported Python versions on Windows and macOS.
-
-{% aside type="caution" %}
-Breaking changes in PySEGUL v1.0.0:
-
-- Require Python 3.10 or later.
-- Rename the previous default read summary mode to basic (keeping `default` as an alias).
-
-See the [Releases](/docs/releases/) page for all PySEGUL changes.
+SEGUL v1.0.0 and PySEGUL v1.0.0 include breaking changes. PySEGUL now needs Python 3.10 or later.
 {% /aside %}
 
 ## Platform support

@@ -1,0 +1,80 @@
+---
+title: What's new
+description: What the next generation of SEGUL adds since Handika & Esselstyn (2024).
+---
+
+## The next generation of SEGUL is here
+
+We are releasing the first stable version, v1.0.0, of the SEGUL CLI, API, and PySEGUL, and SEGUL GUI is now v2.0.0. This page compares them with v0.20.0, described in [Handika & Esselstyn (2024, *Molecular Ecology Resources*)](https://doi.org/10.1111/1755-0998.13964).
+
+{% advances /%}
+
+## From alignments to trees
+
+Build a tree from your alignments, summarize many trees into one, or measure how much they differ. [Explore tree tools](/docs/features/trees/).
+
+{% shot src="gui/tree-dated-large.webp" alt="SEGUI tree viewer showing a dated rodent tree with colored and labeled genera, support symbols on the nodes, node bars, a rat silhouette, and the geologic timescale" caption="A dated tree with labeled clades, support symbols, and the geologic timescale." /%}
+
+{% aside type="note" title="Data" %}
+The trees on this page, except the tanglegram, are from [Handika et al. (2021)](https://doi.org/10.1111/zsc.12460) (`zsc12460-sup-0004-file.tre`).
+{% /aside %}
+
+## View data and compose figures
+
+Open your data and results on a computer, a phone, or in the terminal. Pick a viewer to see it on each screen.
+
+{% viewergallery /%}
+
+Then combine trees and charts into a [figure for your paper](/docs/gui-usage/viewer-figures/). SEGUL uses [Typst](https://typst.app/) for high-quality figures.
+
+{% shot src="gui/figure-composer-large.webp" alt="SEGUI Figure Composer with a dated tree, a node age chart, and a lineages through time chart on one page" caption="A dated tree and two charts on one page in Figure Composer." /%}
+
+## Reproducible in every interface
+
+Use the app, the command line, Python, or an AI agent. Every task saves the same kind of report, so you can run an analysis on a phone, then verify and repeat it on a cluster. [See how reproducibility works](/docs/features/reproducibility/).
+
+{% reportsteps /%}
+
+## Faster on the same data
+
+The gain depends on the task and the data. Joining, splitting, and translating improved the most. On some data, converting files and extracting IDs take about as long as before.
+
+{% speedchart chart="versions" /%}
+
+### Compared with other tools
+
+{% speedchart chart="tools" /%}
+
+{% aside type="note" title="Data" %}
+- **Alignments and distances:** 4,060 UCE bird loci from [Oliveros et al. (2019)](https://www.pnas.org/content/116/16/7916.short).
+- **Tree comparisons and MCC trees:** posterior trees of 31 rodents from [Handika et al. (2021)](https://doi.org/10.1111/zsc.12460).
+- **Read quality:** Illumina reads from [Esselstyn et al. (2017)](https://doi.org/10.1093/gbe/evx168), in BioProject [PRJNA390442](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA390442). SEGUL versions are compared on eight FASTQ files, and other tools on one sample (SRR6053068, two files).
+- **Contig summary:** genomes of the brown rat ([GRCr8](https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_036323735.1/)) and zebrafish ([GRCz13ab](https://www.ncbi.nlm.nih.gov/datasets/genome/GCF_052040795.2/) and [AB3v2.0](https://www.ncbi.nlm.nih.gov/datasets/genome/GCA_025582595.1/)) from NCBI, as FASTA files (5.9 GB).
+- **Genome alignments:** 26,542 exons from mouse chromosomes 16 to 19, aligned to 34 other genomes by [UCSC](https://hgdownload.soe.ucsc.edu/goldenPath/mm39/multiz35way/) (20 GB). SEGUL and Biopython each extracted 26,536 exons identical to those published by UCSC, and mafsInRegion 26,489. The alignment does not fully cover six exons.
+{% /aside %}
+
+{% aside type="note" title="How we measured" %}
+We ran SEGUL v1.0.0 on an AMD Ryzen 9 5900X, using 8 cores. RAxML-NG, IQ-TREE, mafsInRegion, and some steps of TreeAnnotator use one core for these tasks. SEGUL and Biopython join the alignment blocks of each exon, and mafsInRegion does not. The Biopython time includes building its index, which can be reused. SEGUL also reports contig statistics that SeqKit does not, such as L90 and auN. The read quality tools do not compute exactly the same statistics. fastp ran with its overrepresented sequence check, which SEGUL and FastQC also do. SEGUL ran without checksums, which other tools do not compute.
+{% /aside %}
+
+## Also new
+
+{% additions /%}
+
+## All tasks
+
+{% tasktable /%}
+
+Similar tools do a comparable task, but their options and results can differ.
+
+## Strengths and limits
+
+{% strengthslimits /%}
+
+## Before you update
+
+Some options, defaults, and output files changed. Check the [release notes](/docs/releases/) before you rerun old scripts.
+
+{% aside type="note" title="Debug symbols" %}
+Release builds leave out debug symbols to ensure the smallest binary possible for distribution. If SEGUL crashes, [report it or get a backtrace](/docs/advance-guides/debugging/).
+{% /aside %}

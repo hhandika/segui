@@ -3,11 +3,15 @@ title: Genomics
 description: Assess raw reads and assemblies, then explore or convert whole-genome alignment blocks.
 ---
 
-Choose a tool based on the stage of your analysis. Check raw reads in FASTQ files before assembly, compare assembled stretches of DNA (contigs) in FASTA files, or use whole-genome alignments in Multiple Alignment Format (MAF) to study individual loci.
+Use [Read Summary](#read-summary) to compare read quality across samples and [Contig Summary](#contig-summary) to assess how fragmented your assemblies are.
+
+If you already have a whole-genome alignment, you can [extract individual genes](#maf-conversion) from it or [check which species are present](#maf-summary) in the alignment.
+
+{% viewergallery show=["reads", "contig-summary", "maf", "maf-convert", "maf-summary"] /%}
 
 ## Read Summary
 
-Check whether read quality drops toward the ends of reads or one sample stands out from the others. Use complete mode to explore quality by position, duplication, adapter content, and overrepresented sequences in an [interactive report](/docs/features/viewers/reports/).
+A high percentage of Q30 bases can mask a drop in quality near the ends of your reads. Use complete mode to check quality by position and compare samples in the [interactive report](/docs/features/viewers/reports/).
 
 SEGUL reads plain, gzip, and BGZF-compressed FASTQ files and uses all CPU cores even for a single file.
 
@@ -17,78 +21,87 @@ SEGUL reads plain, gzip, and BGZF-compressed FASTQ files and uses all CPU cores 
 
 ### Read statistics
 
-Minimal mode counts reads. Basic mode summarizes each file. Complete mode adds positional profiles and comparisons across samples.
+Use **minimal** mode if you only need a read count. Use **basic** mode to summarize each file or **complete** mode to compare samples and examine individual positions within reads.
 
-Basic statistics for raw reads:
+#### Basic mode
 
-- Number of reads, empty reads, and bases
-- Read length min, max, mean, median, SD, N50, N90, L50, and auN
-- Base counts (A, C, G, T, N, other), GC/AT/N content, and strand skew (AT-skew, GC-skew)
-- Per-read GC shape (SD, divergence from normal, peak count)
-- Arithmetic mean, min, and max base quality, plus error-rate–aware effective mean quality and mean error rate
-- Base shares at Q10, Q15, Q20, Q30, and Q40, plus distinct Phred quality count
-- Per-read mean quality, low-quality reads (< Q20), expected errors per read and per 100 bp, expected error-free read share, reads with < 1 expected error, and read-level base survival at Q10, Q20, and Q30
-- Sequence complexity (dinucleotide entropy) and low-complexity read share
-- Homopolymer runs (≥ 6 bp), max run length, homopolymer vs non-homopolymer quality gap, and 3'-terminal poly-A/C/G/T tail shares
-- Header metadata: sequencing platform hint, Illumina chastity-failed (`:Y:`) reads, and distinct run/lane group count
-- Quality score offset (Phred+33 or Phred+64)
+- **Read counts and lengths.** SEGUL reports the number of reads, empty reads, and bases, along with the minimum, maximum, mean, median, and standard deviation of read lengths. See [Contig statistics](#contig-statistics) for N50, N90, L50, and auN.
+- **Base composition.** Compare base counts, GC, AT, and N content, and AT and GC skew. For the distribution of GC content across reads, SEGUL reports the standard deviation, number of peaks, and departure from a normal distribution.
+- **Base quality.** Check the percentage of bases at or above Q10, Q15, Q20, Q30, and Q40. SEGUL reports the minimum, maximum, and mean scores, the number of distinct scores, and the quality encoding (Phred+33 or Phred+64). The effective mean quality converts the mean error probability back to a Phred score.
+- **Read quality.** Check the mean quality per read, the percentage of reads below Q20, and the percentage of bases in reads averaging at least Q10, Q20, or Q30. At the read level, a read averaging Q20 contributes all its bases to the Q20 percentage, including those below Q20.
+- **Expected errors.** SEGUL sums the error probabilities across a read. A read of 100 bases, each at Q20, has one expected error. The report includes expected errors per read and per 100 bases, the estimated percentage of error-free reads, and the percentage of reads with fewer than one expected error.
+- **Sequence complexity.** SEGUL reports dinucleotide entropy and the percentage of low-complexity reads. For homopolymers of six or more bases, it reports the number of runs, their maximum length, and how quality differs inside and outside the runs. You can also check how often reads end in poly-A, C, G, or T.
+- **FASTQ headers.** When available, SEGUL reports the likely sequencing platform, the number of run and lane combinations, and the number of reads that failed the Illumina filter (`:Y:`).
 
-Complete mode adds:
+#### Additional statistics in complete mode
 
-- Quality quartiles, 10th and 90th percentiles, effective quality, read survival, and base composition at each read position (`read-pos-summary.zip`)
-- Relative-position (0–100%) quality and base profiles, read length × quality bins, expected-error and complexity distributions, plus read length, quality, and GC distributions (`read-dist-summary.zip`)
-- Summary positional scalars: 5'-to-3' quality drop, effective Q20/Q30 spans, and 5'-head composition bias span
-- Automatic R1/R2 paired-end consistency (`pairs.csv`) and cohort-level pooling balance and robust outliers (`cohort-outliers.csv`)
-- [Duplication](#duplication) across the reads in each file
-- Overrepresented sequences, above 0.1% of all reads, with the [adapter or contaminant](#adapters-and-contaminants) they match. Reads longer than 75 bp are compared by their first 50 bp
-- Adapter content by position for Illumina Universal, Nextera, Illumina Small RNA, poly-A, and poly-G, plus your own adapters
-- Technology- and library-aware QC checks for short reads, amplicons, and long reads
-- All of the above in `report.json`, which SEGUI opens as an interactive report. Open it in the terminal with [`segul view summary`](/docs/cli-usage/view-summary/)
+- **Quality along the read.** Check how many reads reach each position, which bases occur there, and how quality varies. `read-pos-summary.zip` includes the quartiles, 10th and 90th percentiles, and effective quality. SEGUL also reports the drop in quality from the start to the end, how long quality stays at Q20 and Q30, and how far an initial bias in base composition extends.
+- **Reads of different lengths.** Compare the start, middle, and end of reads on a scale from 0 to 100%. `read-dist-summary.zip` includes quality and base composition on this scale, quality by read length, and distributions of length, quality, GC content, expected errors, and complexity.
+- **Paired reads and samples.** Check R1 and R2 consistency in `pairs.csv`. Use `cohort-outliers.csv` to compare read counts across samples. SEGUL flags samples with fewer than 10% of the median read count as low yield and lists empty samples separately.
+- **Repeated sequences.** Check [how many reads are duplicates](#duplication) and [which sequences occur unusually often](#overrepresented-sequences). SEGUL reports any [adapter or contaminant](#adapters-and-contaminants) they match.
+- **Adapters.** Check where adapters occur in your reads. SEGUL checks for Illumina Universal, Nextera, Illumina Small RNA, poly-A, poly-G, and any adapters you supply.
+
+Choose a quality profile for short reads, amplicons, or long reads. The profile sets the thresholds for passing, warning, or failing each check. Open `report.json` in SEGUI or use [`segul view summary`](/docs/cli-usage/view-summary/) in the terminal.
 
 For raw read quality assessments, we encourage you to cite FastQC alongside SEGUL. See the [example Methods wording](/about/#raw-read-quality).
 
 ### Comparison with other tools
 
-Complete mode covers the core read quality checks of [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/), [fastp](https://github.com/OpenGene/fastp), [NanoPlot](https://github.com/wdecoster/NanoPlot), and [SeqKit](https://bioinf.shenwei.me/seqkit/) in a single pass, while adding error-probability–aware quality metrics, sequence complexity and homopolymer diagnostics, paired-end sync checks, and cohort-level balance and outlier detection. fastp also trims and filters reads, which SEGUL does not.
+In complete mode, SEGUL summarizes your reads in a single pass and leaves the sequences unchanged. The table compares the checks available in this mode with those in other tools.
 
-| Feature | SEGUL | FastQC | fastp | NanoPlot | SeqKit (`stats`) |
+| Feature | SEGUL | [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/) | [fastp](https://github.com/OpenGene/fastp) | [NanoPlot](https://github.com/wdecoster/NanoPlot) | [SeqKit](https://bioinf.shenwei.me/seqkit/) (`stats`) |
 | --- | --- | --- | --- | --- | --- |
 | Read & base counts, GC content | ✓ | ✓ | ✓ | Read/base counts | ✓ |
-| Q10, Q15, Q20, Q30, Q40 base shares | ✓ (all 5 + read-level survival) | — | Q20, Q30 | Threshold counts | Q20, Q30 (`-a`) |
-| Effective mean Q (error-rate) & expected errors | ✓ (per-base & per-read EE, error-free %) | — | — | Error-rate mean Q | — |
+| Percentage of bases at or above Q10, Q15, Q20, Q30, and Q40 | All five | — | Q20, Q30 | Threshold counts | Q20, Q30 (`-a`) |
+| Effective mean quality and expected errors | Per base and per read, plus estimated percentage of error-free reads | — | — | Mean quality from error rates | — |
 | Length metrics (N50, N90, L50, auN) | ✓ (all 4 + empty reads) | Min/max only | Mean only | N50 | N50 (`-a`) |
-| Quality by position | Quartiles, mean, effective Q, read survival | Quartiles | Mean | — | — |
+| Quality by position | Quartiles, mean, effective quality, percentage of reads reaching each position | Quartiles | Mean | — | — |
 | Relative read-position profile (0–100%) | ✓ (quality & composition) | — | — | — | — |
-| Read length × quality relationship | ✓ (length-stratified Q & EE) | — | — | ✓ | — |
-| Base composition, strand skew, & 5'-head bias | ✓ (per-position, AT/GC skew, bias span) | Per-position only | Per-position only | — | — |
-| GC distribution & anomaly quantification | ✓ (curve + normal divergence & peak count) | Curve only | — | — | — |
-| Sequence complexity & homopolymer Q gap | ✓ (dinucleotide entropy, runs, 3' tails, Q gap) | — | Low-complexity / poly-X filter | — | — |
-| Header metadata (platform, chastity `:Y:`, runs) | ✓ | — | — | — | — |
+| Quality by read length | Quality and expected errors | — | — | ✓ | — |
+| Base composition, strand skew, and bias at the start of reads | Composition by position, AT and GC skew, length of biased region | Per-position only | Per-position only | — | — |
+| GC content across reads | Distribution, departure from normality, and number of peaks | Curve only | — | — | — |
+| Sequence complexity and repeated bases | Dinucleotide entropy, homopolymers, repeated bases at the ends, and quality differences | — | Low-complexity / poly-X filter | — | — |
+| Information in read headers (platform, failed filter `:Y:`, runs) | ✓ | — | — | — | — |
 | Duplication | Every read, exact with a sample size of zero | First 100k distinct | Every read (hashed) | — | — |
 | Overrepresented sequences | Every read | First 100k distinct | Sampled reads | — | — |
 | Adapter content by position | ✓ | ✓ | Detected for trimming | — | — |
 | Pass, warn, and fail checks | ✓ (technology/library QC profiles) | ✓ (fixed short-read) | — | — | — |
-| R1/R2 pair sync & quality-drop check | ✓ (automatic across directory) | — | Single pair | — | — |
-| Cohort pooling balance & robust outliers | ✓ (CV, Gini, P90/P10, dropouts, MAD outliers) | — (needs MultiQC) | — (needs MultiQC) | — | — |
+| Paired-end consistency and differences in quality | Checks pairs across a folder | — | Single pair | — | — |
+| Uneven read counts and unusual samples | Coefficient of variation, Gini coefficient, ratio of the 90th to the 10th percentile, low yields, and outliers based on median absolute deviation | — (needs MultiQC) | — (needs MultiQC) | — | — |
 | Per-tile quality, k-mer content | — | ✓ | k-mer counts | — | — |
 | Insert size & read trimming/filtering | — | — | ✓ | — | — |
 | Many samples in one report | ✓ | — | — | — | Table only |
 | Charts & viewers | PNG/SVG/PDF; SEGUI & terminal viewers | HTML report | HTML report | HTML/PNG/SVG | — |
 
-Choose a quality profile to match pass, warn, and fail thresholds to your sequencing platform and library type.
-
 ### Duplication
 
-SEGUL compares the full sequence of every read in the file. FastQC follows only the first 100,000 distinct sequences, which can misjudge long or sorted files.
+SEGUL compares the full sequence of every read in the file. If three reads have the same sequence, SEGUL counts two as duplicates.
 
-Counting every distinct sequence exactly takes a lot of memory. By default, SEGUL keeps a uniform sample of 100,000 distinct sequences and counts their copies across all reads:
+Counting every distinct sequence exactly takes a lot of memory, so SEGUL estimates the results of large files:
 
-- The duplicate share is estimated with an error of about 0.3% of the distinct sequences.
-- The levels chart uses the exact copy counts of the sample.
-- Files with fewer distinct sequences are counted exactly.
-- The sample uses about 30 bytes per sequence, about 3 MB per file by default.
+- The duplicate share comes from every read. It was within 0.02 percentage points of an exact count in our tests, with up to 19.6 million reads per file.
+- The levels chart comes from a uniform sample of 100,000 distinct sequences, with their copies counted across all reads. A larger sample is more accurate.
+- Files with fewer distinct sequences than the sample size are counted exactly.
+- Each file uses about 11 MB by default: 8 MB for the duplicate share, and 30 bytes for each sequence in the sample.
+- A sample size of zero counts every sequence exactly. It can use over 1 GB on large files, so avoid it on phones.
 
-Duplication results are the same with any number of threads. Overrepresented sequences are found among all reads. In files with many distinct sequences, their counts can be short by up to 0.025% of reads, listed as `max_error_pct` in `report.json`.
+Duplication results are the same with any number of threads.
+
+### Overrepresented sequences
+
+SEGUL lists sequences found in more than 0.1% of all reads. Many of them are adapters, primers, or barcodes. In files with many distinct sequences, their counts can be short by up to 0.025% of reads, listed as `max_error_pct` in `report.json`.
+
+Reads longer than 75 bp are compared by their first 50 bp, because whole long reads rarely repeat. For long reads, the list is most useful for finding what is left at the start of reads:
+
+| Long reads | What to expect |
+| --- | --- |
+| Amplicon | Primers and adapters |
+| Untrimmed Nanopore | Leftover adapters and barcodes |
+| Trimmed whole genome | Usually few or none, because reads start at random positions |
+
+A file can have overrepresented sequences without duplicate reads. In a Nanopore amplicon run of mouse ([SRR22727534](https://www.ebi.ac.uk/ena/browser/view/SRR22727534)), no whole read repeats, but the most common start is in 17% of reads and contains part of the Nextera adapter.
+
+Sequencing errors split one sequence into several similar entries, so each percentage can be lower than the real total. If the entries look alike, add them up and check the adapter content, which needs only 12 matching bases.
 
 ### Adapters and contaminants
 
@@ -111,7 +124,7 @@ Keep these limits in mind:
 
 ## Contig Summary
 
-Compare assemblies of the same genome to see how fragmented they are. Look at contig counts and lengths alongside N50, N75, N90, and GC content. Two assemblies can have similar total lengths but differ in how many pieces they contain.
+Two assemblies of the same genome can have similar total lengths but differ considerably in the number and length of their contigs. Compare N50, L50, and auN alongside assembly size and contig count.
 
 {% guides feature="contig-summary" /%}
 
@@ -122,18 +135,24 @@ Compare assemblies of the same genome to see how fragmented they are. Look at co
 | Measure | What to compare |
 | --- | --- |
 | Assembly size | Contig count, total bases, and cumulative length |
-| Composition | Base counts, other characters, GC and AT content |
-| Length | Minimum, maximum, mean, median, and standard deviation |
-| Continuity | N50, N75, and N90 |
+| Composition | Base counts, N per 100 kb, other characters, GC and AT content |
+| Length | Minimum, maximum, mean, median, quartiles, and standard deviation |
+| Continuity | N50, N75, N90, L50, L90, and auN |
 | Distribution | Counts above 750, 1,000, and 1,500 bp and counts by length range |
 
-For N50, sort contigs from longest to shortest and add lengths until they reach half the assembly size. With lengths of 6, 4, 3 and 1 kb, half is 7 kb. The second contig takes the total to 10 kb, so N50 is 4 kb.
+For N50, sort contigs from longest to shortest and add lengths until they reach half the assembly size. With lengths of 6, 4, 3 and 1 kb, half is 7 kb. The second contig takes the total to 10 kb, so N50 is 4 kb and L50 is 2, the number of contigs needed.
+
+For N90, keep adding lengths until you reach 90% of the assembly. In this example you need 12.6 kb. The first three contigs add up to 13 kb, so N90 is 3 kb and L90 is 3. The same principle applies to N75.
+
+**auN** gives the average length of the contig containing a randomly selected base. Longer contigs contribute more to the average because they contain more bases. For the four contigs above, auN is (6² + 4² + 3² + 1²) / 14, or about 4.43 kb.
+
+Very short contigs lower N50 and the mean length. Set a minimum length to leave them out of every statistic, and use the same value for each assembly you compare. SEGUL reports how many it left out.
 
 ## MAF Conversion
 
-Extract alignments for phylogenetic analysis from whole-genome aligners such as Progressive Cactus or LASTZ with MULTIZ. Each MAF block aligns a stretch of a reference genome to other genomes.
+A whole-genome alignment in Multiple Alignment Format (MAF) consists of smaller alignments called blocks. Each block aligns a region of one genome, the reference, with sequences from other genomes. You can use MAF files from programs such as Progressive Cactus or LASTZ with MULTIZ.
 
-If you know the coordinates of your loci, supply a BED file. SEGUL clips blocks to each overlapping locus and joins pieces of the same locus across files. Without a BED file, you can produce one alignment per block or per reference chromosome.
+To extract one alignment per gene, supply a BED file with the gene coordinates in the reference genome. If a gene spans several blocks, SEGUL joins the overlapping portions in reference order, even across files. Without a BED file, you can save one alignment per block or per reference chromosome.
 
 {% guides feature="maf-convert" /%}
 
@@ -153,7 +172,7 @@ Some assembly names contain dots, such as `GCF_000001405.40`. Supply a species l
 
 #### Strand and coordinates
 
-SEGUL uses the forward strand of the reference for all positions. If the reference sequence of a block is on the minus strand, SEGUL reverse complements every sequence in the block first. Positions are zero-based and half-open, as in MAF and BED files: `chr1-100-110` covers bases 100 to 109.
+SEGUL uses the forward strand of the reference for all positions. If the reference sequence of a block is on the minus strand, SEGUL reverse complements every sequence in the block first. The first base is numbered 0. As in BED files, the start position is included and the end position is excluded. The interval `chr1-100-110` therefore covers ten bases, positions 100 through 109.
 
 #### Compressed files
 
@@ -189,11 +208,11 @@ ACGTTTACGTAC-----
 ACGA--ACGTACGGCTA
 ```
 
-If two blocks cover the same reference positions in a locus, for example the same region in two MAF files, SEGUL keeps the first one by position and file name, then warns with the number of dropped blocks.
+Two blocks can cover the same reference positions within a locus when two MAF files include the same region. SEGUL keeps the first block after sorting by position and file name and reports how many blocks it dropped.
 
 ### Minus-strand loci
 
-By default, loci are written in the orientation of the reference, which is what most phylogenetic analyses need. Enable strand-aware conversion to reverse complement loci whose BED strand is `-`, for example before translating coding sequences. With that setting, `exon2` becomes:
+By default, loci are written in the orientation of the reference, which is what most phylogenetic analyses need. Before translating coding sequences, enable strand-aware conversion so SEGUL reverse complements loci marked `-` in the BED file. With this setting, SEGUL writes `exon2` in the following orientation.
 
 ```plaintext
 >hg38
@@ -210,7 +229,7 @@ SEGUL reads BED3 to BED12 files. Only the first three columns are required: chro
 
 ## MAF Summary
 
-Before extracting loci, check how much of the reference genome each species covers. The summary also reports the block count and alignment length. Use the [MAF viewer](/docs/features/viewers/maf/) to check which species occur in a particular region.
+Reference coverage measures the proportion of reference bases in the MAF file that align to a base in a given species. If 800 of 1,000 reference bases align to a species across all blocks, its coverage is 80%. Use the [MAF viewer](/docs/features/viewers/maf/) to check coverage in a particular region.
 
 {% guides feature="maf-summary" /%}
 

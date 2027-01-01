@@ -1,0 +1,49 @@
+---
+/// Tiles for the smaller additions.
+import { additions } from "../../data/whatsNew";
+---
+
+<ul class="additions not-content">
+  {
+    additions.map((item) => (
+      <li>
+        <a href={item.href}>
+          <strong>{item.title}</strong>
+          <span>{item.description}</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 0.75rem;
+    margin: 1.5rem 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: block;
+    height: 100%;
+    border: 1px solid var(--sl-color-gray-5);
+    border-top: 3px solid var(--color-leaf-500);
+    border-radius: 0.75rem;
+    padding: 0.8rem 1rem;
+    color: var(--sl-color-white);
+    text-decoration: none;
+  }
+  a:hover,
+  a:focus-visible {
+    border-color: var(--color-leaf-500);
+  }
+  span {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+    line-height: 1.45;
+  }
+</style>

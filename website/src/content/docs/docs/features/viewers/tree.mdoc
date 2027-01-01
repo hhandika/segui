@@ -3,11 +3,11 @@ title: Tree viewer
 description: Read tip depths, branching times, branch lengths, and support.
 ---
 
-A phylogenetic tree shows how samples are related. Each tip represents a sample or group. Follow two tips back to the node where their branches meet to find their most recent common ancestor in a rooted tree.
-
 Open a Newick, NEXUS, PhyloXML, or NeXML file to inspect a tree from [tree inference](/docs/features/trees/#tree-inference) or a consensus tree from a [tree summary](/docs/features/trees/#tree-summary).
 
 [SEGUI controls](/docs/gui-usage/viewer-tree/) · [CLI controls](/docs/cli-usage/view-tree/)
+
+{% viewergallery show=["tree"] /%}
 
 ## Choose a plot
 
@@ -29,9 +29,13 @@ A tanglegram places two trees side by side and connects matching tips. Use it to
 
 [SEGUI controls](/docs/gui-usage/viewer-tree/#compare-two-trees) · [CLI controls](/docs/cli-usage/view-tree/#compare-two-trees)
 
-### Does a crossing mean the trees disagree?
+{% viewergallery show=["tanglegram"] /%}
 
-Try **Untangle** below. The two trees group A with B and C with D. Rotating branches changes the tip order while preserving those groups.
+### Interpreting crossings
+
+Try **Untangle** below. Both trees group A with B and C with D. Rotating the branches changes the order of the tips, but the same species still group together.
+
+The [Robinson–Foulds (RF) distance](/docs/features/trees/#tree-distance) counts the splits found in only one tree. Here, cutting the internal branch in either tree separates A and B from C and D. Both trees have the same split, so the distance stays at 0.
 
 {% tanglegram /%}
 
@@ -39,9 +43,9 @@ Try **Untangle** below. The two trees group A with B and C with D. Rotating bran
 | --- | --- |
 | **Links** | Number of distinct matched tip pairs. A tip can have more than one link. |
 | **Crossings** | Pairs of lines that intersect in the current layout. A crossing alone does not establish a conflict. |
-| **RF** | Robinson–Foulds distance. The first number counts unrooted splits found in only one tree. The second counts the splits in both trees added together. |
+| **RF** | The first number counts splits unique to either tree. The second adds the number of splits in each tree. |
 | **Moved** | In **Conflicts**, the number of links marking a change in clade placement. |
 
-In the example, each tree has the same single internal split, so **RF 0/2** stays unchanged. With very few linked groups, there may be no informative splits to compare.
+**RF 0/2** means that neither of the two splits counted is unique to one tree. With very few matching tips, there may be no internal splits to compare.
 
 A conflict means that the other tree groups the same tips differently. An unresolved branch leaves more than one grouping possible. For a numerical comparison see [tree distance](/docs/features/trees/#tree-distance).

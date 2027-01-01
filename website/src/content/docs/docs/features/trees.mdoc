@@ -3,7 +3,9 @@ title: Trees
 description: Convert, infer, summarize, and compare phylogenetic trees.
 ---
 
-To explore how samples are related, [infer a tree](#tree-inference) from an alignment. If you already have several trees, [summarize](#tree-summary) the groups they share or [measure](#tree-distance) how much they differ. The [tree viewer](/docs/features/viewers/tree/) lets you inspect one tree or compare two side by side.
+Two genes sequenced from the same four species can give you different trees. [Infer a tree](#tree-inference) for each gene, then [measure the difference](#tree-distance) or [compare the trees side by side](/docs/features/viewers/tree/#tanglegrams). For larger datasets, [summarize the gene trees](#tree-summary) to see how often the same species group together.
+
+{% viewergallery show=["tree", "tanglegram", "tree-convert", "tree-rename", "tree-infer", "tree-summary", "tree-distance"] /%}
 
 ## Tree Conversion
 
@@ -25,7 +27,7 @@ Convert a tree when the next program requires a different format. SEGUL supports
 
 ## Tree Tip Renaming
 
-Match tip labels before comparing trees that use different names for the same samples. Supply a table of old and new names, or remove or replace text using literal matches or regular expressions. Branch lengths, support values, and annotations stay the same.
+If you used sample IDs in one tree and species names in another, use a table of old and new names to match the tips before comparing the trees. You can also remove or replace text using exact matches or regular expressions.
 
 {% guides feature="tree-rename" /%}
 
@@ -33,7 +35,11 @@ Match tip labels before comparing trees that use different names for the same sa
 
 ## Tree Inference
 
-Infer one tree per DNA or amino acid alignment to explore which samples group together at each locus. Choose Neighbor-Joining, BIONJ, or Maximum Parsimony. Bootstrap replicates add support values, and you can root trees at the midpoint or on an outgroup. A summary table lists the taxa, sites, and parsimony score or tree length of each tree.
+SEGUL infers one tree for each DNA or amino acid alignment. You can use Neighbor-Joining (NJ), BIONJ, or Maximum Parsimony (MP). The summary table lists the number of taxa and sites, and the tree length or parsimony score for each alignment.
+
+To check how consistently the data support a group, use the bootstrap option. SEGUL samples columns from your alignment with replacement and infers a tree from each new alignment. If A and B group together in 98 of 100 bootstrap trees, their support is 98%.
+
+You can root each tree using an outgroup or at the midpoint of the longest path between two tips.
 
 {% guides feature="tree-infer" /%}
 
@@ -43,17 +49,21 @@ Infer one tree per DNA or amino acid alignment to explore which samples group to
 
 | Method                   | Name                | Description                                              |
 | ------------------------ | ------------------- | -------------------------------------------------------- |
-| Neighbor-Joining         | `nj`                | Fast distance tree. Default                              |
-| BIONJ                    | `bionj`             | Neighbor-Joining that weighs distances by their variance |
-| Maximum Parsimony        | `mp` or `parsimony` | Tree with the fewest changes                             |
+| Neighbor-Joining         | `nj`                | Groups samples using the distances between sequences. Default |
+| BIONJ                    | `bionj`             | Accounts for uncertainty in the estimated distances when joining samples |
+| Maximum Parsimony        | `mp` or `parsimony` | Looks for a tree that requires the fewest sequence changes |
 
-Neighbor-Joining and BIONJ use [pairwise distances](/docs/features/alignments/#distance-models) with JC69 by default. Parsimony instead scores changes at individual sites. Bootstrap support measures how often a grouping recurs after resampling columns.
+Neighbor-Joining and BIONJ use [pairwise distances](/docs/features/alignments/#distance-models). The default model is Jukes-Cantor (JC69).
 
 ## Tree Summary
 
-If you have bootstrap replicates, posterior samples, or gene trees, summarize how often each group appears. You can annotate a tree you supply, select a representative tree, or build a consensus.
+If C and D form a clade in 71 of your 100 gene trees, the frequency of that clade is 0.71.
 
-SEGUL can select the maximum clade credibility (MCC) or maximum a posteriori (MAP) tree and build majority-rule, extended majority-rule, or strict consensus trees. Output includes clade and topology tables and can include clade support, mean or median branch lengths, node heights with HPD intervals, and BEAST annotations. Burn-in skips the first trees in each file.
+You can add these frequencies to a tree you already have, select one of the input trees, or build a **consensus tree** from the groups that occur repeatedly. A majority-rule consensus groups C and D because they form a clade in 71 of the 100 trees. A strict consensus leaves this relationship unresolved because the other 29 trees lack that clade.
+
+SEGUL writes tables showing how often each clade and each branching pattern (topology) occurs. You can summarize bootstrap trees or trees sampled in a Bayesian analysis in the same way. For a Bayesian analysis, use **burn-in** to skip the initial trees in each file.
+
+You can also include mean or median branch lengths and BEAST annotations. If you estimated divergence times, the height of a node tells you when the lineages split. The highest posterior density (HPD) interval summarizes the uncertainty around that estimate.
 
 {% guides feature="tree-summary" /%}
 
@@ -72,27 +82,43 @@ SEGUL can select the maximum clade credibility (MCC) or maximum a posteriori (MA
 
 ## Tree Distance
 
-To find which gene trees differ most from a species tree, use the species tree as a target. You can also compare all pairs within one set or compare two sets. Use Robinson–Foulds (RF) or normalized RF for branching patterns alone. Weighted RF and Kuhner–Felsenstein branch score also account for branch lengths.
+The **Robinson–Foulds (RF) distance** counts the groupings found in only one of the two trees. An RF distance of 0 means the trees have the same branching pattern, even if their branch lengths differ.
 
-If the samples differ, SEGUL can prune each pair to the taxa they share. Burn-in skips the first trees in each file. SEGUL writes a matrix or table per metric and a summary.
+In an unrooted tree, each internal branch separates the taxa into two groups. We call this a **split**. The two trees below contain the same four species, but their internal branches separate them differently.
+
+{% treesplits /%}
+
+Tree 1 has one split absent from tree 2 (`AB | CD`). Tree 2 also has one split absent from tree 1 (`AC | BD`). Counting both gives an RF distance of **2**.
+
+Rotating the branches of tree 1 changes the order of the tips but preserves the split. The RF distance between the original and rotated trees is **0**. [Try it in the tree viewer](/docs/features/viewers/tree/#tanglegrams).
+
+SEGUL compares splits for unrooted trees and clades for rooted trees. You can compare all pairs of trees, compare two sets of trees, or use a species tree as the target to see which gene trees differ most from it. If some genes are missing for some species, you can limit each comparison to the species the two trees share.
+
+Use burn-in to skip the first trees in each file. SEGUL writes a table or matrix for each distance measure and a summary.
 
 {% guides feature="tree-distance" /%}
+
+The matrix below shows a separate example with three gene trees. Each cell gives the RF distance between a pair of trees.
 
 {% treedistance /%}
 
 ### Distance metrics
 
-Weighted RF and branch score require branch lengths. For a visual comparison, [try a tanglegram](/docs/features/viewers/tree/#tanglegrams).
+Use normalized RF to express the difference as a fraction. In the [four-species example](#tree-distance), the trees share neither of their two splits, so the normalized distance is 2/2, or 1.
+
+If you also want to compare branch lengths, use weighted RF or the Kuhner–Felsenstein branch score. Both trees need branch lengths in comparable units. SEGUL treats a branch missing from one tree as having zero length in that tree.
 
 | Metric                       | Name  | Description                                               |
 | ---------------------------- | ----- | --------------------------------------------------------- |
-| Robinson-Foulds              | `rf`  | Number of splits found in only one of the two trees. Default |
-| Normalized Robinson-Foulds   | `nrf` | RF scaled from 0 to 1                                     |
-| Weighted Robinson-Foulds     | `wrf` | Sum of branch length differences                          |
-| Branch score                 | `kf`  | Kuhner-Felsenstein branch score distance                  |
+| Robinson-Foulds              | `rf`  | Counts splits or clades unique to either tree. Default |
+| Normalized Robinson-Foulds   | `nrf` | Divides RF by the total number of splits or clades counted across both trees |
+| Weighted Robinson-Foulds     | `wrf` | Adds the absolute differences in branch lengths |
+| Branch score                 | `kf`  | Takes the square root of the sum of squared branch length differences, giving more weight to large differences |
 
 ## Tree Collapse
 
-When a branch has too little support to draw a conclusion, collapse it to show the relationship as unresolved. Choose a threshold on the same scale as your support values. A label such as `82.1/99` stores two measures. By default SEGUL uses UFboot when available and otherwise the first value.
+Collapse branches below a support threshold to show uncertain relationships as unresolved. A 70% cutoff collapses the branch grouping A and B if its bootstrap support is 60%. Use 0.70 for the same cutoff if your support values range from 0 to 1.
+
+Some programs report two support values on a branch, such as `82.1/99`. By default, SEGUL uses the ultrafast bootstrap value (UFboot) when available. Otherwise, it uses the first value.
 
 {% guides feature="tree-collapse" /%}

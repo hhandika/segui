@@ -1,0 +1,83 @@
+---
+/// Every interface saves the same report, drawn as a card picture.
+const interfaces = ["App", "Command line", "Python", "AI agents"];
+---
+
+<div class="frame" aria-hidden="true">
+  <div class="shared">
+    <ul>{interfaces.map((name) => <li>{name}</li>)}</ul>
+    <svg viewBox="0 0 24 80" preserveAspectRatio="none">
+      <path d="M0 10C14 10 10 40 24 40M0 30C14 30 10 40 24 40M0 50C14 50 10 40 24 40M0 70C14 70 10 40 24 40" />
+    </svg>
+    <b>report.json</b>
+  </div>
+</div>
+
+<style>
+  .frame {
+    height: 100%;
+    container-type: inline-size;
+  }
+  .shared {
+    display: grid;
+    grid-template-columns: auto minmax(0.75rem, 3rem) auto;
+    align-items: center;
+    align-content: center;
+    justify-content: center;
+    height: 100%;
+    padding: 0.75rem;
+    background: #0b120e;
+    color: #effdf4;
+    font-size: 0.85rem;
+    line-height: 1.2;
+  }
+  ul {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    margin: 0;
+    border: 1px solid var(--color-leaf-700);
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem;
+    text-align: center;
+    white-space: nowrap;
+  }
+  svg {
+    align-self: stretch;
+    width: 100%;
+    height: 0;
+    min-height: 100%;
+    fill: none;
+    stroke: var(--color-leaf-400);
+    stroke-width: 1.5;
+  }
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+  b {
+    border-radius: 0.5rem;
+    padding: 0.6rem 0.7rem;
+    background: var(--color-pollen-300);
+    color: #0b120e;
+    font-family: ui-monospace, monospace;
+  }
+  @container (max-width: 17rem) {
+    .shared {
+      padding: 0.4rem;
+      font-size: 0.62rem;
+    }
+    ul {
+      gap: 0.25rem;
+    }
+    li {
+      padding: 0.15rem 0.45rem;
+    }
+    b {
+      padding: 0.4rem 0.35rem;
+    }
+  }
+</style>

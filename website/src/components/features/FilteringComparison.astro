@@ -1,0 +1,76 @@
+---
+import Alignment from "./Alignment.astro";
+import Figure from "./Figure.astro";
+
+const ids = ["A", "B", "C", "D"];
+const loci = [
+  ["AGCTACGT", "AGCTTCGT", "AGCTACGA", "AGCTTCGA"],
+  ["AT--GCAT", "AC--GCAT", "ACGTGCAT", "AT------"],
+];
+const cutoff = 0.3;
+const passes = (bases: string) => [...bases].filter((base) => base === "-").length / bases.length <= cutoff;
+const comparisons = [
+  { title: "Original data", unit: "4 samples per locus", result: "8 sites per locus" },
+  { title: "Alignment filtering", unit: "Gaps per locus", result: "Remove locus 2" },
+  { title: "Sequence filtering", unit: "Gaps per sequence", result: "Remove D at locus 2" },
+  { title: "Alignment trimming", unit: "Gaps per site", result: "Remove sites 3 and 4", detail: "at locus 2" },
+];
+const pitch = 19;
+const step = 108;
+---
+
+<Figure
+  id="filtering-comparison"
+  viewBox="0 0 550 460"
+  title="Filtering and trimming the same two alignments"
+  desc="Each tool starts with four samples and eight sites per locus. Locus 1 has no gaps and stays unchanged. With a 30% gap cutoff, alignment filtering removes locus 2 (10 gaps in 32 positions), sequence filtering removes only sample D at locus 2 (6 gaps in 8 sites), and trimming removes only sites 3 and 4 at locus 2 (3 gaps in 4 samples each)."
+  caption="Dashed outlines mark what each tool removes. Each comparison starts with the original alignments."
+>
+  <text x="0" y="17" class="fx-accent-text">Gap cutoff {cutoff * 100}%</text>
+  <text x="190" y="17" class="fx-title">Locus 1</text>
+  <text x="382" y="17" class="fx-title">Locus 2</text>
+  {
+    comparisons.map(({ title, unit, result, detail }, i) => (
+      <g transform={`translate(0 ${40 + i * step})`}>
+        {i > 0 && <line x1="0" x2="550" y1="-22" y2="-22" stroke="var(--sl-color-gray-5)" />}
+        <text x="0" y="14" class="fx-title">{title}</text>
+        <text x="0" y="34" class="fx-muted">{unit}</text>
+        <text x="0" y="55" class={i ? "fx-accent-text fx-small" : "fx-muted"}>{result}</text>
+        {detail && <text x="0" y="71" class="fx-accent-text fx-small">{detail}</text>}
+        {loci.map((rows, locus) => {
+          const x = 190 + locus * 192;
+          const columns = [...rows[0]].map((_, c) => rows.map((row) => row[c]).join(""));
+          const skipLocus = i === 1 && !passes(rows.join(""));
+          const skipRows = rows.map((row) => i === 2 && !passes(row));
+          const skipSites = columns.map((column) => i === 3 && !passes(column));
+          return (
+            <g>
+              {columns.map((_, c) => (
+                <text x={x + c * pitch + 8.5} y="-5" text-anchor="middle" class="fx-muted fx-small">{c + 1}</text>
+              ))}
+              {ids.map((id, r) => (
+                <text x={x - 8} y={r * pitch + 9} text-anchor="end" dominant-baseline="central" class="fx-mono fx-small">{id}</text>
+              ))}
+              {skipLocus ? (
+                <rect x={x} y="0" width={columns.length * pitch - 2} height={rows.length * pitch - 2} rx="4" class="fx-line fx-dashed" />
+              ) : (
+                <>
+                  {rows.map((row, r) => skipRows[r] ? (
+                    <rect x={x} y={r * pitch} width={columns.length * pitch - 2} height={pitch - 2} rx="4" class="fx-line fx-dashed" />
+                  ) : (
+                    [...row].map((base, c) => !skipSites[c] && (
+                      <Alignment x={x + c * pitch} y={r * pitch} cell={pitch - 2} rows={[base]} />
+                    ))
+                  ))}
+                  {skipSites.map((skip, c) => skip && (
+                    <rect x={x + c * pitch} y="0" width={pitch - 2} height={rows.length * pitch - 2} rx="4" class="fx-line fx-dashed" />
+                  ))}
+                </>
+              )}
+            </g>
+          );
+        })}
+      </g>
+    ))
+  }
+</Figure>

@@ -1,0 +1,59 @@
+---
+/// Where SEGUL does well, and what to use where it does not.
+import { limits, strengths } from "../../data/whatsNew";
+---
+
+<div class="sides not-content">
+  <section class="good">
+    <h3>Strengths</h3>
+    <ul>{strengths.map((text) => <li>{text}</li>)}</ul>
+  </section>
+  <section>
+    <h3>Limits</h3>
+    <ul>
+      {
+        limits.map(({ text, use }) => (
+          <li>
+            {text}
+            <small>Use {use}</small>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</div>
+
+<style>
+  .sides {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1rem;
+    margin-block: 1.5rem;
+  }
+  section {
+    border: 1px solid var(--sl-color-gray-5);
+    border-top: 3px solid var(--color-pollen-400);
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+  }
+  .good {
+    border-top-color: var(--color-leaf-500);
+  }
+  h3 {
+    margin: 0 0 0.6rem;
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-lg);
+  }
+  ul {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    line-height: 1.4;
+  }
+  small {
+    display: block;
+    color: var(--sl-color-gray-3);
+  }
+</style>

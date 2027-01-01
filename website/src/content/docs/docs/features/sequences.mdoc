@@ -3,11 +3,15 @@ title: Sequences
 description: Manage sample names, select sequences, and translate or reorganize records.
 ---
 
-Use sequence tools to work with individual records in aligned or unaligned files. Each record has a name (its ID) and a sequence. If you have one file per gene, start by [mapping IDs](#sequence-id-mapping) to see which samples occur in each gene.
+Sequence tools work with individual sequences and their IDs. You can use aligned or unaligned files, and the sequences can differ in length.
+
+You can use the same aligned FASTA file to [remove a sample](#sequence-removal) or [trim sites](/docs/features/alignments/#alignment-trimming). Sequence removal drops the row for that sample. Alignment trimming removes the selected columns across all samples.
+
+{% viewergallery show=["sequence-id", "sequence-rename", "sequence-add", "sequence-extract", "sequence-filter", "sequence-remove", "sequence-translate", "sequence-transpose"] /%}
 
 ## Sequence ID Extraction
 
-List the unique IDs across all files to check for spelling differences before combining loci. For example, `sample1` and `sample_1` will appear as separate entries.
+List the unique IDs across all files to check for spelling differences before combining loci. SEGUL treats `sample1` and `sample_1` as separate entries.
 
 {% guides feature="sequence-id" /%}
 
@@ -15,7 +19,7 @@ List the unique IDs across all files to check for spelling differences before co
 
 ## Sequence ID Mapping
 
-If a sample is missing from your analysis, check which files contain its ID. The map shows where each sample appears so you can identify the missing loci.
+[Sequence ID Extraction](#sequence-id-extraction) lists the unique IDs in your dataset. Mapping shows which loci you have for each sample.
 
 {% guides feature="sequence-map" /%}
 
@@ -31,7 +35,7 @@ Standardize names when different files use different labels for the same sample.
 
 ## Sequence Addition
 
-When you sequence new samples for existing loci, give the corresponding files matching names so SEGUL can add the records locus by locus. You can also collect all records in one file. Realign the resulting sequences before comparing sites.
+To add new samples, keep the new sequences in a separate folder and use the same file names as the original loci. SEGUL adds sequences to the matching files, one locus at a time. You can also collect all sequences in one file. Realign the sequences before comparing sites.
 
 {% guides feature="sequence-add" /%}
 
@@ -55,6 +59,8 @@ To study a subset of samples, keep only records that match an ID, a list of IDs 
 ## Sequence Filtering
 
 If one sample has too few bases or too many gaps at a locus, filter that sequence and keep the other samples that pass. Use [alignment filtering](/docs/features/alignments/#alignment-filtering) when you want to exclude entire loci.
+
+[Compare filtering and trimming on the same dataset](/docs/features/#filtering-and-trimming).
 
 {% guides feature="sequence-filter" /%}
 
@@ -92,7 +98,7 @@ Translate protein-coding DNA into amino acids to compare proteins or check for u
 
 {% translation /%}
 
-Read in groups of three bases starting at the selected frame. The same codon can have different meanings under different genetic codes. [See a stop codon in the alignment viewer](/docs/features/viewers/alignment/).
+`TGA` is a stop codon in the standard code but codes for tryptophan in vertebrate mitochondria. [See a stop codon in the alignment viewer](/docs/features/viewers/alignment/).
 
 ### Supported translation tables
 
@@ -125,7 +131,7 @@ Sources: [NCBI Genetic Code Tables](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/
 
 ## Sequence Transposition
 
-Use transposition when your files are organized by locus and the next analysis needs one file per sample. Each output contains the loci available for that sample, with records named by locus and gaps and missing data removed.
+Transpose your dataset from one file per locus to one file per sample. SEGUL uses locus names as sequence IDs and removes gaps and missing data. Each sample file contains only the loci available for that sample.
 
 {% guides feature="sequence-transpose" /%}
 

@@ -3,19 +3,21 @@ title: Alignment viewer
 description: Compare occupancy, variation, entropy, and translation across the same sites.
 ---
 
-An alignment places one sequence per row and corresponding positions in the same column. Open an aligned FASTA, NEXUS, or PHYLIP file to see where samples differ and where data are missing.
+Open an aligned FASTA, NEXUS, or PHYLIP file to compare variation and missing data across sites.
 
 [SEGUI controls](/docs/gui-usage/viewer-alignment/) · [CLI controls](/docs/cli-usage/view-align/)
+
+{% viewergallery show=["alignment"] /%}
 
 ## Find the source of a dip
 
 The strip above the grid summarizes the full alignment from left to right. Its outline marks the part you can see. On long alignments, one bar can cover several sites.
 
-Choose **Site occupancy** and look at site 3. Switch to **Missing data** to see which rows have gaps. Then compare sites 3 and 5 in **Shannon entropy**.
+Choose **Site occupancy** to see what percentage of sequences have data at each site. At site 3, only one of four sequences has a base (25%). Switch to **Missing data** to find the three gaps. Then choose **Shannon entropy** to see how much the observed bases vary at sites 3 and 5.
 
 {% alignmentguide /%}
 
-Both sites have zero entropy. Only one sequence has a base at site 3, while all four agree at site 5. Check occupancy before treating a low bar as evidence of conservation.
+Both sites have zero entropy. At site 5, all four sequences have G. At site 3, you have only one G and no other bases to compare it with. This is why it helps to check occupancy before concluding that a site is conserved.
 
 ## Check the scale
 

@@ -1,0 +1,155 @@
+---
+/// Benchmark charts on the What's new page, with a switch between execution
+/// time and peak memory.
+import BenchChart from "../cli-gui/BenchChart.astro";
+import { speedPanels } from "./speed";
+
+interface Props {
+  chart: "versions" | "tools";
+}
+
+const { chart } = Astro.props;
+const isVersions = chart === "versions";
+/// What each task in the tool comparison ran on.
+const inputs: Record<string, string> = {
+  "Read quality": "Read quality · 2 FASTQ files",
+  Contigs: "Contig summary · 3 genomes",
+  Distances: "Genetic distances · 4,060 loci",
+  "Compare trees": "Tree distances · 4,000 trees",
+  "MCC tree": "MCC tree · 90,000 trees",
+  "Genome alignments": "Exons from genome alignments · 4 MAF files",
+};
+const subject = isVersions ? "SEGUL v1.0.0 and v0.20.0" : "SEGUL and other tools";
+const note = isVersions
+  ? "4,060 UCE bird loci, and FASTQ files for the read summary."
+  : "Each task has its own scale.";
+const metrics = [
+  { id: "cpu", label: "CPU", key: "time_secs", name: "Execution time", unit: "s", axis: "seconds", best: "Shorter is faster." },
+  { id: "ram", label: "RAM", key: "ram_mb", name: "Peak memory", unit: "MB", axis: "MB", best: "Shorter uses less memory." },
+] as const;
+const charts = metrics.map((metric) => ({
+  ...metric,
+  id: `speed-${chart}-${metric.id}`,
+  panels: speedPanels(chart, metric.key).map((panel) =>
+    isVersions ? panel : { ...panel, title: inputs[panel.title] },
+  ),
+}));
+---
+
+<div class="speed" data-speed-chart>
+  <div class="tabs not-content" role="tablist" aria-label={`Compare ${subject}`}>
+    {
+      charts.map(({ id, label }, index) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${id}-tab`}
+          aria-controls={`${id}-panel`}
+          aria-selected={index === 0 ? "true" : "false"}
+          tabindex={index === 0 ? 0 : -1}
+        >
+          {label}
+        </button>
+      ))
+    }
+  </div>
+  {
+    charts.map(({ id, name, unit, axis, best, panels }, index) => (
+      <div
+        id={`${id}-panel`}
+        role="tabpanel"
+        aria-labelledby={`${id}-tab`}
+        tabindex={0}
+        hidden={index !== 0}
+      >
+        <BenchChart
+          id={id}
+          title={`${name} of ${subject}`}
+          desc={`Mean ${name.toLowerCase()} of each task.`}
+          caption={`${best} ${note}`}
+          axis={`${name} (${axis})`}
+          unit={unit}
+          table={false}
+          shared={isVersions}
+          panels={panels}
+        />
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .speed {
+    margin-block: 1.5rem;
+  }
+  .speed :global(.fx-figure) {
+    margin-block: 0;
+  }
+  .tabs {
+    display: flex;
+    gap: 0.375rem;
+    margin-bottom: 0.75rem;
+  }
+  button {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    padding: 0.35rem 1.1rem;
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--color-leaf-500);
+  }
+  button[aria-selected="true"] {
+    border-color: var(--color-leaf-700);
+    background: var(--color-leaf-700);
+    color: #fff;
+  }
+  button:focus-visible,
+  [role="tabpanel"]:focus-visible {
+    outline: 2px solid var(--color-leaf-500);
+    outline-offset: 2px;
+  }
+  [role="tabpanel"] {
+    margin: 0;
+    border-radius: 0.75rem;
+  }
+</style>
+
+<script>
+  /// Shows the chart of the picked tab. Arrow keys, Home, and End move between tabs.
+  document.querySelectorAll<HTMLElement>("[data-speed-chart]").forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+
+    const select = (active: number) => {
+      tabs.forEach((tab, index) => {
+        tab.setAttribute("aria-selected", String(index === active));
+        tab.tabIndex = index === active ? 0 : -1;
+      });
+      panels.forEach((panel, index) => (panel.hidden = index !== active));
+    };
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => select(index));
+      tab.addEventListener("keydown", (event) => {
+        const last = tabs.length - 1;
+        const target = {
+          ArrowRight: index === last ? 0 : index + 1,
+          ArrowLeft: index === 0 ? last : index - 1,
+          Home: 0,
+          End: last,
+        }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        select(target);
+        tabs[target].focus();
+      });
+    });
+  });
+</script>

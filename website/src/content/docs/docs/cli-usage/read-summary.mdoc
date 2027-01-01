@@ -66,17 +66,19 @@ TGCCATTGACGATCCAGTTGACTGA
 ```
 
 - `--adapters` adds up to 50 adapters to the adapter content. Each must have at least 12 bases.
-- `--contaminants` names [overrepresented sequences](/docs/features/genomics/#adapters-and-contaminants), such as primers. It does not change the adapter content.
+- `--contaminants` names [overrepresented sequences](/docs/features/genomics/#overrepresented-sequences), such as primers. It does not change the adapter content.
 
 Names must be unique and differ from the built-in ones. See [how sequences are matched](/docs/features/genomics/#adapters-and-contaminants) and its limits.
 
 ### Duplication settings
 
-Use `--dup-size` to change the sample size. Larger samples are more accurate, and `0` counts every distinct sequence exactly:
+Use `--dup-size` to change the sample size for [duplication levels](/docs/features/genomics/#duplication). Larger samples are more accurate, and `0` counts every distinct sequence exactly:
 
 ```bash
 segul read summary -d /raw_read_dir --mode complete --dup-size 1000000
 ```
+
+In long reads, whole reads rarely repeat. Check the [overrepresented sequences](/docs/features/genomics/#overrepresented-sequences) for leftover adapters or primers instead.
 
 ## Quality score offset
 
@@ -99,7 +101,7 @@ segul read summary -d /raw_read_dir --mode complete --plot
 | `-f`, `--input-format` | Input format: `auto` (default), `fastq`, or `gzip`             |
 | `--mode`               | Summary mode: `complete` (default), `basic`, or `minimal`      |
 | `--phred`              | Quality score offset: `auto` (default), `33`, or `64`          |
-| `--dup-size`           | Distinct sequences kept to estimate duplication. Default: `100000`. `0` counts all |
+| `--dup-size`           | Distinct sequences kept to estimate duplication levels. Default: `100000`. `0` counts all |
 | `--adapters` **v1.0.0+** | FASTA file of adapters to search besides the built-in ones |
 | `--contaminants` **v1.0.0+** | FASTA file of sequences that name overrepresented sequences |
 | `--qc-profile` **v1.0.0+** | QC check profile: `auto` (default), `short-wgs`, `amplicon`, `long-ont`, or `long-hifi` |

@@ -1,0 +1,109 @@
+---
+/// Every SEGUL task, which ones are new since v0.20.0, and similar tools.
+import { paper, taskCounts, taskGroups } from "../../data/whatsNew";
+---
+
+<p>
+  <strong>{taskCounts.added} of {taskCounts.all} tasks are new</strong> since {paper.authors} ({paper.year}).
+</p>
+<div class="tasks not-content">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Task</th>
+        <th scope="col">Status</th>
+        <th scope="col">Similar tools</th>
+      </tr>
+    </thead>
+    {
+      taskGroups.map((group) => (
+        <tbody>
+          <tr class="group">
+            <th scope="rowgroup" colspan="3">
+              {group.name}
+            </th>
+          </tr>
+          {group.tasks.map((task) => (
+            <tr>
+              <td>
+                <a href={task.docs}>{task.title}</a>
+              </td>
+              <td>{task.isNew ? <span class="new">New</span> : <span class="kept">In 2024</span>}</td>
+              <td>
+                {task.similar.length === 0 && "—"}
+                {task.similar.map((name, index) => (
+                  <Fragment>
+                    {index > 0 && ", "}
+                    {name.replace(/[*+^]$/, "")}
+                    {name.endsWith("*") && <sup title="One file at a time">1</sup>}
+                    {name.endsWith("+") && <sup title="One combined output">2</sup>}
+                    {name.endsWith("^") && <sup title="One sample per run">3</sup>}
+                  </Fragment>
+                ))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      ))
+    }
+  </table>
+</div>
+<p class="note"><sup>1</sup> Reads one file or read pair at a time. SEGUL reads many in one run.<br />
+  <sup>2</sup> Combines many files into one output. SEGUL keeps one output per file.<br />
+  <sup>3</sup> Extracts one sample per run. SEGUL extracts all samples.</p>
+
+<style>
+  .note {
+    font-size: var(--sl-text-sm);
+  }
+  sup {
+    margin-inline-start: 1px;
+    color: var(--sl-color-text-accent);
+    font-size: 0.75em;
+    font-weight: 700;
+    line-height: 0;
+  }
+  .tasks {
+    overflow-x: auto;
+    margin-block: 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--sl-text-sm);
+  }
+  th,
+  td {
+    padding: 0.45rem 0.9rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+    text-align: start;
+    vertical-align: top;
+  }
+  thead th {
+    border-top: 0;
+  }
+  .group th {
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-text-accent);
+  }
+  a {
+    color: var(--sl-color-white);
+    text-decoration-color: var(--sl-color-gray-4);
+    text-underline-offset: 3px;
+  }
+  .new {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 0.05rem 0.6rem;
+    background: var(--color-leaf-700);
+    color: #fff;
+    font-size: var(--sl-text-xs);
+    font-weight: 700;
+  }
+  .kept {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+</style>

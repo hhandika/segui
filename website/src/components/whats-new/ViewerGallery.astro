@@ -1,0 +1,303 @@
+---
+/// Captures of SEGUL on a desktop, on a phone, and in the terminal, with a
+/// switch between them and a tab for each viewer or tool.
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import { galleryItems } from "../../data/gallery";
+
+interface Props {
+  /// Captures to show, by id in `src/data/gallery.ts`; every viewer if unset.
+  show?: string[];
+}
+
+const screens = [
+  { id: "desktop", label: "Desktop", icon: "M3 4h18v12H3zM8 20h8M12 16v4" },
+  { id: "phone", label: "Mobile", icon: "M7 2h10v20H7zM11 18.5h2" },
+  { id: "terminal", label: "Terminal", icon: "M3 4h18v16H3zM7 9l3 3-3 3M12 15h5" },
+] as const;
+
+const images = import.meta.glob<{ default: ImageMetadata }>("/src/assets/screenshots/**/*.webp", {
+  eager: true,
+});
+
+function resolveImage(path: string): ImageMetadata {
+  const image = images[`/src/assets/screenshots/${path}`];
+  if (!image) throw new Error(`Screenshot not found in src/assets/screenshots: ${path}`);
+  return image.default;
+}
+
+const panels = galleryItems(Astro.props.show).map((viewer) => ({
+  ...viewer,
+  shots: screens.flatMap(({ id }) => {
+    const shot = viewer.shots[id];
+    return shot ? [{ screen: id, image: resolveImage(shot.src), alt: shot.alt }] : [];
+  }),
+}));
+const hasTabs = panels.length > 1;
+/// Screens with at least one capture.
+const available = screens.filter(({ id }) =>
+  panels.some(({ shots }) => shots.some(({ screen }) => screen === id)),
+);
+/// A page needs no link to itself.
+const isHere = (href: string) =>
+  href.split("#")[0].replace(/\/$/, "") === Astro.url.pathname.replace(/\/$/, "");
+---
+
+<div class="gallery not-content" data-viewer-gallery>
+  {
+    hasTabs && (
+      <div class="tabs" role="tablist" aria-label="Screenshots">
+        {
+          panels.map(({ id, title }, index) => (
+            <button
+              type="button"
+              role="tab"
+              id={`viewer-${id}-tab`}
+              aria-controls={`viewer-${id}-panel`}
+              aria-selected={index === 0 ? "true" : "false"}
+              tabindex={index === 0 ? 0 : -1}
+            >
+              {title}
+            </button>
+          ))
+        }
+      </div>
+    )
+  }
+  <div class="frame">
+    {
+      available.length > 1 && (
+        <div class="bar">
+          <div class="screens" role="group" aria-label="Screen">
+            {
+              available.map(({ id, label, icon }, index) => (
+                <button type="button" data-screen={id} aria-pressed={index === 0 ? "true" : "false"}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d={icon} />
+                  </svg>
+                  {label}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+      )
+    }
+    {
+      panels.map(({ id, text, href, shots }, index) => (
+        <div
+          data-panel
+          id={`viewer-${id}-panel`}
+          role={hasTabs ? "tabpanel" : undefined}
+          aria-labelledby={hasTabs ? `viewer-${id}-tab` : undefined}
+          tabindex={hasTabs ? 0 : undefined}
+          hidden={index !== 0}
+        >
+          <div class="stage">
+            {shots.map(({ screen, image, alt }) => (
+              <Image
+                src={image}
+                alt={alt}
+                data-screen={screen}
+                hidden={screen !== "desktop"}
+                widths={screen === "phone" ? [420, 840] : [480, 960, 1600]}
+                sizes={screen === "phone" ? "220px" : "(min-width: 50rem) 720px, 95vw"}
+              />
+            ))}
+          </div>
+          <p>
+            {text} {!isHere(href) && <a href={href}>Learn more</a>}
+          </p>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .gallery {
+    margin-block: 1.5rem;
+  }
+  button {
+    border: 0;
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    font: inherit;
+    cursor: pointer;
+  }
+  button:focus-visible,
+  [role="tabpanel"]:focus-visible {
+    outline: 2px solid var(--color-leaf-500);
+    outline-offset: 2px;
+  }
+
+  /* Viewers: the main choice. */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-bottom: 0.875rem;
+  }
+  .tabs button {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    padding: 0.35rem 0.85rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+  }
+  .tabs button:hover {
+    border-color: var(--color-leaf-500);
+  }
+  .tabs button[aria-selected="true"] {
+    border-color: var(--color-leaf-700);
+    background: var(--color-leaf-700);
+    color: #fff;
+  }
+
+  /* Screens: a small switch in the header of the picture. */
+  .frame {
+    overflow: hidden;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+  }
+  .bar {
+    display: flex;
+    justify-content: flex-end;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    padding: 0.375rem 0.5rem;
+    background: var(--sl-color-bg-nav);
+  }
+  .screens {
+    display: inline-flex;
+    border-radius: 0.5rem;
+    padding: 0.125rem;
+    background: color-mix(in srgb, currentColor 9%, transparent);
+  }
+  .screens button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 0.375rem;
+    padding: 0.2rem 0.6rem;
+    font-size: var(--sl-text-xs);
+  }
+  .screens svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .screens button:hover:not(:disabled) {
+    color: var(--sl-color-white);
+  }
+  .screens button[aria-pressed="true"] {
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  }
+  .screens button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .stage {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: var(--sl-color-gray-6);
+  }
+  .stage img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+  }
+  .stage img[hidden] {
+    display: none;
+  }
+  .stage:has(img[data-screen="phone"]:not([hidden])) {
+    aspect-ratio: auto;
+    height: 32rem;
+    padding: 1rem;
+  }
+  .stage img[data-screen="phone"] {
+    width: auto;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1.75rem;
+  }
+  p {
+    margin: 0;
+    border-top: 1px solid var(--sl-color-gray-5);
+    padding: 0.6rem 0.875rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+  p a {
+    color: var(--sl-color-text-accent);
+  }
+</style>
+
+<script>
+  /// Shows the panel of the picked tab on the picked screen. Arrow keys, Home,
+  /// and End move between tabs. Panels without a capture for the picked
+  /// screen show the desktop one.
+  document.querySelectorAll<HTMLElement>("[data-viewer-gallery]").forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>("button[data-screen]")];
+    const panels = [...root.querySelectorAll<HTMLElement>("[data-panel]")];
+    let active = 0;
+    let picked = "desktop";
+
+    const update = () => {
+      tabs.forEach((tab, index) => {
+        tab.setAttribute("aria-selected", String(index === active));
+        tab.tabIndex = index === active ? 0 : -1;
+      });
+      panels.forEach((panel, index) => {
+        const selected = index === active;
+        panel.hidden = !selected;
+        if (!selected) return;
+        const shots = [...panel.querySelectorAll<HTMLElement>("img[data-screen]")];
+        const available = shots.map((shot) => shot.dataset.screen);
+        const screen = available.includes(picked) ? picked : "desktop";
+        shots.forEach((shot) => (shot.hidden = shot.dataset.screen !== screen));
+        buttons.forEach((button) => {
+          button.disabled = !available.includes(button.dataset.screen);
+          button.setAttribute("aria-pressed", String(button.dataset.screen === screen));
+        });
+      });
+    };
+
+    buttons.forEach((button) =>
+      button.addEventListener("click", () => {
+        picked = button.dataset.screen ?? "desktop";
+        update();
+      }),
+    );
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => {
+        active = index;
+        update();
+      });
+      tab.addEventListener("keydown", (event) => {
+        const last = tabs.length - 1;
+        const target = {
+          ArrowRight: index === last ? 0 : index + 1,
+          ArrowLeft: index === 0 ? last : index - 1,
+          Home: 0,
+          End: last,
+        }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        active = target;
+        update();
+        tabs[active].focus();
+      });
+    });
+  });
+</script>

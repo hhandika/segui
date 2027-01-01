@@ -1,0 +1,39 @@
+---
+import Figure from "./Figure.astro";
+
+const trees = [
+  { left: ["A", "B"], right: ["C", "D"] },
+  { left: ["A", "C"], right: ["B", "D"] },
+];
+---
+
+<Figure
+  id="tree-splits"
+  viewBox="0 0 440 258"
+  title="Robinson–Foulds distance for two unrooted trees"
+  desc="The internal branch separates A and B from C and D in tree 1, and A and C from B and D in tree 2. Each tree has one split absent from the other, giving an RF distance of 1 plus 1, or 2."
+  caption="The dashed line cuts the internal branch of each tree. The vertical bar below each tree separates the two groups of species."
+>
+  {
+    trees.map(({ left, right }, i) => (
+      <g transform={`translate(${110 + i * 220} 0)`} text-anchor="middle">
+        <text y="18" class="fx-title">Tree {i + 1}</text>
+        <path d="M-68 44 L-30 78 L-68 112 M68 44 L30 78 L68 112" class="fx-line" />
+        <path d="M-30 78 H30" class="fx-line-accent" style="stroke-width: 4" />
+        <path d="M0 38 V118" class="fx-line fx-dashed" />
+        {[left, right].map((tips, side) =>
+          tips.map((tip, row) => (
+            <g transform={`translate(${side ? 80 : -80} ${44 + row * 68})`}>
+              <circle r="12" class="fx-panel" />
+              <text y="5" class="fx-title">{tip}</text>
+            </g>
+          ))
+        )}
+        <text y="153" class="fx-mono fx-title">{left.join("")} | {right.join("")}</text>
+        <text y="177" class="fx-muted">1 split unique to tree {i + 1}</text>
+      </g>
+    ))
+  }
+  <rect x="10" y="200" width="420" height="48" rx="8" class="fx-panel-accent" />
+  <text x="220" y="229" text-anchor="middle" class="fx-title">RF distance = 1 + 1 = 2</text>
+</Figure>

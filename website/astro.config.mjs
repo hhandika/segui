@@ -76,6 +76,7 @@ export default defineConfig({
       ],
       sidebar: [
         { label: "Introduction", slug: "docs/intro" },
+        { label: "What's New", slug: "docs/whats-new" },
         { label: "Quick Start", slug: "docs/quick_start" },
         { label: "CLI vs GUI vs Python", slug: "docs/cli_gui" },
         {
@@ -226,6 +227,10 @@ export default defineConfig({
             "docs/advance-guides/architecture",
             "docs/advance-guides/figure-composer",
             "docs/advance-guides/reproducibility",
+            "docs/advance-guides/build-gui",
+            "docs/advance-guides/build-docs",
+            "docs/advance-guides/cross-compilation",
+            "docs/advance-guides/debugging",
             {
               label: "Develop with the SEGUL API",
               collapsed: true,
@@ -236,9 +241,6 @@ export default defineConfig({
                 "docs/advance-guides/develop-r",
               ],
             },
-            "docs/advance-guides/build-gui",
-            "docs/advance-guides/build-docs",
-            "docs/advance-guides/cross-compilation",
           ],
         },
         {

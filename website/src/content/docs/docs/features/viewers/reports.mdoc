@@ -7,13 +7,15 @@ Open the JSON report from a SEGUL summary task to explore results across files. 
 
 [SEGUI controls](/docs/gui-usage/viewer-summary-reports/) · [CLI controls](/docs/cli-usage/view-summary/)
 
+{% viewergallery show=["report", "reads"] /%}
+
 ## Choose a taxon threshold
 
-Suppose you have 20 loci from 10 taxa. You want to keep loci that include at least eight taxa. In the alignment report, select **80%** in the matrix completeness chart, then compare it with **90%**.
+The example below includes 20 genes from 10 species. To keep genes with sequences from at least eight species, select **80%** in the matrix completeness chart. Increase the threshold to **90%** to require nine species.
 
 {% overviewguide kind="summary" /%}
 
-Raising the threshold from eight to nine taxa reduces the number of retained loci from 12 to 8. Those four excluded loci each contain exactly eight taxa. Use [alignment filtering](/docs/features/alignments/#alignment-filtering) to apply your chosen threshold.
+Raising the threshold from 80% to 90% reduces the number of genes you keep from 12 to 8. The four excluded genes each have sequences from exactly eight species. Use [alignment filtering](/docs/features/alignments/#alignment-filtering) to apply your chosen cutoff.
 
 ## Explore other reports
 

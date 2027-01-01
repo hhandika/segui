@@ -24,9 +24,11 @@ interface Props {
   panels: Panel[];
   /// Draw every panel on one scale, with tick labels under the last panel.
   shared?: boolean;
+  /// Add a table with every number below the chart.
+  table?: boolean;
 }
 
-const { id, title, desc, caption, axis, unit, panels, shared = false } = Astro.props;
+const { id, title, desc, caption, axis, unit, panels, shared = false, table = true } = Astro.props;
 
 const labelWidth = 160;
 const plotWidth = 420;
@@ -166,6 +168,7 @@ const panelWidth = width;
   <text x={width / 2} y={height - 4} text-anchor="middle" class="fx-muted fx-small">{axis}</text>
 </Figure>
 
+{table && (
 <details class="bc-table">
   <summary>Show the numbers</summary>
   <table>
@@ -195,6 +198,7 @@ const panelWidth = width;
     </tbody>
   </table>
 </details>
+)}
 
 <style is:global>
   .fx-figure .bc-cli { fill: var(--bc-cli); }

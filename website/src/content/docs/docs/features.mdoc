@@ -1,11 +1,11 @@
 ---
 title: Features
-description: Choose a task by input type or learn to read a viewer.
+description: Explore SEGUL tools for sequences, alignments, genomic data, and phylogenetic trees.
 ---
 
-Start with the question you want to answer. To find out which samples are missing from each gene, [map sequence IDs](/docs/features/sequences/#sequence-id-mapping). To check which positions are missing within a gene, open the [alignment viewer](/docs/features/viewers/alignment/).
+SEGUL helps you check read quality, compare assemblies, prepare sequence alignments for analysis, and infer and compare phylogenetic trees. You can inspect your data in the file viewers and use the reports SEGUL saves to repeat an analysis or apply the same steps to new samples.
 
-Choose a group below to compare methods and see worked examples. Each task links to its GUI, CLI, Python, and AI agent guides where available. For direct library access, see the [Rust guide](/docs/advance-guides/develop-rust/).
+We wrote these guides for biologists who work with sequence data, including those new to genomics or phylogenetics. The examples show how to choose a tool and interpret its results.
 
 {% cardgrid %}
 {% linkcard title="Alignments" description="Combine, filter, and summarize alignments, compare samples, and work with partitions." href="/docs/features/alignments/" /%}
@@ -13,9 +13,10 @@ Choose a group below to compare methods and see worked examples. Each task links
 {% linkcard title="Sequences" description="Manage sample names, select sequences, and translate or reorganize records." href="/docs/features/sequences/" /%}
 {% linkcard title="Trees" description="Convert, infer, summarize, and compare phylogenetic trees." href="/docs/features/trees/" /%}
 {% linkcard title="Reproducibility" description="Check, repeat, and share analyses and figures from their reports." href="/docs/features/reproducibility/" /%}
+{% linkcard title="File viewers" description="Inspect alignments, compare trees side by side, and explore tables and summary reports." href="/docs/features/viewers/" /%}
 {% /cardgrid %}
 
-[Explore the file viewers](/docs/features/viewers/) to interpret an alignment, MAF blocks, trees, or a report.
+Each task links to instructions for the graphical interface (SEGUI), command line (CLI), Python, and AI agents where available. To use SEGUL in Rust, see the [Rust guide](/docs/advance-guides/develop-rust/).
 
 ## Task groups
 
@@ -25,11 +26,25 @@ The CLI splits the genomic group into three commands: `read` for FASTQ files, `c
 
 ### Alignments and standard sequence files
 
-Alignment tasks need **alignments**: every sequence in a file has the same length. Partition conversion is the exception and takes partition files, such as RAxML or NEXUS partitions. SEGUL checks only lengths, so it cannot detect misaligned sequences that happen to share a length.
+[Alignment tasks](/docs/features/alignments/) require aligned sequences of equal length, including gaps.
 
-Sequence tasks take aligned or unaligned files and do not check lengths. The documentation calls these **standard sequence files**.
+Sequence tasks accept both aligned and unaligned sequences. We refer to both as **standard sequence files** throughout the documentation.
+
+Partition conversion takes a file listing the positions of each gene in a combined alignment, such as a RAxML or NEXUS partition file.
 
 {% alignedvsunaligned /%}
+
+### Filtering and trimming
+
+The two alignments below each contain four samples and eight sites. We used the same cutoff for all three tools, allowing up to **30% gaps**. Locus 1 has no gaps, so all three tools keep it intact.
+
+{% filteringcomparison /%}
+
+At locus 2, the result depends on where SEGUL counts the gaps.
+
+- [Alignment filtering](/docs/features/alignments/#alignment-filtering) removes the entire locus. Gaps account for 10 of 32 positions (31.25%).
+- [Sequence filtering](/docs/features/sequences/#sequence-filtering) removes only sample D. Six of its eight sites are gaps (75%). Samples A and B each have two gaps (25%), so both pass.
+- [Alignment trimming](/docs/features/alignments/#alignment-trimming) removes sites 3 and 4 from all four samples. Each site has gaps in three of the four samples (75%).
 
 ## File input
 

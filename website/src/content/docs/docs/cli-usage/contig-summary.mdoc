@@ -23,7 +23,7 @@ Compare assembled contigs across plain or gzip-compressed FASTA files. For FASTQ
 segul contig summary -d assemblies -o contig-results --prefix study
 ```
 
-For a single assembly, replace `-d assemblies` with `-i contigs.fa`.
+For a single assembly, replace `-d assemblies` with `-i contigs.fa`. To [leave out short contigs](/docs/features/genomics/#contig-statistics), add a minimum length such as `--min-length 500`.
 
 ## Output
 
@@ -36,6 +36,7 @@ Open `contig-summary.csv` for one row per assembly. In **v1.0.0 or later**, open
 | `-d`, `--dir`          | Directory with contig files                                    |
 | `-i`, `--input`        | Contig files. Allows wildcards                                 |
 | `-f`, `--input-format` | Input format: `auto` (default), `fasta`, or `gzip`             |
+| `--min-length` **v1.0.0+** | Leave out contigs shorter than this length, in bp. Default: `0` |
 | `-o`, `--output`       | Output directory. Default: `Contig-Summary`                    |
 | `--prefix`             | Prefix of the output files                                     |
 | `--plot` | Write charts in the output directory |

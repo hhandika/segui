@@ -7,11 +7,13 @@ A Multiple Alignment Format (MAF) file stores a whole-genome alignment in blocks
 
 [SEGUI controls](/docs/gui-usage/viewer-maf/) · [CLI controls](/docs/cli-usage/view-maf/)
 
+{% viewergallery show=["maf"] /%}
+
 ## Read the block overview
 
 The strip follows reference positions from left to right. If the file spans multiple references, it follows file order. A long block can span several regions, and several blocks can overlap one region. The marker tracks the open block.
 
-Compare **Block density** and **Sequences** in region C. Then choose **Species presence** to check whether the same species appear throughout that region.
+Choose **Block density** to count the blocks in region C. Switch to **Sequences** to see how many sequences the largest block contains. Use **Species presence** to check which species occur in every block.
 
 {% overviewguide kind="maf" /%}
 

@@ -1,0 +1,41 @@
+---
+import Alignment from "./Alignment.astro";
+import Figure from "./Figure.astro";
+
+const ids = ["A", "B", "C"];
+const sampleC = "AGCAGTC";
+const panels = [
+  { title: "Correctly aligned", gapSite: 3 },
+  { title: "Misaligned", gapSite: 6 },
+];
+---
+
+<Figure
+  id="alignment-quality"
+  viewBox="0 0 400 156"
+  title="The same three sequences with two different gap placements"
+  desc="Both alignments have eight columns. Sample C lacks the T at site 3. Placing the gap at site 3 aligns CAG with the other samples at sites 4 to 6. Moving the gap to site 6 shifts CAG one site to the left, creating three apparent mismatches."
+  caption="Both alignments pass the length check. The brackets mark the same three bases in sample C."
+>
+  {
+    panels.map(({ title, gapSite }, i) => {
+      const gap = gapSite - 1;
+      const rows = ["AGTCAGTC", "AGTCAGTT", sampleC.slice(0, gap) + "-" + sampleC.slice(gap)];
+      const start = rows[2].indexOf("CAG");
+      return (
+        <g transform={`translate(${28 + i * 202} 0)`}>
+          <text x="79" y="17" text-anchor="middle" class="fx-title">{title}</text>
+          {[...rows[0]].map((_, col) => (
+            <text x={col * 20 + 9} y="39" text-anchor="middle" class="fx-small fx-muted">{col + 1}</text>
+          ))}
+          <Alignment x={0} y={46} rows={rows} ids={ids} />
+          <path d={`M${start * 20} 109 v5 h58 v-5`} class="fx-line" />
+          <text x={start * 20 + 29} y="134" text-anchor="middle" class="fx-mono fx-small">
+            Sites {start + 1}–{start + 3}
+          </text>
+        </g>
+      );
+    })
+  }
+  <line x1="199" x2="199" y1="4" y2="141" stroke="var(--sl-color-gray-5)" />
+</Figure>

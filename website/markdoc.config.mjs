@@ -111,6 +111,46 @@ export default defineMarkdocConfig({
         chart: { type: String, required: true, matches: ["concat-time", "concat-ram", "tasks"] },
       },
     },
+    // Parts of the What's new page.
+    advances: {
+      render: component("./src/components/whats-new/Advances.astro"),
+      selfClosing: true,
+    },
+    viewergallery: {
+      render: component("./src/components/whats-new/ViewerGallery.astro"),
+      selfClosing: true,
+      attributes: {
+        show: { type: Array },
+      },
+    },
+    additions: {
+      render: component("./src/components/whats-new/Additions.astro"),
+      selfClosing: true,
+    },
+    tasktable: {
+      render: component("./src/components/whats-new/TaskTable.astro"),
+      selfClosing: true,
+    },
+    strengthslimits: {
+      render: component("./src/components/whats-new/StrengthsLimits.astro"),
+      selfClosing: true,
+    },
+    speedchart: {
+      render: component("./src/components/whats-new/SpeedChart.astro"),
+      selfClosing: true,
+      attributes: {
+        chart: { type: String, required: true, matches: ["versions", "tools"] },
+      },
+    },
+    shot: {
+      render: component("./src/components/whats-new/Shot.astro"),
+      selfClosing: true,
+      attributes: {
+        src: { type: String, required: true },
+        alt: { type: String, required: true },
+        caption: { type: String, required: true },
+      },
+    },
     guides: {
       render: component("./src/components/features/Guides.astro"),
       selfClosing: true,
@@ -151,6 +191,10 @@ export default defineMarkdocConfig({
       render: component("./src/components/features/AlignedVsUnaligned.astro"),
       selfClosing: true,
     },
+    alignmentquality: {
+      render: component("./src/components/features/AlignmentQuality.astro"),
+      selfClosing: true,
+    },
     alignmentsummary: {
       render: component("./src/components/features/AlignmentSummary.astro"),
       selfClosing: true,
@@ -165,6 +209,10 @@ export default defineMarkdocConfig({
     },
     distance: {
       render: component("./src/components/features/Distance.astro"),
+      selfClosing: true,
+    },
+    filteringcomparison: {
+      render: component("./src/components/features/FilteringComparison.astro"),
       selfClosing: true,
     },
     filtering: {
@@ -205,6 +253,10 @@ export default defineMarkdocConfig({
     },
     treesummary: {
       render: component("./src/components/features/TreeSummary.astro"),
+      selfClosing: true,
+    },
+    treesplits: {
+      render: component("./src/components/features/TreeSplits.astro"),
       selfClosing: true,
     },
     treedistance: {

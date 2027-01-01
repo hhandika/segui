@@ -1,0 +1,221 @@
+chart,panel,app,time_secs,ram_mb
+versions,Concatenate,SEGUL v1.0.0,0.6466,604.7
+versions,Concatenate,SEGUL v1.0.0,0.6595,606.3
+versions,Concatenate,SEGUL v1.0.0,0.6549,606.0
+versions,Concatenate,SEGUL v1.0.0,0.6388,604.8
+versions,Concatenate,SEGUL v1.0.0,0.6649,605.9
+versions,Concatenate,SEGUL v1.0.0,0.6985,605.6
+versions,Concatenate,SEGUL v1.0.0,0.6609,605.3
+versions,Concatenate,SEGUL v1.0.0,0.6617,606.1
+versions,Concatenate,SEGUL v1.0.0,0.6689,605.6
+versions,Concatenate,SEGUL v1.0.0,0.6411,605.5
+versions,Concatenate,SEGUL v0.20.0,2.6362,620.2
+versions,Concatenate,SEGUL v0.20.0,2.6513,621.5
+versions,Concatenate,SEGUL v0.20.0,2.5943,620.5
+versions,Concatenate,SEGUL v0.20.0,2.5961,621.2
+versions,Concatenate,SEGUL v0.20.0,2.5873,620.3
+versions,Concatenate,SEGUL v0.20.0,2.6449,622.9
+versions,Concatenate,SEGUL v0.20.0,2.6415,622.7
+versions,Concatenate,SEGUL v0.20.0,2.5863,620.2
+versions,Concatenate,SEGUL v0.20.0,2.6319,622.9
+versions,Concatenate,SEGUL v0.20.0,2.5947,619.1
+versions,Split,SEGUL v1.0.0,0.5381,535.1
+versions,Split,SEGUL v1.0.0,0.5513,534.6
+versions,Split,SEGUL v1.0.0,0.5592,534.8
+versions,Split,SEGUL v1.0.0,0.53,535.0
+versions,Split,SEGUL v1.0.0,0.5364,534.9
+versions,Split,SEGUL v1.0.0,0.538,534.6
+versions,Split,SEGUL v1.0.0,0.5352,534.9
+versions,Split,SEGUL v1.0.0,0.5453,535.1
+versions,Split,SEGUL v1.0.0,0.5522,534.7
+versions,Split,SEGUL v1.0.0,0.5398,535.0
+versions,Split,SEGUL v0.20.0,2.9686,529.4
+versions,Split,SEGUL v0.20.0,2.8693,529.6
+versions,Split,SEGUL v0.20.0,2.908,529.3
+versions,Split,SEGUL v0.20.0,2.901,529.5
+versions,Split,SEGUL v0.20.0,2.8738,529.8
+versions,Split,SEGUL v0.20.0,2.8627,529.2
+versions,Split,SEGUL v0.20.0,2.8673,529.5
+versions,Split,SEGUL v0.20.0,2.8562,529.6
+versions,Split,SEGUL v0.20.0,2.8894,529.9
+versions,Split,SEGUL v0.20.0,2.8933,529.5
+versions,Translate,SEGUL v1.0.0,0.1813,23.2
+versions,Translate,SEGUL v1.0.0,0.1896,23.2
+versions,Translate,SEGUL v1.0.0,0.1938,23.3
+versions,Translate,SEGUL v1.0.0,0.189,23.1
+versions,Translate,SEGUL v1.0.0,0.1827,23.1
+versions,Translate,SEGUL v1.0.0,0.1751,23.0
+versions,Translate,SEGUL v1.0.0,0.1856,22.7
+versions,Translate,SEGUL v1.0.0,0.1755,22.6
+versions,Translate,SEGUL v1.0.0,0.1935,22.8
+versions,Translate,SEGUL v1.0.0,0.1825,22.7
+versions,Translate,SEGUL v0.20.0,1.6038,16.2
+versions,Translate,SEGUL v0.20.0,1.6227,16.1
+versions,Translate,SEGUL v0.20.0,1.6529,16.3
+versions,Translate,SEGUL v0.20.0,1.6012,16.2
+versions,Translate,SEGUL v0.20.0,1.5985,16.2
+versions,Translate,SEGUL v0.20.0,1.5916,16.3
+versions,Translate,SEGUL v0.20.0,1.6082,16.3
+versions,Translate,SEGUL v0.20.0,1.5964,16.4
+versions,Translate,SEGUL v0.20.0,1.5992,16.4
+versions,Translate,SEGUL v0.20.0,1.593,16.2
+versions,Summarize,SEGUL v1.0.0,0.5419,328.9
+versions,Summarize,SEGUL v1.0.0,0.5715,329.7
+versions,Summarize,SEGUL v1.0.0,0.6063,329.0
+versions,Summarize,SEGUL v1.0.0,0.5443,329.2
+versions,Summarize,SEGUL v1.0.0,0.5519,329.1
+versions,Summarize,SEGUL v1.0.0,0.5532,329.4
+versions,Summarize,SEGUL v1.0.0,0.5454,328.9
+versions,Summarize,SEGUL v1.0.0,0.548,329.2
+versions,Summarize,SEGUL v1.0.0,0.5501,329.3
+versions,Summarize,SEGUL v1.0.0,0.5545,329.5
+versions,Summarize,SEGUL v0.20.0,1.5434,314.9
+versions,Summarize,SEGUL v0.20.0,1.4966,314.9
+versions,Summarize,SEGUL v0.20.0,1.4996,315.1
+versions,Summarize,SEGUL v0.20.0,1.5153,314.7
+versions,Summarize,SEGUL v0.20.0,1.5028,314.8
+versions,Summarize,SEGUL v0.20.0,1.5275,314.6
+versions,Summarize,SEGUL v0.20.0,1.5124,314.3
+versions,Summarize,SEGUL v0.20.0,1.5051,314.6
+versions,Summarize,SEGUL v0.20.0,1.5102,315.0
+versions,Summarize,SEGUL v0.20.0,1.512,314.7
+versions,Convert,SEGUL v1.0.0,0.1598,21.9
+versions,Convert,SEGUL v1.0.0,0.1597,22.7
+versions,Convert,SEGUL v1.0.0,0.1598,22.6
+versions,Convert,SEGUL v1.0.0,0.1634,22.0
+versions,Convert,SEGUL v1.0.0,0.1499,22.2
+versions,Convert,SEGUL v1.0.0,0.1603,22.4
+versions,Convert,SEGUL v1.0.0,0.1556,22.3
+versions,Convert,SEGUL v1.0.0,0.162,21.8
+versions,Convert,SEGUL v1.0.0,0.1642,22.6
+versions,Convert,SEGUL v1.0.0,0.1706,22.1
+versions,Convert,SEGUL v0.20.0,0.431,16.5
+versions,Convert,SEGUL v0.20.0,0.3945,16.2
+versions,Convert,SEGUL v0.20.0,0.368,15.9
+versions,Convert,SEGUL v0.20.0,0.3818,16.1
+versions,Convert,SEGUL v0.20.0,0.3881,15.8
+versions,Convert,SEGUL v0.20.0,0.3858,15.8
+versions,Convert,SEGUL v0.20.0,0.3736,16.2
+versions,Convert,SEGUL v0.20.0,0.3949,16.0
+versions,Convert,SEGUL v0.20.0,0.4008,15.9
+versions,Convert,SEGUL v0.20.0,0.3873,16.3
+versions,Extract IDs,SEGUL v1.0.0,0.1058,83.2
+versions,Extract IDs,SEGUL v1.0.0,0.1018,82.9
+versions,Extract IDs,SEGUL v1.0.0,0.1063,83.6
+versions,Extract IDs,SEGUL v1.0.0,0.1033,83.3
+versions,Extract IDs,SEGUL v1.0.0,0.108,82.7
+versions,Extract IDs,SEGUL v1.0.0,0.1045,83.2
+versions,Extract IDs,SEGUL v1.0.0,0.1049,83.8
+versions,Extract IDs,SEGUL v1.0.0,0.1001,83.3
+versions,Extract IDs,SEGUL v1.0.0,0.1015,83.5
+versions,Extract IDs,SEGUL v1.0.0,0.1015,83.2
+versions,Extract IDs,SEGUL v0.20.0,0.1731,79.6
+versions,Extract IDs,SEGUL v0.20.0,0.1772,79.4
+versions,Extract IDs,SEGUL v0.20.0,0.1844,79.3
+versions,Extract IDs,SEGUL v0.20.0,0.174,79.5
+versions,Extract IDs,SEGUL v0.20.0,0.1847,79.4
+versions,Extract IDs,SEGUL v0.20.0,0.1803,79.6
+versions,Extract IDs,SEGUL v0.20.0,0.1713,79.6
+versions,Extract IDs,SEGUL v0.20.0,0.1765,79.4
+versions,Extract IDs,SEGUL v0.20.0,0.1903,79.3
+versions,Extract IDs,SEGUL v0.20.0,0.1811,79.6
+versions,Summarize reads,SEGUL v1.0.0,1.8591,30.4
+versions,Summarize reads,SEGUL v1.0.0,1.8709,31.4
+versions,Summarize reads,SEGUL v1.0.0,1.8683,30.1
+versions,Summarize reads,SEGUL v1.0.0,1.8506,30.9
+versions,Summarize reads,SEGUL v1.0.0,1.8634,30.7
+versions,Summarize reads,SEGUL v1.0.0,1.8977,31.2
+versions,Summarize reads,SEGUL v1.0.0,1.8423,31.4
+versions,Summarize reads,SEGUL v1.0.0,1.8616,31.1
+versions,Summarize reads,SEGUL v1.0.0,1.848,31.1
+versions,Summarize reads,SEGUL v1.0.0,1.8508,30.8
+versions,Summarize reads,SEGUL v0.20.0,2.8182,7.5
+versions,Summarize reads,SEGUL v0.20.0,2.8625,7.4
+versions,Summarize reads,SEGUL v0.20.0,2.8172,7.9
+versions,Summarize reads,SEGUL v0.20.0,2.8089,7.6
+versions,Summarize reads,SEGUL v0.20.0,2.857,7.6
+versions,Summarize reads,SEGUL v0.20.0,2.7997,7.6
+versions,Summarize reads,SEGUL v0.20.0,2.8921,7.5
+versions,Summarize reads,SEGUL v0.20.0,2.8884,7.7
+versions,Summarize reads,SEGUL v0.20.0,2.8134,7.7
+versions,Summarize reads,SEGUL v0.20.0,2.8155,7.7
+tools,Read quality,SEGUL,0.8602,83.3
+tools,Read quality,SEGUL,0.9474,78.0
+tools,Read quality,SEGUL,0.9249,81.3
+tools,Read quality,SEGUL,0.8467,82.3
+tools,Read quality,SEGUL,0.8714,81.6
+tools,Read quality,FastQC,4.1537,694.3
+tools,Read quality,FastQC,4.1626,721.3
+tools,Read quality,FastQC,4.1545,686.3
+tools,Read quality,FastQC,4.1487,724.2
+tools,Read quality,FastQC,4.149,656.1
+tools,Read quality,fastp,10.9235,1508.1
+tools,Read quality,fastp,10.898,1508.2
+tools,Read quality,fastp,10.9054,1507.8
+tools,Read quality,fastp,10.9012,1507.8
+tools,Read quality,fastp,10.9501,1507.7
+tools,Contigs,SEGUL,1.4635,23.4
+tools,Contigs,SEGUL,1.4743,23.6
+tools,Contigs,SEGUL,1.4754,23.5
+tools,Contigs,SEGUL,1.4597,23.5
+tools,Contigs,SEGUL,1.5684,23.0
+tools,Contigs,SeqKit,4.8967,804.6
+tools,Contigs,SeqKit,4.9677,803.5
+tools,Contigs,SeqKit,4.93,803.9
+tools,Contigs,SeqKit,4.9458,804.1
+tools,Contigs,SeqKit,4.9213,803.2
+tools,Distances,SEGUL,3.7952,46.4
+tools,Distances,SEGUL,4.0163,47.0
+tools,Distances,SEGUL,4.0472,47.0
+tools,Distances,SEGUL,3.9363,46.7
+tools,Distances,SEGUL,4.1003,48.6
+tools,Distances,ape,18.385,1011.6
+tools,Distances,ape,18.3421,1013.5
+tools,Distances,ape,18.4502,1014.1
+tools,Distances,ape,18.4152,1014.3
+tools,Distances,ape,18.4412,1013.6
+tools,Distances,scikit-bio,35.6527,331.2
+tools,Distances,scikit-bio,34.986,327.8
+tools,Distances,scikit-bio,36.2729,329.5
+tools,Distances,scikit-bio,35.2761,332.1
+tools,Distances,scikit-bio,35.5344,329.8
+tools,Compare trees,SEGUL,0.3294,118.8
+tools,Compare trees,SEGUL,0.3328,117.7
+tools,Compare trees,SEGUL,0.3388,119.9
+tools,Compare trees,SEGUL,0.3958,116.5
+tools,Compare trees,SEGUL,0.3698,119.3
+tools,Compare trees,RAxML-NG,10.0173,102.9
+tools,Compare trees,RAxML-NG,10.0273,103.0
+tools,Compare trees,RAxML-NG,10.0895,103.4
+tools,Compare trees,RAxML-NG,10.0874,103.0
+tools,Compare trees,RAxML-NG,10.1288,103.0
+tools,Compare trees,IQ-TREE,17.6326,276.3
+tools,Compare trees,IQ-TREE,17.5788,276.5
+tools,Compare trees,IQ-TREE,17.6038,275.9
+tools,Compare trees,IQ-TREE,17.644,276.5
+tools,Compare trees,IQ-TREE,17.4932,276.3
+tools,MCC tree,SEGUL,3.0481,264.4
+tools,MCC tree,SEGUL,3.0239,263.7
+tools,MCC tree,SEGUL,3.1144,237.6
+tools,MCC tree,SEGUL,3.0503,241.6
+tools,MCC tree,SEGUL,3.0764,239.2
+tools,MCC tree,TreeAnnotator,23.439,1974.5
+tools,MCC tree,TreeAnnotator,23.3833,1867.2
+tools,MCC tree,TreeAnnotator,23.6991,1920.1
+tools,MCC tree,TreeAnnotator,23.2651,1869.2
+tools,MCC tree,TreeAnnotator,23.3037,1832.6
+tools,Genome alignments,SEGUL,9.5031,75.7
+tools,Genome alignments,SEGUL,9.4933,75.1
+tools,Genome alignments,SEGUL,9.4842,75.8
+tools,Genome alignments,SEGUL,9.5626,75.4
+tools,Genome alignments,SEGUL,8.8013,75.4
+tools,Genome alignments,mafsInRegion,46.185,15.5
+tools,Genome alignments,mafsInRegion,46.278,15.7
+tools,Genome alignments,mafsInRegion,46.0113,15.8
+tools,Genome alignments,mafsInRegion,46.0041,15.9
+tools,Genome alignments,mafsInRegion,46.2151,16.1
+tools,Genome alignments,Biopython,97.6223,218.6
+tools,Genome alignments,Biopython,97.0257,219.2
+tools,Genome alignments,Biopython,97.6074,222.3
+tools,Genome alignments,Biopython,100.133,218.1
+tools,Genome alignments,Biopython,98.2694,227.3

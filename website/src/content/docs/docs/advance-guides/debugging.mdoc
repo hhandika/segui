@@ -1,0 +1,102 @@
+---
+title: Debug the SEGUL CLI
+description: Read SEGUL errors, get a readable backtrace, and find slow code.
+sidebar:
+  order: 6
+---
+
+Use this guide when SEGUL stops with an error you cannot explain, or when you work on its code. For the app, first check its [log files](/docs/gui-usage/log/).
+
+## Let us check it
+
+You do not have to debug SEGUL yourself. [Open an issue](https://github.com/hhandika/segul/issues) and we will look into it. Include:
+
+- The output of `segul --version` and your operating system
+- The full command and error message
+- What you expected to happen
+- The smallest file that causes the problem
+- A [backtrace](#get-a-backtrace), if you can get one
+
+{% aside type="caution" %}
+Issues are public. Logs and backtraces can show folder and file names. Remove private details and unpublished data first.
+{% /aside %}
+
+## Start with the error
+
+Most problems come from the input. Before you debug the program:
+
+1. Read the message. It names the file or the step that failed.
+2. Open the log, `segul.log` by default, to check the input count, format, and settings.
+3. Run the command on one file. If it works, test the others in halves until you find the file that fails.
+4. Set the format with `--input-format` instead of `auto`.
+
+## Get a backtrace
+
+A backtrace lists the function calls that led to a crash. Turn it on for one command:
+
+```bash
+RUST_BACKTRACE=1 segul align summary -d alignments
+```
+
+In PowerShell, set the variable first:
+
+```powershell
+$env:RUST_BACKTRACE = "1"
+segul align summary -d alignments
+```
+
+Release builds leave out debug symbols to keep the download small. The error message still names the source file and line, such as `sequence.rs:53`, but the backtrace is empty. For the full list of calls, use a debugging build.
+
+## Make a debugging build
+
+This build has readable backtraces and runs at about the same speed as a release. You need Git and [Rust with rustup](https://rustup.rs/).
+
+```bash
+git clone https://github.com/hhandika/segul.git
+cd segul
+cargo build --locked --profile debugging --bin segul
+```
+
+Run the failed command again with the new executable:
+
+```bash
+RUST_BACKTRACE=1 target/debugging/segul align summary -d alignments
+```
+
+| Build | Command | Best for |
+| --- | --- | --- |
+| Release | `cargo build --release` | Daily use. Small, without symbols |
+| Debugging | `cargo build --profile debugging` | Backtraces and profiling on real data |
+| Development | `cargo build` | Changing the code. Compiles fastest, runs slowest |
+
+## Step through the code
+
+Use the development build, because release settings can merge or remove functions. On Linux, `rust-gdb` comes with Rust but needs GDB. On macOS, use `rust-lldb`.
+
+```bash
+cargo build
+rust-gdb --args target/debug/segul align summary -d alignments
+```
+
+Stop at the crash, run the command, then list the calls:
+
+```text
+(gdb) break __rustc::rust_panic
+(gdb) run
+(gdb) backtrace
+```
+
+SEGUL works on several files at once. Set `RAYON_NUM_THREADS=1` to follow one at a time.
+
+## Find slow code
+
+On Linux, record the debugging build with `perf`:
+
+```bash
+perf record --call-graph dwarf target/debugging/segul align summary -d alignments
+perf report
+```
+
+If `perf` has no permission to record, ask your system administrator, or see the [perf security guide](https://docs.kernel.org/admin-guide/perf-security.html).
+
+Measure speed with the release build, not the development build.

@@ -22,9 +22,9 @@ SEGUI opens links, such as the documentation, in your web browser, and shares ou
 
 ## Database Searches and Downloads
 
-When you use **Search databases** in SEGUI, `segul download`, or the PySEGUL download classes, the software connects directly over HTTPS to the [National Center for Biotechnology Information (NCBI)](https://www.ncbi.nlm.nih.gov/home/about/policies/) for GenBank and to [EMBL-EBI](https://www.ebi.ac.uk/about/terms-of-use/) for the European Nucleotide Archive, whichever you choose.
+When you use **Search databases** in SEGUI, `segul download`, or the PySEGUL download classes, the software connects directly over HTTPS to the [National Center for Biotechnology Information (NCBI)](https://www.ncbi.nlm.nih.gov/home/about/policies/) for GenBank and to [EMBL-EBI](https://www.ebi.ac.uk/about/terms-of-use/) for the European Nucleotide Archive, whichever you choose. `segul download maf` connects to the [University of California, Santa Cruz (UCSC)](https://genome.ucsc.edu/conditions.html) and sends only the genome name.
 
-They receive your search terms, including organism names as you type them for suggestions, the accessions you look up or download, and your IP address, as with any internet request. Requests to NCBI also include the software name and a developer contact address as requested by NCBI policy, never your own email address. Both archives handle requests under their own policies. We do not receive this information, and your files are never uploaded.
+They receive your search terms, including organism names as you type them for suggestions, the accessions you look up or download, and your IP address, as with any internet request. Requests to NCBI also include the software name and a developer contact address as requested by NCBI policy, never your own email address. The archives handle requests under their own policies. We do not receive this information, and your files are never uploaded.
 
 When you search for a silhouette in the tree viewer or figure composer, SEGUI connects directly over HTTPS to [PhyloPic](https://www.phylopic.org). It receives the names you search for, including the name of the clade or tip you selected, which starts the search, and your IP address. When you match silhouettes to tip names, it receives the species and genus names of the tips you selected. It never receives your files.
 

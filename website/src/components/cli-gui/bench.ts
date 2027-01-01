@@ -67,7 +67,7 @@ export function bars(
     .filter((bar) => bar.n > 0);
 }
 
-function summarize(values: number[]): { mean: number; sd: number; n: number } {
+export function summarize(values: number[]): { mean: number; sd: number; n: number } {
   const n = values.length;
   if (n === 0) return { mean: 0, sd: 0, n };
   const mean = values.reduce((sum, v) => sum + v, 0) / n;
@@ -76,7 +76,7 @@ function summarize(values: number[]): { mean: number; sd: number; n: number } {
 }
 
 /// Minimal CSV reader that handles quoted fields, enough for the export.
-function parseCsv(text: string): Record<string, string>[] {
+export function parseCsv(text: string): Record<string, string>[] {
   const lines = text.trim().split(/\r?\n/);
   const header = splitLine(lines[0]);
   return lines.slice(1).map((line) => {

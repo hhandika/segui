@@ -3,11 +3,27 @@ title: Alignments
 description: Combine, filter, and summarize alignments, compare samples, and work with partitions.
 ---
 
-Use alignment tools when each column represents the same position across samples. Start with an [alignment summary](#alignment-summary) to see how much data each locus contains. If a locus has many gaps, open the [alignment viewer](/docs/features/viewers/alignment/) to decide whether to exclude the whole locus or trim a few columns.
+Alignment tools assume that each column represents the same site across samples.
+
+You can use the same aligned FASTA file to [calculate genetic distances](#alignment-distance) or [rename samples](/docs/features/sequences/#sequence-id-renaming). Calculating distances requires aligned sites. Renaming samples works equally well before or after alignment.
+
+Use [Alignment Summary](#alignment-summary) to check sample coverage across loci. You can [exclude loci](#alignment-filtering) with too few samples or [trim sites](#alignment-trimming) if most gaps occur in a few columns.
+
+{% viewergallery show=["report", "align-concat", "align-convert", "align-distance", "align-filter", "align-partition", "align-split", "align-trim", "align-unalign"] /%}
+
+{% aside type="note" title="Checking alignment quality" %}
+SEGUL checks that all sequences in a file have the same length, including gaps. In the two alignments below, each sequence spans eight sites.
+
+{% alignmentquality /%}
+
+In this example, sample C has a single deletion at site 3. Placing the gap there aligns `CAG` with the same bases in samples A and B. Moving the gap to site 6 shifts `CAG` one position to the left and creates three apparent mismatches. The sequence lengths stay the same.
+
+For large datasets, use [Alignment Summary](#alignment-summary) to find loci with unusually high proportions of missing data or [Alignment Distance](#alignment-distance) to identify sequences that are much more divergent than expected. These outliers may reflect biological variation. Inspect the alignment in the [alignment viewer](/docs/features/viewers/alignment/) to see whether the differences cluster around gaps or extend across the locus.
+{% /aside %}
 
 ## Alignment Concatenation
 
-Combine loci into one alignment when you want to infer a single tree from several genes. SEGUL matches sequences by sample name and writes a partition file recording where each locus starts and ends.
+Concatenate alignments to infer a single tree from multiple loci. SEGUL matches sequences by sample name and records the boundaries of each locus in a partition file. Concatenating a 500-base alignment followed by a 300-base alignment gives two partitions spanning positions 1–500 and 501–800.
 
 {% guides feature="align-concat" /%}
 
@@ -27,7 +43,9 @@ If your next program requires PHYLIP and your alignments are in FASTA, convert t
 
 ## Alignment Distance
 
-Compare pairs of samples to find unusually similar or divergent sequences in each locus. To compare distances within and between populations or species, define groups using sample names, a regular expression, or a group file. You can also export individual distances as long tables.
+SEGUL calculates the distance between each pair of samples at each locus. In the example below, `seq1` and `seq2` differ at one of ten sites. Their **p-distance** is 1/10, or 0.10.
+
+You can also compare distances within and between populations or species. Define the groups using sample names, a pattern (regular expression), or a group file. To get one row per comparison, export the [long-format tables](#long-format-tables).
 
 {% guides feature="align-distance" /%}
 
@@ -35,22 +53,30 @@ Compare pairs of samples to find unusually similar or divergent sequences in eac
 
 ### Missing data and ambiguous characters
 
-SEGUL uses pairwise deletion. For each pair of samples, a site is skipped if either sequence has a gap (`-`), missing data (`?`), or an ambiguous character at that site. For DNA, only `A`, `C`, `G`, and `T` (or `U`) are compared, so `N` and other IUPAC ambiguity codes are skipped. For amino acids, only the 20 standard residues are compared. Uppercase and lowercase characters are treated the same.
+With **pairwise deletion**, the sites included in a comparison can differ between pairs. In the example above, the gap at the end of `seq3` leaves nine sites for comparison with `seq1`. All ten sites count when comparing `seq1` with `seq2`.
+
+SEGUL skips a site if either sequence has a gap (`-`), missing data (`?`), or an ambiguous character. For DNA, it compares only `A`, `C`, `G`, and `T` (or `U`). It skips `N` and other ambiguity codes. For proteins, it compares only the 20 standard amino acids. Uppercase and lowercase letters are treated the same.
 
 A distance is reported as `NA` if:
 
 - A pair has no sites left to compare.
-- A corrected distance cannot be computed because the sequences are too divergent (saturated). For example, the Jukes-Cantor distance for DNA is undefined when the p-distance is 0.75 or higher.
+- A corrected distance cannot be computed because the sequences are too divergent (saturated). For DNA, the Jukes-Cantor distance is undefined when the p-distance is 0.75 or higher.
 
 ### Group means
 
-Each within-group mean uses distinct sample pairs in that group. A single sample has no within-group distance. Between-group means use pairs with one member in each group. The pooled mean gives each defined pair at each locus equal weight, so loci with more pairs contribute more.
+With two samples from each of two populations, you have one pair within each population and four pairs between populations. SEGUL calculates a separate mean for each population and another for the four pairs between them. A population with only one sample has no within-population distance.
+
+When pooling results across loci, SEGUL gives each pair with a distance at each locus the same weight. Loci with more pairs contribute more to the mean.
 
 ### Detecting groups from sample names
 
-With automatic grouping, SEGUL tries the delimiters `_`, `-`, `.`, `|`, and space, with every field count that leaves at least one part out of every name. A candidate is kept if it gives more than one group, fewer groups than samples, and at least 80% of samples share their group with another sample. SEGUL picks the kept candidate with the most groups, so `Genus_species_ID` names are grouped by species rather than genus. It logs the delimiter and field count it chose, and stops with an error if no candidate is kept. For names such as `Genus_species_population_ID`, auto-detection gives populations. Select the first two underscore-separated fields to group by species instead.
+For a sample named `Genus_species_ID`, SEGUL can use the first two parts of the name to group samples by species. If your names follow `Genus_species_population_ID`, automatic grouping may give you populations. To group by species, select the first two parts separated by underscores.
+
+SEGUL tries splitting names at `_`, `-`, `.`, `|`, or a space. It tries different numbers of parts from the beginning of each name, leaving at least one part out. It keeps a grouping if there are at least two groups, fewer groups than samples, and at least 80% of samples share a group with another sample. SEGUL chooses the grouping with the most groups and records its choice in the log. If none qualify, it stops with an error.
 
 ### Distance models
+
+A site can change from A to G and back to A after two species diverge. The p-distance misses both changes because the sequences still match at that site. The other models estimate the number of changes per site.
 
 | Model ID  | Model                                          | Data type        |
 | --------- | ---------------------------------------------- | ---------------- |
@@ -66,14 +92,14 @@ SEGUL stops with an error if the model does not match the data type, such as `k2
 
 ### Distance report
 
-The `statistics` section contains:
+Open the `statistics` section to see how distances vary among loci and samples.
 
-- **Summary**: loci, samples, pairs, and undefined pairs, with the range, mean, and standard deviation of every pairwise distance across loci, the median of the locus means, and the mean compared sites per pair.
-- **Histogram**: counts of every pairwise distance across loci, in bins of 0.001 from zero. Distances of 10 or more go in the last bin.
-- **Loci**: the same values as `distance_summary.csv`.
-- **Samples**: for each sample, the loci it appears in and the mean, standard deviation, minimum, and maximum distance to every other sample across loci. Its nearest sample is the one with the lowest mean distance in the sample matrix. With groups, the highest mean distance to a sample of the same group and the lowest to a sample of another group show whether groups overlap.
-- **Sample matrix**: the mean distance between each pair of samples across the loci they share. It is left out above 1,000 samples, along with the nearest sample and the within and between distances.
-- **Groups**: with groups, the samples and the distances within each group, and the pooled distances between every pair of groups.
+- **Summary** lists the numbers of loci, samples, pairs, and pairs without a distance. It gives the range, mean, and standard deviation of the distances, the median of the locus means, and the average number of sites compared per pair.
+- **Histogram** shows how many pairs fall in each distance range. The intervals start at zero and are 0.001 wide. The last interval includes all distances of 10 or more.
+- **Loci** contains the same values as `distance_summary.csv`.
+- **Samples** lists the loci for each sample and the mean, standard deviation, minimum, and maximum of its distances to other samples. With groups, compare the largest mean distance within the sample’s group with the smallest mean distance to another group.
+- **Sample matrix** gives the mean distance between two samples across the loci they share. The nearest sample has the lowest mean distance. For more than 1,000 samples, SEGUL omits the matrix, the nearest sample, and the within-group and between-group comparisons for individual samples.
+- **Groups** lists the samples in each group and summarizes distances within and between groups.
 
 ### Distance summary columns
 
@@ -119,7 +145,9 @@ With grouping, SEGUL also writes `<prefix>_group_long.csv`. It has one row for e
 
 ## Alignment Filtering
 
-Filter whole loci before combining them. For example, if your study requires broad sampling, keep only alignments that include at least 80% of your taxa.
+Filter whole loci before combining them. To retain loci with broad taxon coverage, you can set a minimum of 80% of your taxa.
+
+[Compare filtering and trimming on the same dataset](/docs/features/#filtering-and-trimming).
 
 {% guides feature="align-filter" /%}
 
@@ -127,9 +155,9 @@ Filter whole loci before combining them. For example, if your study requires bro
 
 ### Choosing a threshold
 
-Taxon coverage uses all distinct taxa across the input files. SEGUL rounds the required number down, so 75% of 102 taxa requires 76. Use an absolute count to keep the same threshold when the input changes.
+If each sequence represents a species, the total number of taxa is the number of different species across all input files. SEGUL rounds the required count down. With 102 species and a 75% threshold, an alignment needs at least 76 species. Use a fixed count if you want the same cutoff when you add more species.
 
-A relative informative-site filter uses the largest informative-site count in any input locus. At 80% of 250 informative sites, a locus needs at least 200. To remove individual columns instead, use [trimming](#alignment-trimming).
+For [parsimony-informative sites](#site-statistics), a percentage refers to the locus with the most informative sites. If that locus has 250 informative sites, an 80% cutoff keeps loci with at least 200 informative sites.
 
 ## Alignment Partition Conversion
 
@@ -149,7 +177,9 @@ To infer a separate tree for each gene from a combined alignment, split it using
 
 ### Partition formats
 
-SEGUL supports standard, codon/strided (`\3`), merged multi-range, PartitionFinder, and IQ-TREE `charpartition` schemes in RAxML and NEXUS formats.
+A partition can include a single stretch of an alignment, several stretches, or every third site. The partition `1-300\3` selects positions 1, 4, 7, and so on through 298. If the alignment starts at the first codon position, this selects the first base of each codon.
+
+SEGUL supports these partitions in RAxML and NEXUS files, including PartitionFinder and IQ-TREE `charpartition` schemes.
 
 RAxML with datatype or substitution model labels:
 
@@ -211,9 +241,7 @@ begin sets;
 end;
 ```
 
-Some programs write locus names with file extensions (which contain a dot). In that case, SEGUL replaces dots with underscores to avoid name conflicts when changing the file extension.
-
-For example:
+Some programs include file extensions in locus names, as in the NEXUS partition below. SEGUL replaces dots in the names with underscores to avoid file name conflicts.
 
 ```text
 #Nexus
@@ -223,7 +251,7 @@ begin sets;
 end;
 ```
 
-In the above case, SEGUL writes `locus_1_nex.nex` and `locus_2_nex.nex` (if saved to NEXUS).
+With NEXUS output, SEGUL writes `locus_1_nex.nex` and `locus_2_nex.nex`.
 
 ## Alignment Summary
 
@@ -237,7 +265,7 @@ Before choosing a filter, check how many taxa each locus contains and which samp
 
 Each threshold counts loci containing at least that share of the dataset’s taxa. See the [interactive example](/docs/features/viewers/reports/).
 
-For example, the [Oliveros et al. (2019)](https://www.pnas.org/content/116/16/7916.short) dataset has 4,060 loci. Lowering the threshold from 95% to 90% retains another 660 loci.
+The [Oliveros et al. (2019)](https://www.pnas.org/content/116/16/7916.short) dataset has 4,060 loci. Lowering the threshold from 95% to 90% retains another 660 loci.
 
 | Taxon threshold | Loci retained |
 | --- | ---: |
@@ -249,13 +277,20 @@ For example, the [Oliveros et al. (2019)](https://www.pnas.org/content/116/16/79
 
 ### Site statistics
 
-Occupancy measures the fraction of sequences with data. A variable site has at least two different resolved residues. A parsimony-informative site has at least two distinct residues that each occur at least twice. Shannon entropy measures how evenly residues occur, in bits. Gaps and ambiguity codes do not contribute to entropy.
+The statistics below describe one site in a DNA alignment of five samples. The column contains `A`, `A`, `G`, `G`, and a gap.
+
+- **Site occupancy** is 80% because four of the five sequences have a base at this site.
+- The site is **variable** because it has two different bases.
+- The site is **parsimony-informative** because at least two different bases each occur at least twice. If you had three As and one G, the site would still be variable but would no longer be parsimony-informative.
+- **Shannon entropy** measures how much the bases vary. Two As and two Gs give 1 bit. Four As give 0 bits. Gaps and ambiguous bases do not contribute to entropy.
 
 [Compare the same six sites in all eight overview modes](/docs/features/viewers/alignment/).
 
 ## Alignment Trimming
 
 When gaps cluster in a few columns, trim those sites while keeping the rest of the locus. Choose columns to remove by the amount of missing data or the number of informative characters.
+
+[Compare filtering and trimming on the same dataset](/docs/features/#filtering-and-trimming).
 
 {% guides feature="align-trim" /%}
 

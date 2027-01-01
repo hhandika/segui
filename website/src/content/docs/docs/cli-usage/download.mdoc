@@ -1,5 +1,5 @@
 ---
-title: GenBank and ENA Downloads
+title: Data Downloads
 sidebar:
   order: 3
 ---
@@ -16,7 +16,7 @@ Check your version with `segul --version`. [Update SEGUL](/docs/installation/upd
    option="--output raw_reads"
    optionSub="optional" /%}
 
-Download reads, genome assemblies, and sequences by accession from GenBank or the European Nucleotide Archive (ENA).
+Download reads, genome assemblies, and sequences by accession from GenBank or the European Nucleotide Archive (ENA). Download [multi-genome alignments](#multi-genome-alignments) from UCSC by genome name.
 
 | Command | GenBank | ENA | Files |
 | --- | --- | --- | --- |
@@ -56,6 +56,30 @@ segul download sequence NC_005089.1 NC_012920.1 --type coding --gene CYTB --trim
 
 `--trim` removes the bases before the first complete codon. Use GenBank with `--gene`, because ENA reports the other genes of a record as failed.
 
+## Multi-genome alignments
+
+UCSC provides whole-genome alignments (MAF) for many reference genomes. List what is available for mouse (`mm39`), with file sizes:
+
+```bash
+segul download maf mm39 --list
+```
+
+Then download the chromosomes you need:
+
+```bash
+segul download maf mm39 --chrom chr18,chr19 --output mouse_maf
+```
+
+Without `--chrom`, SEGUL downloads all chromosomes, which can take many gigabytes. Some alignments are a single file for the whole genome.
+
+If a genome has several alignments, choose one with `--alignment`:
+
+```bash
+segul download maf hg38 --alignment multiz30way --chrom chr22
+```
+
+Next, [extract loci](/docs/cli-usage/maf-convert/) or [summarize the alignment](/docs/cli-usage/maf-summary/). Find genome names in the [UCSC Genome Browser](https://genome.ucsc.edu/cgi-bin/hgGateway).
+
 ## Many accessions
 
 List accessions in a text file, separated by lines, spaces, or commas. Text after `#` is ignored.
@@ -68,8 +92,8 @@ segul download sequence --input accessions.txt
 
 | Option | Description |
 | --- | --- |
-| `--input` or `-i` | Text file with accessions |
-| `--output` or `-o` | Output directory. Default: `Download-Reads`, `Download-Assembly`, or `Download-Sequence` |
+| `--input` or `-i` | Text file with accessions, except for `maf` |
+| `--output` or `-o` | Output directory. Default: `Download-Reads`, `Download-Assembly`, `Download-Sequence`, or `Download-MAF` |
 | `--connections` or `-c` | Maximum connections per server |
 | `--force` | Overwrite the output directory |
 | `--source` | `genbank` or `ena`, for assemblies and sequences |
@@ -83,6 +107,14 @@ Options for sequences:
 | `--trim` | Start coding sequences at the first complete codon |
 | `--split` | Write a file per record |
 | `--naming` | `species` or `accession`. Default: `species` |
+
+Options for multi-genome alignments:
+
+| Option | Description |
+| --- | --- |
+| `--list` | List alignments and their size without downloading |
+| `--alignment` | Alignment to download. Needed when a genome has several |
+| `--chrom` | Download only these chromosomes, separated by commas |
 
 ## Output
 

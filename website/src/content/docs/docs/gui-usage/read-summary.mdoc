@@ -54,7 +54,7 @@ Choose the least detailed mode that answers your question. Each mode records the
 
 [Compare basic and complete read statistics](/docs/features/genomics/#read-statistics).
 
-In **Complete** mode, **Duplication sketch size** controls how many distinct sequences SEGUI tracks. Choose **100k** (default), **500k**, or **1M**. Larger samples improve precision and use more memory. For an exact count, select **Custom** and enter `0`.
+In **Complete** mode, **Duplication sketch size** sets the sample size for [duplication levels](/docs/features/genomics/#duplication). Choose **100k** (default), **500k**, or **1M**. Larger samples are more accurate and use more memory. For an exact count, select **Custom** and enter `0`.
 
 The **Quality check profile** sets the thresholds for each check. Choose **Auto**, **Short (WGS)**, **Amplicon / Capture**, **Long (ONT)**, or **Long (HiFi)**. [Tutorial 2](/docs/tutorials/tutorial-2/) shows how to interpret a warning for a capture library. See [how SEGUL compares with other tools](/docs/features/genomics/#comparison-with-other-tools).
 
@@ -88,7 +88,7 @@ The tabs are:
 - **Quality**: per-base quality of the open sample (with an `Absolute (bp)` / `Relative (%)` toggle and effective quality line), per-read quality across samples, and expected errors per read.
 - **Composition**: GC content with the theoretical distribution, base composition (with `Absolute (bp)` / `Relative (%)` toggle), and N content across samples.
 - **Length**: read length across samples and quality stratified by read-length range.
-- **Duplication**, **Adapters**, and **Overrepresented**: the open sample. Overrepresented sequences are listed in a sortable table with their possible source and how they match it. Each has a button to copy it.
+- **Duplication**, **Adapters**, and **Overrepresented**: the open sample. Overrepresented sequences are listed in a sortable table with their possible source and how they match it. Each has a button to copy it. In long reads, they often show [leftover adapters or primers](/docs/features/genomics/#overrepresented-sequences).
 - **Cohort** compares read counts across files, checks R1 and R2 for differences in read counts and Q30 percentages, and flags unusual values relative to the other files. See [Compare a cohort](/docs/tutorials/tutorial-2/#4-compare-a-cohort) for a worked example.
 
 ### Comparing samples

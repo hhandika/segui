@@ -3,12 +3,12 @@ title: Reproducibility
 description: Check, repeat, and share analyses and figures from their reports.
 ---
 
-Every SEGUL task saves a `report.json` with its results. It records the files, settings, and versions behind the run. Use it to answer questions such as these:
+SEGUL saves a `report.json` file alongside your results. If you revisit an analysis a year later, the report shows which input files, settings, and software versions you used.
 
-- Have my data [changed since the analysis](#file-verification)?
-- Can I [repeat the analysis](#rerun) on another computer?
-- Can I [apply the same steps](#workflows) to new samples?
-- Which settings go in the [Methods section](#methods-text)?
+- [Check whether the input files have changed](#file-verification).
+- [Repeat the analysis](#rerun) on another computer.
+- [Apply the same steps](#workflows) to new samples.
+- [Draft a Methods section](#methods-text) using the settings from your analysis.
 
 The CLI, SEGUI, and PySEGUL share the same report format. You can run a task on a phone and repeat it on a cluster.
 
@@ -32,9 +32,11 @@ Requires SEGUL v1.0.0, SEGUI v2.0.0, or PySEGUL v1.0.0, or later.
 
 The report links to your data but does not copy them, so keep the input files. See the [report keys](/docs/advance-guides/reproducibility/#report-keys) for the full format.
 
+{% viewergallery show=["run-report"] /%}
+
 ## File Verification
 
-Check files before you build on old results or after you copy them to another computer. SEGUL compares each file with its recorded size and checksum, then lists the ones that changed or are missing. A checksum detects a changed file even when its size is the same.
+After copying a dataset to another computer, use the report to verify the files. SEGUL compares each file’s size and checksum with the values recorded during the analysis and lists any missing or changed files. Even a single substitution from A to G changes the checksum while leaving the file size unchanged.
 
 SEGUL records checksums of all inputs and outputs by default. For quick exploration of large datasets, you can turn them off.
 
@@ -50,7 +52,7 @@ To try a different setting, [load the report into its tool](/docs/gui-usage/repr
 
 ## Workflows
 
-Suppose you filter alignments, then concatenate the ones you keep. The second report links to the first, so SEGUL can export both steps as one workflow. Run it again on the same data, on new files, or once for each sample in a folder.
+When you filter alignments and then concatenate the ones you keep, the concatenation report links to the filtering report. SEGUL can export both steps as one workflow. Run it again on the same data, on new files, or once for each sample in a folder.
 
 A batch run gives each sample its own folder and a table that compares the results. If one sample fails, the others continue.
 
@@ -61,6 +63,8 @@ Draft a Methods paragraph and a table of settings from a report. The draft inclu
 ## Composed Figures
 
 Figures exported from the [SEGUI figure composer](/docs/gui-usage/viewer-figures/#compose-a-figure) come with a report too. The CLI and PySEGUL can [draw the figure again](/docs/cli-usage/reproducibility/#draw-a-composed-figure-again) from it. In SEGUI, open the report to edit the figure or copy its style to another one.
+
+{% viewergallery show=["composer"] /%}
 
 ## Run History
 

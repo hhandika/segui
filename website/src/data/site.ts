@@ -29,7 +29,6 @@ import genomics from "../assets/icons/genomics_outlined.svg";
 import alignments from "../assets/icons/alignments_outlined.svg";
 import sequences from "../assets/icons/sequences_outlined.svg";
 import trees from "../assets/icons/trees_outlined.svg";
-import readQualityScreenshot from "../assets/news/segui-android-read-quality.webp";
 import desktopViewerScreenshot from "../assets/showcase/segui-desktop-alignment.webp";
 import cliViewerScreenshot from "../assets/showcase/segul-cli-alignment.webp";
 import desktopSummaryScreenshot from "../assets/showcase/segui-desktop-summary.webp";
@@ -583,27 +582,6 @@ export const classroom = {
     },
   ],
 };
-/// Latest release news on the landing page. The screenshot is SEGUI
-/// on an Android emulator, after a complete read summary of the raw reads in
-/// the segul2-bench repository.
-export const latestRelease = {
-  version: "v1.0.0",
-  summary:
-    "Phylogenetic trees, interactive viewers, reproducible workflows, and an MCP server across SEGUL v1.0.0, SEGUI v2.0.0, and PySEGUL v1.0.0.",
-  href: "/docs/intro/#whats-new",
-  highlights: [
-    { title: "Tree tools & viewer", href: "/docs/cli-usage/view-tree/" },
-    { title: "Reproducible workflows", href: "/docs/advance-guides/reproducibility/" },
-    { title: "AI agent MCP server", href: "/docs/agent-usage/intro/" },
-    { title: "Release notes", href: "/docs/releases/" },
-  ],
-  screenshot: {
-    src: readQualityScreenshot,
-    alt: "SEGUI on Android showing per-base read quality for a Bunomys sample",
-    caption: "Read quality in SEGUI on Android, from 921 MB of raw reads.",
-  },
-};
-
 export const citation = {
   text: "Handika, H., and J. A. Esselstyn. 2024. SEGUL: Ultrafast, memory-efficient and mobile-friendly software for manipulating and summarizing phylogenomic datasets. Molecular Ecology Resources, 24(7).",
   doi: "https://doi.org/10.1111/1755-0998.13964",
