@@ -25,6 +25,7 @@ class AlignmentEditActions {
     required this.onRename,
     required this.onMove,
     required this.onDeleteSites,
+    required this.onTrimGaps,
     required this.onTrim,
     required this.onUndo,
     required this.onRedo,
@@ -37,6 +38,9 @@ class AlignmentEditActions {
   /// Moves the selected taxa up (-1) or down (+1).
   final ValueChanged<int> onMove;
   final VoidCallback onDeleteSites;
+  final VoidCallback onTrimGaps;
+
+  /// Opens or closes the trim panel.
   final VoidCallback onTrim;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
@@ -177,7 +181,8 @@ class AlignmentTaxaEditButtons extends ConsumerWidget {
   }
 }
 
-/// Delete the picked sites, or trim sites that are gaps in every taxon.
+/// Delete the picked sites, trim sites that are gaps in every taxon, or open
+/// the trim panel.
 class AlignmentSiteEditButtons extends ConsumerWidget {
   const AlignmentSiteEditButtons({super.key, required this.actions});
 
@@ -211,7 +216,7 @@ class AlignmentEditNote extends ConsumerWidget {
     final TextStyle style = theme.textTheme.labelMedium!.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    const String hint = 'Pick taxa by name, sites on the ruler';
+    const String hint = 'Select taxa by name, sites on the ruler';
     final ValueListenable<String?>? note = this.note;
     if (picked.isNotEmpty || note == null) {
       return Text(picked.isEmpty ? hint : picked, style: style);
@@ -292,6 +297,11 @@ List<_EditAction> _siteActions(AlignmentEditActions actions, int sites) => [
       _EditAction(
         icon: Icons.compress_rounded,
         label: 'Trim gap-only sites',
+        onPressed: actions.onTrimGaps,
+      ),
+      _EditAction(
+        icon: Icons.content_cut_rounded,
+        label: 'Trim by criteria',
         onPressed: actions.onTrim,
       ),
     ];
@@ -499,7 +509,7 @@ class _AlignmentSaveSheetState extends State<AlignmentSaveSheet> {
                   child: TreeSizePresetCard(
                     icon: Icons.drive_file_move_outlined,
                     label: 'Save to',
-                    description: 'A new file, in a format you pick',
+                    description: 'A new file, in a format you select',
                     isSelected: !_isOverwrite,
                     onTap: () => setState(() => _isOverwrite = false),
                   ),
@@ -578,7 +588,7 @@ class _AlignmentSaveSheetState extends State<AlignmentSaveSheet> {
     final bool isOverwrite = p.equals(path, widget.path);
     if (isOverwrite && _format != _sourceFormat) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pick another file name.')),
+        const SnackBar(content: Text('Choose another file name.')),
       );
       return;
     }

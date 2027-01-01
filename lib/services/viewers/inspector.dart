@@ -43,6 +43,7 @@ enum FileContentKind {
   alignmentReport('Alignment report'),
   distanceReport('Distance report'),
   contigReport('Contig report'),
+  trimReport('Trimming report'),
   treeReport('Tree report'),
   runReport('Run report'),
   tree('Tree'),
@@ -179,6 +180,9 @@ Future<FileContentKind> contentKindOf(File file) async {
       RunReportSummaryKind.alignSummary => FileContentKind.alignmentReport,
       RunReportSummaryKind.alignDistance => FileContentKind.distanceReport,
       RunReportSummaryKind.contigSummary => FileContentKind.contigReport,
+      RunReportSummaryKind.alignTrim => v2.hasStatistics
+          ? FileContentKind.trimReport
+          : FileContentKind.runReport,
       RunReportSummaryKind.readSummary => v2.hasStatistics
           ? FileContentKind.readReport
           : FileContentKind.runReport,
@@ -548,6 +552,13 @@ class FileInspector {
               _countFormat.format(summary['samples'] as num? ?? 0),
             ),
           ],
+        ];
+      case FileContentKind.trimReport:
+        final Object? entries =
+            (await readReportStatisticsOrLegacy(file))?['entries'];
+        return [
+          if (entries is List)
+            InspectionDetail('Alignments', _countFormat.format(entries.length)),
         ];
       case FileContentKind.contigReport:
         final Map<String, dynamic>? report =

@@ -26,6 +26,9 @@ class ContigOverviewData {
   final double medianN50;
   final double longest;
 
+  /// Contigs left out for being shorter than the minimum length.
+  final double excluded;
+
   const ContigOverviewData({
     required this.samples,
     required this.contigs,
@@ -43,6 +46,7 @@ class ContigOverviewData {
     required this.maxN50,
     required this.medianN50,
     required this.longest,
+    required this.excluded,
   });
 
   @override
@@ -62,7 +66,8 @@ class ContigOverviewData {
       minN50.hashCode ^
       maxN50.hashCode ^
       medianN50.hashCode ^
-      longest.hashCode;
+      longest.hashCode ^
+      excluded.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -84,7 +89,8 @@ class ContigOverviewData {
           minN50 == other.minN50 &&
           maxN50 == other.maxN50 &&
           medianN50 == other.medianN50 &&
-          longest == other.longest;
+          longest == other.longest &&
+          excluded == other.excluded;
 }
 
 class ContigReportData {
@@ -154,14 +160,21 @@ class ContigSamplesData {
   final Float64List max;
   final Float64List mean;
   final Float64List median;
+  final Float64List q1;
+  final Float64List q3;
   final Float64List n50;
   final Float64List n75;
   final Float64List n90;
+  final Float64List l50;
+  final Float64List l90;
+  final Float64List aun;
 
   /// Contigs longer than 1000 bp.
   final Float64List longContigs;
   final Float64List gc;
   final Float64List propN;
+  final Float64List nPer100Kb;
+  final Float64List excluded;
 
   /// Contigs per length bin for each sample, aligned with `length_bins`.
   final List<Float64List> lengthDistribution;
@@ -175,12 +188,19 @@ class ContigSamplesData {
     required this.max,
     required this.mean,
     required this.median,
+    required this.q1,
+    required this.q3,
     required this.n50,
     required this.n75,
     required this.n90,
+    required this.l50,
+    required this.l90,
+    required this.aun,
     required this.longContigs,
     required this.gc,
     required this.propN,
+    required this.nPer100Kb,
+    required this.excluded,
     required this.lengthDistribution,
   });
 
@@ -194,12 +214,19 @@ class ContigSamplesData {
       max.hashCode ^
       mean.hashCode ^
       median.hashCode ^
+      q1.hashCode ^
+      q3.hashCode ^
       n50.hashCode ^
       n75.hashCode ^
       n90.hashCode ^
+      l50.hashCode ^
+      l90.hashCode ^
+      aun.hashCode ^
       longContigs.hashCode ^
       gc.hashCode ^
       propN.hashCode ^
+      nPer100Kb.hashCode ^
+      excluded.hashCode ^
       lengthDistribution.hashCode;
 
   @override
@@ -215,11 +242,18 @@ class ContigSamplesData {
           max == other.max &&
           mean == other.mean &&
           median == other.median &&
+          q1 == other.q1 &&
+          q3 == other.q3 &&
           n50 == other.n50 &&
           n75 == other.n75 &&
           n90 == other.n90 &&
+          l50 == other.l50 &&
+          l90 == other.l90 &&
+          aun == other.aun &&
           longContigs == other.longContigs &&
           gc == other.gc &&
           propN == other.propN &&
+          nPer100Kb == other.nPer100Kb &&
+          excluded == other.excluded &&
           lengthDistribution == other.lengthDistribution;
 }

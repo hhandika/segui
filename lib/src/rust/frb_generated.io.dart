@@ -33,6 +33,7 @@ import 'api/tree_density.dart';
 import 'api/tree_load.dart';
 import 'api/tree_report.dart';
 import 'api/tree_view.dart';
+import 'api/trim_report.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
@@ -338,6 +339,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlignmentTotals dco_decode_alignment_totals(dynamic raw);
 
   @protected
+  AlignmentTrimPreview dco_decode_alignment_trim_preview(dynamic raw);
+
+  @protected
+  AlignmentTrimTotals dco_decode_alignment_trim_totals(dynamic raw);
+
+  @protected
   AlignmentTrimmingServices dco_decode_alignment_trimming_services(dynamic raw);
 
   @protected
@@ -586,6 +593,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeTipFormat dco_decode_box_autoadd_tree_tip_format(dynamic raw);
+
+  @protected
+  TrimReportServices dco_decode_box_autoadd_trim_report_services(dynamic raw);
+
+  @protected
+  TrimTotalsData dco_decode_box_autoadd_trim_totals_data(dynamic raw);
+
+  @protected
+  TrimmingSettings dco_decode_box_autoadd_trimming_settings(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
@@ -1038,6 +1054,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeTipSpan> dco_decode_list_tree_tip_span(dynamic raw);
 
   @protected
+  List<TrimReasonData> dco_decode_list_trim_reason_data(dynamic raw);
+
+  @protected
   List<VerifyFileDto> dco_decode_list_verify_file_dto(dynamic raw);
 
   @protected
@@ -1178,6 +1197,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   TreeSupportPreset? dco_decode_opt_box_autoadd_tree_support_preset(
       dynamic raw);
+
+  @protected
+  TrimTotalsData? dco_decode_opt_box_autoadd_trim_totals_data(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -1593,7 +1615,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeTipSpan dco_decode_tree_tip_span(dynamic raw);
 
   @protected
-  TrimmingParams dco_decode_trimming_params(dynamic raw);
+  TrimLociData dco_decode_trim_loci_data(dynamic raw);
+
+  @protected
+  TrimReasonData dco_decode_trim_reason_data(dynamic raw);
+
+  @protected
+  TrimReportData dco_decode_trim_report_data(dynamic raw);
+
+  @protected
+  TrimReportServices dco_decode_trim_report_services(dynamic raw);
+
+  @protected
+  TrimTaxaData dco_decode_trim_taxa_data(dynamic raw);
+
+  @protected
+  TrimTotalsData dco_decode_trim_totals_data(dynamic raw);
+
+  @protected
+  TrimmingSettings dco_decode_trimming_settings(dynamic raw);
 
   @protected
   int dco_decode_u_16(dynamic raw);
@@ -1907,6 +1947,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AlignmentTotals sse_decode_alignment_totals(SseDeserializer deserializer);
 
   @protected
+  AlignmentTrimPreview sse_decode_alignment_trim_preview(
+      SseDeserializer deserializer);
+
+  @protected
+  AlignmentTrimTotals sse_decode_alignment_trim_totals(
+      SseDeserializer deserializer);
+
+  @protected
   AlignmentTrimmingServices sse_decode_alignment_trimming_services(
       SseDeserializer deserializer);
 
@@ -2207,6 +2255,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeTipFormat sse_decode_box_autoadd_tree_tip_format(
+      SseDeserializer deserializer);
+
+  @protected
+  TrimReportServices sse_decode_box_autoadd_trim_report_services(
+      SseDeserializer deserializer);
+
+  @protected
+  TrimTotalsData sse_decode_box_autoadd_trim_totals_data(
+      SseDeserializer deserializer);
+
+  @protected
+  TrimmingSettings sse_decode_box_autoadd_trimming_settings(
       SseDeserializer deserializer);
 
   @protected
@@ -2741,6 +2801,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TreeTipSpan> sse_decode_list_tree_tip_span(SseDeserializer deserializer);
 
   @protected
+  List<TrimReasonData> sse_decode_list_trim_reason_data(
+      SseDeserializer deserializer);
+
+  @protected
   List<VerifyFileDto> sse_decode_list_verify_file_dto(
       SseDeserializer deserializer);
 
@@ -2901,6 +2965,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TreeSupportPreset? sse_decode_opt_box_autoadd_tree_support_preset(
+      SseDeserializer deserializer);
+
+  @protected
+  TrimTotalsData? sse_decode_opt_box_autoadd_trim_totals_data(
       SseDeserializer deserializer);
 
   @protected
@@ -3361,7 +3429,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TreeTipSpan sse_decode_tree_tip_span(SseDeserializer deserializer);
 
   @protected
-  TrimmingParams sse_decode_trimming_params(SseDeserializer deserializer);
+  TrimLociData sse_decode_trim_loci_data(SseDeserializer deserializer);
+
+  @protected
+  TrimReasonData sse_decode_trim_reason_data(SseDeserializer deserializer);
+
+  @protected
+  TrimReportData sse_decode_trim_report_data(SseDeserializer deserializer);
+
+  @protected
+  TrimReportServices sse_decode_trim_report_services(
+      SseDeserializer deserializer);
+
+  @protected
+  TrimTaxaData sse_decode_trim_taxa_data(SseDeserializer deserializer);
+
+  @protected
+  TrimTotalsData sse_decode_trim_totals_data(SseDeserializer deserializer);
+
+  @protected
+  TrimmingSettings sse_decode_trimming_settings(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_16(SseDeserializer deserializer);
@@ -3682,6 +3769,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       AlignmentTotals self, SseSerializer serializer);
 
   @protected
+  void sse_encode_alignment_trim_preview(
+      AlignmentTrimPreview self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_alignment_trim_totals(
+      AlignmentTrimTotals self, SseSerializer serializer);
+
+  @protected
   void sse_encode_alignment_trimming_services(
       AlignmentTrimmingServices self, SseSerializer serializer);
 
@@ -3986,6 +4081,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_tree_tip_format(
       TreeTipFormat self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_trim_report_services(
+      TrimReportServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_trim_totals_data(
+      TrimTotalsData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_trimming_settings(
+      TrimmingSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
@@ -4554,6 +4661,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       List<TreeTipSpan> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_trim_reason_data(
+      List<TrimReasonData> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_verify_file_dto(
       List<VerifyFileDto> self, SseSerializer serializer);
 
@@ -4721,6 +4832,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_tree_support_preset(
       TreeSupportPreset? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_trim_totals_data(
+      TrimTotalsData? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
@@ -5226,8 +5341,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_tree_tip_span(TreeTipSpan self, SseSerializer serializer);
 
   @protected
-  void sse_encode_trimming_params(
-      TrimmingParams self, SseSerializer serializer);
+  void sse_encode_trim_loci_data(TrimLociData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_trim_reason_data(
+      TrimReasonData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_trim_report_data(
+      TrimReportData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_trim_report_services(
+      TrimReportServices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_trim_taxa_data(TrimTaxaData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_trim_totals_data(
+      TrimTotalsData self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_trimming_settings(
+      TrimmingSettings self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_16(int self, SseSerializer serializer);

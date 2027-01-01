@@ -18,6 +18,7 @@ class ContigSummaryRunner {
     required this.inputFmt,
     required this.outputDir,
     required this.prefix,
+    this.minLength = 0,
     this.monitor,
   });
 
@@ -25,6 +26,9 @@ class ContigSummaryRunner {
   final String inputFmt;
   final String prefix;
   final Directory outputDir;
+
+  /// Contigs shorter than this length in bp are left out.
+  final int minLength;
 
   /// Reports file progress and cancels the run. Null runs untracked.
   final RunMonitor? monitor;
@@ -41,6 +45,7 @@ class ContigSummaryRunner {
       files: finalInputFiles,
       fileFmt: inputFmt,
       outputDir: outputDir.path,
+      minLength: minLength,
     ).summarize(
       prefix: prefix.isEmpty ? null : prefix,
       monitor: monitor ?? RunMonitor(),

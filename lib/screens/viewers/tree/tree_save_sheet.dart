@@ -127,7 +127,7 @@ class _TreeSaveSheetState extends State<TreeSaveSheet> {
                   child: TreeSizePresetCard(
                     icon: Icons.drive_file_move_outlined,
                     label: 'Save to',
-                    description: 'A new file, in a format you pick',
+                    description: 'A new file, in a format you select',
                     isSelected: !_isOverwrite,
                     onTap: () => setState(() => _isOverwrite = false),
                   ),

@@ -1027,16 +1027,16 @@ class DuplicationChart extends StatelessWidget {
       );
     }
     final String method = duplication.exact
-        ? 'counted exactly'
-        : 'estimated from ${_countFormat.format(duplication.sketchSize)} '
-            'sampled sequences';
+        ? 'counted exactly.'
+        : 'estimated. Levels use a sample of '
+            '${_countFormat.format(duplication.sketchSize)} sequences.';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           '${formatPercent(duplication.duplicatePct)} of '
           '${_countFormat.format(duplication.reads)} reads repeat another '
-          'read, $method.',
+          'read, $method',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: SeguiSpacing.md),

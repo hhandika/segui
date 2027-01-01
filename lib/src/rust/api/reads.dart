@@ -102,7 +102,7 @@ class RawReadServices {
 
   /// Summarize reads. `phred` is "auto", "33", or "64", and defaults to "auto".
   /// `dup_sketch_size` is the number of distinct sequences kept to estimate
-  /// duplication in Complete mode, zero to count all, or SEGUL's default.
+  /// duplication levels in Complete mode, zero to count all, or SEGUL's default.
   /// `qc_profile` is "auto", "short-wgs", "amplicon", "long-ont", or "long-hifi".
   /// `adapters` and `contaminants` are FASTA files added to SEGUL's lists,
   /// for Complete mode.
@@ -246,7 +246,7 @@ class ReadDuplicationData {
   final double distinctSequences;
   final double duplicatePct;
 
-  /// Distinct sequences kept, or zero when all were kept.
+  /// Distinct sequences kept for the levels, or zero when all were kept.
   final double sketchSize;
   final bool exact;
   final List<String> labels;

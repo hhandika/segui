@@ -19,12 +19,14 @@ import 'package:segui/screens/viewers/alignment/alignment_overview.dart';
 import 'package:segui/screens/viewers/alignment/alignment_partitions.dart';
 import 'package:segui/screens/viewers/alignment/alignment_selection.dart';
 import 'package:segui/screens/viewers/alignment/alignment_toolbar.dart';
+import 'package:segui/screens/viewers/alignment/alignment_trim.dart';
 import 'package:segui/screens/viewers/alignment/window_sidebar.dart';
 import 'package:segui/screens/viewers/viewer_actions.dart';
 import 'package:segui/services/keyboard.dart';
 import 'package:segui/services/providers/alignment_view.dart';
 import 'package:segui/services/providers/viewer_format.dart';
 import 'package:segui/services/utils.dart';
+import 'package:segui/services/tasks/trimming.dart';
 import 'package:segui/services/viewers/alignment.dart';
 import 'package:segui/services/viewers/alignment_edit.dart';
 import 'package:segui/services/viewers/alignment_files.dart';
@@ -388,6 +390,11 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
   AlignmentEditState? _localEdit;
   AlignmentViewData? _localData;
 
+  // The trim panel, its last settings, and the sites it would remove.
+  bool _isTrimming = false;
+  TrimChoices _trimChoices = const TrimChoices();
+  SiteSelection _trimSites = const SiteSelection();
+
   /// Cell size when the current pinch began.
   double _pinchStartSize = SeguiAlignmentLayout.cellDefault;
   List<int> _order = const [];
@@ -433,6 +440,13 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
         ref.watch(alignmentSiteSelectionProvider);
     final AlignmentViewData data = _data;
     final bool isEditing = settings.isEditing;
+    final bool isTrimming = isEditing && _isTrimming;
+    // The panel marks what it would remove in place of picked sites.
+    final SiteSelection markedSites = !isEditing
+        ? const SiteSelection()
+        : isTrimming
+            ? _trimSites
+            : siteSelection;
     final AlignmentEditActions editActions = _editActions;
     final List<int> order = _orderOf(rowSelection);
     final AlignmentSiteRange siteRange = _siteRange;
@@ -486,6 +500,20 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       currentWindow: settings.window,
       onSelected: _goToWindow,
     );
+    final Widget? trimPanel = isTrimming
+        ? OutlinedPanel(
+            padding: const EdgeInsets.all(SeguiSpacing.lg),
+            child: AlignmentTrimPanel(
+              data: data,
+              choices: _trimChoices,
+              onChoices: (choices) => setState(() => _trimChoices = choices),
+              onPreview: (spans) =>
+                  setState(() => _trimSites = SiteSelection(spans: spans)),
+              onApply: _trimMarkedSites,
+              onClose: editActions.onTrim,
+            ),
+          )
+        : null;
     final Widget gridPanel = OutlinedPanel(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -524,9 +552,8 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                     controller: _horizontal,
                     siteRange: siteRange,
                     cellSize: settings.cellSize,
-                    selectedSites:
-                        isEditing ? siteSelection : const SiteSelection(),
-                    onSiteTap: isEditing
+                    selectedSites: markedSites,
+                    onSiteTap: isEditing && !isTrimming
                         ? (site, {required extend, required toggle}) => ref
                             .read(alignmentSiteSelectionProvider.notifier)
                             .tap(
@@ -576,8 +603,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                           data: data,
                           rowOrder: order,
                           selectedRows: rowSelection.rows,
-                          selectedSites:
-                              isEditing ? siteSelection : const SiteSelection(),
+                          selectedSites: markedSites,
                           siteRange: siteRange,
                           cellSize: settings.cellSize,
                           rowHeight: settings.rowHeight,
@@ -657,6 +683,10 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
             ),
           ),
           const SizedBox(height: SeguiPanelGap.compact),
+          if (trimPanel != null) ...[
+            trimPanel,
+            const SizedBox(height: SeguiPanelGap.compact),
+          ],
           Expanded(child: gridPanel),
           Padding(
             padding: const EdgeInsets.only(left: SeguiSpacing.md),
@@ -811,6 +841,10 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: SeguiPanelGap.regular),
+                    if (trimPanel != null) ...[
+                      trimPanel,
+                      const SizedBox(height: SeguiPanelGap.regular),
+                    ],
                     Expanded(child: gridPanel),
                     // The text sits at the bottom, level with the file list's
                     // bottom edge, inset like the panels' content.
@@ -992,13 +1026,17 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
         onRename: _renameRow,
         onMove: _moveRows,
         onDeleteSites: _deleteSites,
-        onTrim: () => _runEdit(
+        onTrimGaps: () => _runEdit(
           (residues) => residues.trimGapSites(),
           (count) => count == 0
               ? 'No gap-only sites.'
               : 'Trimmed ${alignmentSiteFormat.format(count)} gap-only '
                   '${count == 1 ? 'site' : 'sites'}.',
         ),
+        onTrim: () => setState(() {
+          _isTrimming = !_isTrimming;
+          _trimSites = const SiteSelection();
+        }),
         onUndo: () => _runEdit((residues) => residues.undo(), (_) => ''),
         onRedo: () => _runEdit((residues) => residues.redo(), (_) => ''),
         onSave: _save,
@@ -1086,6 +1124,22 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       (count) => 'Deleted ${alignmentSiteFormat.format(count)} '
           '${count == 1 ? 'site' : 'sites'}.',
     );
+  }
+
+  /// Deletes the sites marked by the trim panel, as one edit.
+  Future<void> _trimMarkedSites() async {
+    final List<AlignmentSiteSpan> spans = _trimSites.spans;
+    if (spans.isEmpty) return;
+    await _runEdit(
+      (residues) => residues.deleteSites(spans),
+      (count) => 'Trimmed ${alignmentSiteFormat.format(count)} '
+          '${count == 1 ? 'site' : 'sites'}.',
+    );
+    if (!mounted) return;
+    setState(() {
+      _isTrimming = false;
+      _trimSites = const SiteSelection();
+    });
   }
 
   /// Saves over the file or to a new one, as picked in the save sheet.

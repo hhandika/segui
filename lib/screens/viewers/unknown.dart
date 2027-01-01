@@ -76,7 +76,7 @@ class UnknownFileView extends ConsumerWidget {
                         ),
                         const SizedBox(height: SeguiSpacing.xs),
                         Text(
-                          'Pick a format to view it.',
+                          'Select a format to view it.',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

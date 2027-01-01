@@ -6,15 +6,20 @@
 //! viewer; this module adapts it to the bridge.
 
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 use flutter_rust_bridge::frb;
 use rayon::prelude::*;
+use segul_core::core::align::trim::{site_stats, SiteRecord};
 use segul_core::core::align::view::{
     AlignmentTotals as Totals, AlignmentView, CodonFrame, PartitionTrack, WindowStat,
 };
 use segul_core::helper::partition::infer_partition_fmt;
 use segul_core::helper::types::{DataType, GeneticCodes, InputFmt, OutputFmt, PartitionFmt};
 use segul_core::parser::partition::PartitionParser;
+use segul_core::report::stats::TrimSiteStats;
+
+use crate::api::sequence::alignment::TrimmingSettings;
 
 /// Names and shape of an open alignment.
 pub struct AlignmentSummary {
@@ -159,6 +164,32 @@ impl AlignmentFileFormat {
     }
 }
 
+/// Sites that trimming would remove, and the alignment before and after.
+pub struct AlignmentTrimPreview {
+    /// Runs of removed sites, in order.
+    pub removed: Vec<AlignmentSiteSpan>,
+    pub before: AlignmentTrimTotals,
+    pub after: AlignmentTrimTotals,
+}
+
+pub struct AlignmentTrimTotals {
+    pub sites: u32,
+    /// Parsimony informative sites.
+    pub informative: u32,
+    /// Share of gaps and missing data, from 0 to 1.
+    pub missing: f64,
+}
+
+impl From<&TrimSiteStats> for AlignmentTrimTotals {
+    fn from(stats: &TrimSiteStats) -> Self {
+        Self {
+            sites: to_u32(stats.sites),
+            informative: to_u32(stats.informative),
+            missing: stats.prop_missing(),
+        }
+    }
+}
+
 /// An open sequence file. Residues are read on request.
 #[frb(opaque)]
 pub struct AlignmentHandle {
@@ -168,6 +199,8 @@ pub struct AlignmentHandle {
     // Partitions as read for the file, before edits.
     source_track: Option<PartitionTrack>,
     partition_error: Option<String>,
+    // Content of every site, kept while trimming settings change.
+    trim_sites: Mutex<Option<Arc<Vec<SiteRecord>>>>,
 }
 
 impl AlignmentHandle {
@@ -452,6 +485,32 @@ impl AlignmentHandle {
         self.edited(trimmed)
     }
 
+    /// Sites that `settings` would remove. Deleting them trims the alignment
+    /// as the trimming task does.
+    pub fn trim_preview(&self, settings: TrimmingSettings) -> anyhow::Result<AlignmentTrimPreview> {
+        let sites = self.trim_sites()?;
+        let (ntax, is_dna) = (self.view.rows(), self.view.is_dna());
+        // Partitions each start a new reading frame.
+        let blocks: Vec<(usize, usize)> = self
+            .track
+            .iter()
+            .flat_map(|track| track.blocks.iter().map(|b| (b.start, b.end)))
+            .collect();
+        let plan = settings.options().plan(&sites, ntax, is_dna, &blocks)?;
+        Ok(AlignmentTrimPreview {
+            removed: plan
+                .removed
+                .iter()
+                .map(|r| AlignmentSiteSpan {
+                    start: to_u32(r.start),
+                    end: to_u32(r.end),
+                })
+                .collect(),
+            before: (&site_stats(sites.iter(), ntax, is_dna)).into(),
+            after: (&plan.stats_after(&sites, ntax, is_dna)).into(),
+        })
+    }
+
     pub fn undo(&mut self) -> AlignmentEditState {
         let changed = self.view.undo() as usize;
         self.edited(changed)
@@ -509,6 +568,7 @@ impl AlignmentHandle {
             source_track: track.clone(),
             track,
             partition_error,
+            trim_sites: Mutex::new(None),
         })
     }
 
@@ -539,7 +599,18 @@ impl AlignmentHandle {
             .and_then(|track| self.view.edited_partitions(track));
     }
 
+    fn trim_sites(&self) -> anyhow::Result<Arc<Vec<SiteRecord>>> {
+        let mut cached = self.trim_sites.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(sites) = &*cached {
+            return Ok(Arc::clone(sites));
+        }
+        let sites = Arc::new(self.view.site_records()?);
+        *cached = Some(Arc::clone(&sites));
+        Ok(sites)
+    }
+
     fn edited(&mut self, changed: usize) -> AlignmentEditState {
+        *self.trim_sites.lock().unwrap_or_else(|e| e.into_inner()) = None;
         self.follow_edits();
         self.state(changed)
     }
@@ -686,6 +757,26 @@ mod test {
         let (handle, _file) = open("pad.fas", ">a\nACG\nTA\n>b\nAC\n");
         assert_eq!(handle.tile(0, 2, 1, 4), b"CGTAC\0\0\0".to_vec());
         assert_eq!(handle.tile(1, 5, 0, 2), b"AC".to_vec());
+    }
+
+    #[test]
+    fn test_trim_preview_follows_edits() {
+        let (mut handle, _file) = open("trim.fas", ">a\nAC-T\n>b\nAC-T\n>c\nA--T\n>d\nAG-T\n");
+        let settings = || TrimmingSettings {
+            max_missing: Some(0.0),
+            ..Default::default()
+        };
+        let preview = handle.trim_preview(settings()).unwrap();
+        let spans: Vec<(u32, u32)> = preview.removed.iter().map(|r| (r.start, r.end)).collect();
+        assert_eq!(spans, vec![(1, 3)]);
+        assert_eq!((preview.before.sites, preview.after.sites), (4, 2));
+        assert_eq!(preview.after.missing, 0.0);
+
+        handle.delete_sites(preview.removed).unwrap();
+        assert!(handle.trim_preview(settings()).unwrap().removed.is_empty());
+        handle.undo();
+        assert_eq!(handle.trim_preview(settings()).unwrap().removed.len(), 1);
+        assert!(handle.trim_preview(TrimmingSettings::default()).is_err());
     }
 
     #[test]

@@ -9,30 +9,18 @@ import 'package:segui/services/controllers.dart';
 import 'package:segui/screens/shared/forms.dart';
 import 'package:segui/screens/shared/tool_layout.dart';
 import 'package:segui/screens/shared/io/io.dart';
+import 'package:segui/screens/shared/io/picker_widget.dart';
 import 'package:segui/services/io/file.dart';
 import 'package:segui/services/io/input.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/types.dart';
 import 'package:segui/services/tasks/alignment.dart';
+import 'package:segui/services/tasks/trimming.dart';
 import 'package:segui/services/workbench.dart';
 import 'package:segui/services/utils.dart';
+import 'package:segui/styles/design_tokens.dart';
 
 const SupportedTask task = SupportedTask.alignmentTrimming;
-
-const Map<TrimmingOptions, InputDecoration> _trimmingInput = {
-  TrimmingOptions.missingData: InputDecoration(
-    labelText: 'Maximum missing data',
-    hintText: 'E.g., 0.5',
-    helperText: 'Keeps sites with at most this proportion of missing data, '
-        'from 0 to 1.',
-  ),
-  TrimmingOptions.parsimonyInf: InputDecoration(
-    labelText: 'Minimum informative counts',
-    hintText: 'E.g., 2',
-    helperText: 'Keeps sites with at least this many parsimony informative '
-        'counts.',
-  ),
-};
 
 class AlignmentTrimmingView extends StatelessWidget {
   const AlignmentTrimmingView({super.key});
@@ -53,8 +41,7 @@ class AlignmentTrimmingPage extends ConsumerStatefulWidget {
 class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
     with AutomaticKeepAliveClientMixin {
   final IOController _ctr = IOController.empty();
-  final TextEditingController _valueController = TextEditingController();
-  TrimmingOptions _option = TrimmingOptions.missingData;
+  TrimChoices _choices = const TrimChoices();
   bool _isInterleave = false;
 
   @override
@@ -73,7 +60,6 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
   @override
   void dispose() {
     _ctr.dispose();
-    _valueController.dispose();
     super.dispose();
   }
 
@@ -91,44 +77,33 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
         SharedSequenceInputForm(
           ctr: _ctr,
           xTypeGroup: sequenceTypeGroup,
+          hasSecondaryPicker: true,
           task: task,
         ),
         const CardTitle(step: 2, title: 'Parameters'),
-        FormCard(
+        TrimParametersForm(
+          choices: _choices,
+          isDna: _isDna,
+          onChanged: (choices) => setState(() => _choices = choices),
+        ),
+        const CardTitle(step: 3, title: 'Partition (optional)'),
+        const FormCard(
           children: [
-            DropdownButtonFormField<TrimmingOptions>(
-              initialValue: _option,
-              decoration: const InputDecoration(
-                labelText: 'Trim by',
+            FieldWithHelper(
+              helper: 'For one concatenated alignment. Partitions in the '
+                  'alignment or next to it are found automatically.',
+              child: SharedFilePicker(
+                label: 'Select partition file',
+                allowMultiple: false,
+                hasSecondaryPicker: true,
+                xTypeGroup: partitionTypeGroup,
+                task: task,
+                allowDirectorySelection: false,
               ),
-              isExpanded: true,
-              items: trimmingOptions.entries
-                  .map((e) => DropdownMenuItem(
-                        value: e.key,
-                        child: Text(e.value),
-                      ))
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    _option = value;
-                  });
-                }
-              },
-            ),
-            TextField(
-              controller: _valueController,
-              decoration: _trimmingInput[_option],
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (value) {
-                const FormEditedNotification().dispatch(context);
-                setState(() {});
-              },
             ),
           ],
         ),
-        const CardTitle(step: 3, title: 'Output'),
+        const CardTitle(step: 4, title: 'Output'),
         FormCard(children: [
           SharedOutputDirField(
             ctr: _ctr.outputDir,
@@ -153,6 +128,14 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
                 _isInterleave = value;
               });
             },
+          ),
+          SwitchForm(
+            label: 'Save removed sites',
+            helper: 'Write the removed sites as alignments.',
+            value: _choices.saveRemoved,
+            onPressed: (value) => setState(
+              () => _choices = _choices.copyWith(saveRemoved: value),
+            ),
           ),
         ]),
       ],
@@ -202,11 +185,9 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
   List<RunParameter> get _parameters => [
         RunParameter('Input format', _ctr.inputFormatController ?? ''),
         RunParameter('Data type', _ctr.dataTypeController),
-        RunParameter('Trim by', trimmingOptions[_option] ?? ''),
-        RunParameter(
-          _trimmingInput[_option]?.labelText ?? 'Value',
-          _valueController.text,
-        ),
+        for (final MapEntry(:key, :value)
+            in _choices.describe(isDna: _isDna).entries)
+          RunParameter(key, value),
         RunParameter('Output format', _ctr.outputFormatController ?? ''),
         RunParameter('Interleaved format', _isInterleave ? 'Yes' : 'No'),
       ];
@@ -214,8 +195,11 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
   bool _isValid(List<SegulInputFile> value) {
     return _ctr.isValid &&
         _ctr.outputFormatController != null &&
-        isValidTrimmingValue(_option, _valueController.text);
+        value.any((e) => e.type == SegulType.standardSequence) &&
+        _choices.isValid;
   }
+
+  bool get _isDna => _ctr.dataTypeController == 'DNA';
 
   void _applyPendingRerun() {
     final PendingRerun? rerun =
@@ -229,17 +213,7 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
       if (rawOut != null) {
         _isInterleave = rawOut.toLowerCase().endsWith('-int');
       }
-      final Object? criterion = rerun.parameters['criterion'];
-      if (criterion is Map) {
-        switch (criterion['kind']) {
-          case 'missing_data':
-            _option = TrimmingOptions.missingData;
-            _valueController.text = '${criterion['max_missing'] ?? ''}';
-          case 'pars_inf':
-            _option = TrimmingOptions.parsimonyInf;
-            _valueController.text = '${criterion['min_pars_inf'] ?? ''}';
-        }
-      }
+      _choices = TrimChoices.fromReport(rerun.parameters);
     });
   }
 
@@ -273,8 +247,7 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
         outputDir: outputDir,
         outputFormat: _ctr.outputFormatController!,
         isInterleave: _isInterleave,
-        option: _option,
-        paramValue: _valueController.text,
+        settings: _choices.toSettings(isDna: _isDna),
       ).run();
       _setSuccess(outputDir, report);
     } catch (e) {
@@ -285,7 +258,7 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
   void _setNewRun() {
     setState(() {
       _ctr.reset();
-      _valueController.clear();
+      _choices = const TrimChoices();
       _ctr.isSuccess = false;
       ref.invalidate(fileInputProvider);
       ref.invalidate(fileOutputProvider);
@@ -340,5 +313,177 @@ class AlignmentTrimmingPageState extends ConsumerState<AlignmentTrimmingPage>
       _ctr.isRunning = false;
       _ctr.isSuccess = true;
     });
+  }
+}
+
+/// Which sites to trim, and how to treat the sites around them.
+class TrimParametersForm extends StatelessWidget {
+  const TrimParametersForm({
+    super.key,
+    required this.choices,
+    required this.isDna,
+    required this.onChanged,
+  });
+
+  final TrimChoices choices;
+
+  /// Whether the alignments are DNA, which have codons.
+  final bool isDna;
+  final ValueChanged<TrimChoices> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return FormCard(
+      children: [
+        for (final TrimCriterion criterion in TrimCriterion.values) ...[
+          SwitchForm(
+            label: criterion.label,
+            helper: criterion.helper,
+            value: choices.has(criterion),
+            onPressed: (_) => onChanged(choices.toggle(criterion)),
+          ),
+          if (choices.has(criterion))
+            switch (criterion) {
+              TrimCriterion.missingData => _TrimValueField(
+                  key: const ValueKey('trim-missing'),
+                  label: 'Maximum missing data',
+                  hint: 'E.g., 0.5',
+                  value: choices.maxMissing,
+                  isValid: isValidProportion,
+                  onChanged: (v) => onChanged(choices.copyWith(maxMissing: v)),
+                ),
+              TrimCriterion.informative => _TrimValueField(
+                  key: const ValueKey('trim-informative'),
+                  label: 'Minimum states',
+                  hint: 'E.g., 2',
+                  value: choices.minInformative,
+                  isValid: isValidCount,
+                  onChanged: (v) =>
+                      onChanged(choices.copyWith(minInformative: v)),
+                ),
+              TrimCriterion.entropy => Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: SeguiSpacing.lg,
+                  children: [
+                    Expanded(
+                      child: _TrimValueField(
+                        key: const ValueKey('trim-entropy'),
+                        label: 'Maximum entropy',
+                        hint: 'E.g., 0.5',
+                        value: choices.maxEntropy,
+                        isValid: isValidProportion,
+                        onChanged: (v) =>
+                            onChanged(choices.copyWith(maxEntropy: v)),
+                      ),
+                    ),
+                    Expanded(
+                      child: _TrimValueField(
+                        key: const ValueKey('trim-window'),
+                        label: 'Window',
+                        hint: 'E.g., 3',
+                        helper: 'Sites to average on each side.',
+                        value: choices.entropyWindow,
+                        isValid: isValidCount,
+                        onChanged: (v) =>
+                            onChanged(choices.copyWith(entropyWindow: v)),
+                      ),
+                    ),
+                  ],
+                ),
+              TrimCriterion.autoGap ||
+              TrimCriterion.singletons =>
+                const SizedBox.shrink(),
+            },
+        ],
+        const Divider(height: SeguiStroke.thin),
+        if (isDna)
+          SwitchForm(
+            label: 'Whole codons',
+            helper: 'Remove all three sites of a codon together.',
+            value: choices.codon,
+            onPressed: (v) => onChanged(choices.copyWith(codon: v)),
+          ),
+        SwitchForm(
+          label: 'Ends only',
+          helper: 'Keep every site between the first and last kept sites.',
+          value: choices.endsOnly,
+          onPressed: (v) => onChanged(choices.withEndsOnly(v)),
+        ),
+        SwitchForm(
+          label: 'Remove short blocks',
+          helper: 'Remove kept runs of sites that are too short.',
+          value: choices.removeShortBlocks,
+          onPressed: (v) => onChanged(choices.withShortBlocks(v)),
+        ),
+        if (choices.removeShortBlocks)
+          _TrimValueField(
+            key: const ValueKey('trim-block'),
+            label: 'Shortest block (sites)',
+            hint: 'E.g., 10',
+            value: choices.minBlock,
+            isValid: isValidCount,
+            onChanged: (v) => onChanged(choices.copyWith(minBlock: v)),
+          ),
+      ],
+    );
+  }
+}
+
+/// A number field that follows [value] when it changes elsewhere, such as
+/// on a rerun.
+class _TrimValueField extends StatefulWidget {
+  const _TrimValueField({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.value,
+    required this.isValid,
+    required this.onChanged,
+    this.helper,
+  });
+
+  final String label;
+  final String hint;
+  final String value;
+  final bool Function(String value) isValid;
+  final ValueChanged<String> onChanged;
+  final String? helper;
+
+  @override
+  State<_TrimValueField> createState() => _TrimValueFieldState();
+}
+
+class _TrimValueFieldState extends State<_TrimValueField> {
+  late final TextEditingController _text =
+      TextEditingController(text: widget.value);
+
+  @override
+  void didUpdateWidget(_TrimValueField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != _text.text) _text.text = widget.value;
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _text,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(
+        labelText: widget.label,
+        hintText: widget.hint,
+        helperText: widget.helper,
+        errorText: widget.isValid(widget.value) ? null : 'Enter a valid number',
+      ),
+      onChanged: (value) {
+        const FormEditedNotification().dispatch(context);
+        widget.onChanged(value);
+      },
+    );
   }
 }

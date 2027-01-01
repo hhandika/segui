@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/alignment/alignment_axes.dart';
 import 'package:segui/screens/viewers/alignment/alignment_edit.dart';
+import 'package:segui/screens/viewers/alignment/alignment_trim.dart';
 import 'package:segui/screens/viewers/alignment/alignment_view.dart';
 import 'package:segui/services/viewers/alignment.dart';
 import 'package:segui/services/viewers/alignment_edit.dart';
@@ -180,6 +181,52 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Trimmed 2 gap-only sites.'), findsOneWidget);
       expect(_sequences(data.residues).first, 'TG-CCCAAA');
+    });
+
+    testWidgets('Previews trimming, then trims as one edit', (tester) async {
+      await pumpExplorer(tester);
+      await startEditing(tester);
+      await tester.tap(find.byTooltip('Trim by criteria'));
+      await tester.pumpAndSettle();
+      // Sites 5 and 6 are gaps in every taxon, and site 4 in one.
+      expect(find.textContaining('Removes 2 of 12 sites'), findsOneWidget);
+      List<(int, int)> marked() => _spans(
+            tester
+                .widget<AlignmentRuler>(find.byType(AlignmentRuler))
+                .selectedSites,
+          );
+      expect(marked(), [(4, 5), (5, 6)]);
+      expect(_sequences(data.residues).first, 'ATG---CCCAAA');
+
+      await tester.tap(find.text('≤ 50%'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('≤ 20%').last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Removes 6 of 12 sites'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Trim'));
+      await tester.pumpAndSettle();
+      expect(_sequences(data.residues).first, 'ATGCCC');
+      expect(find.text('Trimmed 6 sites.'), findsOneWidget);
+      expect(find.byType(AlignmentTrimPanel), findsNothing);
+      expect(marked(), isEmpty);
+
+      await tester.tap(find.byTooltip('Undo'));
+      await tester.pumpAndSettle();
+      expect(_sequences(data.residues).first, 'ATG---CCCAAA');
+    });
+
+    testWidgets('Trim panel asks for a criterion', (tester) async {
+      await pumpExplorer(tester);
+      await startEditing(tester);
+      await tester.tap(find.byTooltip('Trim by criteria'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Missing data'));
+      await tester.pumpAndSettle();
+      expect(find.text('Select at least one way to trim.'), findsOneWidget);
+      final FilledButton trim =
+          tester.widget(find.widgetWithText(FilledButton, 'Trim'));
+      expect(trim.onPressed, isNull);
     });
 
     testWidgets('Renames and moves a taxon', (tester) async {

@@ -35,6 +35,7 @@ ContigReportData _report() {
       maxN50: 2400,
       medianN50: 1800,
       longest: 9000,
+      excluded: 5,
     ),
     lengthBins: const ['0-200', '200-500', '500+'],
     samples: ContigSamplesData(
@@ -49,6 +50,13 @@ ContigReportData _report() {
       n50: _values([1200, 2400]),
       n75: _values([900, 1500]),
       n90: _values([400, 600]),
+      l50: _values([3, 5]),
+      l90: _values([8, 16]),
+      aun: _values([2100, 2600]),
+      q1: _values([700, 650]),
+      q3: _values([2000, 1900]),
+      nPer100Kb: _values([100, 300]),
+      excluded: _values([2, 3]),
       longContigs: _values([6, 12]),
       gc: _values([0.4, 0.44]),
       propN: _values([0.001, 0.003]),
@@ -88,6 +96,18 @@ void main() {
       expect(contigLengthTotals(_report()), [3, 12, 15]);
     });
 
+    test('Samples show contiguity and N content', () {
+      final metrics = sampleMetrics(_report().samples);
+      final values = {for (final m in metrics) m.label: m.values};
+      expect(values['L50'], [3, 5]);
+      expect(values['L90'], [8, 16]);
+      expect(values['auN'], [2100, 2600]);
+      expect(values['Q1'], [700, 650]);
+      expect(values['Q3'], [2000, 1900]);
+      expect(values['N per 100 kb'], [100, 300]);
+      expect(values['Left out'], [2, 3]);
+    });
+
     test('Each length bin is a metric', () {
       final metrics = lengthMetrics(_report());
       expect(metrics.map((m) => m.label), ['0-200', '200-500', '500+']);
@@ -105,6 +125,7 @@ void main() {
     expect(find.text('Assemblies'), findsOneWidget);
     expect(find.text('42.0%'), findsOneWidget);
     expect(find.widgetWithText(StatTile, 'Longest contig'), findsOneWidget);
+    expect(find.text('Short contigs left out'), findsOneWidget);
     expect(find.text('Contig length'), findsOneWidget);
 
     await tester.tap(find.text('Samples').first);

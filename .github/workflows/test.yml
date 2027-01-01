@@ -5,6 +5,9 @@ on: push
 permissions:
   contents: read
 
+env:
+  FLUTTER_VERSION: "3.47.2"
+
 jobs:
   check:
     name: Test
@@ -13,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ["ubuntu-latest", "windows-latest", "macos-latest"]
+        os: ["ubuntu-latest", "windows-latest", "windows-11-arm", "macos-latest"]
 
     steps:
       - name: Check sources
@@ -27,14 +30,24 @@ jobs:
 
       # The Windows runner's Git Bash has no unzip, which flutter-action needs.
       - name: Install unzip (Windows)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && runner.arch == 'X64'
         run: choco install unzip --no-progress -y
 
+      # Flutter has no ready-made SDK for Windows on ARM, but its Git version
+      # downloads the ARM parts itself and then builds for ARM.
+      - name: Setup Flutter from Git (Windows ARM)
+        if: runner.os == 'Windows' && runner.arch == 'ARM64'
+        run: |
+          git clone --depth 1 --branch ${{ env.FLUTTER_VERSION }} https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Add-Content $env:GITHUB_PATH "$env:RUNNER_TEMP\flutter\bin"
+
       - name: Setup Flutter
+        if: runner.os != 'Windows' || runner.arch != 'ARM64'
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
-          flutter-version: "3.47.2"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: |
           flutter pub get
@@ -64,4 +77,5 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           flutter build windows --release
-          if (!(Test-Path build\windows\x64\runner\Release\rust_lib.dll)) { exit 1 }
+          $arch = "${{ runner.arch }}".ToLower()
+          if (!(Test-Path build\windows\$arch\runner\Release\rust_lib.dll)) { exit 1 }

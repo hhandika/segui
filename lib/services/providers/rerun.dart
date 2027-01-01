@@ -352,6 +352,15 @@ Future<String?> loadReportIntoTool(WidgetRef ref, String reportPath) async {
       );
     }
   }
+  if (spec.kind == 'align.trim') {
+    final List<String> partitions = auxByRole['partition'] ?? const <String>[];
+    if (partitions.isNotEmpty) {
+      await ref.read(fileInputProvider.notifier).addMoreFiles(
+        [for (final path in partitions) XFile(path)],
+        partitionTypeGroup,
+      );
+    }
+  }
   if (spec.outputDir.isNotEmpty) {
     final Directory outDir = Directory(spec.outputDir);
     if (outDir.existsSync()) {

@@ -11,6 +11,7 @@ enum RunReportSummaryKind {
   alignSummary,
   alignDistance,
   contigSummary,
+  alignTrim,
   readSummary,
   treeSummary,
   treeInfer,
@@ -162,6 +163,7 @@ RunReportHeader? _parseRunReportHeader(File file) {
     final RunReportSummaryKind summaryKind = switch (kind) {
       'align.summary' => RunReportSummaryKind.alignSummary,
       'align.distance' => RunReportSummaryKind.alignDistance,
+      'align.trim' => RunReportSummaryKind.alignTrim,
       'contig.summary' => RunReportSummaryKind.contigSummary,
       'read.summary' => RunReportSummaryKind.readSummary,
       'tree.summary' => RunReportSummaryKind.treeSummary,

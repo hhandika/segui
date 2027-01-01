@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/providers/io.dart';
@@ -40,6 +41,7 @@ class ContigPage extends ConsumerStatefulWidget {
 class ContigPageState extends ConsumerState<ContigPage>
     with AutomaticKeepAliveClientMixin {
   final IOController _ctr = IOController.empty();
+  final TextEditingController _minLengthController = TextEditingController();
 
   @override
   bool get wantKeepAlive => true;
@@ -57,6 +59,7 @@ class ContigPageState extends ConsumerState<ContigPage>
   @override
   void dispose() {
     _ctr.dispose();
+    _minLengthController.dispose();
     super.dispose();
   }
 
@@ -94,7 +97,22 @@ class ContigPageState extends ConsumerState<ContigPage>
             },
           ),
         ]),
-        const CardTitle(step: 2, title: 'Output'),
+        const CardTitle(step: 2, title: 'Options'),
+        FormCard(children: [
+          SharedTextField(
+            controller: _minLengthController,
+            label: 'Minimum length (bp)',
+            hint: '500',
+            helper: 'Leaves out shorter contigs. Empty keeps all.',
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(9),
+            ],
+            onChanged: (_) => setState(() {}),
+          ),
+        ]),
+        const CardTitle(step: 3, title: 'Output'),
         FormCard(children: [
           SharedOutputDirField(
             ctr: _ctr.outputDir,
@@ -152,9 +170,12 @@ class ContigPageState extends ConsumerState<ContigPage>
     return _ctr.isValid;
   }
 
+  int get _minLength => int.tryParse(_minLengthController.text) ?? 0;
+
   /// Settings of this run, listed in the workbench.
   List<RunParameter> get _parameters => [
         RunParameter('Input format', _ctr.inputFormatController ?? ''),
+        RunParameter('Minimum length', '$_minLength bp'),
         RunParameter('Output prefix', _ctr.prefixController.text),
       ];
 
@@ -166,6 +187,8 @@ class ContigPageState extends ConsumerState<ContigPage>
     }
     setState(() {
       rerun.applyIoDefaults(_ctr, inputFormats: contigFormat);
+      final int minLength = rerun.intParam('min_length') ?? 0;
+      _minLengthController.text = minLength > 0 ? '$minLength' : '';
     });
   }
 
@@ -201,6 +224,7 @@ class ContigPageState extends ConsumerState<ContigPage>
         inputFmt: _ctr.inputFormatController!,
         outputDir: outputDir,
         prefix: _ctr.prefixController.text,
+        minLength: _minLength,
         monitor: monitor,
       ).run();
 

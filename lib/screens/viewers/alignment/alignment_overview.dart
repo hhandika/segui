@@ -687,7 +687,7 @@ class AlignmentOverviewFigureButton extends ConsumerWidget {
         enabled: canAdd,
         leading: const Icon(SeguiIcons.composerAddOutlined),
         title: const Text('Add overview to composer'),
-        subtitle: canAdd ? null : const Text('Pick a graph overview'),
+        subtitle: canAdd ? null : const Text('Select a graph overview'),
         onTap: () async {
           final NavigatorState navigator = Navigator.of(context);
           await _add(context, ref, mode);
@@ -699,7 +699,7 @@ class AlignmentOverviewFigureButton extends ConsumerWidget {
       key: const ValueKey('alignment-overview-figure'),
       tooltip: canAdd
           ? 'Add overview to composer'
-          : 'Add overview to composer · pick a graph overview',
+          : 'Add overview to composer · select a graph overview',
       visualDensity: controlDensity(context),
       icon: const Icon(SeguiIcons.composerAddOutlined),
       onPressed: canAdd ? () => _add(context, ref, mode) : null,

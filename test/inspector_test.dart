@@ -170,6 +170,18 @@ void main() {
       ),
       FileContentKind.contigReport,
     );
+    String trimReport(String end) => '{"schema_version":3,"kind":"align.trim",'
+        '"run":{},"inputs":{},"outputs":{}$end}';
+    expect(
+      await contentKindOf(
+        write('trim.json', trimReport(',"statistics":{"entries":[]}')),
+      ),
+      FileContentKind.trimReport,
+    );
+    expect(
+      await contentKindOf(write('trim-none.json', trimReport(''))),
+      FileContentKind.runReport,
+    );
     // Reads have no viewer of their own and show as text.
     expect(
       await contentKindOf(write('reads.fq', '@r\nA\n+\nI\n')),

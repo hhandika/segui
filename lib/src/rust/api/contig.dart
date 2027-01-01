@@ -14,10 +14,14 @@ class ContigServices {
   final String fileFmt;
   final String outputDir;
 
+  /// Contigs shorter than this length in bp are left out.
+  final int minLength;
+
   const ContigServices({
     required this.files,
     required this.fileFmt,
     required this.outputDir,
+    required this.minLength,
   });
 
   static Future<ContigServices> default_() =>
@@ -34,7 +38,11 @@ class ContigServices {
           that: this, prefix: prefix, monitor: monitor);
 
   @override
-  int get hashCode => files.hashCode ^ fileFmt.hashCode ^ outputDir.hashCode;
+  int get hashCode =>
+      files.hashCode ^
+      fileFmt.hashCode ^
+      outputDir.hashCode ^
+      minLength.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -43,5 +51,6 @@ class ContigServices {
           runtimeType == other.runtimeType &&
           files == other.files &&
           fileFmt == other.fileFmt &&
-          outputDir == other.outputDir;
+          outputDir == other.outputDir &&
+          minLength == other.minLength;
 }

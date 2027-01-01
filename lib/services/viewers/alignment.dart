@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:segui/services/viewers/natural_sort.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
+import 'package:segui/src/rust/api/sequence/alignment.dart';
 
 /// Window sizes, in sites, offered in the alignment viewer.
 const List<int> alignmentWindowSizes = [250, 500, 1000, 2000];
@@ -400,6 +401,10 @@ abstract class AlignmentResidues extends ChangeNotifier {
   /// Deletes sites that are gaps or missing data in every row.
   Future<AlignmentEditState> trimGapSites();
 
+  /// Sites that [settings] would remove, and the alignment before and after.
+  /// Throws when it cannot be trimmed, such as when sequences are unaligned.
+  Future<AlignmentTrimPreview> trimPreview(TrimmingSettings settings);
+
   Future<AlignmentEditState> undo();
 
   Future<AlignmentEditState> redo();
@@ -647,6 +652,38 @@ class MemoryResidues extends AlignmentResidues {
     final int count = doomed.where((d) => d).length;
     if (count == 0 || count >= length) return _state(0);
     return _withoutSites(doomed, count);
+  }
+
+  // Only missing data is checked here; Rust has every criterion.
+  @override
+  Future<AlignmentTrimPreview> trimPreview(TrimmingSettings settings) async {
+    final int length = _length;
+    final List<int> missing = [
+      for (int s = 0; s < length; s++)
+        rows.where((r) => s >= r.length || isGapResidue(r[s])).length,
+    ];
+    final List<int> removed = [
+      for (int s = 0; s < length; s++)
+        if (missing[s] > (settings.maxMissing ?? 1) * rows.length) s,
+    ];
+    AlignmentTrimTotals totals(Iterable<int> sites) => AlignmentTrimTotals(
+          sites: sites.length,
+          informative: 0,
+          missing: sites.isEmpty
+              ? 0
+              : sites.fold(0, (sum, s) => sum + missing[s]) /
+                  (sites.length * rows.length),
+        );
+    return AlignmentTrimPreview(
+      removed: [
+        for (final int s in removed) AlignmentSiteSpan(start: s, end: s + 1),
+      ],
+      before: totals(Iterable<int>.generate(length)),
+      after: totals([
+        for (int s = 0; s < length; s++)
+          if (!removed.contains(s)) s,
+      ]),
+    );
   }
 
   @override
@@ -931,6 +968,10 @@ class RustResidues extends AlignmentResidues {
 
   @override
   Future<AlignmentEditState> trimGapSites() => _edited(_handle.trimGapSites());
+
+  @override
+  Future<AlignmentTrimPreview> trimPreview(TrimmingSettings settings) =>
+      _handle.trimPreview(settings: settings);
 
   @override
   Future<AlignmentEditState> undo() => _edited(_handle.undo());

@@ -382,7 +382,7 @@ class MafOverviewFigureButton extends ConsumerWidget {
         enabled: canAdd,
         leading: const Icon(SeguiIcons.composerAddOutlined),
         title: const Text('Add overview to composer'),
-        subtitle: canAdd ? null : const Text('Pick a bar overview'),
+        subtitle: canAdd ? null : const Text('Select a bar overview'),
         onTap: () async {
           final NavigatorState navigator = Navigator.of(context);
           await _add(context, ref, measure);
@@ -394,7 +394,7 @@ class MafOverviewFigureButton extends ConsumerWidget {
       key: const ValueKey('maf-overview-figure'),
       tooltip: canAdd
           ? 'Add overview to composer'
-          : 'Add overview to composer · pick a bar overview',
+          : 'Add overview to composer · select a bar overview',
       visualDensity: controlDensity(context),
       icon: const Icon(SeguiIcons.composerAddOutlined),
       onPressed: canAdd ? () => _add(context, ref, measure) : null,

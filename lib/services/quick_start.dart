@@ -19,7 +19,7 @@ class QuickStartStep {
 
 const List<QuickStartStep> quickStartSteps = [
   QuickStartStep(
-    title: 'Pick a tool',
+    title: 'Select a tool',
     description: 'Choose a tool on the home screen, or from Genomics, '
         'Alignments, Sequences, or Trees in the navigation.',
     icon: Icons.apps,
@@ -89,7 +89,7 @@ class InputGuideline {
 
 const InputGuideline _archiveGuideline = InputGuideline(
   title: 'Open archive',
-  description: 'Pick one .zip or .tar.gz file. SEGUI extracts it and keeps '
+  description: 'Select one .zip or .tar.gz file. SEGUI extracts it and keeps '
       'the matching files. Not for raw reads: add .fastq.gz files as files '
       'or a folder.',
   icon: Icons.folder_zip_outlined,
@@ -108,7 +108,7 @@ List<InputGuideline> inputGuidelinesFor(InputPlatform platform) {
     InputPlatform.desktop => const [
         InputGuideline(
           title: 'Browse files',
-          description: 'Pick files, or drag them onto the input area.',
+          description: 'Select files, or drag them onto the input area.',
           icon: Icons.note_add_outlined,
         ),
         InputGuideline(
@@ -143,7 +143,7 @@ List<InputGuideline> inputGuidelinesFor(InputPlatform platform) {
         InputGuideline(
           title: 'Use shared files',
           description: 'Share files or an archive to SEGUI from another app, '
-              'then pick them in the tool.',
+              'then select them in the tool.',
           icon: Icons.move_to_inbox_outlined,
         ),
         _databaseGuideline,
@@ -171,7 +171,7 @@ List<InputGuideline> inputGuidelinesFor(InputPlatform platform) {
         InputGuideline(
           title: 'Use shared files',
           description: 'Open or share files with SEGUI from another app, '
-              'then pick them in the tool.',
+              'then select them in the tool.',
           icon: Icons.move_to_inbox_outlined,
         ),
         _databaseGuideline,
@@ -181,7 +181,7 @@ List<InputGuideline> inputGuidelinesFor(InputPlatform platform) {
 
 /// Advice for large inputs on phones and tablets.
 const String mobileInputTip = 'For more than about 500 files, use a folder '
-    'or an archive instead of picking files. Clearing the inputs deletes '
+    'or an archive instead of selecting files. Clearing the inputs deletes '
     'the copies SEGUI made.';
 
 /// A part of a run report and how to read it.

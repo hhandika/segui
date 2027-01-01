@@ -290,8 +290,8 @@ const HomeTool trimmingTool = HomeTool(
   guide: 'align-trim',
   title: 'Trim alignments',
   description: 'Drop sites with too much missing data or too little signal.',
-  about: 'Trim alignment sites by the proportion of missing data or by the '
-      'count of parsimony informative sites.',
+  about: 'Trim alignment sites by missing data, informative sites, '
+      'singletons, or entropy.',
   icon: SeguiIcons.trimOutlined,
   filledIcon: SeguiIcons.trimFilled,
   svgAsset: 'assets/icons/trim_outlined.svg',

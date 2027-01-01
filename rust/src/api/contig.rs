@@ -13,6 +13,8 @@ pub struct ContigServices {
     pub files: Vec<String>,
     pub file_fmt: String,
     pub output_dir: String,
+    /// Contigs shorter than this length in bp are left out.
+    pub min_length: u32,
 }
 
 impl Default for ContigServices {
@@ -27,6 +29,7 @@ impl ContigServices {
             files: Vec::new(),
             file_fmt: String::new(),
             output_dir: String::new(),
+            min_length: 0,
         }
     }
 
@@ -45,6 +48,7 @@ impl ContigServices {
         ContigLogger::new(None, &input_fmt, files.len()).log(task);
 
         let outputs = ContigSummaryHandler::new(&files, &input_fmt, output_path, prefix.as_deref())
+            .with_min_length(self.min_length as usize)
             .with_progress(monitor)
             .with_report_context(current_report_context())
             .try_summarize()?;
@@ -62,5 +66,33 @@ impl ContigServices {
 
     fn find_input_files(&self) -> Vec<PathBuf> {
         self.files.iter().map(PathBuf::from).collect()
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use crate::api::contig_report::ContigReportServices;
+
+    #[test]
+    fn test_min_length_leaves_out_short_contigs() {
+        let dir = std::env::temp_dir().join(format!("segui_contig_min_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let input = dir.join("sample.fasta");
+        let contigs = format!(">a\n{}\n>b\n{}\n", "ACGT".repeat(50), "ACGT".repeat(10));
+        std::fs::write(&input, contigs).unwrap();
+        let service = ContigServices {
+            files: vec![input.display().to_string()],
+            file_fmt: String::from("fasta"),
+            output_dir: dir.join("out").display().to_string(),
+            min_length: 100,
+        };
+        let path = service.summarize(None, &RunMonitor::new()).unwrap();
+        let report = ContigReportServices { path }.load().unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(report.samples.contigs, vec![1.0]);
+        assert_eq!(report.samples.excluded, vec![1.0]);
+        assert_eq!(report.samples.l50, vec![1.0]);
+        assert_eq!(report.samples.aun, vec![200.0]);
     }
 }

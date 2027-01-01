@@ -118,8 +118,42 @@ void main() {
     );
 
     expect(find.text('12'), findsOneWidget);
-    expect(find.text('Parsimony informative sites'), findsOneWidget);
+    expect(switchForm(tester, 'Parsimony informative sites').value, isTrue);
+    expect(switchForm(tester, 'Missing data').value, isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('align.trim rerun restores every option', (tester) async {
+    await pumpWithRerun(
+      tester,
+      const AlignmentTrimmingPage(),
+      rerunFor('align.trim', {
+        'datatype': 'dna',
+        'output_format': 'nexus',
+        'criteria': [
+          {'kind': 'missing_data', 'max_missing': 0.3},
+          {'kind': 'auto_gap'},
+          {'kind': 'entropy', 'max_entropy': 0.7, 'window': 7},
+        ],
+        'codon': true,
+        'min_block': 15,
+        'save_removed': true,
+      }),
+    );
+
+    for (final String value in ['0.3', '0.7', '7', '15']) {
+      expect(find.text(value), findsOneWidget);
+    }
+    for (final String label in [
+      'Automatic gap cutoff',
+      'Whole codons',
+      'Remove short blocks',
+      'Save removed sites',
+    ]) {
+      expect(switchForm(tester, label).value, isTrue, reason: label);
+    }
+    expect(switchForm(tester, 'Singletons').value, isFalse);
+    expect(switchForm(tester, 'Ends only').value, isFalse);
   });
 
   group('read.summary lists', () {

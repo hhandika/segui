@@ -8,7 +8,7 @@ use segul_core::core::align::filter::{AlignmentFiltering, FilteringParameters};
 use segul_core::core::align::partition::PartitionConverter;
 use segul_core::core::align::split::AlignmentSplitting;
 use segul_core::core::align::summarize::AlignmentSummary;
-use segul_core::core::align::trim::{AlignmentTrimming, TrimmingParameters};
+use segul_core::core::align::trim::{AlignmentTrimming, TrimOptions, TrimmingParameters};
 use segul_core::core::align::unalign::UnalignAlignment;
 use segul_core::helper::finder::IDs;
 use segul_core::helper::logger::{log_input_partition, AlignSeqLogger};
@@ -16,7 +16,7 @@ use segul_core::helper::partition::construct_partition_path;
 use segul_core::helper::types::{DataType, InputFmt};
 use segul_core::helper::utils;
 use segul_core::report::spec::{
-    canonical, AlignFilterCriterion, AlignFilterParams, PartitionConvertParams,
+    canonical, AlignFilterCriterion, AlignFilterParams, AlignTrimCriterion, PartitionConvertParams,
 };
 use segul_core::report::stats::TaskCounts;
 use segul_core::report::{report_path, RunReportBuilder, TaskKind};
@@ -448,9 +448,8 @@ impl PartitionServices {
         log_input_partition(input_dir.as_deref(), self.input_files.len());
         let primary_inputs: Vec<PathBuf> = self.input_files.iter().map(PathBuf::from).collect();
         // Created first, so the report times the conversion.
-        let builder =
-            RunReportBuilder::new(TaskKind::PartitionConvert, &current_report_context())
-                .primary_inputs(&primary_inputs);
+        let builder = RunReportBuilder::new(TaskKind::PartitionConvert, &current_report_context())
+            .primary_inputs(&primary_inputs);
         let mut outputs: Vec<(&str, PathBuf)> = Vec::with_capacity(primary_inputs.len());
         for input in &primary_inputs {
             log_input_partition(Some(input), self.input_files.len());
@@ -502,14 +501,57 @@ impl PartitionServices {
     }
 }
 
-// Holder for FRB generated code.
-// The same as FilteringParams.
-pub enum TrimmingParams {
-    // Maximum proportion of missing data per site (0.0 - 1.0)
-    MissingData(f64),
-    // Minimum parsimony informative count per site
-    ParsInf(usize),
-    None,
+/// Which sites to trim. Sites are kept when they meet every criterion set.
+#[derive(Default)]
+pub struct TrimmingSettings {
+    /// Largest proportion of missing data, from 0 to 1.
+    pub max_missing: Option<f64>,
+    /// Find a gap cutoff for each alignment.
+    pub auto_gap: bool,
+    /// Fewest states shared by at least two taxa.
+    pub min_pars_inf: Option<u32>,
+    pub remove_singletons: bool,
+    /// Largest Shannon entropy, scaled from 0 to 1.
+    pub max_entropy: Option<f64>,
+    /// Sites on each side to average entropy over.
+    pub entropy_window: u32,
+    /// Remove whole codons.
+    pub codon: bool,
+    /// Trim only the ends of alignments.
+    pub ends_only: bool,
+    /// Remove kept blocks shorter than this many sites.
+    pub min_block: Option<u32>,
+    /// Also write the removed sites.
+    pub save_removed: bool,
+}
+
+impl TrimmingSettings {
+    pub(crate) fn options(&self) -> TrimOptions {
+        // The order decides the reason recorded for sites that fail several,
+        // as in the command line.
+        let criteria = [
+            self.max_missing
+                .map(|max_missing| AlignTrimCriterion::MissingData { max_missing }),
+            self.auto_gap.then_some(AlignTrimCriterion::AutoGap),
+            self.min_pars_inf.map(|count| AlignTrimCriterion::ParsInf {
+                min_pars_inf: count as usize,
+            }),
+            self.remove_singletons
+                .then_some(AlignTrimCriterion::Singletons),
+            self.max_entropy
+                .map(|max_entropy| AlignTrimCriterion::Entropy {
+                    max_entropy,
+                    window: self.entropy_window as usize,
+                }),
+        ];
+        TrimOptions {
+            criteria: criteria.into_iter().flatten().collect(),
+            codon: self.codon,
+            ends_only: self.ends_only,
+            min_block: self.min_block.map(|sites| sites as usize),
+            save_removed: self.save_removed,
+        }
+    }
 }
 
 pub struct AlignmentTrimmingServices {
@@ -518,7 +560,9 @@ pub struct AlignmentTrimmingServices {
     pub datatype: String,
     pub output_dir: String,
     pub output_fmt: String,
-    pub params: TrimmingParams,
+    pub settings: TrimmingSettings,
+    /// Partition file to update, for a single alignment.
+    pub partition: Option<String>,
 }
 
 impl Sequence for AlignmentTrimmingServices {}
@@ -537,7 +581,8 @@ impl AlignmentTrimmingServices {
             datatype: String::new(),
             output_dir: String::new(),
             output_fmt: String::new(),
-            params: TrimmingParams::None,
+            settings: TrimmingSettings::default(),
+            partition: None,
         }
     }
 
@@ -551,35 +596,21 @@ impl AlignmentTrimmingServices {
         let output_fmt = self.match_output_fmt(&self.output_fmt);
         let task = "Alignment Trimming";
         AlignSeqLogger::new(None, &input_fmt, &datatype, input_files.len()).log(task);
-        let params = self.match_params();
         let trim = AlignmentTrimming::new(
             &input_files,
             &input_fmt,
             &datatype,
             output_path,
             &output_fmt,
-            &params,
+            &TrimmingParameters::None,
         )
+        .with_options(self.settings.options())
+        .with_partition(self.partition.as_ref().map(PathBuf::from))
         .with_report_context(current_report_context());
         let written = trim.trim_with_report()?;
         let duration = time.elapsed();
         utils::print_execution_time(duration);
         Ok(written.path.display().to_string())
-    }
-
-    pub(super) fn match_params(&self) -> TrimmingParameters {
-        log::info!("{}", "Params");
-        match &self.params {
-            TrimmingParams::MissingData(prop) => {
-                log::info!("{:18}: {}%\n", "Max missing data", prop * 100.0);
-                TrimmingParameters::MissingData(*prop)
-            }
-            TrimmingParams::ParsInf(count) => {
-                log::info!("{:18}: {}\n", "Min pars. inf", count);
-                TrimmingParameters::ParsInf(*count)
-            }
-            TrimmingParams::None => panic!("No trimming parameter selected"),
-        }
     }
 }
 

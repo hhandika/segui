@@ -629,40 +629,12 @@ impl From<CompletedDownload> for FrbCompletedDownload {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_monitor_cancel_and_snapshot() {
-        let monitor = DownloadMonitor::new();
-        assert!(!monitor.is_cancelled());
-        monitor.reporter().on_progress(DownloadProgress {
-            done: 1,
-            total: 2,
-            bytes: 100,
-            bytes_total: 200,
-            bytes_per_second: Some(50),
-            stage: DownloadStage::Downloading,
-            retry_attempt: None,
-            retry_max: None,
-            statuses: vec![("nucleotide:U49845".to_string(), RecordDownloadStatus::Done)],
-        });
-        let snap = monitor.inner.snapshot.lock().unwrap().clone().unwrap();
-        assert_eq!(snap.done, 1);
-        assert_eq!(snap.bytes_per_second, Some(50));
-        assert_eq!(snap.stage, FrbDownloadStage::Downloading);
-        monitor.cancel();
-        assert!(monitor.is_cancelled());
-        monitor.close();
-    }
-}
-
 impl From<DatabaseSource> for FrbDatabaseSource {
     fn from(value: DatabaseSource) -> Self {
         match value {
             DatabaseSource::GenBank => Self::GenBank,
             DatabaseSource::Ena => Self::Ena,
+            DatabaseSource::Ucsc => unreachable!("SEGUI only downloads from GenBank and ENA"),
         }
     }
 }
@@ -675,6 +647,7 @@ impl From<DownloadContent> for FrbDownloadContent {
             DownloadContent::Protein => Self::Protein,
             DownloadContent::Reads => Self::Reads,
             DownloadContent::Assembly => Self::Assembly,
+            DownloadContent::Maf => unreachable!("SEGUI does not download MAF"),
         }
     }
 }
@@ -753,5 +726,34 @@ impl From<RecordPage> for FrbRecordPage {
             missing: value.missing,
             next: value.next.map(FrbPageCursor::from),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_monitor_cancel_and_snapshot() {
+        let monitor = DownloadMonitor::new();
+        assert!(!monitor.is_cancelled());
+        monitor.reporter().on_progress(DownloadProgress {
+            done: 1,
+            total: 2,
+            bytes: 100,
+            bytes_total: 200,
+            bytes_per_second: Some(50),
+            stage: DownloadStage::Downloading,
+            retry_attempt: None,
+            retry_max: None,
+            statuses: vec![("nucleotide:U49845".to_string(), RecordDownloadStatus::Done)],
+        });
+        let snap = monitor.inner.snapshot.lock().unwrap().clone().unwrap();
+        assert_eq!(snap.done, 1);
+        assert_eq!(snap.bytes_per_second, Some(50));
+        assert_eq!(snap.stage, FrbDownloadStage::Downloading);
+        monitor.cancel();
+        assert!(monitor.is_cancelled());
+        monitor.close();
     }
 }

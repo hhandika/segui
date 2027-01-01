@@ -53,6 +53,8 @@ pub struct ContigOverviewData {
     pub max_n50: f64,
     pub median_n50: f64,
     pub longest: f64,
+    /// Contigs left out for being shorter than the minimum length.
+    pub excluded: f64,
 }
 
 /// One value per sample in each column, in the order of `names`.
@@ -65,13 +67,20 @@ pub struct ContigSamplesData {
     pub max: Vec<f64>,
     pub mean: Vec<f64>,
     pub median: Vec<f64>,
+    pub q1: Vec<f64>,
+    pub q3: Vec<f64>,
     pub n50: Vec<f64>,
     pub n75: Vec<f64>,
     pub n90: Vec<f64>,
+    pub l50: Vec<f64>,
+    pub l90: Vec<f64>,
+    pub aun: Vec<f64>,
     /// Contigs longer than 1000 bp.
     pub long_contigs: Vec<f64>,
     pub gc: Vec<f64>,
     pub prop_n: Vec<f64>,
+    pub n_per_100kb: Vec<f64>,
+    pub excluded: Vec<f64>,
     /// Contigs per length bin for each sample, aligned with `length_bins`.
     pub length_distribution: Vec<Vec<f64>>,
 }
@@ -102,6 +111,7 @@ impl From<&ContigReport> for ContigReportData {
                 max_n50: s.max_n50 as f64,
                 median_n50: s.median_n50,
                 longest: s.longest as f64,
+                excluded: s.excluded as f64,
             },
             length_bins: report.length_bins.iter().map(|b| b.label()).collect(),
             samples: ContigSamplesData {
@@ -113,9 +123,14 @@ impl From<&ContigReport> for ContigReportData {
                 max: column(|s| s.max as f64),
                 mean: column(|s| s.mean),
                 median: column(|s| s.median),
+                q1: column(|s| s.q1),
+                q3: column(|s| s.q3),
                 n50: column(|s| s.n50 as f64),
                 n75: column(|s| s.n75 as f64),
                 n90: column(|s| s.n90 as f64),
+                l50: column(|s| s.l50 as f64),
+                l90: column(|s| s.l90 as f64),
+                aun: column(|s| s.aun),
                 long_contigs: samples
                     .iter()
                     .map(|s| {
@@ -127,6 +142,8 @@ impl From<&ContigReport> for ContigReportData {
                     .collect(),
                 gc: column(|s| s.gc),
                 prop_n: column(|s| s.prop_n),
+                n_per_100kb: column(|s| s.n_per_100kb),
+                excluded: column(|s| s.excluded as f64),
                 length_distribution: samples
                     .iter()
                     .map(|s| s.length_distribution.iter().map(|&c| c as f64).collect())
@@ -150,6 +167,8 @@ mod test {
         .load()
         .unwrap();
         assert_eq!(data.summary.samples, 2.0);
+        assert_eq!(data.summary.excluded, 0.0);
+        assert_eq!(data.samples.aun.len(), 2);
         assert_eq!(data.samples.names, vec!["contigs1", "contigs2"]);
         assert_eq!(data.samples.n50, vec![258.0, 316.0]);
         assert_eq!(data.samples.long_contigs, vec![0.0, 0.0]);

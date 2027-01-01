@@ -47,7 +47,7 @@ impl RawReadServices {
 
     /// Summarize reads. `phred` is "auto", "33", or "64", and defaults to "auto".
     /// `dup_sketch_size` is the number of distinct sequences kept to estimate
-    /// duplication in Complete mode, zero to count all, or SEGUL's default.
+    /// duplication levels in Complete mode, zero to count all, or SEGUL's default.
     /// `qc_profile` is "auto", "short-wgs", "amplicon", "long-ont", or "long-hifi".
     /// `adapters` and `contaminants` are FASTA files added to SEGUL's lists,
     /// for Complete mode.
@@ -392,7 +392,7 @@ pub struct ReadDuplicationData {
     /// Distinct sequences, estimated unless `exact`.
     pub distinct_sequences: f64,
     pub duplicate_pct: f64,
-    /// Distinct sequences kept, or zero when all were kept.
+    /// Distinct sequences kept for the levels, or zero when all were kept.
     pub sketch_size: f64,
     pub exact: bool,
     pub labels: Vec<String>,

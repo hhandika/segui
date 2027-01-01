@@ -1,4 +1,5 @@
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:segui/services/controllers.dart';
@@ -283,6 +284,7 @@ class SharedTextField extends StatelessWidget {
     required this.controller,
     this.helper,
     this.keyboardType,
+    this.inputFormatters,
     this.onChanged,
   });
 
@@ -295,6 +297,7 @@ class SharedTextField extends StatelessWidget {
   final String? helper;
   final TextEditingController controller;
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
 
   @override
@@ -302,6 +305,7 @@ class SharedTextField extends StatelessWidget {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       onChanged: (String value) {
         const FormEditedNotification().dispatch(context);
         onChanged?.call(value);

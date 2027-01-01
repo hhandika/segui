@@ -34,10 +34,6 @@ void main() {
     expect(isValidFilteringValue(FilteringOptions.maximalParsimonyInf, '0.5'),
         isFalse);
 
-    expect(isValidTrimmingValue(TrimmingOptions.missingData, '0.5'), isTrue);
-    expect(isValidTrimmingValue(TrimmingOptions.parsimonyInf, '2'), isTrue);
-    expect(isValidTrimmingValue(TrimmingOptions.parsimonyInf, '0.5'), isFalse);
-
     expect(
         isValidSequenceFilteringValue(
             SequenceFilteringOptions.maximalGap, '0.5'),

@@ -15,7 +15,11 @@
 - Copy chart, heatmap, table, and alignment colors as hex codes in **Settings › Colors**. Composed figures and their reports record colors as hex codes, with the palette of each chart.
 - PhyloPic silhouettes on tree clades and figure pages, with licenses and credits.
 - Interactive workflow runner to replay saved workflows on new samples or batch-run across folders, pause between steps, retry failures, and compare results.
+- L50, L90, auN, length quartiles, and N per 100 kb in contig summaries, and a minimum contig length.
 - Contig summary reports with charts and tables, and multi-sample comparison in read summary reports.
+- More alignment trimming methods, which can be combined.
+- Trimming reports with charts and tables.
+- Preview trimming in the alignment viewer.
 - Run history in **Settings › Run history**: find past runs by tool or folder, including those from the command line, and open their reports. Turn it off or clear it at any time.
 - Run times estimated from past runs, before and during a run.
 - Rerun a past run or load it into its tool from its menu in the run history. The **Run** page lists recent runs from the history, including those from the command line.
@@ -33,6 +37,8 @@
 - Resizable name column in report bar charts, kept when switching views.
 - Shortest, longest, mean, and median locus length of each taxon in alignment reports.
 - Resizable report table columns, cleaner adapter reporting in read summaries, and updated suggested workflows.
+- More accurate duplicate read percentages in read summaries.
+- Steadier run times for read summaries of several files.
 
 ### Bug Fixes
 

@@ -204,6 +204,11 @@ class _ContigReportContentState extends State<ContigReportContent> {
               detail: 'median, ${_count(s.minN50)}-${_count(s.maxN50)}',
             ),
             StatTile(label: 'Longest contig', value: _count(s.longest)),
+            if (s.excluded > 0)
+              StatTile(
+                label: 'Short contigs left out',
+                value: _count(s.excluded),
+              ),
           ],
         ),
       ),
@@ -252,10 +257,30 @@ List<ReportMetric> sampleMetrics(ContigSamplesData samples) {
     ReportMetric(label: 'Contigs', values: samples.contigs, format: _count),
     ReportMetric(label: 'Bases', values: samples.bases, format: _count),
     ReportMetric(label: 'Mean length', values: samples.mean, format: _decimal),
+    ReportMetric(label: 'Q1', values: samples.q1, format: _decimal, width: 100),
+    ReportMetric(label: 'Q3', values: samples.q3, format: _decimal, width: 100),
     ReportMetric(label: 'Max length', values: samples.max, format: _count),
     ReportMetric(label: 'N50', values: samples.n50, format: _count, width: 100),
     ReportMetric(label: 'N75', values: samples.n75, format: _count, width: 100),
     ReportMetric(label: 'N90', values: samples.n90, format: _count, width: 100),
+    ReportMetric(
+      label: 'L50',
+      values: samples.l50,
+      format: _count,
+      width: 100,
+    ),
+    ReportMetric(
+      label: 'L90',
+      values: samples.l90,
+      format: _count,
+      width: 100,
+    ),
+    ReportMetric(
+      label: 'auN',
+      values: samples.aun,
+      format: _decimal,
+      width: 110,
+    ),
     ReportMetric(
       label: '>1000 bp',
       values: samples.longContigs,
@@ -273,6 +298,18 @@ List<ReportMetric> sampleMetrics(ContigSamplesData samples) {
       format: _decimal,
       width: 110,
     ),
+    ReportMetric(
+      label: 'N per 100 kb',
+      values: samples.nPer100Kb,
+      format: _decimal,
+      width: 130,
+    ),
+    if (samples.excluded.any((v) => v > 0))
+      ReportMetric(
+        label: 'Left out',
+        values: samples.excluded,
+        format: _count,
+      ),
   ];
 }
 

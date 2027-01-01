@@ -18,6 +18,7 @@ import 'package:segui/services/providers/tree_view.dart';
 import 'package:segui/services/tasks/alignment.dart';
 import 'package:segui/services/tasks/genomics.dart';
 import 'package:segui/services/tasks/sequences.dart';
+import 'package:segui/services/viewers/alignment.dart';
 import 'package:segui/services/viewers/chart_figure.dart';
 import 'package:segui/services/viewers/file_open.dart';
 import 'package:segui/services/viewers/inspector.dart';
@@ -33,6 +34,8 @@ import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/src/rust/api/progress.dart';
 import 'package:segui/src/rust/api/report.dart';
 import 'package:segui/src/rust/api/sequence.dart';
+import 'package:segui/src/rust/api/sequence/alignment.dart';
+import 'package:segui/src/rust/api/trim_report.dart';
 import 'package:segui/src/rust/frb_generated.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -608,6 +611,53 @@ void main() {
     final csv = await File(run.summaryPath!).readAsLines();
     expect(csv, hasLength(3));
     expect(csv[1], startsWith('s1,done,1/1'));
+  });
+
+  testWidgets('The trim preview matches the report of the same settings',
+      (tester) async {
+    await tester.runAsync(() async {
+      final directory = await Directory.systemTemp.createTemp('segui-trim-');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final File input = File(p.join(directory.path, 'locus.fasta'))
+        ..writeAsStringSync('>a\nACGTA--A\n>b\nACGTA--A\n>c\nAC-TC-GA\n');
+      const TrimmingSettings settings = TrimmingSettings(
+        maxMissing: 0.5,
+        autoGap: false,
+        removeSingletons: true,
+        entropyWindow: 0,
+        codon: false,
+        endsOnly: false,
+        saveRemoved: false,
+      );
+      final String report = await AlignmentTrimmingServices(
+        inputFiles: [input.path],
+        inputFmt: 'auto',
+        datatype: 'dna',
+        outputDir: p.join(directory.path, 'out'),
+        outputFmt: 'fasta',
+        settings: settings,
+      ).trim();
+      expect(await contentKindOf(File(report)), FileContentKind.trimReport);
+
+      final trimmed = await TrimReportServices(path: report).load();
+      // Sites 6 and 7 are mostly gaps, and site 5 has a singleton.
+      expect(trimmed.loci.sitesAfter, [5]);
+      expect(
+        {for (final reason in trimmed.reasons) reason.name: reason.sites},
+        {'missing_data': 2, 'singleton': 1},
+      );
+
+      final view = await loadAlignmentView(input.path);
+      addTearDown(view.residues.dispose);
+      final preview = await view.residues.trimPreview(settings);
+      expect(preview.after.sites, 5);
+      expect(
+        [for (final s in preview.removed) (s.start, s.end)],
+        [(4, 5), (5, 7)],
+      );
+      final edited = await view.residues.deleteSites(preview.removed);
+      expect(edited.changed, 3);
+    });
   });
 
   testWidgets('Load into tool keeps the report inputs and output folder',

@@ -386,7 +386,7 @@ class _PhyloPicSheetState extends ConsumerState<PhyloPicSheet> {
     } on DatabaseException catch (e) {
       error = e.message;
     } on Object {
-      error = 'This silhouette cannot be used. Pick another one.';
+      error = 'This silhouette cannot be used. Select another one.';
     }
     if (!mounted) return;
     setState(() {

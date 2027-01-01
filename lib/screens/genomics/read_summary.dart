@@ -175,7 +175,7 @@ class ReadSummaryPageState extends ConsumerState<ReadSummaryPage>
                 ...sequenceReadDupSketchSizes.keys,
                 customDupSketchSize,
               ],
-              helper: 'Larger is more accurate but uses more memory.',
+              helper: 'Larger gives more accurate levels but uses more memory.',
               onChanged: (String? value) {
                 setState(() {
                   if (value != null) {

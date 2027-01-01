@@ -193,7 +193,7 @@ class _TreeMatchSheetState extends ConsumerState<TreeMatchSheet> {
                     ActionChip(
                       visualDensity: VisualDensity.compact,
                       label: Text(match.group.name),
-                      tooltip: 'Pick a silhouette',
+                      tooltip: 'Select a silhouette',
                       onPressed: () => unawaited(_change(match)),
                     ),
                 ],
@@ -310,7 +310,7 @@ class _TreeMatchSheetState extends ConsumerState<TreeMatchSheet> {
         for (final _Match other in _matches.values)
           if (other.silhouette case final FigureSilhouette used) used,
       ],
-      usedLabel: 'Already picked',
+      usedLabel: 'Already selected',
     );
     if (silhouette == null || !mounted) return;
     setState(() {

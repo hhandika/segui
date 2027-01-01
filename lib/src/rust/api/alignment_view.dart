@@ -5,8 +5,10 @@
 
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'sequence/alignment.dart';
 
-// These functions are ignored because they are not marked as `pub`: `codon_frame`, `edited`, `follow_edits`, `input_fmt`, `open_with`, `state`, `to_partitions`, `to_stat`, `to_totals`, `to_u32`
+// These functions are ignored because they are not marked as `pub`: `codon_frame`, `edited`, `follow_edits`, `input_fmt`, `open_with`, `state`, `to_partitions`, `to_stat`, `to_totals`, `to_u32`, `trim_sites`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `from`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<AlignmentHandle>>
 abstract class AlignmentHandle implements RustOpaqueInterface {
@@ -146,6 +148,12 @@ abstract class AlignmentHandle implements RustOpaqueInterface {
   /// Deletes sites that are gaps or missing data in every row.
   /// Editing and saving.
   Future<AlignmentEditState> trimGapSites();
+
+  /// Sites that `settings` would remove. Deleting them trims the alignment
+  /// as the trimming task does.
+  /// Editing and saving.
+  Future<AlignmentTrimPreview> trimPreview(
+      {required TrimmingSettings settings});
 
   /// Editing and saving.
   Future<AlignmentEditState> undo();
@@ -511,6 +519,60 @@ class AlignmentTotals {
           meanEntropy == other.meanEntropy &&
           gcFraction == other.gcFraction &&
           ambiguousFraction == other.ambiguousFraction;
+}
+
+/// Sites that trimming would remove, and the alignment before and after.
+class AlignmentTrimPreview {
+  /// Runs of removed sites, in order.
+  final List<AlignmentSiteSpan> removed;
+  final AlignmentTrimTotals before;
+  final AlignmentTrimTotals after;
+
+  const AlignmentTrimPreview({
+    required this.removed,
+    required this.before,
+    required this.after,
+  });
+
+  @override
+  int get hashCode => removed.hashCode ^ before.hashCode ^ after.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlignmentTrimPreview &&
+          runtimeType == other.runtimeType &&
+          removed == other.removed &&
+          before == other.before &&
+          after == other.after;
+}
+
+class AlignmentTrimTotals {
+  final int sites;
+
+  /// Parsimony informative sites.
+  final int informative;
+
+  /// Share of gaps and missing data, from 0 to 1.
+  final double missing;
+
+  const AlignmentTrimTotals({
+    required this.sites,
+    required this.informative,
+    required this.missing,
+  });
+
+  @override
+  int get hashCode => sites.hashCode ^ informative.hashCode ^ missing.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlignmentTrimTotals &&
+          runtimeType == other.runtimeType &&
+          sites == other.sites &&
+          informative == other.informative &&
+          missing == other.missing;
 }
 
 /// Statistics of a run of sites, such as a window or partition.

@@ -66,6 +66,7 @@ import 'package:path_provider_platform_interface/path_provider_platform_interfac
 import 'package:segui/screens/figure_composer/composer_page.dart';
 import 'package:segui/screens/viewers/tree/tree_canvas.dart';
 import 'package:segui/screens/viewers/tree/tree_compare_panel.dart';
+import 'package:segui/screens/viewers/tree/tree_export.dart';
 import 'package:segui/services/databases/client.dart';
 import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/figure_export.dart';
@@ -73,11 +74,15 @@ import 'package:segui/services/io/io.dart';
 import 'package:segui/services/phylopic/phylopic.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
+import 'package:segui/services/providers/timescale.dart';
 import 'package:segui/services/providers/tree_view.dart';
+import 'package:segui/services/viewers/timescale.dart';
 import 'package:segui/services/viewers/tree.dart';
 import 'package:segui/services/viewers/tree_compare.dart';
+import 'package:segui/services/viewers/tree_overview_figure.dart';
 import 'package:segui/services/databases/types.dart';
 import 'package:segui/src/rust/api/silhouette.dart';
+import 'package:segui/src/rust/api/timescale.dart';
 import 'package:segui/src/rust/api/tree_view.dart';
 import 'package:segui/styles/themes.dart';
 import 'package:flutter/rendering.dart';
@@ -563,6 +568,17 @@ void main() {
         (name) => File(p.join(output.path, '$name-$suffix.png')),
       );
     }
+    if (_wants('tree-dated')) {
+      await _captureDatedTree(
+        tester,
+        container,
+        boundaryKey,
+        dataDir,
+        isLarge: isLarge,
+        File(p.join(output.path, 'tree-dated-$suffix.png')),
+        File(p.join(output.path, 'figure-composer-$suffix.png')),
+      );
+    }
     if (_wants('viewer-tanglegram')) {
       await _captureTanglegram(
         tester,
@@ -864,6 +880,225 @@ Future<void> _captureTree(
   await _settle(tester);
 }
 
+/// Captures a tree styled for a figure: a label and color for each genus,
+/// support symbols on the nodes, and silhouettes.
+Future<void> _captureDatedTree(
+  WidgetTester tester,
+  ProviderContainer container,
+  GlobalKey boundaryKey,
+  Directory dir,
+  File target,
+  File composerTarget, {
+  required bool isLarge,
+}) async {
+  final File file = File(p.join(dir.path, 'rodents.nwk'));
+  if (_treeFile.isEmpty) {
+    await file.writeAsString(_exampleTree);
+  } else {
+    await File(_treeFile).copy(file.path);
+  }
+  final NavigatorState navigator = tester.state<NavigatorState>(
+    find.byType(Navigator).first,
+  );
+  unawaited(openFileView(navigator.context, file));
+  await _settleUntil(tester, find.byType(TreeCanvas));
+  final TreeViewStyle original = container.read(treeViewStyleProvider);
+  final TreeViewController tree =
+      tester.widget<TreeCanvas>(find.byType(TreeCanvas)).controller;
+
+  final Map<String, FigureSilhouette> drawings =
+      await _downloadSilhouettes(const ['Rattus']);
+  const List<String> genera = [
+    'Taeromys',
+    'Bunomys',
+    'Halmaheramys',
+    'Sundamys',
+    'Bullimus',
+    'Rattus',
+  ];
+  for (final (int i, String genus) in genera.indexed) {
+    final int? clade = _cladeOf(tree.source, genus);
+    if (clade == null) continue;
+    final Color color = ChartPalette.series[i];
+    tree.select(clade, reveal: false);
+    for (final TreeMarkStyle style in [
+      TreeMarkStyle.branches,
+      TreeMarkStyle.label,
+    ]) {
+      tree.markSelection(TreeMarkSpec(
+        style: style,
+        color: color.toARGB32(),
+        label: style == TreeMarkStyle.label ? genus : '',
+        reach: TreeBoxReach.names,
+        radius: 0,
+        align: TreeLabelAlign.center,
+        alignTo: TreeMarkAlign.tree,
+        textSize: isLarge ? 120 : 100,
+        bold: true,
+        italic: true,
+        barWidth: 150,
+        shade: true,
+      ));
+    }
+    if (drawings[genus] case final FigureSilhouette drawing when isLarge) {
+      tree.markSelection(_silhouette(
+        drawing,
+        TreeSilhouetteSide.after,
+        color: color,
+        size: 250,
+        eachTip: false,
+      ));
+    }
+  }
+  final int? division = _cladeOf(
+    tree.source,
+    'Bunomys',
+    others: const ['Taeromys', 'Paruromys', 'Lenomys', 'Eropeplus', 'Genuss'],
+  );
+  if (division != null) {
+    tree
+      ..select(division, reveal: false)
+      ..markSelection(TreeMarkSpec(
+        style: TreeMarkStyle.label,
+        color: ChartPalette.series.last.toARGB32(),
+        label: 'Sulawesi Bunomys Division',
+        reach: TreeBoxReach.names,
+        radius: 0,
+        align: TreeLabelAlign.center,
+        alignTo: TreeMarkAlign.tree,
+        textSize: isLarge ? 120 : 100,
+        bold: true,
+        italic: false,
+        barWidth: 150,
+        shade: false,
+        direction: TreeLabelDirection.vertical,
+      ));
+  }
+  // Names without specimen numbers.
+  for (int node = 0; node < 2 * _maxTreeTips; node++) {
+    final TreeNodeInfo? info = tree.source.nodeInfo(node);
+    if (info == null) break;
+    if (!info.isLeaf) continue;
+    final List<String> words =
+        (info.label ?? '').replaceAll('_', ' ').split(' ');
+    final String genus = words.first == 'Genuss' ? 'Gen.' : words.first;
+    final String species = words[1] == 'spnov' ? 'sp. nov.' : words[1];
+    tree.setTipName(node, '$genus $species');
+  }
+  tree.clearSelection();
+  container.read(treeViewStyleProvider.notifier).update(
+        original.copyWith(
+          showSettings: false,
+          showSelection: false,
+          showBranchLabels: false,
+          rowHeight: isLarge ? 16.5 : null,
+          branchWidth: 2,
+          barOpacity: 0.22,
+          barThickness: 0.35,
+          italicRule: TreeItalicRule.pattern,
+          italicPattern: r'^[A-Z][a-z]{3,}( [a-z]{3,})?',
+          supportPreset: () => TreeSupportPreset.posterior,
+          showLegend: true,
+          legendItems: const {TreeLegendItem.symbols},
+          legendCorner: TreeLegendCorner.topLeft,
+          legendBackground: TreeLegendBackground.none,
+        ),
+      );
+  final TimescaleSettings timescale = container.read(timescaleSettingsProvider);
+  await container.read(timescaleSettingsProvider.notifier).update(
+        timescale.copyWith(
+          ranks: const [TimescaleRank.epoch, TimescaleRank.age],
+        ),
+      );
+  await _settle(tester);
+  await _capture(tester, boundaryKey, target);
+
+  // The same tree with its node ages and lineages through time.
+  container.read(treeViewStyleProvider.notifier).update(
+        container
+            .read(treeViewStyleProvider)
+            .copyWith(legendSize: TreeLegendSize.custom, legendFontSize: 9),
+      );
+  await _settle(tester);
+  final BuildContext context = tester.element(find.byType(TreeCanvas));
+  final WidgetRef ref = tester.allElements.whereType<WidgetRef>().first;
+  final SeguiColors colors = SeguiColors.of(context);
+  final FigureComposer composer = container.read(
+    figureComposerProvider.notifier,
+  )..newFigure();
+  void add(String? json, String name) {
+    if (json == null) return;
+    final FigureSource source =
+        FigureSource({...FigureSource.parse(json).json, 'name': name});
+    composer.addSource(
+      source,
+      id: container.read(figureTrayProvider.notifier).add(source),
+    );
+  }
+
+  final ({String? source, String? error}) drawn = await tree.figureSource(
+    settings: await treeFigureSettingsOf(
+      context,
+      ref,
+      controller: tree,
+      fileName: null,
+    ),
+  );
+  add(drawn.source, 'Dated tree');
+  for (final (int i, (TreeOverviewKind kind, String title)) in const [
+    (TreeOverviewKind.nodeAges, 'Node ages'),
+    (TreeOverviewKind.lineages, 'Lineages through time'),
+  ].indexed) {
+    final chart = treeOverviewFigure(
+      plot: await tree.source.overviewPlot(
+        kind,
+        treeOverviewFigureBins,
+        tree.scale,
+      ),
+      kind: kind,
+      scale: tree.scale,
+      title: title,
+      color: ChartPalette.series[i].toARGB32(),
+      secondColor: ChartPalette.series[i + 1].toARGB32(),
+    );
+    if (chart == null) continue;
+    final ({String? source, String? error}) result = await chartFigureSourceFor(
+      reportPath: file.path,
+      report: 'tree-overview',
+      chart: chart,
+      palette: container.read(chartPaletteProvider),
+      colors: colors,
+    );
+    add(result.source, title);
+  }
+  composer
+    ..setGrid(columns: 3, rows: 2)
+    ..setLayout(container.read(figureComposerProvider).recipe.layout.copyWith(
+          pageSize: FigurePageSize.custom,
+          customWidthMm: 280,
+          customHeightMm: 170,
+          margins: const FigureMargins.all(8),
+          panelLabels: FigurePanelLabels.upper,
+        ))
+    ..rename('Rodent phylogeny')
+    ..select(0)
+    ..updatePanel((panel) => panel.copyWith(colSpan: 2, rowSpan: 2))
+    ..select(null);
+  navigator.popUntil((route) => route.isFirst);
+  await _settle(tester);
+  unawaited(navigator.push(
+    MaterialPageRoute<void>(builder: (_) => const FigureComposerPage()),
+  ));
+  // Previews draw in the background.
+  for (int i = 0; i < 6; i++) {
+    await _settle(tester);
+  }
+  await _capture(tester, boundaryKey, composerTarget);
+  navigator.popUntil((route) => route.isFirst);
+  container.read(treeViewStyleProvider.notifier).update(original);
+  await _settle(tester);
+}
+
 /// Captures two trees side by side with their tips linked, then the clades
 /// that conflict.
 Future<void> _captureTanglegram(
@@ -958,8 +1193,12 @@ Future<void> _captureTanglegram(
   await _settle(tester);
 }
 
-/// The largest clade whose tips all belong to [genus].
-int? _cladeOf(TreeSource source, String genus) {
+/// The largest clade whose tips all belong to [genus], or [others].
+int? _cladeOf(
+  TreeSource source,
+  String genus, {
+  List<String> others = const [],
+}) {
   int? clade;
   int most = 1;
   for (int node = 0; node < 2 * _maxTreeTips; node++) {
@@ -968,7 +1207,8 @@ int? _cladeOf(TreeSource source, String genus) {
     if (info.isLeaf) continue;
     final List<String> tips = source.cladeTips(node);
     if (tips.length > most &&
-        tips.every((t) => t.replaceAll('_', ' ').startsWith('$genus '))) {
+        tips.every((t) =>
+            [genus, ...others].contains(t.split(RegExp('[_ ]')).first))) {
       clade = node;
       most = tips.length;
     }

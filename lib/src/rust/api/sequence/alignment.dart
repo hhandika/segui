@@ -8,7 +8,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'alignment.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `count_min_tax`, `create_final_output_path`, `extract_partition_fname`, `generate_input_partition_path`, `log_info`, `match_parameters`, `match_params`
+// These functions are ignored because they are not marked as `pub`: `count_min_tax`, `create_final_output_path`, `extract_partition_fname`, `generate_input_partition_path`, `log_info`, `match_parameters`, `options`
 
 class AlignmentServices {
   final List<String> inputFiles;
@@ -82,7 +82,10 @@ class AlignmentTrimmingServices {
   final String datatype;
   final String outputDir;
   final String outputFmt;
-  final TrimmingParams params;
+  final TrimmingSettings settings;
+
+  /// Partition file to update, for a single alignment.
+  final String? partition;
 
   const AlignmentTrimmingServices({
     required this.inputFiles,
@@ -90,7 +93,8 @@ class AlignmentTrimmingServices {
     required this.datatype,
     required this.outputDir,
     required this.outputFmt,
-    required this.params,
+    required this.settings,
+    this.partition,
   });
 
   static Future<AlignmentTrimmingServices> default_() => RustLib.instance.api
@@ -113,7 +117,8 @@ class AlignmentTrimmingServices {
       datatype.hashCode ^
       outputDir.hashCode ^
       outputFmt.hashCode ^
-      params.hashCode;
+      settings.hashCode ^
+      partition.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -125,7 +130,8 @@ class AlignmentTrimmingServices {
           datatype == other.datatype &&
           outputDir == other.outputDir &&
           outputFmt == other.outputFmt &&
-          params == other.params;
+          settings == other.settings &&
+          partition == other.partition;
 }
 
 @freezed
@@ -339,17 +345,80 @@ class SplitAlignmentServices {
           isUncheck == other.isUncheck;
 }
 
-@freezed
-sealed class TrimmingParams with _$TrimmingParams {
-  const TrimmingParams._();
+/// Which sites to trim. Sites are kept when they meet every criterion set.
+class TrimmingSettings {
+  /// Largest proportion of missing data, from 0 to 1.
+  final double? maxMissing;
 
-  const factory TrimmingParams.missingData(
-    double field0,
-  ) = TrimmingParams_MissingData;
-  const factory TrimmingParams.parsInf(
-    BigInt field0,
-  ) = TrimmingParams_ParsInf;
-  const factory TrimmingParams.none() = TrimmingParams_None;
+  /// Find a gap cutoff for each alignment.
+  final bool autoGap;
+
+  /// Fewest states shared by at least two taxa.
+  final int? minParsInf;
+  final bool removeSingletons;
+
+  /// Largest Shannon entropy, scaled from 0 to 1.
+  final double? maxEntropy;
+
+  /// Sites on each side to average entropy over.
+  final int entropyWindow;
+
+  /// Remove whole codons.
+  final bool codon;
+
+  /// Trim only the ends of alignments.
+  final bool endsOnly;
+
+  /// Remove kept blocks shorter than this many sites.
+  final int? minBlock;
+
+  /// Also write the removed sites.
+  final bool saveRemoved;
+
+  const TrimmingSettings({
+    this.maxMissing,
+    required this.autoGap,
+    this.minParsInf,
+    required this.removeSingletons,
+    this.maxEntropy,
+    required this.entropyWindow,
+    required this.codon,
+    required this.endsOnly,
+    this.minBlock,
+    required this.saveRemoved,
+  });
+
+  static Future<TrimmingSettings> default_() =>
+      RustLib.instance.api.crateApiSequenceAlignmentTrimmingSettingsDefault();
+
+  @override
+  int get hashCode =>
+      maxMissing.hashCode ^
+      autoGap.hashCode ^
+      minParsInf.hashCode ^
+      removeSingletons.hashCode ^
+      maxEntropy.hashCode ^
+      entropyWindow.hashCode ^
+      codon.hashCode ^
+      endsOnly.hashCode ^
+      minBlock.hashCode ^
+      saveRemoved.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrimmingSettings &&
+          runtimeType == other.runtimeType &&
+          maxMissing == other.maxMissing &&
+          autoGap == other.autoGap &&
+          minParsInf == other.minParsInf &&
+          removeSingletons == other.removeSingletons &&
+          maxEntropy == other.maxEntropy &&
+          entropyWindow == other.entropyWindow &&
+          codon == other.codon &&
+          endsOnly == other.endsOnly &&
+          minBlock == other.minBlock &&
+          saveRemoved == other.saveRemoved;
 }
 
 class UnalignmentServices {

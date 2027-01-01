@@ -1059,10 +1059,11 @@ mod test {
         services.datatype = String::from("dna");
         services.output_dir = output.to_string_lossy().into_owned();
         services.output_fmt = String::from("fasta");
-        services.params = TrimmingParams::MissingData(0.2);
+        services.settings.max_missing = Some(0.2);
+        services.settings.remove_singletons = true;
         services.trim().unwrap();
-        // Two trimmed alignments, a trimming summary, and report.json.
-        assert_eq!(count_files(&output), 4);
+        // Two trimmed alignments, a trimming summary, removed sites, and report.json.
+        assert_eq!(count_files(&output), 5);
         assert!(output.join("report.json").is_file());
         clean(&output);
     }
