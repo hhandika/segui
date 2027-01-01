@@ -72,6 +72,7 @@ import 'package:segui/services/figures/recipe.dart';
 import 'package:segui/services/io/figure_export.dart';
 import 'package:segui/services/io/io.dart';
 import 'package:segui/services/phylopic/phylopic.dart';
+import 'package:segui/services/providers/alignment_view.dart';
 import 'package:segui/services/providers/figure_composer.dart';
 import 'package:segui/services/providers/figure_tray.dart';
 import 'package:segui/services/providers/timescale.dart';
@@ -757,6 +758,28 @@ Future<void> _captureViewer(
     await _settle(tester);
   }
   await _capture(tester, boundaryKey, target('viewer-alignment'));
+  await _captureTrimming(tester, container, boundaryKey, target);
+}
+
+/// Captures the open alignment with the trim panel showing what it removes.
+Future<void> _captureTrimming(
+  WidgetTester tester,
+  ProviderContainer container,
+  GlobalKey boundaryKey,
+  File Function(String name) target,
+) async {
+  final Finder trim = find.byTooltip('Trim by criteria');
+  container.read(alignmentViewSettingsProvider.notifier).setEditing(true);
+  await _settle(tester);
+  if (trim.evaluate().isEmpty) {
+    await tester.tap(find.widgetWithText(TextButton, 'Edit'));
+    await _settle(tester);
+    await tester.tap(find.text('Trim by criteria'));
+  } else {
+    await tester.tap(trim);
+  }
+  await _settle(tester);
+  await _capture(tester, boundaryKey, target('viewer-alignment-trim'));
 }
 
 /// Captures a tree, the same tree with silhouettes, and a figure of it in the

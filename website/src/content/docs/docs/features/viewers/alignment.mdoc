@@ -19,6 +19,12 @@ Choose **Site occupancy** to see what percentage of sequences have data at each 
 
 Both sites have zero entropy. At site 5, all four sequences have G. At site 3, you have only one G and no other bases to compare it with. This is why it helps to check occupancy before concluding that a site is conserved.
 
+## See what trimming removes
+
+In edit mode, try trimming settings before you remove any sites. The strip marks the sites that would go, so you can see whether you lose only the ragged ends or also parts of the middle. It works in every overview mode. With **Missing data** or **Shannon entropy**, you can check that the marked regions are the gappy or variable ones you want to remove.
+
+See the steps for [SEGUI](/docs/gui-usage/viewer-alignment/#try-trimming-settings) or the [terminal viewer](/docs/cli-usage/view-align/#edit-and-save).
+
 ## Check the scale
 
 Entropy can reach 2 bits for DNA or about 4.32 bits for proteins. The strip scales entropy and ambiguity bars to the highest observed value. A full-height bar can therefore fall below the theoretical maximum.

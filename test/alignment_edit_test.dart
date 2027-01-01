@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:segui/screens/viewers/alignment/alignment_axes.dart';
 import 'package:segui/screens/viewers/alignment/alignment_edit.dart';
+import 'package:segui/screens/viewers/alignment/alignment_overview.dart';
 import 'package:segui/screens/viewers/alignment/alignment_trim.dart';
 import 'package:segui/screens/viewers/alignment/alignment_view.dart';
+import 'package:segui/services/providers/alignment_view.dart';
 import 'package:segui/services/viewers/alignment.dart';
 import 'package:segui/services/viewers/alignment_edit.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
@@ -50,6 +52,17 @@ void main() {
       expect(_spans(selection), [(3, 5), (6, 7), (10, 11)]);
       expect(const SiteSelection().tap(2).tap(2).isEmpty, isTrue);
     });
+  });
+
+  test('Shares of picked sites in even runs', () {
+    const SiteSelection selection = SiteSelection(spans: [
+      AlignmentSiteSpan(start: 0, end: 4),
+      AlignmentSiteSpan(start: 9, end: 10),
+    ]);
+    expect(selection.sharesOf(12, 3), [1, 0, 0.25]);
+    expect(selection.sharesOf(12, 12).where((s) => s == 1).length, 5);
+    expect(const SiteSelection().sharesOf(12, 3), [0, 0, 0]);
+    expect(selection.sharesOf(0, 0), isEmpty);
   });
 
   group('Save options', () {
@@ -109,8 +122,11 @@ void main() {
   group('Edit mode', () {
     late AlignmentViewData data;
 
-    Future<void> pumpExplorer(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(1600, 1200);
+    Future<void> pumpExplorer(
+      WidgetTester tester, {
+      Size size = const Size(1600, 1200),
+    }) async {
+      tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       data = _data();
@@ -196,6 +212,13 @@ void main() {
                 .selectedSites,
           );
       expect(marked(), [(4, 5), (5, 6)]);
+      List<(int, int)> highlighted() => _spans(
+            tester
+                .widget<AlignmentOverview>(find.byType(AlignmentOverview))
+                .trimSites,
+          );
+      expect(highlighted(), marked());
+      expect(find.text('To trim'), findsOneWidget);
       expect(_sequences(data.residues).first, 'ATG---CCCAAA');
 
       await tester.tap(find.text('≤ 50%'));
@@ -210,10 +233,54 @@ void main() {
       expect(find.text('Trimmed 6 sites.'), findsOneWidget);
       expect(find.byType(AlignmentTrimPanel), findsNothing);
       expect(marked(), isEmpty);
+      expect(highlighted(), isEmpty);
+      expect(find.text('To trim'), findsNothing);
 
       await tester.tap(find.byTooltip('Undo'));
       await tester.pumpAndSettle();
       expect(_sequences(data.residues).first, 'ATG---CCCAAA');
+    });
+
+    testWidgets('Phones list more ways to trim under More', (tester) async {
+      await pumpExplorer(tester, size: const Size(402, 874));
+      ProviderScope.containerOf(
+        tester.element(find.byType(AlignmentExplorer)),
+      ).read(alignmentViewSettingsProvider.notifier).setEditing(true);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Edit'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trim by criteria'));
+      await tester.pumpAndSettle();
+      expect(find.text('Missing data'), findsOneWidget);
+      expect(find.text('Gap cutoff'), findsNothing);
+
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(CheckboxMenuButton, 'Entropy'));
+      await tester.pumpAndSettle();
+      // The menu stays open, and the option joins the chips with its value.
+      expect(find.text('More (1)'), findsOneWidget);
+      expect(
+          find.widgetWithText(CheckboxMenuButton, 'Ends only'), findsOneWidget);
+      expect(find.widgetWithText(FilterChip, 'Entropy'), findsOneWidget);
+      await tester.tap(find.text('More (1)'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CheckboxMenuButton), findsNothing);
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlignmentTrimPanel), findsNothing);
+    });
+
+    testWidgets('Smaller windows show the first ways to trim', (tester) async {
+      await pumpExplorer(tester, size: const Size(900, 900));
+      await startEditing(tester);
+      await tester.tap(find.byTooltip('Trim by criteria'));
+      await tester.pumpAndSettle();
+      expect(
+          find.widgetWithText(FilterChip, 'Informative only'), findsOneWidget);
+      expect(find.text('No singletons'), findsNothing);
+      expect(find.text('More'), findsOneWidget);
     });
 
     testWidgets('Trim panel asks for a criterion', (tester) async {

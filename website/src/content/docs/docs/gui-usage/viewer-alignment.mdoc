@@ -73,9 +73,37 @@ Select a taxon name to show the **Selected** toolbar. Hold `Shift` to select a r
 Select the edit button beside **Go to** to enter edit mode. Select it again to return to viewing. Use the adjacent save button to keep your edits.
 
 - Select taxa by name and sites on the ruler. `Shift` selects a range, and `Ctrl` (`Cmd`) adds or removes one.
-- `Edit` undoes and redoes. `Taxa` deletes, renames, and moves the selected taxa. `Sites` deletes the selected sites, trims sites that are gaps or missing in every taxon, and trims by criteria. **Trim by criteria** marks the sites that would be removed as you change the settings. Select **Trim** to remove them.
+- `Edit` undoes and redoes. `Taxa` deletes, renames, and moves the selected taxa. `Sites` deletes the selected sites, trims sites that are gaps or missing in every taxon, and [trims by criteria](#try-trimming-settings).
 - `Delete` removes the selected sites or taxa, `F2` renames, and `Alt+↑` or `Alt+↓` moves taxa.
 - Undo with `Ctrl+Z` (`Cmd+Z`), and redo with `Ctrl+Shift+Z` or `Ctrl+Y`.
+
+### Try trimming settings
+
+**Trim by criteria** shows what trimming would remove before you change the alignment.
+
+{% screenshots
+   large="gui/viewer-alignment-trim-large.webp"
+   largeAlt="SEGUI alignment viewer on a desktop with the trim panel open and both ends of the overview highlighted in red"
+   small="gui/viewer-alignment-trim-small.webp"
+   smallAlt="SEGUI alignment viewer on a phone with the trim panel open and both ends of the overview highlighted in red" %}
+{% pin id="D" label="Sites to trim" large=[90, 31] small=[90, 27] /%}
+{% pin id="E" label="Criteria" large=[90, 42.5] small=[66, 33.9] /%}
+{% pin id="F" label="Result" large=[43, 47.5] small=[62, 40.2] /%}
+{% /screenshots %}
+
+{% steps %}
+
+1. In edit mode, select **Trim by criteria**. On phones, tap **Edit** first.
+2. Turn on one or more criteria {% ref id="E" /%}. On smaller screens, find the rest under **More**. A site is removed if it fails any criterion you turn on. See [what each criterion keeps](/docs/gui-usage/align-trim/#parameters).
+3. Check the highlighted regions in the overview {% ref id="D" /%}. A paler highlight means only some of the sites there would be removed. Tap a region to inspect it in the grid, where the same sites are shaded.
+4. Compare the sites, informative sites, and missing data before and after {% ref id="F" /%}.
+5. Select **Trim** to remove the sites, or **Close** to keep them.
+
+{% /steps %}
+
+Trimming is one edit, so a single undo brings the sites back. To trim many alignments with the same settings, use the [trimming tool](/docs/gui-usage/align-trim/).
+
+### Save your edits
 
 Partitions follow deleted sites. The save button or `Ctrl+S` (`Cmd+S`) offers:
 

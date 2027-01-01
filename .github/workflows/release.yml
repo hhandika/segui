@@ -5,23 +5,11 @@ on:
     tags:
       - "v*"
 
-env:
-  FLUTTER_VERSION: "3.47.2"
-
 jobs:
   release:
     strategy:
-      # A failed build does not stop the others.
-      fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-          - os: windows-latest
-            arch: x64
-            asset: segui-Windows-x86_64.zip
-          - os: windows-11-arm
-            arch: arm64
-            asset: segui-Windows-arm64.zip
+        os: ["windows-latest", "ubuntu-latest"]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout sources
@@ -35,24 +23,14 @@ jobs:
 
       # The Windows runner's Git Bash has no unzip, which flutter-action needs.
       - name: Install unzip (Windows)
-        if: runner.os == 'Windows' && runner.arch == 'X64'
+        if: runner.os == 'Windows'
         run: choco install unzip --no-progress -y
 
-      # Flutter has no ready-made SDK for Windows on ARM, but its Git version
-      # downloads the ARM parts itself and then builds for ARM.
-      - name: Setup Flutter from Git (Windows ARM)
-        if: runner.os == 'Windows' && runner.arch == 'ARM64'
-        run: |
-          git clone --depth 1 --branch ${{ env.FLUTTER_VERSION }} https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          Add-Content $env:GITHUB_PATH "$env:RUNNER_TEMP\flutter\bin"
-
       - name: Setup Flutter
-        if: runner.os != 'Windows' || runner.arch != 'ARM64'
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version: "3.47.2"
       - run: |
           flutter pub get
           flutter analyze
@@ -70,10 +48,10 @@ jobs:
           test -f build/linux/x64/release/bundle/lib/librust_lib.so
 
       - name: Build Windows
-        if: runner.os == 'Windows'
+        if: ${{ matrix.os == 'windows-latest' }}
         run: |
           flutter build windows --release
-          if (!(Test-Path build\windows\${{ matrix.arch }}\runner\Release\rust_lib.dll)) { exit 1 }
+          if (!(Test-Path build\windows\x64\runner\Release\rust_lib.dll)) { exit 1 }
 
       - name: Compress Linux
         if: ${{ matrix.os == 'ubuntu-latest' }}
@@ -84,12 +62,12 @@ jobs:
           tar -czvf segui.tar.gz segui
 
       - name: Compress Windows
-        if: runner.os == 'Windows'
+        if: ${{ matrix.os == 'windows-latest' }}
         run: |
           echo "Creating folder..."
           mkdir segui
           echo "Compressing files..."
-          mv build\windows\${{ matrix.arch }}\runner\Release\* segui
+          mv build\windows\x64\runner\Release\* segui
           powershell Compress-Archive -Path segui -DestinationPath segui.zip
 
       - name: Upload linux
@@ -102,10 +80,10 @@ jobs:
           tag: ${{ github.ref_name }}
 
       - name: Upload windows
-        if: runner.os == 'Windows'
+        if: ${{ matrix.os == 'windows-latest' }}
         uses: svenstaro/upload-release-action@v2
         with:
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           file: segui.zip
-          asset_name: ${{ matrix.asset }}
+          asset_name: segui-Windows-x86_64.zip
           tag: ${{ github.ref_name }}

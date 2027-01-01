@@ -1,6 +1,8 @@
 /// Saving edited alignments, and the sites picked for editing.
 library;
 
+import 'dart:math' as math;
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
     show AnyhowException;
@@ -131,6 +133,22 @@ class SiteSelection {
       }
     }
     return low < spans.length && spans[low].start <= site;
+  }
+
+  /// Share of sites picked in each of [bins] even runs of [length] sites.
+  List<double> sharesOf(int length, int bins) {
+    final List<double> shares = List.filled(math.max(bins, 0), 0);
+    if (length <= 0) return shares;
+    for (final AlignmentSiteSpan span in spans) {
+      final double start = span.start * bins / length;
+      final double end = math.min(span.end, length) * bins / length;
+      for (int bin = start.floor(); bin < bins && bin < end; bin++) {
+        final double overlap =
+            math.min(end, bin + 1.0) - math.max(start, bin.toDouble());
+        shares[bin] = math.min(1, shares[bin] + overlap);
+      }
+    }
+    return shares;
   }
 
   /// Selection after tapping [site]. Shift ([extend]) picks the sites from

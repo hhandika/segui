@@ -63,6 +63,9 @@ void main() {
         expect(find.byType(ToolScene), findsOneWidget, reason: tool.title);
         expect(tester.takeException(), isNull, reason: tool.title);
       }
+      // Let the providers of the last page finish disposing.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
     });
   }
 

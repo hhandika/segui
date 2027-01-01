@@ -480,6 +480,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
       onJump: (site, row) => _goToSite(site, row: row),
       mode: overviewMode,
       codonSettings: data.isDna ? codonSettings : null,
+      trimSites: isTrimming ? _trimSites : const SiteSelection(),
       height: isCompact
           ? SeguiAlignmentLayout.overviewCompact
           : SeguiAlignmentLayout.overview,
@@ -796,6 +797,7 @@ class _AlignmentExplorerState extends ConsumerState<AlignmentExplorer> {
                                 isDna: data.isDna,
                                 isTranslated: isTranslated,
                                 overviewMode: overviewMode,
+                                isTrimming: isTrimming,
                               ),
                               if (overviewMode.isSiteGraph)
                                 AlignmentTotalsLine(data: data),

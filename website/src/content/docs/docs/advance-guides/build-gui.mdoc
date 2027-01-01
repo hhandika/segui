@@ -9,26 +9,100 @@ Build SEGUI locally to test changes or contribute to the app. For a ready-to-use
 
 ## Prerequisites
 
-Install Git, the [Flutter SDK](https://docs.flutter.dev/install), and [Rust with rustup](https://rustup.rs/). Check `pubspec.yaml` for the minimum Flutter version. The repository currently requires Flutter 3.47.2 or later.
+Install these for every platform:
 
-Install the tools for your target platform.
+- [Git](https://git-scm.com/downloads)
+- [Flutter](https://docs.flutter.dev/install) 3.47.2 or later. On ARM computers running Windows or Linux, [get Flutter from Git](#windows-and-linux-on-arm).
+- [Rust with rustup](https://rustup.rs/). SEGUI pins its own Rust version, which rustup installs for you.
 
-| Target | Build environment |
-| --- | --- |
-| [Linux](https://docs.flutter.dev/platform-integration/linux/setup) | Linux with Clang, CMake, Ninja, pkg-config, GTK 3, and C++ development libraries |
-| [Windows](https://docs.flutter.dev/platform-integration/windows/setup) | Windows with Visual Studio and the **Desktop development with C++** workload |
-| macOS | macOS with Xcode and its command-line tools |
-| iOS and iPadOS | macOS with Xcode and iOS platform support. Configure signing to run on a physical device. |
-| Android | Android SDK, platform tools, and the NDK selected by Flutter. Android Studio provides the SDK Manager and an emulator. |
+Then set up your target platform. Build desktop apps on the system they will run on.
 
-On Ubuntu, the project’s CI uses these packages.
+{% tabs %}
+{% tabitem label="Windows" %}
+
+**Requires** Windows 10 or newer, 64-bit.
+
+{% steps %}
+
+1. Install [Visual Studio](https://visualstudio.microsoft.com/downloads/) with the **Desktop development with C++** workload. Visual Studio Code is a different program and does not include the compiler.
+2. Turn on **Developer Mode** in the Windows settings. Flutter needs it to link plugins.
+
+{% /steps %}
+
+For a computer with an ARM processor, also follow [Windows and Linux on ARM](#windows-and-linux-on-arm).
+
+{% /tabitem %}
+{% tabitem label="macOS" %}
+
+**Requires** macOS with [Xcode](https://developer.apple.com/xcode/). The app runs on macOS 12 or newer.
+
+```bash
+sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
+sudo xcodebuild -runFirstLaunch
+```
+
+If Xcode reports a signing error, open `macos/Runner.xcworkspace` and select your own team under **Signing & Capabilities**.
+
+{% /tabitem %}
+{% tabitem label="Linux" %}
+
+On Ubuntu and other Debian-based systems:
 
 ```bash
 sudo apt-get update
-sudo apt-get install clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+sudo apt-get install clang cmake curl git ninja-build pkg-config unzip xz-utils zip libgtk-3-dev liblzma-dev libstdc++-12-dev
 ```
 
-Run `flutter doctor -v` and resolve any issues for the platform you plan to build.
+For other distributions, install the matching packages. See [Flutter’s Linux setup](https://docs.flutter.dev/platform-integration/linux/setup).
+
+{% /tabitem %}
+{% tabitem label="iOS and iPadOS" %}
+
+**Requires** macOS with Xcode and its iOS platform. The app runs on iOS and iPadOS 15 or newer.
+
+To use a physical device, open `ios/Runner.xcworkspace` in Xcode. Under **Signing & Capabilities**, select your own team and change the bundle identifier to a unique one. The simulator needs no signing.
+
+{% /tabitem %}
+{% tabitem label="Android" %}
+
+Install [Android Studio](https://developer.android.com/studio) for the Android SDK, command-line tools, and an emulator. The build also needs JDK 17 or newer, which Android Studio includes. The app runs on Android 8.0 (API 26) or newer.
+
+```bash
+flutter doctor --android-licenses
+```
+
+{% /tabitem %}
+{% /tabs %}
+
+Check your setup, and resolve any issues for the platform you plan to build. You can ignore the others.
+
+```bash
+flutter doctor -v
+```
+
+## Windows and Linux on ARM
+
+Flutter’s download page only has x64 versions for Windows and Linux. To build for ARM, get Flutter from Git on an ARM computer. It downloads its ARM parts the first time it runs.
+
+{% steps %}
+
+1. Get Flutter in a folder you can write to, such as your home folder:
+
+   ```bash
+   git clone --branch 3.47.2 https://github.com/flutter/flutter.git
+   ```
+
+2. Add the `bin` folder inside `flutter` to your `PATH`, and open a new terminal.
+3. On Windows, open the Visual Studio Installer and add these individual components:
+   - **MSVC C++ ARM64 build tools**
+   - **C++ Clang Compiler for Windows**
+4. On Windows, check that `clang --version` works. If it does not, add Visual Studio’s `VC\Tools\Llvm\ARM64\bin` folder to your `PATH`.
+
+{% /steps %}
+
+{% aside type="note" title="Windows ARM is new" %}
+SEGUI has no ready-made Windows ARM download yet. Please [report any build problems](https://github.com/hhandika/segui/issues).
+{% /aside %}
 
 ## Get the source
 
@@ -37,34 +111,90 @@ git clone https://github.com/hhandika/segui.git
 cd segui
 ```
 
-Run the remaining commands from the repository root.
+Install the Rust version SEGUI uses:
 
-## Run the app
+```bash
+cd rust
+rustup toolchain install
+cd ..
+```
+
+Then get the Flutter packages:
 
 ```bash
 flutter pub get
-flutter devices
-flutter run
 ```
 
-With multiple devices, select one by ID, for example `flutter run -d linux`. For mobile development, start an emulator or simulator, or connect a device first.
+Run the remaining commands from the `segui` folder.
 
-The first build can take several minutes. The native assets hook in `hook/build.dart` uses the toolchain and targets pinned in `rust/rust-toolchain.toml` to compile and bundle the Rust library. Flutter runs the hook during `flutter run`, `flutter test`, and `flutter build`.
+## Run the app
+
+List your devices, then run SEGUI on one of them:
+
+```bash
+flutter devices
+flutter run -d linux
+```
+
+Replace `linux` with `windows`, `macos`, or a device ID from the list. For mobile, start an emulator or simulator, or connect a device first.
+
+The first build compiles the Rust library and can take several minutes. It needs an internet connection. Later builds are faster.
 
 ## Build a release
 
-Choose the command for your target.
+| Target | Command | Output |
+| --- | --- | --- |
+| Windows | `flutter build windows --release` | `build\windows\x64\runner\Release\` |
+| macOS | `flutter build macos --release` | `build/macos/Build/Products/Release/segui.app` |
+| Linux | `flutter build linux --release` | `build/linux/x64/release/bundle/` |
+| iOS and iPadOS | `flutter build ios --release` | `build/ios/iphoneos/Runner.app` |
+| Android APK | `flutter build apk --release --split-per-abi` | `build/app/outputs/flutter-apk/` |
+| Android App Bundle | `flutter build appbundle --release` | `build/app/outputs/bundle/release/` |
 
-| Target | Command |
+On ARM, the Windows and Linux paths have `arm64` in place of `x64`.
+
+On Windows and Linux, keep everything in the output folder together. The app does not start without its libraries and `data` folder.
+
+### Sign a mobile build
+
+- **Android:** without a signing key, the build uses a debug key. It works for testing but not for Google Play. To use your own key, [create a keystore](https://docs.flutter.dev/deployment/android#sign-the-app) and add `android/key.properties`. Keep both out of Git.
+- **iOS and iPadOS:** use `flutter build ipa` with an Apple Developer account to share the app through TestFlight or the App Store.
+
+### Create a Microsoft Store package
+
+Run this on Windows. It builds the app first, then adds an `.msix` file to the output folder.
+
+```bash
+dart run msix:create
+```
+
+On an ARM computer, add the architecture:
+
+```bash
+dart run msix:create --architecture arm64
+```
+
+The package is for the Store, which signs it. Windows does not install it directly. To publish your own version, change the identity under `msix_config` in `pubspec.yaml`.
+
+## Update your copy
+
+```bash
+git pull
+flutter pub get
+```
+
+If `rust/rust-toolchain.toml` changed, run `rustup toolchain install` in the `rust` folder again.
+
+## Fix common problems
+
+| Problem | Solution |
 | --- | --- |
-| Linux | `flutter build linux --release` |
-| Windows | `flutter build windows --release` |
-| macOS | `flutter build macos --release` |
-| iOS and iPadOS | `flutter build ios --release` |
-| Android APK | `flutter build apk --release` |
-| Android App Bundle | `flutter build appbundle --release` |
-
-For desktop deployment, keep the app bundle together with its native libraries and assets. On x64 Linux, the bundle is in `build/linux/x64/release/bundle/`. On x64 Windows, use `build/windows/x64/runner/Release/`. Configure release signing before distributing a mobile build.
+| Flutter does not find Visual Studio | Add the **Desktop development with C++** workload in the Visual Studio Installer. |
+| `Building with plugins requires symlink support` | Turn on Developer Mode in the Windows settings. |
+| The build cannot find `clang` on Windows ARM | Add Visual Studio’s Clang to your `PATH`. See [Windows and Linux on ARM](#windows-and-linux-on-arm). |
+| An ARM computer creates an `x64` folder | Flutter is running its x64 version. Get it from Git instead, and check that its `bin` folder comes first in your `PATH`. |
+| A Rust toolchain or target is missing | Run `rustup toolchain install` in the `rust` folder. |
+| The build fails after an update | Run `flutter clean`, then `flutter pub get`, and build again. |
 
 ## Change the Rust bridge
 

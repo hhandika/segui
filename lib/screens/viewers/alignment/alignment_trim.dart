@@ -13,6 +13,10 @@ import 'package:segui/styles/design_tokens.dart';
 
 final NumberFormat _countFormat = NumberFormat('#,###');
 
+/// Options always shown as chips on phones and on other small screens.
+const int _trimChipsPhone = 1;
+const int _trimChipsCompact = 3;
+
 /// Chooses trimming criteria for the open alignment. Every change reports the
 /// sites that would be removed, which the grid marks.
 class AlignmentTrimPanel extends StatefulWidget {
@@ -67,101 +71,115 @@ class _AlignmentTrimPanelState extends State<AlignmentTrimPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final TrimChoices choices = widget.choices;
+    final List<_TrimOption> options = _options;
     final bool canTrim = _preview?.removed.isNotEmpty ?? false;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      spacing: SeguiSpacing.md,
-      children: [
-        Wrap(
-          spacing: SeguiSpacing.md,
-          runSpacing: SeguiSpacing.sm,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _TrimChip(
-              label: 'Missing data',
-              isOn: choices.has(TrimCriterion.missingData),
-              onPressed: () => _toggle(TrimCriterion.missingData),
-              value: _PercentMenu(
-                value: choices.maxMissing,
-                onChanged: (v) => _set(choices.copyWith(maxMissing: v)),
-              ),
-            ),
-            _TrimChip(
-              label: 'Gap cutoff',
-              isOn: choices.has(TrimCriterion.autoGap),
-              onPressed: () => _toggle(TrimCriterion.autoGap),
-            ),
-            _TrimChip(
-              label: 'Informative only',
-              isOn: choices.has(TrimCriterion.informative),
-              onPressed: () => _toggle(TrimCriterion.informative),
-            ),
-            _TrimChip(
-              label: 'No singletons',
-              isOn: choices.has(TrimCriterion.singletons),
-              onPressed: () => _toggle(TrimCriterion.singletons),
-            ),
-            _TrimChip(
-              label: 'Entropy',
-              isOn: choices.has(TrimCriterion.entropy),
-              onPressed: () => _toggle(TrimCriterion.entropy),
-              value: _PercentMenu(
-                value: choices.maxEntropy,
-                onChanged: (v) => _set(choices.copyWith(maxEntropy: v)),
-              ),
-            ),
-            if (widget.data.isDna)
-              _TrimChip(
-                label: 'Whole codons',
-                isOn: choices.codon,
-                onPressed: () => _set(choices.copyWith(codon: !choices.codon)),
-              ),
-            _TrimChip(
-              label: 'Ends only',
-              isOn: choices.endsOnly,
-              onPressed: () => _set(choices.withEndsOnly(!choices.endsOnly)),
-            ),
-            _TrimChip(
-              label: 'Shortest block',
-              isOn: choices.removeShortBlocks,
-              onPressed: () =>
-                  _set(choices.withShortBlocks(!choices.removeShortBlocks)),
-              value: _TrimMenu(
-                value: choices.minBlock,
-                items: const ['3', '5', '10', '20', '50', '100'],
-                labelOf: (v) => '$v sites',
-                onChanged: (v) => _set(choices.copyWith(minBlock: v)),
-              ),
-            ),
-          ],
-        ),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: SeguiSpacing.lg,
-          runSpacing: SeguiSpacing.sm,
-          children: [
-            _TrimResult(preview: _preview, error: _error),
-            Row(
-              mainAxisSize: MainAxisSize.min,
+    final Widget result = _TrimResult(preview: _preview, error: _error);
+    final Widget trim = FilledButton(
+      onPressed: canTrim ? widget.onApply : null,
+      child: const Text('Trim'),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: SeguiSpacing.md,
+        children: [
+          if (constraints.maxWidth < SeguiAlignmentLayout.trimChipsFull)
+            _TrimOptionRow(
+              options: options,
+              most:
+                  isPhoneScreen(context) ? _trimChipsPhone : _trimChipsCompact,
+            )
+          else
+            Wrap(
               spacing: SeguiSpacing.md,
+              runSpacing: SeguiSpacing.sm,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                for (final _TrimOption option in options)
+                  _TrimChip(option: option),
+              ],
+            ),
+          Row(
+            spacing: SeguiSpacing.md,
+            children: [
+              Expanded(child: result),
+              if (isPhoneScreen(context))
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: widget.onClose,
+                  icon: const Icon(Icons.close_rounded),
+                )
+              else
                 TextButton(
                   onPressed: widget.onClose,
                   child: const Text('Close'),
                 ),
-                FilledButton(
-                  onPressed: canTrim ? widget.onApply : null,
-                  child: const Text('Trim'),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ],
+              trim,
+            ],
+          ),
+        ],
+      ),
     );
+  }
+
+  List<_TrimOption> get _options {
+    final TrimChoices choices = widget.choices;
+    _TrimOption criterion(
+      String label,
+      TrimCriterion criterion, {
+      Widget? value,
+    }) =>
+        _TrimOption(
+          label: label,
+          isOn: choices.has(criterion),
+          onPressed: () => _toggle(criterion),
+          value: value,
+        );
+    return [
+      criterion(
+        'Missing data',
+        TrimCriterion.missingData,
+        value: _PercentMenu(
+          value: choices.maxMissing,
+          onChanged: (v) => _set(choices.copyWith(maxMissing: v)),
+        ),
+      ),
+      criterion('Gap cutoff', TrimCriterion.autoGap),
+      criterion('Informative only', TrimCriterion.informative),
+      criterion('No singletons', TrimCriterion.singletons),
+      criterion(
+        'Entropy',
+        TrimCriterion.entropy,
+        value: _PercentMenu(
+          value: choices.maxEntropy,
+          onChanged: (v) => _set(choices.copyWith(maxEntropy: v)),
+        ),
+      ),
+      if (widget.data.isDna)
+        _TrimOption(
+          label: 'Whole codons',
+          isOn: choices.codon,
+          onPressed: () => _set(choices.copyWith(codon: !choices.codon)),
+        ),
+      _TrimOption(
+        label: 'Ends only',
+        isOn: choices.endsOnly,
+        onPressed: () => _set(choices.withEndsOnly(!choices.endsOnly)),
+      ),
+      _TrimOption(
+        label: 'Shortest block',
+        isOn: choices.removeShortBlocks,
+        onPressed: () =>
+            _set(choices.withShortBlocks(!choices.removeShortBlocks)),
+        value: _TrimMenu(
+          value: choices.minBlock,
+          items: const ['3', '5', '10', '20', '50', '100'],
+          labelOf: (v) => '$v sites',
+          onChanged: (v) => _set(choices.copyWith(minBlock: v)),
+        ),
+      ),
+    ];
   }
 
   void _toggle(TrimCriterion criterion) =>
@@ -195,9 +213,9 @@ class _AlignmentTrimPanelState extends State<AlignmentTrimPanel> {
   }
 }
 
-/// A criterion to turn on, with its value next to it while on.
-class _TrimChip extends StatelessWidget {
-  const _TrimChip({
+/// A criterion or limit to turn on, and the value it takes.
+class _TrimOption {
+  const _TrimOption({
     required this.label,
     required this.isOn,
     required this.onPressed,
@@ -208,6 +226,13 @@ class _TrimChip extends StatelessWidget {
   final bool isOn;
   final VoidCallback onPressed;
   final Widget? value;
+}
+
+/// An option as a chip, with its value next to it while on.
+class _TrimChip extends StatelessWidget {
+  const _TrimChip({super.key, required this.option});
+
+  final _TrimOption option;
 
   @override
   Widget build(BuildContext context) {
@@ -215,13 +240,81 @@ class _TrimChip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         FilterChip(
-          label: Text(label),
+          label: Text(option.label),
           visualDensity: controlDensity(context),
-          selected: isOn,
-          onSelected: (_) => onPressed(),
+          selected: option.isOn,
+          onSelected: (_) => option.onPressed(),
         ),
-        if (isOn && value != null) value!,
+        if (option.isOn && option.value != null) option.value!,
       ],
+    );
+  }
+}
+
+/// One line of chips for small screens: the first [most] options and the
+/// ones in use, which scroll sideways. The rest are listed under More.
+class _TrimOptionRow extends StatelessWidget {
+  const _TrimOptionRow({required this.options, required this.most});
+
+  final List<_TrimOption> options;
+  final int most;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      spacing: SeguiSpacing.md,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: SeguiSpacing.md,
+              children: [
+                for (int i = 0; i < options.length; i++)
+                  if (i < most || options[i].isOn)
+                    _TrimChip(
+                      key: ValueKey(options[i].label),
+                      option: options[i],
+                    ),
+              ],
+            ),
+          ),
+        ),
+        _TrimMore(options: options.sublist(most)),
+      ],
+    );
+  }
+}
+
+/// A chip that lists [options] with checkboxes, and counts the ones on.
+class _TrimMore extends StatelessWidget {
+  const _TrimMore({required this.options});
+
+  final List<_TrimOption> options;
+
+  @override
+  Widget build(BuildContext context) {
+    final int count = options.where((option) => option.isOn).length;
+    return MenuAnchor(
+      menuChildren: [
+        for (final _TrimOption option in options)
+          CheckboxMenuButton(
+            closeOnActivate: false,
+            value: option.isOn,
+            onChanged: (_) => option.onPressed(),
+            child: Text(option.label),
+          ),
+      ],
+      builder: (context, menu, _) => FilterChip(
+        key: const ValueKey('trim-more'),
+        avatar: const Icon(Icons.expand_more_rounded),
+        showCheckmark: false,
+        label: Text(count == 0 ? 'More' : 'More ($count)'),
+        tooltip: 'More ways to trim',
+        visualDensity: controlDensity(context),
+        selected: count > 0,
+        onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),
+      ),
     );
   }
 }

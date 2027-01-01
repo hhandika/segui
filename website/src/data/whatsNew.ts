@@ -1,6 +1,6 @@
 /// Content of the What's new page, shared with the news on the landing page.
 /// "Before" is SEGUL v0.20.0, described in Handika and Esselstyn 2024.
-import treeScreenshot from "../assets/screenshots/gui/tree-silhouettes-large.webp";
+import treeScreenshot from "../assets/screenshots/gui/tree-dated-large.webp";
 import alignmentScreenshot from "../assets/showcase/segui-desktop-alignment.webp";
 import { tools } from "./site";
 
@@ -22,7 +22,7 @@ export const advances = [
     now: "Infer, summarize, compare, and view trees",
     href: `${whatsNewPath}#from-alignments-to-trees`,
     image: treeScreenshot,
-    alt: "SEGUI tree viewer showing a dated rodent tree with silhouettes and the geologic timescale",
+    alt: "SEGUI tree viewer showing a dated rodent tree with colored and labeled genera and the geologic timescale",
   },
   {
     title: "View data and compose figures",

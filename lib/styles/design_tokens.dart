@@ -242,6 +242,12 @@ abstract final class SeguiAlignmentLayout {
   /// Shorter overview on phones, which keeps the grid tall.
   static const double overviewCompact = 28;
 
+  /// Band marking the sites to trim along the top of the overview.
+  static const double trimBand = 6;
+
+  /// Narrowest trim panel that shows every option as a chip.
+  static const double trimChipsFull = 1100;
+
   /// Share of the screen height the window list sheet fills on phones.
   static const double windowSheetHeight = 0.7;
   static const double nameColumn = 160;

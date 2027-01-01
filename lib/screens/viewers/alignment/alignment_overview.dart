@@ -12,6 +12,7 @@ import 'package:segui/services/providers/settings.dart';
 import 'package:segui/src/rust/api/alignment_view.dart';
 import 'package:segui/src/rust/api/figure.dart';
 import 'package:segui/services/viewers/alignment.dart';
+import 'package:segui/services/viewers/alignment_edit.dart';
 import 'package:segui/services/viewers/alignment_overview_figure.dart';
 import 'package:segui/styles/decoration.dart';
 import 'package:segui/styles/design_tokens.dart';
@@ -21,6 +22,12 @@ import 'package:segui/styles/segui_icons.dart';
 // Overview image size. One pixel samples one site and one taxon at most.
 const int _maxImageWidth = 2048;
 const int _maxImageHeight = 96;
+
+/// Color of the sites to trim, apart from the stop codon bars.
+Color _trimColorOf(BuildContext context, AlignmentOverviewMode mode) =>
+    mode == AlignmentOverviewMode.stops
+        ? SeguiColors.of(context).seriesAt(1)
+        : Theme.of(context).colorScheme.error;
 
 /// Minimap of the whole alignment: residues, a graph of the sites, missing
 /// data, or stop codons, by [mode]. The outlined box is the part in
@@ -39,6 +46,7 @@ class AlignmentOverview extends StatefulWidget {
     required this.onJump,
     this.mode = AlignmentOverviewMode.residues,
     this.codonSettings,
+    this.trimSites = const SiteSelection(),
     this.height = SeguiAlignmentLayout.overview,
   });
 
@@ -62,6 +70,9 @@ class AlignmentOverview extends StatefulWidget {
 
   /// Codon layout behind the stop codon graph.
   final AlignmentCodonSettings? codonSettings;
+
+  /// Sites the trim panel would remove, highlighted over the overview.
+  final SiteSelection trimSites;
   final double height;
 
   @override
@@ -75,6 +86,8 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
   // Stop codons per run of sites, for the stop codon graph.
   Uint32List _stops = Uint32List(0);
   SeguiColors? _colors;
+  // Share of sites to trim per run of sites, kept while scrolling repaints.
+  List<double> _trimShares = const [];
   // Bumped per build, so a slower earlier sample is dropped.
   int _generation = 0;
 
@@ -97,6 +110,10 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
         oldWidget.mode != widget.mode ||
         oldWidget.codonSettings != widget.codonSettings) {
       _build();
+    }
+    if (!identical(oldWidget.data, widget.data) ||
+        !identical(oldWidget.trimSites, widget.trimSites)) {
+      _trimShares = const [];
     }
   }
 
@@ -131,6 +148,8 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
                 stops:
                     widget.mode == AlignmentOverviewMode.stops ? _stops : null,
                 stopColor: colors.error,
+                trimShares: _trimSharesFor(constraints.maxWidth),
+                trimColor: _trimColorOf(context, widget.mode),
                 barColor: series[0],
                 accentBarColor: series[1],
                 data: widget.data,
@@ -148,6 +167,17 @@ class _AlignmentOverviewState extends State<AlignmentOverview> {
         ),
       ),
     );
+  }
+
+  // One run per pixel at most, so the highlight has no seams.
+  List<double> _trimSharesFor(double width) {
+    if (widget.trimSites.isEmpty) return const [];
+    final int length = widget.data.length;
+    final int bins = math.min(length, width.floor());
+    if (_trimShares.length != bins) {
+      _trimShares = widget.trimSites.sharesOf(length, bins);
+    }
+    return _trimShares;
   }
 
   void _jump(Offset position, Size size) {
@@ -301,6 +331,8 @@ class _OverviewPainter extends CustomPainter {
     required this.profile,
     required this.stops,
     required this.stopColor,
+    required this.trimShares,
+    required this.trimColor,
     required this.barColor,
     required this.accentBarColor,
     required this.data,
@@ -323,6 +355,10 @@ class _OverviewPainter extends CustomPainter {
   /// Stop codons per run of sites, when the overview shows them.
   final Uint32List? stops;
   final Color stopColor;
+
+  /// Share of sites to trim per run of sites, empty when not trimming.
+  final List<double> trimShares;
+  final Color trimColor;
   final Color barColor;
 
   /// Informative sites, drawn over the variable sites.
@@ -352,6 +388,7 @@ class _OverviewPainter extends CustomPainter {
     }
     _paintProfile(canvas, size);
     _paintStops(canvas, size);
+    _paintTrimmed(canvas, size);
     if (data.length == 0 || rowCount == 0) return;
     final Rect view = Rect.fromLTRB(
       _fraction(_firstSite(), data.length) * size.width,
@@ -430,6 +467,31 @@ class _OverviewPainter extends CustomPainter {
     }
   }
 
+  // Fades the sites to trim behind a tint, with a solid band on top. Runs
+  // that lose fewer sites are lighter.
+  void _paintTrimmed(Canvas canvas, Size size) {
+    if (trimShares.isEmpty) return;
+    final double width = size.width / trimShares.length;
+    final Color tint = Color.lerp(background, trimColor, 0.4)!;
+    final Paint paint = Paint()..isAntiAlias = false;
+    for (int i = 0; i < trimShares.length; i++) {
+      final double share = trimShares[i];
+      if (share == 0) continue;
+      // Keeps a single site in a long run visible.
+      final double strength = 0.35 + 0.65 * share;
+      final double left = i * width;
+      final double right = (i + 1) * width;
+      canvas.drawRect(
+        Rect.fromLTRB(left, 0, right, size.height),
+        paint..color = tint.withValues(alpha: 0.75 * strength),
+      );
+      canvas.drawRect(
+        Rect.fromLTRB(left, 0, right, SeguiAlignmentLayout.trimBand),
+        paint..color = trimColor.withValues(alpha: strength),
+      );
+    }
+  }
+
   double _firstSite() =>
       siteRange.start + _offsetOf(horizontalController) / cellSize;
 
@@ -449,6 +511,8 @@ class _OverviewPainter extends CustomPainter {
         !identical(oldDelegate.profile, profile) ||
         !identical(oldDelegate.stops, stops) ||
         oldDelegate.stopColor != stopColor ||
+        !identical(oldDelegate.trimShares, trimShares) ||
+        oldDelegate.trimColor != trimColor ||
         oldDelegate.barColor != barColor ||
         oldDelegate.accentBarColor != accentBarColor ||
         oldDelegate.data != data ||
@@ -470,6 +534,7 @@ class AlignmentLegend extends StatelessWidget {
     required this.isDna,
     this.overviewMode = AlignmentOverviewMode.residues,
     this.isTranslated = false,
+    this.isTrimming = false,
   });
 
   final bool isDna;
@@ -477,6 +542,9 @@ class AlignmentLegend extends StatelessWidget {
 
   /// Shows amino acid groups and stop codons for translated DNA.
   final bool isTranslated;
+
+  /// Adds the highlight of sites to trim.
+  final bool isTrimming;
 
   @override
   Widget build(BuildContext context) {
@@ -507,6 +575,8 @@ class AlignmentLegend extends StatelessWidget {
       AlignmentOverviewMode.stops => [('Stop codons', stop)],
     };
     final bool isHeatmap = overview == AlignmentOverviewMode.missing;
+    final bool hasOverviewKey =
+        overviewEntries.isNotEmpty || isHeatmap || isTrimming;
     // Group names come from SEGUL with the colors.
     final List<(String, int)> entries = palette.groups;
     return Wrap(
@@ -519,7 +589,7 @@ class AlignmentLegend extends StatelessWidget {
         if (isTranslated) _LegendItem(label: 'Stop', color: stop),
         _LegendItem(label: 'Gap', color: palette.gap),
         _LegendItem(label: 'Other', color: palette.fallback),
-        if (overviewEntries.isNotEmpty || isHeatmap)
+        if (hasOverviewKey)
           const SizedBox(
             height: SeguiAlignmentLayout.legendRow,
             child: VerticalDivider(width: SeguiStroke.thin),
@@ -527,6 +597,11 @@ class AlignmentLegend extends StatelessWidget {
         for (final (String label, Color color) in overviewEntries)
           _LegendItem(label: label, color: color),
         if (isHeatmap) const _HeatmapScale(),
+        if (isTrimming)
+          _LegendItem(
+            label: 'To trim',
+            color: _trimColorOf(context, overview),
+          ),
       ],
     );
   }

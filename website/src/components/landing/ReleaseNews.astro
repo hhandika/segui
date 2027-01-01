@@ -1,5 +1,5 @@
 ---
-/// Latest release news: the three major advances, then a short summary
+/// Latest release news: why SEGUL exists, the three major advances, then a short summary
 /// against the 2024 paper.
 import Advances from "../whats-new/Advances.astro";
 import { speedups } from "../whats-new/speed";
@@ -26,6 +26,12 @@ const fastest = Math.floor(Math.max(...speedups.map((item) => item.times)));
         See what's new
       </a>
     </div>
+    <p class="mt-5 max-w-3xl text-pretty leading-relaxed text-leaf-900/80 dark:text-leaf-100/80">
+      From the <a href={paper.url} class="underline underline-offset-4">beginning</a>, we have built SEGUL to lower the
+      bioinformatic barrier to phylogenomics. This major update is more interactive and reproducible, handles more data
+      formats, and features data shaping and summarization beyond alignments, reads, and contigs. We
+      have also improved data handling in the mobile app, given the limitations of its sandboxed environment.
+    </p>
     <Advances compare={false} />
     <p class="text-pretty leading-relaxed text-leaf-900/80 dark:text-leaf-100/80">
       Since <a href={paper.url} class="underline underline-offset-4">{paper.authors} ({paper.year}, <em>{paper.journal}</em>)</a>,
