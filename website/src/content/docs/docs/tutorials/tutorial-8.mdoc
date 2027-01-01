@@ -1,0 +1,256 @@
+---
+title: "Tutorial 8: Write a Quarto manuscript with editable SEGUI figures"
+description: Use Typst exports directly in a manuscript, highlight tree tips, revise a chart, and combine both with an R or Python plot in one numbered figure.
+sidebar:
+  order: 8
+  label: "8. Manuscripts with Quarto"
+---
+
+**You can use SEGUL figures directly in a Quarto manuscript.** Export a tree and a chart from SEGUI as editable Typst files, then place them alongside a plot from your R or Python analysis. When you render the PDF, Quarto uses the original files without converting them to SVG.
+
+If you already write manuscripts in Quarto, [start with the SEGUI export settings](#2-export-editable-figures-from-segui). If this is your first Quarto manuscript, [start with a short introduction](#quarto-for-rstudio-users) and follow along in RStudio or VS Code.
+
+{% aside type="note" title="About this tutorial" %}
+[Quarto](https://quarto.org/about.html) is an open-source publishing system. Posit, the company behind [RStudio](https://posit.co/products/open-source/rstudio/), sponsors its development.
+
+The SEGUL team is not affiliated with Posit or the Quarto project. We wrote this guide to help you use SEGUL with tools you already know and to show why we chose editable Typst exports. You can revise a figure’s labels, colors, and layout as you write, without rerunning the analysis.
+{% /aside %}
+
+[Download the manuscript project from GitHub (ZIP)](https://github.com/hhandika/segul/raw/main/examples/shrew-manuscript.zip) and extract it. The project includes the two original `.typ` exports, data, a bibliography, and three versions of the manuscript.
+
+The example starts with a question for the Results section. Two samples have gaps at more than half the sites in an alignment. Are they sister tips on the gene tree?
+
+![Figure 1 in the manuscript. Panel A highlights LSUMZ38292 and LSUMZ36937 on separate branches. Panel B counts gaps and nucleotides. In panel C, only those two samples cross the 50% line.](../../../../assets/screenshots/tutorials/quarto-locus.webp)
+
+In this example, SEGUI supplies **A** and **B**. Quarto runs Python to draw **C** from SEGUL’s taxon summary. The R version shows the same comparison. The two highlighted samples are not sister tips in this gene tree.
+
+## Quarto for RStudio users
+
+If you usually work in an `.R` script or the RStudio Console, you can write your paper in the same editor. A [Quarto document](https://quarto.org/docs/tools/rstudio.html) (`.qmd`) holds the manuscript text, citations, figures, and any code you want to run. If you use R Markdown, the headings and code chunks will look familiar.
+
+- **Write** the Methods and Results as ordinary text. Refer to figures by name so their numbers can change as you revise.
+- **Run** an R or Python chunk to check a calculation or plot. Include the code that reads your data and loads packages. Rendering starts a fresh session.
+- **Render** the manuscript to run the analysis and assemble the paper. [Typst](https://quarto.org/docs/output-formats/typst.html) typesets the PDF, including the editable SEGUI figures.
+
+This workflow targets `format: typst`. The raw Typst blocks are specific to Typst PDF output. They won’t draw these panels in HTML, Word, or a LaTeX PDF.
+
+## 1. Open the manuscript
+
+Start with `manuscript.qmd` for the two SEGUI panels alone. It needs [Quarto](https://quarto.org/docs/get-started/) and no analysis packages. To add the third panel, choose one of the versions below. All three read the same `figures` folder and `references.bib`. We tested them with Quarto 1.11.9.
+
+{% tabs syncKey="quarto-language" %}
+{% tabitem label="R in RStudio" %}
+
+1. Open `manuscript-r.qmd` in [RStudio](https://docs.posit.co/ide/user/download.html). If needed, run `install.packages("rmarkdown")` once in the R Console. This also installs [knitr](https://quarto.org/docs/computations/r.html).
+2. Select **Source** to see the manuscript text and the Typst block. The R chunk follows the block.
+3. Choose **Render** above the editor. Open `manuscript-r.pdf` beside the source file.
+
+![RStudio Source pane showing the Render button, bibliography, Methods, Results, and the Typst code that places the tree and chart together](../../../../assets/screenshots/tutorials/quarto-rstudio.webp)
+
+{% /tabitem %}
+{% tabitem label="Python in VS Code" %}
+
+1. Install [Quarto](https://quarto.org/docs/get-started/) and the [Quarto extension for VS Code](https://quarto.org/docs/tools/vscode). Open the extracted `shrew-manuscript` folder in VS Code.
+2. In **Terminal → New Terminal**, activate your Python environment and install the packages the example uses.
+
+```bash
+python -m pip install jupyter pandas matplotlib
+```
+
+3. Open `manuscript-python.qmd`. Press **F1** and select **Quarto: Preview**. You can also press **Ctrl+Shift+K** on Windows or Linux, or **Cmd+Shift+K** on macOS.
+
+![VS Code Command Palette with Quarto: Preview selected](../../../../assets/screenshots/tutorials/quarto-preview-command.webp)
+
+The preview shows `manuscript-python.pdf` next to the source. If [Jupyter](https://quarto.org/docs/computations/python.html) can’t find your packages, run `quarto check jupyter` in the terminal to see which Python installation Quarto uses.
+
+![VS Code showing the Typst imports and Python chunk beside a PDF with Methods, Results, one three-panel figure, and a bibliography](../../../../assets/screenshots/tutorials/quarto-python.webp)
+
+{% /tabitem %}
+{% /tabs %}
+
+Find **Figure 1** in the Results paragraph and check that the caption has the same number. Look for the study citation in Methods and the full reference in the bibliography.
+
+If Typst warns about an unknown font family, check the tip labels and axes in the PDF. SEGUI lists several fallback fonts. If labels overlap or characters are missing, set an installed font before `#grid` in the manuscript, for example `#set text(font: "DejaVu Sans")`, and render again.
+
+## 2. Export editable figures from SEGUI
+
+The download already contains the exports. To recreate them in [SEGUI v2.0.0 or later](/docs/installation/install_gui/), or to use your own data, create a `figures` folder beside the `.qmd` file.
+
+1. **Tree.** Open `data/uce-3588.nwk` in the [tree viewer](/docs/gui-usage/viewer-tree/). Select **Export figure**. Choose **Typst**, **Single column · 85 mm**, and **Light**. Select **Choose file…** and save `figures/tree.typ`.
+2. **Chart.** Run [Summarize alignments](/docs/gui-usage/align-summary/) on `data/uce-3588.nex`. Select **View report → Overview**. Above **Characters**, select the export button. Use the same settings and save `figures/characters.typ`.
+
+![SEGUI Export figure dialog with Typst, Single column · 85 mm, and Light selected](../../../../assets/screenshots/tutorials/quarto-export-typst.webp)
+
+The example uses one shrew alignment from [Esselstyn et al. (2021)](https://doi.org/10.1206/0003-0090.454.1.1), from the [archive](https://zenodo.org/records/6459213) in [Tutorial 1](/docs/tutorials/tutorial-1/). We shortened the tree and taxon summary labels to matching sample IDs. Keep the same IDs in your own tree and plot so a reader can follow a sample between panels.
+
+## 3. Cite the study and build Figure 1
+
+If you’re starting from an R script, choose **File → New File → Quarto Document** in RStudio and save it beside `references.bib`. You can also use the downloaded `manuscript.qmd` directly.
+
+This is the complete two-panel manuscript. In an existing Typst manuscript, copy the block from `::: {#fig-locus}` through the closing `:::` and refer to it in the text with `@fig-locus`.
+
+````markdown title="manuscript.qmd"
+---
+title: "Missing data in a shrew alignment"
+bibliography: references.bib
+format:
+  typst:
+    margin: {x: 0.75in, y: 0.55in}
+---
+
+## Methods
+
+We analyzed locus UCE-3588 [@esselstyn2021]. We used SEGUL
+to infer a neighbor-joining tree with JC69 distances, root it
+at the midpoint, and count gaps for each sample.
+
+## Results
+
+Two of the 11 samples had gaps at more than half of the 563
+sites (@fig-locus). They were not sister tips in this gene tree.
+
+::: {#fig-locus}
+
+```{=typst}
+#import "figures/characters.typ" as counts
+#let tree = (include "figures/tree.typ").child
+#grid(
+  columns: 2, column-gutter: 8pt,
+  align: left + horizon,
+  [*A*], [*B*],
+  [
+    #show regex("LSUMZ(36937|38292)"): it => {
+      text(fill: rgb("#A23C22"), weight: "bold", it)
+    }
+    #tree
+  ],
+  counts.segul-chart(),
+)
+```
+
+**A** Midpoint-rooted tree for UCE-3588. Bold tips mark samples
+with gaps at over half of the sites.
+**B** Counts of gaps and nucleotides across all samples.
+:::
+````
+
+Quarto handles the manuscript around the figure. The [citation](https://quarto.org/docs/authoring/citations.html) `[@esselstyn2021]` looks up the study in `references.bib`. The [figure block](https://quarto.org/docs/authoring/cross-references-divs.html) gives the two panels one caption and a number. Move the figure or add an earlier figure and Quarto updates `@fig-locus`.
+
+Inside the figure, Quarto passes the [raw Typst block](https://quarto.org/docs/output-formats/typst.html#raw-typst) to Typst.
+
+| Part | What it does |
+| --- | --- |
+| `#import "figures/characters.typ" as counts` | Loads the chart’s drawing function. `counts.segul-chart()` draws it in panel B. |
+| `(include "figures/tree.typ").child` | Takes the drawing from the standalone tree export, leaving the manuscript in control of the page size and margins. |
+| `#grid` | Places the two 85 mm panels side by side with an 8-point gap. |
+| `#show regex(...)` | Bolds and colors the two matching tip labels in this manuscript. The original tree file stays unchanged. |
+
+**Check the page width.** The panels and gap need about 173 mm. If your journal template has a narrower text area, change `columns: 2` to `columns: 1` and move `[*B*],` to just before `counts.segul-chart(),` so each letter sits above its panel.
+
+The `.child` field depends on the structure of this SEGUI tree export. A plain `#include` inside the grid also includes the tree’s `#set page(...)` rule, which Typst rejects inside a figure. If your export has a different structure, save a copy as `figures/panel.typ`, comment out its initial `#set page(...)` line with `//`, and use `#let tree = include "figures/panel.typ"`.
+
+## 4. Revise the figure during peer review
+
+Suppose a reviewer asks what “Characters” means and your coauthor wants both bar charts to use the same blue. You can make both changes in the exported source.
+
+1. Keep a copy of `figures/characters.typ` before editing. Open the working file in a text editor.
+2. Find `"Characters"` in the title and change it to `"Gaps and nucleotides"`. Leave the singular axis label `"Character"` in place.
+3. In that file, replace every `#1B9E77` with `#32678A` to change the bars and their outlines. These are the colors in the example.
+4. Save the file and render the `.qmd` again. The revised panel should look like this.
+
+![Revised panel B in the PDF with the title Gaps and nucleotides and blue bars matching panel C](../../../../assets/screenshots/tutorials/quarto-revision.webp)
+
+The counts and branch lengths haven’t changed. Edits made in `characters.typ` appear in every manuscript that imports that file. A rule like `#show` in the `.qmd` applies only where you place it. When you export new results from SEGUI, save them separately so you can carry over the edits you want.
+
+## 5. Add your R or Python plot
+
+The character counts summarize the whole alignment. To show how the gaps are distributed among samples, add a plot from your analysis below the two SEGUI panels.
+
+In `manuscript.qmd`, insert the block for your language **after the Typst grid’s closing backticks and before the caption**. The downloaded R and Python manuscripts already include this step. Keep the plot inside `#fig-locus` so it shares the same figure number.
+
+{% tabs syncKey="quarto-language" %}
+{% tabitem label="R in RStudio" %}
+
+````markdown
+```{=typst}
+#align(left)[*C*]
+```
+
+```{r}
+#| echo: false
+#| fig-width: 7
+#| fig-height: 3
+d <- read.csv("data/taxon_summary.csv")
+d <- d[order(d$prop_missing_data), ]
+par(mar = c(4, 8, 1, 1))
+barplot(100 * d$prop_missing_data, names.arg = d$taxon,
+        horiz = TRUE, las = 1, cex.names = 0.85, xlab = "Missing data (%)",
+        col = "#32678A", border = NA, xlim = c(0, 60))
+abline(v = 50, lty = 2)
+```
+````
+
+If your existing script `analysis.R` creates a ggplot object named `p`, save the script beside the manuscript. Keep the `#|` options and replace the R code from `d <-` through `abline(...)` with these lines.
+
+```r
+source("analysis.R")
+print(p)
+```
+
+{% /tabitem %}
+{% tabitem label="Python in VS Code" %}
+
+````markdown
+```{=typst}
+#align(left)[*C*]
+```
+
+```{python}
+#| echo: false
+#| fig-width: 7
+#| fig-height: 3
+import matplotlib.pyplot as plt
+import pandas as pd
+
+d = pd.read_csv("data/taxon_summary.csv")
+d = d.sort_values("prop_missing_data")
+fig, ax = plt.subplots(figsize=(7, 3))
+ax.barh(d.taxon, 100 * d.prop_missing_data, color="#32678A")
+ax.set(xlabel="Missing data (%)", xlim=(0, 60))
+ax.axvline(50, color="black", linestyle="--")
+plt.show()
+```
+````
+
+If your existing `analysis.py` defines a function called `plot_missing` that draws a Matplotlib plot, put the script beside the manuscript. Keep the `#|` options and replace the Python code with these lines.
+
+```python
+import matplotlib.pyplot as plt
+from analysis import plot_missing
+
+plot_missing()
+plt.show()
+```
+
+{% /tabitem %}
+{% /tabs %}
+
+Add `**C** Gaps per sample. The dashed line marks 50%.` to the shared caption. Render again and check that the two bars past the dashed line match the two bold tree tips.
+
+**The highlights are manual.** The plot reads `prop_missing_data` from `data/taxon_summary.csv`, while the tree rule matches the two IDs written in the manuscript. If you change the threshold or data, check the IDs, Results sentence, and caption together.
+
+[Tutorial 9](/docs/tutorials/tutorial-9/) rebuilds all three panels from the alignment with PySEGUL 1.0.0. Change the cutoff in Quarto to update the tree highlights, dashed line, caption, and Results together.
+
+## Share the manuscript
+
+Send your coauthors the PDF for review. For editing, share the `.qmd` file, `references.bib`, `figures`, `data`, and any scripts you call, keeping their relative paths intact. Both SEGUI panels render from the `.typ` files alone.
+
+## Import SEGUL charts directly in a PDF
+
+[Download the two-chart example from GitHub (ZIP)](https://github.com/hhandika/segul/raw/main/examples/typst-charts.zip). It uses all 4,040 alignments in the study. Open `report.qmd` to see how to stack two charts under one caption. You can generate these exports with [SEGUL CLI](/docs/cli-usage/command_options/#chart-options) using `--plot --plot-format typst` or [PySEGUL](/docs/api-usage/python/plots_reports/#charts) using `format='typst'`.
+
+![VS Code highlighting the segul-chart function in the alignment length export](../../../../assets/screenshots/tutorials/quarto-exports.webp)
+
+Both charts define `segul-chart()`. The example imports them under different names so it can call `lengths.segul-chart()` and `coverage.segul-chart()` separately.
+
+![VS Code with two Typst imports and a PDF showing alignment length and matrix completeness under one caption](../../../../assets/screenshots/tutorials/quarto-report.webp)

@@ -1,0 +1,120 @@
+---
+title: "Tutorial 9: Infer a tree and build a three-panel figure in Quarto"
+description: Use PySEGUL 1.0.0 to infer a gene tree and summarize a shrew alignment. Draw the tree, character counts, and missing data in one numbered figure.
+sidebar:
+  order: 9
+  label: "9. PySEGUL in Quarto"
+---
+
+Two shrew samples have gaps at more than half the sites in an alignment. Are they sister tips on the gene tree?
+
+Recreate Figure 1 from [Tutorial 8](/docs/tutorials/tutorial-8/) with **PySEGUL 1.0.0**. Start with one NEXUS alignment. When you render `manuscript.qmd`, Quarto runs the analysis, draws all three panels, and writes the sample count into the Results.
+
+![Figure 1 shows the two bold tips on separate branches in A, counts of gaps and nucleotides in B, and two samples above 50% missing data in C.](../../../../assets/screenshots/tutorials/quarto-pysegul-50.webp)
+
+Start with panel **C**. Only LSUMZ36937 and LSUMZ38292 cross the dashed line. Trace their branches in **A**. LSUMZ38292 pairs with FMNH218704, so the two samples with the most gaps aren’t sisters. Panel **B** shows 1,600 gaps across all 11 samples.
+
+## 1. Render the manuscript
+
+[Download the Quarto project from GitHub (ZIP)](https://github.com/hhandika/segul/raw/main/examples/pysegul-manuscript.zip). Extract it and open the `pysegul-manuscript` folder in VS Code. It contains the manuscript, a bibliography, and the UCE-3588 alignment from [Esselstyn et al. (2021)](https://doi.org/10.1206/0003-0090.454.1.1) ([data archive](https://zenodo.org/records/6459213)).
+
+Install [Quarto](https://quarto.org/docs/get-started/) and Python 3.10 or later. In **Terminal → New Terminal**, activate your [Python environment](/docs/tutorials/tutorial-5/#1-set-up-the-project) and run these commands.
+
+```bash
+python -m pip install pysegul==1.0.0 biopython pandas matplotlib jupyter
+quarto check jupyter
+quarto render manuscript.qmd
+```
+
+Open `manuscript.pdf` beside `manuscript.qmd`. For later edits, use **Quarto: Preview** in [VS Code](https://quarto.org/docs/tools/vscode) or **Render** in [RStudio](/docs/tutorials/tutorial-8/#quarto-for-rstudio-users). Check the Python path in `quarto check jupyter` if the editor can’t find PySEGUL.
+
+## 2. Infer the tree and count characters
+
+Open the first Python chunk in `manuscript.qmd`. Both PySEGUL calls read the same alignment.
+
+```python
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import matplotlib.pyplot as plt
+import pandas as pd
+import pysegul
+from Bio import Phylo
+
+cutoff = 50
+files = [str(Path("data") / "uce-3588.nex")]
+
+with TemporaryDirectory() as folder:
+    summary = pysegul.AlignmentSummary("nexus", "dna", folder)
+    tables = summary.from_files(files)
+    locus = pd.read_csv(tables["locus"]).iloc[0]
+    taxa = pd.read_csv(tables["taxon"]).sort_values("prop_missing_data")
+
+with TemporaryDirectory() as folder:
+    infer = pysegul.TreeInference(
+        "nexus", "dna", folder, method="nj", model="jc69", midpoint=True
+    )
+    trees = infer.from_files(files)
+    tree = Phylo.read(trees["trees"][0], "newick")
+```
+
+[AlignmentSummary](/docs/api-usage/python/align_summary/) writes two tables. The locus table supplies the counts for panel B. The taxon table gives the fraction of missing sites for each bar in panel C.
+
+[TreeInference](/docs/api-usage/python/tree_infer/) builds a neighbor-joining tree with JC69 distances and roots it at the midpoint. Biopython reads that tree from the Newick file in `trees["trees"][0]`. Each call writes to a fresh temporary folder so you can render again without overwriting earlier results.
+
+## 3. Match the bars to the tree tips
+
+The sample ID comes after the last underscore in each name. For example, `Crocidura_nigripes_Buliohuto_LSUMZ38292` becomes `LSUMZ38292`. The second chunk uses those IDs in both panels.
+
+```python
+def sample_id(name):
+    return name.rsplit("_", 1)[-1]
+
+taxa["sample"] = taxa["taxon"].map(sample_id)
+percent = 100 * taxa["prop_missing_data"]
+marked = taxa.loc[percent > cutoff, "sample"].tolist()
+counts = {char: int(locus[char]) for char in "-ACGT"}
+
+tips = tree.get_terminals()
+for tip in tips:
+    tip.name = sample_id(tip.name)
+```
+
+The comparison `percent > cutoff` selects the tips to highlight. With two matches, the manuscript checks their most recent common ancestor. If that ancestor has exactly two descendant tips, the samples are sisters.
+
+If your IDs contain underscores, change `sample_id` to return the full name. The manuscript checks that each sample has a unique ID and that the tree and table agree.
+
+## 4. Assemble Figure 1
+
+The third Python chunk saves branch positions, tip labels, and character counts in `figure-data.json`. Quarto regenerates this file on each render. Make your edits in `manuscript.qmd`.
+
+Find `::: {#fig-locus}` in the Results. Inside that block, Typst draws the tree and the green bars. The grid puts them side by side and labels the plot below them.
+
+```typst
+#grid(columns: 2, column-gutter: 8pt, align: left + horizon,
+  [*A*], [*B*], tree, characters)
+#align(left)[*C*]
+```
+
+The final Python chunk draws panel C. It uses the same percentages and cutoff as the tree highlights.
+
+```python
+#| fig-width: 7
+#| fig-height: 3
+fig, ax = plt.subplots(figsize=(7, 3))
+ax.barh(taxa["sample"], percent, color="#32678A")
+ax.set(xlabel="Missing data (%)", xlim=(0, max(60, cutoff + 2, percent.max())))
+ax.axvline(cutoff, color="black", linestyle="--")
+plt.show()
+```
+
+Put the caption before the closing `:::` so all three panels share one figure number. Cite the figure with `@fig-locus`. To match the bars in B and C, replace `#1B9E77` in the Typst block with `#32678A`.
+
+## 5. Change the cutoff
+
+Find `` `{python} len(marked)` `` in the Results. Quarto replaces that expression with the number of highlighted tips. Set `cutoff = 30` in the first chunk, save, and render again.
+
+![At 30%, the Results report three samples. KCR3120 is now bold in the tree and its bar crosses the dashed line.](../../../../assets/screenshots/tutorials/quarto-pysegul-30.webp)
+
+**Three samples now cross the line.** KCR3120 has 33.7% missing data. Its tip turns bold, the caption changes to 30%, and the sentence about sister tips disappears. The tree and character counts stay the same because all 11 samples still contribute to the analysis.

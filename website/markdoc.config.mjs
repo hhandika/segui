@@ -127,6 +127,10 @@ export default defineMarkdocConfig({
       render: component("./src/components/whats-new/Additions.astro"),
       selfClosing: true,
     },
+    ossupport: {
+      render: component("./src/components/whats-new/OsSupport.astro"),
+      selfClosing: true,
+    },
     tasktable: {
       render: component("./src/components/whats-new/TaskTable.astro"),
       selfClosing: true,

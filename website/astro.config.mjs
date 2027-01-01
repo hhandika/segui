@@ -264,6 +264,10 @@ export default defineConfig({
               label: "AI agent",
               items: ["docs/tutorials/tutorial-7"],
             },
+            {
+              label: "Manuscript writing",
+              items: ["docs/tutorials/tutorial-8", "docs/tutorials/tutorial-9"],
+            },
           ],
         },
         { label: "Releases", slug: "docs/releases" },

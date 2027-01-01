@@ -4,7 +4,7 @@ sidebar:
   order: 3
 ---
 
-The SEGUL CLI is a single executable named `segul`. Pick the method that fits your system:
+The SEGUL CLI is a single executable named `segul`. Select the method that fits your system:
 
 | Method | Platforms | Best for |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ segul --version
 curl -fsSL https://segul.app/install.sh | sh
 ```
 
-The script picks the right binary for your system and installs it to `~/.local/bin` without root access. It tells you if that folder is not on your `PATH`. On Linux x86_64, it uses the static musl build when your GLIBC is older than 2.34, which is common on HPC clusters.
+The script selects the right binary for your system and installs it to `~/.local/bin` without root access. It tells you if that folder is not on your `PATH`. On Linux x86_64, it uses the static musl build when your GLIBC is older than 2.34, which is common on HPC clusters.
 
 Pass options after `sh -s --`, for example `curl -fsSL https://segul.app/install.sh | sh -s -- --dir ~/bin`.
 
@@ -49,7 +49,7 @@ In PowerShell, run:
 irm https://segul.app/install.ps1 | iex
 ```
 
-The script picks the x86_64 or ARM64 build, checks its SHA-256 checksum, installs it to `~\.local\bin` without administrator access, and adds that folder to your user `PATH`.
+The script selects the x86_64 or ARM64 build, checks its SHA-256 checksum, installs it to `~\.local\bin` without administrator access, and adds that folder to your user `PATH`.
 
 To pass options, run it as a script block, for example:
 
@@ -162,7 +162,7 @@ Use `segul-Windows-x86_64.zip` for most PCs and `segul-Windows-arm64.zip` for [W
 
 1. Download the zip file, right-click it, and select **Extract All…**.
 2. Move `segul.exe` to a folder you keep for command-line tools, such as `C:\Tools`.
-3. Search for `env` and open **Edit the system environment variables**. Select **Environment Variables…**, pick `Path` under **System variables**, and select **Edit…**. Select **New**, add your folder, and close each dialog with **OK**.
+3. Search for `env` and open **Edit the system environment variables**. Select **Environment Variables…**, select `Path` under **System variables**, and select **Edit…**. Select **New**, add your folder, and close each dialog with **OK**.
 4. Open a new terminal and check the installation with `segul --version`.
 
 {% /steps %}

@@ -1,0 +1,126 @@
+---
+/// Operating systems of SEGUL and the tools it is compared with.
+import Tick from "./Tick.astro";
+import { osSupport, type OsCell } from "../../data/whatsNew";
+
+const systems = ["linux", "macos", "windows"] as const;
+const text: Record<OsCell, string> = { yes: "Yes", source: "From source", wsl: "WSL", none: "—" };
+---
+
+<div class="systems not-content">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Tool</th>
+        <th scope="col">Linux</th>
+        <th scope="col">macOS</th>
+        <th scope="col">Windows</th>
+        <th scope="col">Mobile</th>
+      </tr>
+    </thead>
+    {
+      osSupport.map((group) => (
+        <tbody class:list={{ ours: group.isOurs }}>
+          {group.tools.map((tool) => (
+            <tr>
+              <th scope="row">
+                <a href={tool.href}>{tool.name}</a>
+                {tool.note && <sup>{tool.note}</sup>}
+              </th>
+              {systems.map((system) => (
+                <td>
+                  {tool[system] === "yes" ? <Tick /> : text[tool[system]]}
+                  {tool.arm?.includes(system) && <small>ARM</small>}
+                </td>
+              ))}
+              <td>
+                {tool.mobile ? <Tick /> : text.none}
+                {tool.mobile && <small>{tool.mobile}</small>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      ))
+    }
+  </table>
+</div>
+<p class="note">
+  <sup>1</sup> Also has a static build for other Linux systems, such as Alpine.<br />
+  <sup>2</sup> PySEGUL v1.0.0 supports even more: Alpine Linux, 32-bit Linux and Windows, and Linux on POWER and IBM Z.<br />
+  ARM: also has a version for ARM computers, such as Apple Silicon. FastQC and TreeAnnotator use Java, so they may run on more of them.<br />
+  WSL: runs the Linux version through the Windows Subsystem for Linux.<br />
+  —: no version, or none found in the tool's documentation (December 2026).
+</p>
+
+<style>
+  .note {
+    font-size: var(--sl-text-sm);
+  }
+  sup {
+    margin-inline-start: 1px;
+    color: var(--sl-color-text-accent);
+    font-size: 0.75em;
+    font-weight: 700;
+    line-height: 0;
+  }
+  .systems {
+    overflow-x: auto;
+    margin-block: 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--sl-text-sm);
+  }
+  th,
+  td {
+    padding: 0.45rem 0.9rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+    text-align: center;
+    vertical-align: middle;
+  }
+  th:first-child {
+    text-align: start;
+  }
+  tbody th {
+    font-weight: 400;
+  }
+  thead th {
+    border-top: 0;
+  }
+  .ours th,
+  .ours td {
+    background: var(--sl-color-gray-6);
+  }
+  .ours th {
+    font-weight: 700;
+  }
+  a {
+    color: var(--sl-color-text-accent);
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+  small {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--sl-color-gray-3);
+    font-size: 0.75em;
+    line-height: 1.2;
+  }
+  @media (max-width: 30rem) {
+    th,
+    td {
+      padding-inline: 0.25rem;
+    }
+    th:first-child {
+      padding-inline-start: 0.6rem;
+    }
+    table {
+      font-size: 0.8rem;
+    }
+  }
+</style>

@@ -74,7 +74,7 @@ To step through many files, pass a directory:
 segul view tree --dir trees/
 ```
 
-`Ctrl+PgUp` and `Ctrl+PgDn` switch files, and `Ctrl+P` picks one. A directory also includes the Newick files of IQ-TREE, such as `.contree`, `.ufboot`, and `.bionj`.
+`Ctrl+PgUp` and `Ctrl+PgDn` switch files, and `Ctrl+P` selects one. A directory also includes the Newick files of IQ-TREE, such as `.contree`, `.ufboot`, and `.bionj`.
 
 ## Compare two trees
 
@@ -135,9 +135,9 @@ The default `tangle` view shows links between tips. In `conflict` view, orange i
 ## Values and support
 
 - **Values**: support, branch lengths, and every annotation in the file, such as BEAST `posterior` or IQ-TREE `gCF`. Support shows by default. Values that are the same on every tip show only in the status bar.
-- **Node bars**: intervals, such as BEAST `height_95%_HPD`, draw as bars. `F5` picks the next interval or turns them off.
+- **Node bars**: intervals, such as BEAST `height_95%_HPD`, draw as bars. `F5` selects the next interval or turns them off.
 - **Branch colors**: `F2` colors branches by the next value. `--colormap` sets the colors.
-- **Support**: read from node labels or annotations, such as `posterior` or `bootstrap`. `F6` picks another value under `Support from`, as does `--support-from`:
+- **Support**: read from node labels or annotations, such as `posterior` or `bootstrap`. `F6` selects another value under `Support from`, as does `--support-from`:
 
 ```bash
 segul view tree --input concord.cf.tree.nex --support-from gCF
@@ -257,7 +257,7 @@ Press `F1` or `?` in the viewer to see them.
 | `<` / `>`                 | `<` / `>`                 | Narrow / widen the tip names         |
 | `Ctrl+C`                  | `Ctrl+C`                  | Copy the subtree as Newick           |
 | `Ctrl+PgUp` / `Ctrl+PgDn` | `Ctrl+fn+↑` / `Ctrl+fn+↓` | Previous / next file                 |
-| `Ctrl+P`                  | `Ctrl+P`                  | Pick a file                          |
+| `Ctrl+P`                  | `Ctrl+P`                  | Select a file                          |
 | `F1` or `?`               | `?`                       | Show key bindings                    |
 | `Ctrl+Q` or `Esc`         | `Ctrl+Q` or `Esc`         | Quit (`Esc` first closes any prompt, then clears the selection) |
 

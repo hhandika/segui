@@ -22,7 +22,7 @@ sidebar:
 Check **App version** under **More › Settings › About** on phones or **Settings › About** on larger screens. To update, use the same store or installer you used for SEGUI. See [update instructions](/docs/installation/install_gui/#check-your-version-and-update-segui).
 {% /aside %}
 
-Remove individual columns from an alignment based on missing data or informative characters. Use [Filter alignments](/docs/gui-usage/align-filter/) to exclude entire loci.
+Remove individual columns from alignments by missing data, informative sites, singletons, or entropy. Use [Filter alignments](/docs/gui-usage/align-filter/) to exclude entire loci.
 
 ## Steps
 
@@ -30,21 +30,29 @@ Remove individual columns from an alignment based on missing data or informative
 2. Choose **Trim alignments** in the tool picker {% ref id="B" /%}. On phones, tap the tool name at the top to open the list.
 3. Add input files {% ref id="C" /%} with **Browse files**, **Browse folder**, or **Open archive**. See [file input](/docs/gui-usage/intro/#file-input) for device-specific options.
 4. Check the input format and choose the data type.
-5. Select the trimming method and enter its value.
+5. Turn on one or more ways to trim and enter their values. SEGUI keeps the columns that meet all of them.
 6. Select **Browse** to choose an output folder on desktop. On mobile, enter a **Directory name**.
 7. Select the output format. Turn on **Set interleaved format** to write interleaved output (optional).
 8. Select **Trim** {% ref id="D" /%}. Open **Output** in the file panel {% ref id="E" /%} to review the results.
 
 ## Parameters
 
-### Maximal missing data per site
+| Setting | Effect |
+| --- | --- |
+| **Missing data** | Removes columns with more gaps (`-`) and missing characters (`?`) than this proportion, from `0` to `1`. |
+| **Automatic gap cutoff** | Finds a cutoff for each alignment. |
+| **Parsimony informative sites** | Keeps columns with at least this many states, each found in two or more taxa. |
+| **Singletons** | Keeps only parsimony informative and constant columns. |
+| **Entropy** | Removes columns more variable than this, from `0` to `1`. **Window** averages over neighboring columns. |
+| **Whole codons** | Removes all three columns of a codon together. DNA only. |
+| **Ends only** | Removes columns only at the two ends. |
+| **Remove short blocks** | Removes kept runs of columns that are too short. |
+| **Save removed sites** | Also writes the removed columns as alignments. |
 
-Enter a proportion from `0` to `1`. A value of `0.5` keeps a column if at most half of its entries are gaps (`-`) or missing characters (`?`).
-
-### Parsimony informative sites
-
-Enter a whole number, such as `2`. SEGUI keeps columns with at least that many parsimony-informative characters.
+For one concatenated alignment, SEGUI also updates its partitions. Select a partition file only if it is not in the alignment or next to it.
 
 ## Output
 
-Open `trimming_summary.csv` to compare the site count before and after trimming for each alignment. The `trimmed_alignments` folder contains the results. SEGUI skips the output file if no sites remain.
+Open `report.json` to compare alignments and taxa before and after trimming, and to see why columns were removed. The `trimmed_alignments` folder contains the results, and `removed_sites.csv` lists every removed range. SEGUI does not write alignments with no columns left.
+
+To try settings on one alignment first, use **Trim by criteria** in the [alignment viewer](/docs/gui-usage/viewer-alignment/).

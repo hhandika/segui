@@ -25,6 +25,12 @@ trim.input_dir = 'tests/align-data'
 trim.missing_data(0.5)
 ```
 
+Combine criteria with `trim` **v1.0.0+**. Sites are kept when they meet all of them.
+
+```python
+trim.trim(auto_gap=True, remove_singletons=True, min_block=10)
+```
+
 ## Options
 
 | Option | Default | Description |
@@ -48,3 +54,22 @@ trim.missing_data(0.5)
 | --- | --- |
 | `missing_data(max_missing)` | Remove sites with more than `max_missing` (0.0–1.0) missing data (gaps and `?`) |
 | `parsimony_inf(threshold)` | Trim using a threshold of parsimony informative sites |
+| `trim(...)` **v1.0.0+** | Trim by one or more criteria |
+
+### Options of `trim`
+
+All are keyword arguments. Give at least one of the first five.
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `max_missing` | `None` | Largest proportion of missing data (0.0–1.0) |
+| `auto_gap` | `False` | Find a gap cutoff for each alignment |
+| `min_pars_inf` | `None` | Fewest states found in two or more taxa |
+| `remove_singletons` | `False` | Keep only parsimony informative and constant sites |
+| `max_entropy` | `None` | Largest Shannon entropy, scaled from 0.0 to 1.0 |
+| `entropy_window` | `0` | Sites on each side to average entropy over |
+| `codon` | `False` | Remove whole codons |
+| `ends_only` | `False` | Trim only the ends of alignments |
+| `min_block` | `None` | Remove kept blocks shorter than this many sites |
+| `save_removed` | `False` | Also write the removed sites |
+| `partition` | `None` | Partition file to update, for a single alignment |

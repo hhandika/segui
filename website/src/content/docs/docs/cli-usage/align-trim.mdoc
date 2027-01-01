@@ -13,7 +13,7 @@ sidebar:
    option="--missing-data 0.5"
    optionSub="trimming threshold" /%}
 
-Keep or remove columns within each alignment. Choose a missing-data threshold or an informative-character threshold. Available since SEGUL v0.23.0.
+Remove columns from each alignment by missing data, informative sites, singletons, or entropy. Combine options to keep only the columns that meet all of them. Available since SEGUL v0.23.0; v1.0.0 adds the options marked below.
 
 ## Quick example
 
@@ -54,7 +54,10 @@ ATGCATA
 | Option | Example | Effect |
 | --- | --- | --- |
 | `--missing-data` | `0.5` | Keep columns with at most 50% gaps or missing characters. |
+| `--auto-gap` **v1.0.0+** | | Find a gap cutoff for each alignment. |
 | `--pinf` | `2` | Keep columns meeting the minimum number of informative characters. |
+| `--remove-singletons` **v1.0.0+** | | Keep only parsimony informative and constant columns. |
+| `--entropy` **v1.0.0+** | `0.5` | Keep columns with at most this Shannon entropy, scaled from 0 to 1. |
 | `--datatype` | `aa` | Process amino acid alignments. |
 | `--output-format` | `fasta` | Write FASTA files. The default is NEXUS. |
 
@@ -62,7 +65,49 @@ ATGCATA
 segul align trim -d alignments --missing-data 0.5 -o trimmed -F fasta
 ```
 
-Compare before and after site counts in `trimmed/trimming_summary.csv`. Use `trimmed/trimmed_alignments` as the input directory for [concatenation](/docs/cli-usage/align-concat/).
+Combine options to apply them together:
+
+```bash
+segul align trim -d alignments --auto-gap --remove-singletons --min-block 10 -o trimmed
+```
+
+{% aside type="note" title="Changed in v1.0.0" %}
+`--missing-data` now keeps columns exactly at the threshold, and alignments with no columns left are not written.
+{% /aside %}
+
+### Neighboring columns
+
+- `--codon` removes all three columns of a codon together. It needs DNA with a length divisible by three. With partitions, the frame starts again at each one.
+- `--ends-only` removes columns only at the two ends.
+- `--min-block` removes kept runs shorter than this many columns. It cannot be used with `--ends-only`.
+
+### Automatic gap cutoff
+
+`--auto-gap` follows the published description of `gappyout` in [trimAl](https://doi.org/10.1093/bioinformatics/btp348). It finds where columns start to gain gaps quickly in each alignment. Results match trimAl for most alignments, but not all.
+
+### Partitions
+
+When you trim one concatenated alignment, SEGUL also updates its partitions. It finds those in the alignment or next to it. Use `--input-partition` for a file elsewhere.
+
+## Output
+
+| File | Content |
+| --- | --- |
+| `trimmed_alignments/` | Trimmed alignments |
+| `trimming_summary.csv` | Sites, informative sites, missing data, and entropy before and after trimming |
+| `removed_sites.csv` **v1.0.0+** | Every removed range and the reason |
+| `removed_alignments/` **v1.0.0+** | Removed columns, with `--save-removed` |
+| `report.json` **v1.0.0+** | Settings and results of the run |
+
+Open the report to compare alignments and taxa:
+
+```bash
+segul view summary trimmed/report.json
+```
+
+To try settings on one alignment first, open it with [`segul view align`](/docs/cli-usage/view-align/), switch to edit mode, and press `Ctrl+K P`. Press `c` to copy the matching command.
+
+Use `trimmed/trimmed_alignments` as the input directory for [concatenation](/docs/cli-usage/align-concat/).
 
 ## All options
 
@@ -74,6 +119,15 @@ Compare before and after site counts in `trimmed/trimming_summary.csv`. Use `tri
 | `--datatype`            | Data type: `dna` (default), `aa`, or `ignore`                                       |
 | `--missing-data`        | Remove sites with a higher proportion of missing data                               |
 | `--pinf`                | Parsimony informative site threshold for keeping sites                              |
+| `--auto-gap` **v1.0.0+** | Find a gap cutoff for each alignment                                               |
+| `--remove-singletons` **v1.0.0+** | Keep only parsimony informative and constant sites                        |
+| `--entropy` **v1.0.0+** | Remove sites with higher Shannon entropy, scaled from 0 to 1                        |
+| `--entropy-window` **v1.0.0+** | Sites on each side to average entropy over. Default: 0                       |
+| `--codon` **v1.0.0+**   | Remove whole codons                                                                 |
+| `--ends-only` **v1.0.0+** | Trim only the ends of alignments                                                  |
+| `--min-block` **v1.0.0+** | Remove kept blocks shorter than this many sites                                   |
+| `--save-removed` **v1.0.0+** | Also write the removed sites                                                   |
+| `--input-partition` **v1.0.0+** | Partition file to update, for a single alignment                            |
 | `-F`, `--output-format` | Output format: `nexus` (default), `phylip`, `fasta`, `nexus-int`, `phylip-int`, or `fasta-int` |
 | `-o`, `--output`        | Output directory. Default: `Align-Trim`                                             |
 | `--checksum` **v1.0.0+** | [Record checksums](/docs/cli-usage/reproducibility/) for `all` (default), `inputs`, `outputs`, or `none` |

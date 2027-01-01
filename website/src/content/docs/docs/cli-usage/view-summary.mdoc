@@ -4,7 +4,7 @@ sidebar:
   order: 22
 ---
 
-**SEGUL v1.0.0 or later** adds contig and tree reports and uses `report.json`. In v0.25.0, open `alignment-report.json`, `distance-report.json`, or `read-report.json` instead.
+**SEGUL v1.0.0 or later** adds contig, trimming, and tree reports and uses `report.json`. In v0.25.0, open `alignment-report.json`, `distance-report.json`, or `read-report.json` instead.
 
 {% commandanatomy
    command="view"
@@ -33,6 +33,7 @@ Use the report from the corresponding task. If you set `--prefix` when running t
 | --- | --- |
 | [`segul align summary`](/docs/cli-usage/align-summary/) | `Align-Summary/report.json` |
 | [`segul read summary`](/docs/cli-usage/read-summary/) | `Read-Summary/report.json` |
+| [`segul align trim`](/docs/cli-usage/align-trim/) | `Align-Trim/report.json` |
 | [`segul align distance`](/docs/cli-usage/align-distance/) | `Align-Distance/report.json` |
 | [`segul contig summary`](/docs/cli-usage/contig-summary/) | `Contig-Summary/report.json` |
 | [`segul tree infer`](/docs/cli-usage/tree-infer/) | `Tree-Infer/report.json` |
@@ -56,6 +57,7 @@ The viewer opens on the first table. `Tab`, or a number such as `2`, opens anoth
 
 - **Alignment report**: matrix completeness, and the count of each character. Totals include complete sites, ambiguous residues, and mean entropy.
 - **Read report**: reads by mean quality score across all samples.
+- **Trimming report**: values before and after trimming, sites removed from each alignment, and the reasons.
 - **Distance report**: every pairwise distance across loci.
 
 {% terminalshot

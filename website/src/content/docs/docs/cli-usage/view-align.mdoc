@@ -57,7 +57,7 @@ To step through many files, pass a directory or several files:
 segul view align --dir alignments/
 ```
 
-`Ctrl+PgUp` and `Ctrl+PgDn` switch files, and `Ctrl+P` picks one from a list. Zoom and colors carry over.
+`Ctrl+PgUp` and `Ctrl+PgDn` switch files, and `Ctrl+P` selects one from a list. Zoom and colors carry over.
 
 ## Data type
 
@@ -141,6 +141,7 @@ With no selection, both use the sequence under the cursor.
 | `v` | Mark sites as you move; again or `Esc` clears the mark |
 | `X` or `Shift+Delete` | Delete the marked sites |
 | `Ctrl+K` `G` | Delete sites that are gaps or missing in every taxon |
+| `Ctrl+K` `P` | Try [trimming](/docs/cli-usage/align-trim/) settings. `Enter` trims, `c` copies the command, and `Esc` closes |
 | `u`, `U` | Undo and redo |
 | `Ctrl+S` | Save over the file, after asking |
 | `Ctrl+K` `W` | Save a copy. The extension sets the format: `.fas`, `.nex`, or `.phy` |
@@ -180,7 +181,7 @@ Press `F1` or `?` in the viewer to see them.
 | `Ctrl+S`                  | `Ctrl+S`                  | Save selected sequences as FASTA              |
 | `Ctrl+K` `E`              | `Ctrl+K` `E`              | Switch between view and edit mode             |
 | `Ctrl+PgUp` / `Ctrl+PgDn` | `Ctrl+fn+↑` / `Ctrl+fn+↓` | Previous / next file                          |
-| `Ctrl+P`                  | `Ctrl+P`                  | Pick a file                                   |
+| `Ctrl+P`                  | `Ctrl+P`                  | Select a file                                   |
 | `F1` or `?`               | `?`                       | Show key bindings                             |
 | `Ctrl+Q` or `Esc`         | `Ctrl+Q` or `Esc`         | Quit (`Esc` first closes any open prompt)     |
 

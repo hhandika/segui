@@ -27,6 +27,8 @@ Save a tree or report chart as a standalone figure, or combine several into labe
 
 Select **Export figure** in the tree viewer or use the export button above a report chart.
 
+Choose **Typst** to [use a tree and chart directly in a Quarto manuscript](/docs/tutorials/tutorial-8/). You can edit the labels and colors and add a plot from R or Python.
+
 | Option | Choices |
 | --- | --- |
 | `Format` | PDF, SVG, PNG, Typst source |
@@ -84,7 +86,7 @@ The toolbar groups editing tools above the page tabs.
 
 - **Settings** {% ref id="C" /%}: shows the settings beside the page, or hides them.
 - **Add**: adds text, a line, a shape, an image, or a silhouette to the page.
-- **Zoom**: zoom out, the zoom level, and zoom in. The zoom level's menu fits the page to the window or to its width, shows the actual size, or picks a zoom from 25% to 400%. Scroll to move around the page, with `Shift` to move sideways. Hold `Ctrl` (`Cmd` on macOS) while scrolling, or pinch, to zoom.
+- **Zoom**: zoom out, the zoom level, and zoom in. The zoom level's menu fits the page to the window or to its width, shows the actual size, or selects a zoom from 25% to 400%. Scroll to move around the page, with `Shift` to move sideways. Hold `Ctrl` (`Cmd` on macOS) while scrolling, or pinch, to zoom.
 - **Refresh** reloads trees and images changed outside the composer. To refresh a chart, add it again from its report. On phones, find **Refresh** in the menu (⋮).
 - **Undo** and **Redo**: step back and forward through your edits.
 - **Pages** {% ref id="A" /%}: page tabs, add a page, or remove the current one. Removing a page that is not empty asks first. Drag a panel onto a tab to move it there.
@@ -152,7 +154,7 @@ Every item also has its position and size in millimeters, `Bring to front`, `Sen
 
 ### Silhouettes
 
-`Silhouette` under `Add` searches [PhyloPic](https://www.phylopic.org) by scientific name. `In this figure` lists drawings already used, and `Open SVG…` opens your own, with its name, credit, and license. Pick a drawing, and it appears in the middle of the page in the text color. It always keeps its proportions. To put a silhouette on a clade instead, add it in the [tree viewer](/docs/gui-usage/viewer-tree-marks/#add-a-silhouette).
+`Silhouette` under `Add` searches [PhyloPic](https://www.phylopic.org) by scientific name. `In this figure` lists drawings already used, and `Open SVG…` opens your own, with its name, credit, and license. Select a drawing, and it appears in the middle of the page in the text color. It always keeps its proportions. To put a silhouette on a clade instead, add it in the [tree viewer](/docs/gui-usage/viewer-tree-marks/#add-a-silhouette).
 
 Review each silhouette’s license in the picker. Once the figure includes a silhouette on a page or tree, open **Add › Credits**. Choose **Add credits** to insert a text item listing names, authors, and licenses, or **Copy credits** for a figure legend. If you change silhouettes, regenerate the credits.
 

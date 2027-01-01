@@ -226,6 +226,57 @@ export const taskGroups = [...new Set(tasks.map((task) => task.group))].map((nam
 
 export const taskCounts = { all: tasks.length, added: tasks.filter((task) => task.isNew).length };
 
+/// `source` needs a build from source, `wsl` runs the Linux version through
+/// WSL, and `none` means that its documentation mentions no version.
+export type OsCell = "yes" | "source" | "wsl" | "none";
+
+interface OsTool {
+  name: string;
+  /// Where the support was checked.
+  href: string;
+  /// Number of a note below the table.
+  note?: number;
+  linux: OsCell;
+  macos: OsCell;
+  windows: OsCell;
+  /// Systems with a version for ARM computers.
+  arm?: ("linux" | "macos" | "windows")[];
+  /// Systems of a native mobile app.
+  mobile?: string;
+}
+
+const all = { linux: "yes", macos: "yes", windows: "yes" } as const;
+const anyArm = ["linux", "macos", "windows"] as const;
+
+/// Operating systems of SEGUL and the tools on the page, checked in December 2026.
+export const osSupport: { isOurs: boolean; tools: OsTool[] }[] = [
+  {
+    isOurs: true,
+    tools: [
+      { name: "SEGUL", href: "/docs/installation/install_cli/", note: 1, ...all, arm: [...anyArm] },
+      { name: "SEGUI", href: "/docs/installation/install_gui/", ...all, arm: ["linux", "macos"], mobile: "Android, iOS, iPadOS" },
+      { name: "PySEGUL", href: "/docs/api-usage/python/intro/", note: 2, ...all, arm: [...anyArm] },
+    ],
+  },
+  {
+    isOurs: false,
+    tools: [
+      { name: "ape", href: "https://cran.r-project.org/package=ape", ...all, arm: ["macos"] },
+      { name: "Biopython", href: "https://biopython.org/wiki/Download", ...all, arm: [...anyArm] },
+      { name: "ClipKIT", href: "https://jlsteenwyk.com/ClipKIT/", ...all, arm: [...anyArm] },
+      { name: "FastQC", href: "https://www.bioinformatics.babraham.ac.uk/projects/download.html", ...all },
+      { name: "IQ-TREE", href: "https://iqtree.github.io/", ...all, arm: ["linux", "macos"] },
+      { name: "scikit-bio", href: "https://scikit.bio/install.html", ...all, arm: [...anyArm] },
+      { name: "SeqKit", href: "https://bioinf.shenwei.me/seqkit/download/", ...all, arm: [...anyArm] },
+      { name: "TreeAnnotator", href: "https://beast.community/installing", ...all, arm: ["macos"] },
+      { name: "trimAl", href: "https://trimal.readthedocs.io/en/latest/installation.html", ...all, arm: ["linux", "macos"] },
+      { name: "mafsInRegion", href: "https://hgdownload.soe.ucsc.edu/downloads.html#utilities_downloads", ...all, windows: "wsl", arm: ["linux", "macos"] },
+      { name: "RAxML-NG", href: "https://github.com/amkozlov/raxml-ng", ...all, windows: "wsl", arm: ["macos"] },
+      { name: "fastp", href: "https://github.com/OpenGene/fastp", linux: "yes", macos: "source", windows: "none" },
+    ],
+  },
+];
+
 export const strengths = [
   "Thousands of files in one run",
   "Fast, with low memory for most tasks",

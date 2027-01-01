@@ -21,7 +21,7 @@ The trees on this page, except the tanglegram, are from [Handika et al. (2021)](
 
 ## View data and compose figures
 
-Open your data and results on a computer, a phone, or in the terminal. Pick a viewer to see it on each screen.
+Open your data and results on a computer, a phone, or in the terminal. Select a viewer to see it on each screen.
 
 {% viewergallery /%}
 
@@ -56,6 +56,10 @@ The gain depends on the task and the data. Joining, splitting, and translating i
 {% aside type="note" title="How we measured" %}
 We ran SEGUL v1.0.0 on an AMD Ryzen 9 5900X, using 8 cores. RAxML-NG, IQ-TREE, mafsInRegion, and some steps of TreeAnnotator use one core for these tasks. SEGUL and Biopython join the alignment blocks of each exon, and mafsInRegion does not. The Biopython time includes building its index, which can be reused. SEGUL also reports contig statistics that SeqKit does not, such as L90 and auN. The read quality tools do not compute exactly the same statistics. fastp ran with its overrepresented sequence check, which SEGUL and FastQC also do. SEGUL ran without checksums, which other tools do not compute.
 {% /aside %}
+
+### Operating systems
+
+{% ossupport /%}
 
 ## Also new
 
